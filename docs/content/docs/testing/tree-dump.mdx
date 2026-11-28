@@ -12,7 +12,7 @@ Every `snap` command saves `<name>.tree.txt` next to the PNG screenshot. Each li
 
 Fields appear in this order:
 
-1. **Type:** `el` (container), `text`, or `image`.
+1. **Type:** `el` (container), `text`, `image`, or `vector`.
 2. **Key:** `#key` if `.key(...)` was set.
 3. **Role and label:** `role=...` and `label="..."` if set (kit components set both). Text fields also add `placeholder="..."` after the label, unless the placeholder is empty or matches the label.
 4. **Text content:** Quoted string for `text` elements (`\n`, `\r`, `\t`, and private-use icon code points like `\u{E305}`). Strings over 200 characters show the first 100 and last 40 characters plus total length.

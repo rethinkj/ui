@@ -65,6 +65,7 @@ public final class Svg implements Vector {
   private final List<Node> nodes;
   private final boolean usesCurrentColor;
   private final boolean monochrome;
+  private volatile Svg monochromeView;
 
   private Svg(
       float width,
@@ -130,12 +131,19 @@ public final class Svg implements Vector {
   /**
    * Returns a monochrome view of this graphic where every non-transparent fill and stroke uses
    * {@code currentColor}. Useful for single-color SVG icons that hardcode a color (such as black
-   * or {@code #212121}) instead of {@code currentColor}.
+   * or {@code #212121}) instead of {@code currentColor}. Returns the same instance on each call,
+   * so the atlas keeps its bitmaps even when a view calls it on every build.
    */
   public Svg monochrome() {
-    return monochrome
-        ? this
-        : new Svg(width, height, viewX, viewY, viewWidth, viewHeight, nodes, true, true);
+    if (monochrome) {
+      return this;
+    }
+    Svg view = monochromeView;
+    if (view == null) {
+      view = new Svg(width, height, viewX, viewY, viewWidth, viewHeight, nodes, true, true);
+      monochromeView = view;
+    }
+    return view;
   }
 
   /** Rasterizes this graphic into {@code width} by {@code height} pixels with black as currentColor. */

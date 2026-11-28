@@ -19,6 +19,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -655,6 +656,10 @@ public final class Scene {
   private float scale = Float.NaN; // physical pixels per logical one; NaN draws boxes unsnapped
   private final List<Image> images = new ArrayList<>();
   private final Map<Image, Integer> imageIndex = new IdentityHashMap<>();
+  // Vectors too large for an atlas page, rasterized as images; kept while the next frame draws
+  // them.
+  private Map<Raster, Image> rasters = new HashMap<>();
+  private Map<Raster, Image> lastRasters = new HashMap<>();
   private long imageMemory = DEFAULT_IMAGE_MEMORY;
 
   /** The bytes of GPU memory a renderer keeps images in unless {@link #imageMemory} says. */
@@ -746,6 +751,10 @@ public final class Scene {
     clipCount = 0;
     images.clear();
     imageIndex.clear();
+    Map<Raster, Image> last = lastRasters;
+    lastRasters = rasters;
+    rasters = last;
+    rasters.clear();
     noClip();
     this.scale = scale > 0 && Float.isFinite(scale) ? scale : Float.NaN;
     this.ring = ring;
@@ -1358,6 +1367,8 @@ public final class Scene {
     count++;
   }
 
+  private record Raster(Vector vector, int width, int height, int color) {}
+
   /**
    * Appends a rasterized {@link Vector} fitted into the element's content box, cached in the atlas
    * as a color glyph (or as an image instance when larger than an atlas page).
@@ -1445,8 +1456,13 @@ public final class Scene {
       }
       return;
     }
+    Raster key = new Raster(vector, pw, ph, vector.usesCurrentColor() ? currentColor : 0);
+    Image raster = rasters.computeIfAbsent(key, k -> {
+      Image last = lastRasters.get(k);
+      return last != null ? last : Image.of(vector.rasterize(pw, ph, currentColor), s);
+    });
     image(
-        Image.of(vector.rasterize(pw, ph, currentColor), s),
+        raster,
         fit,
         left,
         top,

@@ -3,6 +3,7 @@ package com.rethinkj.ui;
 import static com.rethinkj.ui.El.el;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -380,6 +381,35 @@ class BackgroundTest {
       }
     };
     assertThrows(IllegalArgumentException.class, () -> Background.vector(bad, Image.Fit.CONTAIN));
+  }
+
+  @Test
+  void vectorLargerThanAnAtlasPageIsRasterizedOnceAcrossFrames() {
+    AtomicInteger rasterized = new AtomicInteger();
+    Vector wide = new Vector() {
+      @Override
+      public float width() {
+        return 1100;
+      }
+
+      @Override
+      public float height() {
+        return 4;
+      }
+
+      @Override
+      public Pixels rasterize(int width, int height, int currentColor) {
+        rasterized.incrementAndGet();
+        return new Pixels(width, height, new byte[width * height * 4]);
+      }
+    };
+    App<Object> app = new App<>(
+        new Object(), s -> el().size(1100, 4).background(Background.vector(wide, Image.Fit.FILL)));
+    app.resize(1100, 4, 1);
+    app.frame();
+    Image first = app.scene().images().getFirst();
+    assertSame(first, app.scene().images().getFirst());
+    assertEquals(1, rasterized.get());
   }
 
   @Test
