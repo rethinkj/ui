@@ -62,6 +62,7 @@ public final class Svg implements Vector {
   private final double viewY;
   private final double viewWidth;
   private final double viewHeight;
+  private final Transform outer; // the root's transform, outside the viewBox mapping
   private final List<Node> nodes;
   private final boolean usesCurrentColor;
   private final boolean monochrome;
@@ -74,6 +75,7 @@ public final class Svg implements Vector {
       double viewY,
       double viewWidth,
       double viewHeight,
+      Transform outer,
       List<Node> nodes,
       boolean usesCurrentColor,
       boolean monochrome) {
@@ -83,6 +85,7 @@ public final class Svg implements Vector {
     this.viewY = viewY;
     this.viewWidth = viewWidth;
     this.viewHeight = viewHeight;
+    this.outer = outer;
     this.nodes = nodes;
     this.usesCurrentColor = usesCurrentColor;
     this.monochrome = monochrome;
@@ -140,7 +143,7 @@ public final class Svg implements Vector {
     }
     Svg view = monochromeView;
     if (view == null) {
-      view = new Svg(width, height, viewX, viewY, viewWidth, viewHeight, nodes, true, true);
+      view = new Svg(width, height, viewX, viewY, viewWidth, viewHeight, outer, nodes, true, true);
       monochromeView = view;
     }
     return view;
@@ -163,7 +166,9 @@ public final class Svg implements Vector {
     double ty = (this.height - viewHeight * scale) * 0.5 - viewY * scale;
     double sx = width / (double) this.width;
     double sy = height / (double) this.height;
-    Transform rootTransform = new Transform(scale * sx, 0, 0, scale * sy, tx * sx, ty * sy);
+    Transform rootTransform = new Transform(sx, 0, 0, sy, 0, 0)
+        .multiply(outer)
+        .multiply(new Transform(scale, 0, 0, scale, tx, ty));
     return new Rasterizer(width, height).render(nodes, rootTransform, currentColor, monochrome);
   }
 
@@ -244,11 +249,21 @@ public final class Svg implements Vector {
       StyleState rootStyle = applyStyle(StyleState.INITIAL, rootAttrs);
       ancestors.add(root);
       List<Node> nodes = List.of(new Group(
-          Transform.parse(rootAttrs.get("transform")),
+          Transform.IDENTITY,
           parseOpacity(rootAttrs.get("opacity"), 1.0),
           resolveClipPath(rootAttrs.get("clip-path")),
           parseChildren(root, rootStyle, ancestors, new HashSet<>())));
-      return new Svg(logicalW, logicalH, vx, vy, vw, vh, nodes, usesCurrentColor, false);
+      return new Svg(
+          logicalW,
+          logicalH,
+          vx,
+          vy,
+          vw,
+          vh,
+          Transform.parse(rootAttrs.get("transform")),
+          nodes,
+          usesCurrentColor,
+          false);
     }
 
     private void indexIdsAndStyles(Xml.Node node) {

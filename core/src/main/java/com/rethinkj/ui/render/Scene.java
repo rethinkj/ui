@@ -1458,35 +1458,17 @@ public final class Scene {
       }
       return;
     }
-    Raster key = new Raster(vector, pw, ph, vector.usesCurrentColor() ? currentColor : 0);
+    // shortcut: at most MOST_RASTER pixels a side, scaled up beyond; crop to the clip if too soft.
+    float shrink = Math.min(1f, (float) MOST_RASTER / Math.max(pw, ph));
+    int rw = Math.max(1, Math.round(pw * shrink));
+    int rh = Math.max(1, Math.round(ph * shrink));
+    Raster key = new Raster(vector, rw, rh, vector.usesCurrentColor() ? currentColor : 0);
     Image raster = rasters.computeIfAbsent(key, k -> {
       Image last = lastRasters.get(k);
-      if (last != null) {
-        return last;
-      }
-      // shortcut: at most MOST_RASTER pixels a side, scaled up beyond; crop to the clip if too
-      // soft.
-      float shrink = Math.min(1f, (float) MOST_RASTER / Math.max(pw, ph));
-      int rw = Math.max(1, Math.round(pw * shrink));
-      int rh = Math.max(1, Math.round(ph * shrink));
-      return Image.of(vector.rasterize(rw, rh, currentColor), s * shrink);
+      return last != null ? last : Image.of(vector.rasterize(rw, rh, currentColor), s * shrink);
     });
-    image(
-        raster,
-        fit,
-        left,
-        top,
-        width,
-        height,
-        insetTop,
-        insetRight,
-        insetBottom,
-        insetLeft,
-        shown,
-        radii,
-        opacity,
-        clip,
-        free);
+    // Stretched onto the rectangle fitted above, inside the clip found there.
+    image(raster, Image.Fit.FILL, x, y, w, h, 0, 0, 0, 0, shown, SQUARE, opacity, own, free);
   }
 
   /**

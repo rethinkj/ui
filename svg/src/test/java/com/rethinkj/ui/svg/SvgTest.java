@@ -135,6 +135,13 @@ class SvgTest {
         .rasterize(4, 2);
     assertEquals(0xFF000000, stretched.argb(0, 0), "no side margin when stretched");
     assertEquals(0xFF000000, stretched.argb(3, 1));
+
+    Pixels moved = Svg.parse("""
+        <svg width="4" height="2" viewBox="0 0 2 1" transform="translate(2 0)">
+          <rect width="1" height="1"/>
+        </svg>""").rasterize(4, 2);
+    assertEquals(0, moved.argb(0, 0) >>> 24, "the root's transform is in viewport units");
+    assertEquals(0xFF000000, moved.argb(3, 1));
   }
 
   @Test
