@@ -83,10 +83,14 @@ final class Rasterizer {
       boolean monochrome,
       double[] parentClip,
       double[] target) {
-    double elementOpacity = shape.opacity();
-    if (elementOpacity <= 0 || shape.path().isEmpty()) {
+    if (shape.opacity() <= 0 || shape.path().isEmpty()) {
       return;
     }
+    // A shape with both paints and an opacity is drawn whole into a layer, then faded once.
+    boolean layered =
+        shape.opacity() < 0.9999 && !shape.fill().isNone() && !shape.stroke().isNone();
+    double[] into = layered ? new double[target.length] : target;
+    double elementOpacity = layered ? 1 : shape.opacity();
     Transform full = rootTransform.multiply(shape.transform());
     double[] clipMask =
         combineClip(parentClip, shape.clipPaths(), rootTransform, shape.transform());
@@ -97,10 +101,10 @@ final class Rasterizer {
       List<Path.Subpath> subs = shape.path().flatten(full, 0.15);
       double[] cov = rasterizeCoverage(subs, shape.fillRule(), clipMask);
       blendPaint(
-          target,
+          into,
           cov,
           paint,
-          shape.fillOpacity() * elementOpacity,
+          shape.fillOpacity() * elementOpacity * (monochrome ? alpha(shape.fill()) : 1),
           currentColor,
           shape.path(),
           full);
@@ -120,14 +124,22 @@ final class Rasterizer {
           full);
       double[] cov = rasterizeCoverage(strokeSubs, FillRule.NONZERO, clipMask);
       blendPaint(
-          target,
+          into,
           cov,
           paint,
-          shape.strokeOpacity() * elementOpacity,
+          shape.strokeOpacity() * elementOpacity * (monochrome ? alpha(shape.stroke()) : 1),
           currentColor,
           shape.path(),
           full);
     }
+    if (layered) {
+      compositeLayer(target, into, shape.opacity());
+    }
+  }
+
+  /** The alpha a solid paint keeps when monochrome replaces its color, 1 for other paints. */
+  private static double alpha(Paint paint) {
+    return paint instanceof Paint.Solid solid ? (solid.argb() >>> 24) / 255.0 : 1;
   }
 
   private double[] combineClip(
@@ -482,9 +494,11 @@ final class Rasterizer {
         double[] cb = new double[4];
         stopColor(a, currentColor, ca);
         stopColor(b, currentColor, cb);
-        out[0] = ca[0] + (cb[0] - ca[0]) * f;
-        out[1] = ca[1] + (cb[1] - ca[1]) * f;
-        out[2] = ca[2] + (cb[2] - ca[2]) * f;
+        // SVG interpolates in sRGB (color-interpolation: sRGB), then this composites linearly.
+        for (int c = 0; c < 3; c++) {
+          double from = Colors.srgb(ca[c]);
+          out[c] = Colors.linear(from + (Colors.srgb(cb[c]) - from) * f);
+        }
         out[3] = ca[3] + (cb[3] - ca[3]) * f;
         return;
       }

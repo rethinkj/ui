@@ -121,6 +121,23 @@ class SvgTest {
   }
 
   @Test
+  void monochromeKeepsPaintAlphaAndRasterStretchesToTheRequestedSize() {
+    Svg svg = Svg.parse("""
+        <svg viewBox="0 0 2 1">
+          <rect width="1" height="1" fill="#00000080"/>
+          <rect x="1" width="1" height="1" fill="transparent"/>
+        </svg>""");
+    Pixels mono = svg.monochrome().rasterize(2, 1, Colors.rgb(0x2563EB));
+    assertEquals(128, mono.argb(0, 0) >>> 24, "half transparent stays half transparent");
+    assertEquals(0, mono.argb(1, 0) >>> 24, "transparent stays transparent");
+
+    Pixels stretched = Svg.parse("<svg viewBox=\"0 0 1 1\"><rect width=\"1\" height=\"1\"/></svg>")
+        .rasterize(4, 2);
+    assertEquals(0xFF000000, stretched.argb(0, 0), "no side margin when stretched");
+    assertEquals(0xFF000000, stretched.argb(3, 1));
+  }
+
+  @Test
   void evenOddCutoutClipPathDefsUseTransformsAndGradients() {
     String svgXml = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -151,7 +168,10 @@ class SvgTest {
     int midGrad = px.argb(16, 6);
     int rightGrad = px.argb(31, 6);
     assertTrue(redChannel(leftGrad) > 240 && blueChannel(leftGrad) < 45, "gradient left");
-    assertTrue(redChannel(midGrad) > 150 && blueChannel(midGrad) > 150, "gradient middle");
+    // Stops interpolate in sRGB, as in a browser: red to blue is purple (128, 0, 128) halfway.
+    assertTrue(
+        Math.abs(redChannel(midGrad) - 128) < 16 && Math.abs(blueChannel(midGrad) - 128) < 16,
+        "gradient middle " + Integer.toHexString(midGrad));
     assertTrue(blueChannel(rightGrad) > 240 && redChannel(rightGrad) < 45, "gradient right");
 
     // Even-odd cutout + clipPath: green at (6, 22), hole at (12, 22), clipped out at (26, 22).

@@ -767,8 +767,8 @@ public final class Button {
     int fill = theme.grid().selected();
     button.fill(fill);
     for (El child : button.children()) {
-      if (child.text() != null && child.label() != null) { // the icon, which has its name
-        child.color(enabled ? theme.accent().edge() : theme.text().disabled());
+      if (child.label() != null) { // the icon, which has its name; a picture keeps its colors
+        Icon.Picture.color(child, enabled ? theme.accent().edge() : theme.text().disabled());
       }
     }
     return enabled

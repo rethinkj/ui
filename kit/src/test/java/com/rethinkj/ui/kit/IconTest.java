@@ -360,6 +360,9 @@ class IconTest {
     assertEquals(0.4f, fOff.opacity());
     assertTrue(fixedOn.dump().contains("vector role=img label=\"logo_svg\""), fixedOn.dump());
 
+    El checked = Theme.CURRENT.with(T, () -> Button.toggleIcon(tinted, "Search", true, on -> {}));
+    assertEquals(T.accent().edge(), labelled(checked, "search_svg").vectorColor());
+
     El combo = Theme.CURRENT.with(
         T,
         () -> ComboBox.items(

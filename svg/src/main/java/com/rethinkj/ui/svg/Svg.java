@@ -157,13 +157,13 @@ public final class Svg implements Vector {
       throw new IllegalArgumentException(
           "Target size must be positive; got " + width + "x" + height + ".");
     }
-    // Fit viewBox into target preserving aspect ratio, centered (xMidYMid meet).
-    double scale = Math.min(width / viewWidth, height / viewHeight);
-    double drawW = viewWidth * scale;
-    double drawH = viewHeight * scale;
-    double tx = (width - drawW) * 0.5 - viewX * scale;
-    double ty = (height - drawH) * 0.5 - viewY * scale;
-    Transform rootTransform = new Transform(scale, 0, 0, scale, tx, ty);
+    // The viewBox meets the intrinsic viewport (xMidYMid meet), which stretches to the raster.
+    double scale = Math.min(this.width / viewWidth, this.height / viewHeight);
+    double tx = (this.width - viewWidth * scale) * 0.5 - viewX * scale;
+    double ty = (this.height - viewHeight * scale) * 0.5 - viewY * scale;
+    double sx = width / (double) this.width;
+    double sy = height / (double) this.height;
+    Transform rootTransform = new Transform(scale * sx, 0, 0, scale * sy, tx * sx, ty * sy);
     return new Rasterizer(width, height).render(nodes, rootTransform, currentColor, monochrome);
   }
 
@@ -240,9 +240,14 @@ public final class Svg implements Vector {
       float logicalH = (float) (attrH != null && attrH > 0 ? attrH : vh);
 
       List<Xml.Node> ancestors = new ArrayList<>();
-      StyleState rootStyle = applyStyle(StyleState.INITIAL, mergedAttrs(root, ancestors));
+      Map<String, String> rootAttrs = mergedAttrs(root, ancestors);
+      StyleState rootStyle = applyStyle(StyleState.INITIAL, rootAttrs);
       ancestors.add(root);
-      List<Node> nodes = parseChildren(root, rootStyle, ancestors, new HashSet<>());
+      List<Node> nodes = List.of(new Group(
+          Transform.parse(rootAttrs.get("transform")),
+          parseOpacity(rootAttrs.get("opacity"), 1.0),
+          resolveClipPath(rootAttrs.get("clip-path")),
+          parseChildren(root, rootStyle, ancestors, new HashSet<>())));
       return new Svg(logicalW, logicalH, vx, vy, vw, vh, nodes, usesCurrentColor, false);
     }
 
@@ -273,7 +278,7 @@ public final class Svg implements Vector {
         String id = node.attr("id");
         if (id != null && !id.isEmpty()) {
           List<ClipItem> items = new ArrayList<>();
-          collectClipItems(node, Transform.IDENTITY, items, new HashSet<>());
+          collectClipItems(node, Transform.parse(node.attr("transform")), items, new HashSet<>());
           if (!items.isEmpty()) {
             clipPaths.put(id, items);
           }
