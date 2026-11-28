@@ -26,12 +26,13 @@ This file holds the rules for working on the repository, and nothing else. What 
 | `editor/` | `rethinkj-ui-editor` | The code editor on `kit`, package `com.rethinkj.ui.editor` |
 | `languages/<language>/` | `rethinkj-ui-<language>` | A language for the code editor, such as `json` or `sql`, package `com.rethinkj.ui.<language>`; `languages/pom.xml` is their parent |
 | `diagram/` | `rethinkj-ui-diagram` | Optional diagrams on `kit`, such as a pannable, zoomable canvas, package `com.rethinkj.ui.diagram` |
+| `svg/` | `rethinkj-ui-svg` | Optional pure-Java SVG parser and rasterizer on `core`, package `com.rethinkj.ui.svg` |
 | `natives-<platform>/` | `rethinkj-ui-natives-<platform>` | SDL3, wgpu-native, FreeType and HarfBuzz for `windows-x64` and `linux-x64`; no Java code |
 | `fonts/`, `icons/` | `rethinkj-ui-fonts`, `-icons` | The default fonts and the icon font; no Java code |
 | `examples/` | not published | Runnable apps, written as a user of the library writes them |
 | `docs/` | not a Maven module | The documentation site, a Node project of its own |
 
-Dependencies point one way: `kit` depends on `core`, never the reverse. `editor` and `diagram` depend on `kit`, and a language module on `kit`, or on `editor` when it provides a `Language`; never the reverse, and of the JDK on `java.base` only.
+Dependencies point one way: `kit` and `svg` depend on `core`, never the reverse. `editor` and `diagram` depend on `kit`, and a language module on `kit`, or on `editor` when it provides a `Language`; never the reverse, and of the JDK on `java.base` only.
 
 ## Build
 

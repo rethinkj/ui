@@ -79,6 +79,8 @@ public final class El {
   private float lineHeight; // as a multiple of the font size, 0 when unset; see #lineHeight
   float resolvedLineHeight; // this element's or inherited, set by scaleText for rows and gutter
   private Image image;
+  private Vector vector;
+  private int vectorColor = Colors.BLACK;
   private Image.Fit fit = Image.Fit.FILL;
   private int revealRow = -1;
   private boolean focusable;
@@ -767,7 +769,43 @@ public final class El {
     return el;
   }
 
-  /** How the {@link #image} fills the content box when both its width and height are set. */
+  /**
+   * A scalable vector element ({@link Vector}): a leaf of role {@code img} that layout sizes to
+   * the graphic's logical dimensions and the renderer rasterizes for the drawn physical pixel size
+   * and scale. Sizing, aspect ratio, {@link #fit}, rounded corners, borders, shadows, opacity and
+   * motion work as for {@link #image(Image)}. When {@link Vector#usesCurrentColor} is true, {@link
+   * #color(int)} sets its current color (default {@link Colors#BLACK}).
+   */
+  public static El vector(Vector vector) {
+    Objects.requireNonNull(vector, "vector");
+    float width = vector.width();
+    float height = vector.height();
+    if (!(width > 0 && Float.isFinite(width) && height > 0 && Float.isFinite(height))) {
+      throw new IllegalArgumentException(
+          "A vector needs positive finite dimensions; got " + width + "x" + height + ".");
+    }
+    El el = new El();
+    el.vector = vector;
+    el.style.aspectRatio = width / height;
+    el.measure = (knownWidth, knownHeight, availableWidth, availableHeight) -> {
+      if (!Float.isNaN(knownWidth) && !Float.isNaN(knownHeight)) {
+        return new Measure.Size(knownWidth, knownHeight);
+      }
+      if (!Float.isNaN(knownWidth)) {
+        return new Measure.Size(knownWidth, knownWidth * height / width);
+      }
+      if (!Float.isNaN(knownHeight)) {
+        return new Measure.Size(knownHeight * width / height, knownHeight);
+      }
+      if (availableWidth >= 0 && availableWidth < width) {
+        return new Measure.Size(availableWidth, availableWidth * height / width);
+      }
+      return new Measure.Size(width, height);
+    };
+    return el;
+  }
+
+  /** How the {@link #image} or {@link #vector} fills the content box when both dimensions are set. */
   public El fit(Image.Fit fit) {
     this.fit = Objects.requireNonNull(fit, "fit");
     return this;
@@ -1815,13 +1853,15 @@ public final class El {
   }
 
   /**
-   * Sets the text color, or on a {@link #range} element the color of its parent's glyphs inside the
-   * range (0 keeps the parent's own colors).
+   * Sets the text color, the current color of a {@link #vector} element, or on a {@link #range}
+   * element the color of its parent's glyphs inside the range (0 keeps the parent's own colors).
    *
-   * @param argb the text color as 0xAARRGGBB
+   * @param argb the color as 0xAARRGGBB
    */
   public El color(int argb) {
-    if (text == null && rangeFrom >= 0) {
+    if (text == null && vector != null) {
+      vectorColor = argb;
+    } else if (text == null && rangeFrom >= 0) {
       rangeColor = argb;
     } else {
       textOnly("color").color(argb);
@@ -4986,11 +5026,11 @@ public final class El {
 
   /**
    * The role set with {@link #role}; without one, {@code textbox} for an {@link #editable} field
-   * and {@code img} for an {@link #image}.
+   * and {@code img} for an {@link #image} or {@link #vector}.
    */
   public String role() {
     if (role == null) {
-      return field != null ? "textbox" : image != null ? "img" : null;
+      return field != null ? "textbox" : image != null || vector != null ? "img" : null;
     }
     return role;
   }
@@ -5437,7 +5477,17 @@ public final class El {
     return image;
   }
 
-  /** How its image fills the content box; {@link Image.Fit#FILL} unless {@link #fit} says. */
+  /** The vector graphic of an element made with {@link #vector(Vector)}, or null. */
+  public Vector vector() {
+    return vector;
+  }
+
+  /** The current color of a {@link #vector(Vector)} element as 0xAARRGGBB. */
+  public int vectorColor() {
+    return vectorColor;
+  }
+
+  /** How its image or vector fills the content box; {@link Image.Fit#FILL} unless {@link #fit} says. */
   public Image.Fit fit() {
     return fit;
   }

@@ -2,15 +2,17 @@ package com.rethinkj.ui.kit;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.text.Font;
 import java.util.Objects;
 
 /**
  * An icon value that any kit component can show: a {@link Symbol} from the bundled icon font, a
- * {@link Glyph} from an app's own font ({@link #glyph}), or a {@link Picture} from an image
- * ({@link #image}). {@link #icon(Icon, Variant, float)} turns one into an element that is as wide
- * and as high as its size and does not shrink. In a row it lines up with the text beside it when
- * the row centers its children:
+ * {@link Glyph} from an app's own font ({@link #glyph}), a {@link Picture} from an image ({@link
+ * #image}), or a {@link Graphic} from a scalable {@link Vector} ({@link #vector}). {@link
+ * #icon(Icon, Variant, float)} turns one into an element that is as wide and as high as its size
+ * and does not shrink. In a row it lines up with the text beside it when the row centers its
+ * children:
  *
  * <pre>{@code
  * row().gap(theme.space().s()).align(Style.Align.CENTER).children(
@@ -20,13 +22,15 @@ import java.util.Objects;
  * <p>A {@link Symbol} uses the theme's {@link Theme.Type#icons}, by default {@link Font#icons()},
  * which needs the artifact {@code rethinkj-ui-icons} and is loaded when the first symbol is built.
  * A {@link Glyph} takes the variant's or component's color just as a symbol does; a {@link
- * Picture} keeps its own colors and dims to 40 % opacity while disabled. A symbol or glyph has no
- * role; a picture is an image element ({@code role=img}).
+ * Picture} keeps its own colors and dims to 40 % opacity while disabled. A {@link Graphic} takes
+ * the variant's or component's color when {@link Vector#usesCurrentColor} is true, and otherwise
+ * keeps its own colors and dims to 40 % opacity while disabled. A symbol or glyph has no role; a
+ * picture or graphic is an image element ({@code role=img}).
  * Its {@link #label} names it in a tree dump (for a symbol, its name in lower case, {@code
  * label="chevron_right"}); one that means something by itself, such as a button with no text, gets
  * a {@code label} on the element that takes the press.
  */
-public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture {
+public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Graphic {
 
   /** The color of an icon. */
   enum Variant {
@@ -88,16 +92,44 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture {
     }
 
     /**
-     * Sets the color of a symbol's or a glyph's element and leaves a picture's alone, which keeps
-     * its own colors: a picture is dimmed only when it is built with {@link Variant#DISABLED}.
+     * Sets the color of a symbol, glyph, or current-color vector element and leaves fixed-color
+     * pictures and vectors alone, which keep their own colors and dim only when disabled.
      */
     static El color(El icon, int color) {
-      return icon.text() != null ? icon.color(color) : icon;
+      if (icon.text() != null) {
+        return icon.color(color);
+      }
+      if (icon.vector() != null && icon.vector().usesCurrentColor()) {
+        return icon.color(color);
+      }
+      return icon;
     }
 
-    /** Dims an image element to the opacity of a picture that is off; leaves others alone. */
+    /**
+     * Dims an image or fixed-color vector element to the opacity of a picture that is off; leaves
+     * others alone.
+     */
     static El off(El icon) {
-      return icon.image() != null ? icon.opacity(icon.opacity() * DISABLED_OPACITY) : icon;
+      if (icon.image() != null || (icon.vector() != null && !icon.vector().usesCurrentColor())) {
+        return icon.opacity(icon.opacity() * DISABLED_OPACITY);
+      }
+      return icon;
+    }
+  }
+
+  /**
+   * A scalable {@link Vector} graphic shown as an icon, fitted whole inside the icon's square.
+   * When {@link Vector#usesCurrentColor} is true it takes the variant's or component's color like a
+   * {@link Symbol}; otherwise it keeps its own colors and dims to 40 % opacity while disabled.
+   *
+   * @param vector the vector graphic to show
+   * @param label what names the icon in a tree dump
+   */
+  record Graphic(Vector vector, String label) implements Icon {
+
+    public Graphic {
+      Objects.requireNonNull(vector, "vector");
+      Objects.requireNonNull(label, "label");
     }
   }
 
@@ -112,6 +144,11 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture {
   /** An image as an icon, keeping its own colors and dimmed while disabled. */
   static Picture image(com.rethinkj.ui.Image image, String label) {
     return new Picture(image, label);
+  }
+
+  /** A scalable vector graphic as an icon. */
+  static Graphic vector(Vector vector, String label) {
+    return new Graphic(vector, label);
   }
 
   /** The icon in the text color, {@link Theme.Sizes#icon} high. */
@@ -183,6 +220,17 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture {
             .label(picture.label())
             .size(size, size)
             .shrink(0);
+        yield variant == Variant.DISABLED ? Picture.off(el) : el;
+      }
+      case Graphic graphic -> {
+        El el = El.vector(graphic.vector())
+            .fit(com.rethinkj.ui.Image.Fit.CONTAIN)
+            .label(graphic.label())
+            .size(size, size)
+            .shrink(0);
+        if (graphic.vector().usesCurrentColor()) {
+          yield el.color(color);
+        }
         yield variant == Variant.DISABLED ? Picture.off(el) : el;
       }
     };

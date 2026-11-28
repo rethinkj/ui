@@ -19,6 +19,7 @@ import com.rethinkj.ui.Headless;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.kit.Icon.Variant;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.text.Font;
@@ -328,6 +329,74 @@ class IconTest {
     assertEquals(T.size().icon(), symbol.width());
     El count = Theme.CURRENT.with(theme, () -> AppIcon.count(16, 0xFF000000, 3));
     assertSame(customCount, count.children().getFirst().text().font());
+  }
+
+  @Test
+  void vectorIconsTintWhenCurrentColorAndDimWhenFixedColor() {
+    Icon tinted = Icon.vector(sampleVector(true), "search_svg");
+    Icon fixed = Icon.vector(sampleVector(false), "logo_svg");
+
+    El tintedDanger = Theme.CURRENT.with(
+        T,
+        () -> Button.icon(
+            GHOST, tinted, "Search", () -> {}, Button.options().tone(Button.Tone.DANGER)));
+    El tintedOff = Theme.CURRENT.with(
+        T,
+        () ->
+            Button.icon(GHOST, tinted, "Search", null, Button.options().tone(Button.Tone.DANGER)));
+    El fixedOn = Theme.CURRENT.with(T, () -> Button.icon(GHOST, fixed, "Logo", () -> {}));
+    El fixedOff = Theme.CURRENT.with(T, () -> Button.icon(GHOST, fixed, "Logo", null));
+
+    El tOn = tintedDanger.children().getFirst();
+    El tOff = tintedOff.children().getFirst();
+    assertEquals(T.danger().text(), tOn.vectorColor());
+    assertEquals(1f, tOn.opacity());
+    assertEquals(T.text().disabled(), tOff.vectorColor());
+    assertEquals(1f, tOff.opacity());
+
+    El fOn = fixedOn.children().getFirst();
+    El fOff = fixedOff.children().getFirst();
+    assertEquals(1f, fOn.opacity());
+    assertEquals(0.4f, fOff.opacity());
+    assertTrue(fixedOn.dump().contains("vector role=img label=\"logo_svg\""), fixedOn.dump());
+
+    El combo = Theme.CURRENT.with(
+        T,
+        () -> ComboBox.items(
+            List.of(ComboBox.item("Logo").icon(fixed)), 0, new ComboBox.State(), null));
+    assertEquals(0.4f, labelled(combo, "logo_svg").opacity());
+  }
+
+  private static Vector sampleVector(boolean currentColor) {
+    return new Vector() {
+      @Override
+      public float width() {
+        return 24;
+      }
+
+      @Override
+      public float height() {
+        return 24;
+      }
+
+      @Override
+      public boolean usesCurrentColor() {
+        return currentColor;
+      }
+
+      @Override
+      public Pixels rasterize(int width, int height, int color) {
+        int c = currentColor ? color : 0xFF38BDF8;
+        byte[] rgba = new byte[width * height * 4];
+        for (int i = 0; i < rgba.length; i += 4) {
+          rgba[i] = (byte) ((c >>> 16) & 0xFF);
+          rgba[i + 1] = (byte) ((c >>> 8) & 0xFF);
+          rgba[i + 2] = (byte) (c & 0xFF);
+          rgba[i + 3] = (byte) (c >>> 24);
+        }
+        return new Pixels(width, height, rgba);
+      }
+    };
   }
 
   /** The first element in the tree under {@code el} with this label, or null. */

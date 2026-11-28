@@ -41,6 +41,7 @@
 
   <modules>
     <module>core</module>
+    <module>svg</module>
     <module>kit</module>
     <module>editor</module>
     <module>languages</module>
@@ -183,6 +184,10 @@
                   <group>
                     <title>Diagram</title>
                     <packages>com.rethinkj.ui.diagram</packages>
+                  </group>
+                  <group>
+                    <title>SVG</title>
+                    <packages>com.rethinkj.ui.svg</packages>
                   </group>
                 </groups>
               </configuration>

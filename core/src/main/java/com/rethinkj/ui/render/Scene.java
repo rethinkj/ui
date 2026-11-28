@@ -11,6 +11,7 @@ import com.rethinkj.ui.Shadow;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.Text;
+import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.text.Atlas;
 import com.rethinkj.ui.text.GlyphRun;
 import com.rethinkj.ui.text.TextRendering;
@@ -922,7 +923,7 @@ public final class Scene {
       // far as that content leaves room.
       float[] room = new float[4];
       for (int c = 0; c < 4; c++) {
-        room[c] = el.text() != null || el.image() != null
+        room[c] = el.text() != null || el.image() != null || el.vector() != null
             ? borders[c] + el.padding(SIDES[c])
             : c % 2 == 0 ? height : width;
       }
@@ -960,6 +961,25 @@ public final class Scene {
     if (el.image() != null && inside) {
       image(
           el.image(),
+          el.fit(),
+          left,
+          top,
+          width,
+          height,
+          borders[0] + el.padding(Side.TOP),
+          borders[1] + el.padding(Side.RIGHT),
+          borders[2] + el.padding(Side.BOTTOM),
+          borders[3] + el.padding(Side.LEFT),
+          shown,
+          radii,
+          opacity,
+          clip,
+          free);
+    }
+    if (el.vector() != null && inside) {
+      vector(
+          el.vector(),
+          el.vectorColor(),
           el.fit(),
           left,
           top,
@@ -1315,6 +1335,111 @@ public final class Scene {
       put(offset + slot, 0);
     }
     count++;
+  }
+
+  /**
+   * Appends a rasterized {@link Vector} fitted into the element's content box, cached in the atlas
+   * as a color glyph (or as an image instance when larger than an atlas page).
+   */
+  private void vector(
+      Vector vector,
+      int currentColor,
+      Image.Fit fit,
+      float left,
+      float top,
+      float width,
+      float height,
+      float insetTop,
+      float insetRight,
+      float insetBottom,
+      float insetLeft,
+      float[] shown,
+      float[] radii,
+      float opacity,
+      int clip,
+      boolean free) {
+    float l = left + insetLeft;
+    float t = top + insetTop;
+    float r = left + width - insetRight;
+    float b = top + height - insetBottom;
+    if (!free) {
+      l = edge(l);
+      t = edge(t);
+      r = edge(r);
+      b = edge(b);
+    }
+    if (!(r > l && b > t)) {
+      return;
+    }
+    float x = l;
+    float y = t;
+    float w = r - l;
+    float h = b - t;
+    if (fit != Image.Fit.FILL) {
+      float vw = vector.width();
+      float vh = vector.height();
+      float k = fit == Image.Fit.CONTAIN ? Math.min(w / vw, h / vh) : Math.max(w / vw, h / vh);
+      float fitW = vw * k;
+      float fitH = vh * k;
+      x = l + (w - fitW) / 2;
+      y = t + (h - fitH) / 2;
+      w = fitW;
+      h = fitH;
+      if (!free) {
+        w = edge(x + w) - edge(x);
+        h = edge(y + h) - edge(y);
+        x = edge(x);
+        y = edge(y);
+      }
+    }
+    boolean rounded = radii[0] > 0 || radii[1] > 0 || radii[2] > 0 || radii[3] > 0;
+    boolean beyond = x < l || y < t || x + w > r || y + h > b;
+    int own = clip;
+    if (rounded) {
+      own = paddingClip(left, top, width, height, shown, radii, clip);
+      if (own < 0) {
+        return;
+      }
+    }
+    if (beyond) {
+      own = clip(l, t, r, b, SQUARE, own);
+      if (own < 0) {
+        return;
+      }
+    }
+    float clipX = clipGet(own, X);
+    float clipY = clipGet(own, Y);
+    float clipRight = clipX + clipGet(own, WIDTH);
+    float clipBottom = clipY + clipGet(own, HEIGHT);
+    if (!(x < clipRight && x + w > clipX && y < clipBottom && y + h > clipY)) {
+      return;
+    }
+    float s = Float.isNaN(scale) ? 1f : scale;
+    int pw = Math.max(1, Math.round(w * s));
+    int ph = Math.max(1, Math.round(h * s));
+    if (pw + 1 <= atlas.pageSize() && ph + 1 <= atlas.pageSize()) {
+      Atlas.Slot slot = atlas.vector(vector, pw, ph, currentColor);
+      if (!slot.isEmpty()) {
+        glyph(x, y, pw / s, ph / s, slot, Colors.WHITE, opacity, own, 0);
+      }
+      return;
+    }
+    image(
+        Image.of(vector.rasterize(pw, ph, currentColor), s),
+        fit,
+        left,
+        top,
+        width,
+        height,
+        insetTop,
+        insetRight,
+        insetBottom,
+        insetLeft,
+        shown,
+        radii,
+        opacity,
+        clip,
+        free);
   }
 
   /**

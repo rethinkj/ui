@@ -1,0 +1,827 @@
+package com.rethinkj.ui.svg;
+
+import com.rethinkj.ui.Colors;
+import com.rethinkj.ui.Vector;
+import com.rethinkj.ui.render.Pixels;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * A parsed SVG graphic implementing {@link Vector}, parsed and rasterized in pure Java with no
+ * native libraries or {@code java.desktop} / {@code java.xml} dependencies.
+ *
+ * <p>Supports standard icon SVGs: {@code viewBox}, {@code <path>} (all commands including
+ * elliptical arcs), {@code <rect>}, {@code <circle>}, {@code <ellipse>}, {@code <line>}, {@code
+ * <polyline>}, {@code <polygon>}, {@code <g>}, {@code <defs>}, {@code <use>}, {@code <clipPath>},
+ * {@code <linearGradient>}, {@code <radialGradient>}, {@code transform}, inline {@code style},
+ * {@code fill}, {@code stroke} (width, caps, joins, miter limit, dash arrays), {@code opacity} and
+ * {@code currentColor}.
+ *
+ * <p>Keep a parsed {@code Svg} in your app's state and pass the same instance to {@code
+ * El.vector(svg)} or {@code Icon.vector(svg, label)} so the atlas caches its rasterized bitmaps.
+ */
+public final class Svg implements Vector {
+
+  sealed interface Node permits Group, Shape {}
+
+  record ClipItem(Path path, Transform transform, Rasterizer.FillRule fillRule) {}
+
+  record Group(Transform transform, double opacity, List<ClipItem> clipPaths, List<Node> children)
+      implements Node {}
+
+  record Shape(
+      Path path,
+      Transform transform,
+      Paint fill,
+      double fillOpacity,
+      Rasterizer.FillRule fillRule,
+      Paint stroke,
+      double strokeOpacity,
+      double strokeWidth,
+      Stroker.Cap lineCap,
+      Stroker.Join lineJoin,
+      double miterLimit,
+      double[] dashArray,
+      double dashOffset,
+      double opacity,
+      List<ClipItem> clipPaths)
+      implements Node {}
+
+  private final float width;
+  private final float height;
+  private final double viewX;
+  private final double viewY;
+  private final double viewWidth;
+  private final double viewHeight;
+  private final List<Node> nodes;
+  private final boolean usesCurrentColor;
+  private final boolean monochrome;
+
+  private Svg(
+      float width,
+      float height,
+      double viewX,
+      double viewY,
+      double viewWidth,
+      double viewHeight,
+      List<Node> nodes,
+      boolean usesCurrentColor,
+      boolean monochrome) {
+    this.width = width;
+    this.height = height;
+    this.viewX = viewX;
+    this.viewY = viewY;
+    this.viewWidth = viewWidth;
+    this.viewHeight = viewHeight;
+    this.nodes = nodes;
+    this.usesCurrentColor = usesCurrentColor;
+    this.monochrome = monochrome;
+  }
+
+  /**
+   * Parses an SVG document from UTF-8 bytes.
+   *
+   * @throws IllegalArgumentException if the bytes are not a valid SVG document
+   */
+  public static Svg parse(byte[] bytes) {
+    Objects.requireNonNull(bytes, "bytes");
+    return parse(new String(bytes, StandardCharsets.UTF_8));
+  }
+
+  /**
+   * Parses an SVG document string.
+   *
+   * @throws IllegalArgumentException if the text is not a valid SVG document
+   */
+  public static Svg parse(String xml) {
+    Objects.requireNonNull(xml, "xml");
+    Xml.Node root = Xml.parse(xml);
+    if (!root.tag().equals("svg")) {
+      throw new IllegalArgumentException(
+          "Expected an <svg> root element, found <" + root.tag() + ">.");
+    }
+    return new Parser(root).build();
+  }
+
+  @Override
+  public float width() {
+    return width;
+  }
+
+  @Override
+  public float height() {
+    return height;
+  }
+
+  @Override
+  public boolean usesCurrentColor() {
+    return monochrome || usesCurrentColor;
+  }
+
+  /**
+   * Returns a monochrome view of this graphic where every non-transparent fill and stroke uses
+   * {@code currentColor}. Useful for single-color SVG icons that hardcode a color (such as black
+   * or {@code #212121}) instead of {@code currentColor}.
+   */
+  public Svg monochrome() {
+    return monochrome
+        ? this
+        : new Svg(width, height, viewX, viewY, viewWidth, viewHeight, nodes, true, true);
+  }
+
+  /** Rasterizes this graphic into {@code width} by {@code height} pixels with black as currentColor. */
+  public Pixels rasterize(int width, int height) {
+    return rasterize(width, height, Colors.BLACK);
+  }
+
+  @Override
+  public Pixels rasterize(int width, int height, int currentColor) {
+    if (width <= 0 || height <= 0) {
+      throw new IllegalArgumentException(
+          "Target size must be positive; got " + width + "x" + height + ".");
+    }
+    // Fit viewBox into target preserving aspect ratio, centered (xMidYMid meet).
+    double scale = Math.min(width / viewWidth, height / viewHeight);
+    double drawW = viewWidth * scale;
+    double drawH = viewHeight * scale;
+    double tx = (width - drawW) * 0.5 - viewX * scale;
+    double ty = (height - drawH) * 0.5 - viewY * scale;
+    Transform rootTransform = new Transform(scale, 0, 0, scale, tx, ty);
+    return new Rasterizer(width, height).render(nodes, rootTransform, currentColor, monochrome);
+  }
+
+  // ---- SVG document parser -----------------------------------------------------------------
+
+  private record StyleState(
+      Paint fill,
+      double fillOpacity,
+      Rasterizer.FillRule fillRule,
+      Paint stroke,
+      double strokeOpacity,
+      double strokeWidth,
+      Stroker.Cap lineCap,
+      Stroker.Join lineJoin,
+      double miterLimit,
+      double[] dashArray,
+      double dashOffset,
+      Integer color) {
+
+    static final StyleState INITIAL = new StyleState(
+        Paint.BLACK,
+        1.0,
+        Rasterizer.FillRule.NONZERO,
+        Paint.NONE,
+        1.0,
+        1.0,
+        Stroker.Cap.BUTT,
+        Stroker.Join.MITER,
+        4.0,
+        null,
+        0.0,
+        null);
+  }
+
+  private static final class Parser {
+    private final Xml.Node root;
+    private final Map<String, Xml.Node> byId = new HashMap<>();
+    private final Map<String, Paint> gradients = new HashMap<>();
+    private final Map<String, List<ClipItem>> clipPaths = new HashMap<>();
+    private boolean usesCurrentColor;
+
+    Parser(Xml.Node root) {
+      this.root = root;
+      indexIds(root);
+      parseDefs(root);
+    }
+
+    Svg build() {
+      double[] vb = parseViewBox(root.attr("viewBox"));
+      Double attrW = parseLength(root.attr("width"));
+      Double attrH = parseLength(root.attr("height"));
+      double vw;
+      double vh;
+      double vx = 0;
+      double vy = 0;
+      if (vb != null) {
+        vx = vb[0];
+        vy = vb[1];
+        vw = vb[2];
+        vh = vb[3];
+      } else if (attrW != null && attrH != null && attrW > 0 && attrH > 0) {
+        vw = attrW;
+        vh = attrH;
+      } else {
+        throw new IllegalArgumentException(
+            "An <svg> element needs a positive viewBox or positive width and height.");
+      }
+      if (!(vw > 0 && vh > 0)) {
+        throw new IllegalArgumentException(
+            "SVG viewBox dimensions must be positive; got " + vw + "x" + vh + ".");
+      }
+      float logicalW = (float) (attrW != null && attrW > 0 ? attrW : vw);
+      float logicalH = (float) (attrH != null && attrH > 0 ? attrH : vh);
+
+      StyleState rootStyle = applyStyle(StyleState.INITIAL, root);
+      List<Node> nodes = parseChildren(root, rootStyle, new HashSet<>());
+      return new Svg(logicalW, logicalH, vx, vy, vw, vh, nodes, usesCurrentColor, false);
+    }
+
+    private void indexIds(Xml.Node node) {
+      String id = node.attr("id");
+      if (id != null && !id.isEmpty()) {
+        byId.putIfAbsent(id, node);
+      }
+      for (Xml.Node child : node.children()) {
+        indexIds(child);
+      }
+    }
+
+    private void parseDefs(Xml.Node node) {
+      String tag = node.tag();
+      if (tag.equals("linearGradient") || tag.equals("radialGradient")) {
+        String id = node.attr("id");
+        if (id != null && !id.isEmpty()) {
+          Paint grad = parseGradient(node, new HashSet<>());
+          if (grad != null) {
+            gradients.put(id, grad);
+          }
+        }
+      } else if (tag.equals("clipPath")) {
+        String id = node.attr("id");
+        if (id != null && !id.isEmpty()) {
+          List<ClipItem> items = new ArrayList<>();
+          collectClipItems(node, Transform.IDENTITY, items, new HashSet<>());
+          if (!items.isEmpty()) {
+            clipPaths.put(id, items);
+          }
+        }
+      }
+      for (Xml.Node child : node.children()) {
+        parseDefs(child);
+      }
+    }
+
+    private Paint parseGradient(Xml.Node node, Set<String> seen) {
+      String id = node.attr("id");
+      if (id != null && !seen.add(id)) {
+        return null;
+      }
+      // Follow href / xlink:href inheritance chain (nearest attribute wins).
+      List<Xml.Node> chain = new ArrayList<>();
+      Xml.Node cur = node;
+      Set<Xml.Node> visited = new HashSet<>();
+      while (cur != null && visited.add(cur)) {
+        chain.add(cur);
+        String ref = href(cur);
+        cur = ref != null ? byId.get(ref) : null;
+      }
+
+      List<Paint.Stop> stops = List.of();
+      for (Xml.Node link : chain) {
+        List<Paint.Stop> parsed = parseStops(link);
+        if (!parsed.isEmpty()) {
+          stops = parsed;
+          break;
+        }
+      }
+      if (stops.isEmpty()) {
+        return null;
+      }
+
+      boolean userSpace = "userSpaceOnUse".equals(chainAttr(chain, "gradientUnits"));
+      Transform transform = Transform.parse(chainAttr(chain, "gradientTransform"));
+      Paint.Spread spread = parseSpread(chainAttr(chain, "spreadMethod"));
+
+      if (node.tag().equals("linearGradient")) {
+        double x1 = parseGradientCoord(chainAttr(chain, "x1"), userSpace, 0.0);
+        double y1 = parseGradientCoord(chainAttr(chain, "y1"), userSpace, 0.0);
+        double x2 = parseGradientCoord(chainAttr(chain, "x2"), userSpace, userSpace ? 0.0 : 1.0);
+        double y2 = parseGradientCoord(chainAttr(chain, "y2"), userSpace, 0.0);
+        return new Paint.LinearGradient(x1, y1, x2, y2, userSpace, transform, spread, stops);
+      } else {
+        double cx = parseGradientCoord(chainAttr(chain, "cx"), userSpace, 0.5);
+        double cy = parseGradientCoord(chainAttr(chain, "cy"), userSpace, 0.5);
+        double r = parseGradientCoord(chainAttr(chain, "r"), userSpace, 0.5);
+        double fx = parseGradientCoord(chainAttr(chain, "fx"), userSpace, cx);
+        double fy = parseGradientCoord(chainAttr(chain, "fy"), userSpace, cy);
+        return new Paint.RadialGradient(cx, cy, r, fx, fy, userSpace, transform, spread, stops);
+      }
+    }
+
+    private List<Paint.Stop> parseStops(Xml.Node gradient) {
+      List<Paint.Stop> stops = new ArrayList<>();
+      double prevOffset = 0.0;
+      for (Xml.Node child : gradient.children()) {
+        if (!child.tag().equals("stop")) {
+          continue;
+        }
+        Map<String, String> merged = mergedAttrs(child);
+        double offset = parseStopOffset(merged.get("offset"), prevOffset);
+        offset = Math.clamp(offset, prevOffset, 1.0);
+        prevOffset = offset;
+        String colorStr = merged.get("stop-color");
+        boolean isCurrent = colorStr != null && colorStr.trim().equalsIgnoreCase("currentcolor");
+        int argb = Colors.BLACK;
+        if (!isCurrent && colorStr != null) {
+          Integer parsed = Paint.parseColor(colorStr);
+          if (parsed != null) {
+            argb = parsed;
+          }
+        }
+        double opacity = parseOpacity(merged.get("stop-opacity"), 1.0);
+        stops.add(new Paint.Stop(offset, argb, isCurrent, opacity));
+      }
+      stops.sort(Comparator.comparingDouble(Paint.Stop::offset));
+      return stops;
+    }
+
+    private void collectClipItems(
+        Xml.Node parent, Transform acc, List<ClipItem> out, Set<String> activeUse) {
+      for (Xml.Node child : parent.children()) {
+        Transform t = acc.multiply(Transform.parse(child.attr("transform")));
+        if (child.tag().equals("use")) {
+          String ref = href(child);
+          Xml.Node target = ref != null ? byId.get(ref) : null;
+          if (target != null && activeUse.add(ref)) {
+            double ux = parseNumberOr(child.attr("x"), 0);
+            double uy = parseNumberOr(child.attr("y"), 0);
+            Transform ut = (ux != 0 || uy != 0) ? t.multiply(Transform.translate(ux, uy)) : t;
+            Path p = shapePath(target);
+            if (p != null) {
+              out.add(new ClipItem(
+                  p,
+                  ut.multiply(Transform.parse(target.attr("transform"))),
+                  parseClipRule(target)));
+            }
+            activeUse.remove(ref);
+          }
+          continue;
+        }
+        Path p = shapePath(child);
+        if (p != null && !p.isEmpty()) {
+          out.add(new ClipItem(p, t, parseClipRule(child)));
+        }
+      }
+    }
+
+    private List<Node> parseChildren(
+        Xml.Node parent, StyleState parentStyle, Set<String> activeUse) {
+      List<Node> out = new ArrayList<>();
+      for (Xml.Node child : parent.children()) {
+        Node parsed = parseNode(child, parentStyle, activeUse);
+        if (parsed != null) {
+          out.add(parsed);
+        }
+      }
+      return out;
+    }
+
+    private Node parseNode(Xml.Node elem, StyleState parentStyle, Set<String> activeUse) {
+      String tag = elem.tag();
+      if (tag.equals("defs")
+          || tag.equals("title")
+          || tag.equals("desc")
+          || tag.equals("metadata")
+          || tag.equals("linearGradient")
+          || tag.equals("radialGradient")
+          || tag.equals("clipPath")
+          || tag.equals("style")) {
+        return null;
+      }
+      Map<String, String> attrs = mergedAttrs(elem);
+      if ("none".equalsIgnoreCase(attrs.get("display"))) {
+        return null;
+      }
+      boolean hidden = "hidden".equalsIgnoreCase(attrs.get("visibility"))
+          || "collapse".equalsIgnoreCase(attrs.get("visibility"));
+      StyleState style = applyStyle(parentStyle, attrs);
+      Transform transform = Transform.parse(attrs.get("transform"));
+      double opacity = parseOpacity(attrs.get("opacity"), 1.0);
+      List<ClipItem> clip = resolveClipPath(attrs.get("clip-path"));
+
+      if (tag.equals("g") || tag.equals("svg") || tag.equals("a")) {
+        if (tag.equals("svg")) {
+          double x = parseNumberOr(attrs.get("x"), 0);
+          double y = parseNumberOr(attrs.get("y"), 0);
+          if (x != 0 || y != 0) {
+            transform = transform.multiply(Transform.translate(x, y));
+          }
+        }
+        List<Node> children = parseChildren(elem, style, activeUse);
+        if (children.isEmpty()) {
+          return null;
+        }
+        return new Group(transform, opacity, clip, children);
+      }
+
+      if (tag.equals("use")) {
+        String ref = href(elem);
+        if (ref == null || !activeUse.add(ref)) {
+          return null;
+        }
+        try {
+          Xml.Node target = byId.get(ref);
+          if (target == null) {
+            return null;
+          }
+          double x = parseNumberOr(attrs.get("x"), 0);
+          double y = parseNumberOr(attrs.get("y"), 0);
+          Transform useTransform =
+              (x != 0 || y != 0) ? transform.multiply(Transform.translate(x, y)) : transform;
+          Node referenced = parseNode(target, style, activeUse);
+          if (referenced == null) {
+            return null;
+          }
+          return new Group(useTransform, opacity, clip, List.of(referenced));
+        } finally {
+          activeUse.remove(ref);
+        }
+      }
+
+      if (hidden) {
+        return null;
+      }
+      Path path = shapePath(elem);
+      if (path == null || path.isEmpty()) {
+        return null;
+      }
+      Paint fill = resolveCurrentColor(style.fill(), style.color());
+      Paint stroke = resolveCurrentColor(style.stroke(), style.color());
+      if (fill.usesCurrentColor() || stroke.usesCurrentColor()) {
+        usesCurrentColor = true;
+      }
+      return new Shape(
+          path,
+          transform,
+          fill,
+          style.fillOpacity(),
+          style.fillRule(),
+          stroke,
+          style.strokeOpacity(),
+          style.strokeWidth(),
+          style.lineCap(),
+          style.lineJoin(),
+          style.miterLimit(),
+          style.dashArray(),
+          style.dashOffset(),
+          opacity,
+          clip);
+    }
+
+    /**
+     * If an ancestor set an explicit {@code color="#..."} attribute, {@code currentColor} resolves
+     * to that color; otherwise it remains dynamic and comes from the element's {@code El.color}.
+     */
+    private static Paint resolveCurrentColor(Paint paint, Integer explicitColor) {
+      if (explicitColor != null && paint instanceof Paint.CurrentColor) {
+        return new Paint.Solid(explicitColor);
+      }
+      return paint;
+    }
+
+    private List<ClipItem> resolveClipPath(String attr) {
+      if (attr == null || attr.isBlank() || attr.equalsIgnoreCase("none")) {
+        return List.of();
+      }
+      String s = attr.trim();
+      if (s.regionMatches(true, 0, "url(", 0, 4)) {
+        int close = s.indexOf(')');
+        if (close > 4) {
+          String ref = s.substring(4, close).trim();
+          if ((ref.startsWith("\"") && ref.endsWith("\""))
+              || (ref.startsWith("'") && ref.endsWith("'"))) {
+            ref = ref.substring(1, ref.length() - 1).trim();
+          }
+          if (ref.startsWith("#")) {
+            List<ClipItem> found = clipPaths.get(ref.substring(1));
+            if (found != null) {
+              return found;
+            }
+          }
+        }
+      }
+      return List.of();
+    }
+
+    private StyleState applyStyle(StyleState base, Xml.Node elem) {
+      return applyStyle(base, mergedAttrs(elem));
+    }
+
+    private StyleState applyStyle(StyleState base, Map<String, String> attrs) {
+      Paint fill = base.fill();
+      double fillOpacity = base.fillOpacity();
+      Rasterizer.FillRule fillRule = base.fillRule();
+      Paint stroke = base.stroke();
+      double strokeOpacity = base.strokeOpacity();
+      double strokeWidth = base.strokeWidth();
+      Stroker.Cap lineCap = base.lineCap();
+      Stroker.Join lineJoin = base.lineJoin();
+      double miterLimit = base.miterLimit();
+      double[] dashArray = base.dashArray();
+      double dashOffset = base.dashOffset();
+      Integer color = base.color();
+
+      String colorAttr = attrs.get("color");
+      if (colorAttr != null) {
+        if (colorAttr.trim().equalsIgnoreCase("currentcolor")) {
+          color = null;
+        } else {
+          Integer parsedColor = Paint.parseColor(colorAttr);
+          if (parsedColor != null) {
+            color = parsedColor;
+          }
+        }
+      }
+
+      Paint parsedFill = Paint.parse(attrs.get("fill"), gradients);
+      if (parsedFill != null) {
+        fill = parsedFill;
+      }
+      if (attrs.containsKey("fill-opacity")) {
+        fillOpacity = parseOpacity(attrs.get("fill-opacity"), fillOpacity);
+      }
+      String fr = attrs.get("fill-rule");
+      if (fr != null) {
+        if (fr.trim().equalsIgnoreCase("evenodd")) {
+          fillRule = Rasterizer.FillRule.EVENODD;
+        } else if (fr.trim().equalsIgnoreCase("nonzero")) {
+          fillRule = Rasterizer.FillRule.NONZERO;
+        }
+      }
+
+      Paint parsedStroke = Paint.parse(attrs.get("stroke"), gradients);
+      if (parsedStroke != null) {
+        stroke = parsedStroke;
+      }
+      if (attrs.containsKey("stroke-opacity")) {
+        strokeOpacity = parseOpacity(attrs.get("stroke-opacity"), strokeOpacity);
+      }
+      if (attrs.containsKey("stroke-width")) {
+        Double sw = parseLength(attrs.get("stroke-width"));
+        if (sw != null && sw >= 0) {
+          strokeWidth = sw;
+        }
+      }
+      String lc = attrs.get("stroke-linecap");
+      if (lc != null) {
+        lineCap = switch (lc.trim().toLowerCase(Locale.ROOT)) {
+          case "round" -> Stroker.Cap.ROUND;
+          case "square" -> Stroker.Cap.SQUARE;
+          case "butt" -> Stroker.Cap.BUTT;
+          default -> lineCap;
+        };
+      }
+      String lj = attrs.get("stroke-linejoin");
+      if (lj != null) {
+        lineJoin = switch (lj.trim().toLowerCase(Locale.ROOT)) {
+          case "round" -> Stroker.Join.ROUND;
+          case "bevel" -> Stroker.Join.BEVEL;
+          case "miter" -> Stroker.Join.MITER;
+          default -> lineJoin;
+        };
+      }
+      if (attrs.containsKey("stroke-miterlimit")) {
+        double ml = parseNumberOr(attrs.get("stroke-miterlimit"), miterLimit);
+        if (ml >= 1.0) {
+          miterLimit = ml;
+        }
+      }
+      String da = attrs.get("stroke-dasharray");
+      if (da != null) {
+        if (da.trim().equalsIgnoreCase("none")) {
+          dashArray = null;
+        } else {
+          List<Double> nums = Transform.parseNumbers(da);
+          if (!nums.isEmpty()) {
+            double[] arr = new double[nums.size()];
+            boolean valid = true;
+            for (int i = 0; i < nums.size(); i++) {
+              arr[i] = nums.get(i);
+              if (arr[i] < 0) {
+                valid = false;
+                break;
+              }
+            }
+            if (valid) {
+              dashArray = arr;
+            }
+          }
+        }
+      }
+      if (attrs.containsKey("stroke-dashoffset")) {
+        dashOffset = parseNumberOr(attrs.get("stroke-dashoffset"), dashOffset);
+      }
+
+      return new StyleState(
+          fill,
+          fillOpacity,
+          fillRule,
+          stroke,
+          strokeOpacity,
+          strokeWidth,
+          lineCap,
+          lineJoin,
+          miterLimit,
+          dashArray,
+          dashOffset,
+          color);
+    }
+
+    private static Path shapePath(Xml.Node elem) {
+      return switch (elem.tag()) {
+        case "path" -> Path.parse(elem.attr("d"));
+        case "rect" -> {
+          double x = parseNumberOr(elem.attr("x"), 0);
+          double y = parseNumberOr(elem.attr("y"), 0);
+          double w = parseNumberOr(elem.attr("width"), 0);
+          double h = parseNumberOr(elem.attr("height"), 0);
+          Double rxAttr = parseLength(elem.attr("rx"));
+          Double ryAttr = parseLength(elem.attr("ry"));
+          double rx = rxAttr != null ? rxAttr : (ryAttr != null ? ryAttr : 0);
+          double ry = ryAttr != null ? ryAttr : (rxAttr != null ? rxAttr : 0);
+          yield Path.rect(x, y, w, h, rx, ry);
+        }
+        case "circle" ->
+          Path.circle(
+              parseNumberOr(elem.attr("cx"), 0),
+              parseNumberOr(elem.attr("cy"), 0),
+              parseNumberOr(elem.attr("r"), 0));
+        case "ellipse" ->
+          Path.ellipse(
+              parseNumberOr(elem.attr("cx"), 0),
+              parseNumberOr(elem.attr("cy"), 0),
+              parseNumberOr(elem.attr("rx"), 0),
+              parseNumberOr(elem.attr("ry"), 0));
+        case "line" ->
+          Path.line(
+              parseNumberOr(elem.attr("x1"), 0),
+              parseNumberOr(elem.attr("y1"), 0),
+              parseNumberOr(elem.attr("x2"), 0),
+              parseNumberOr(elem.attr("y2"), 0));
+        case "polyline" -> Path.poly(Transform.parseNumbers(orEmpty(elem.attr("points"))), false);
+        case "polygon" -> Path.poly(Transform.parseNumbers(orEmpty(elem.attr("points"))), true);
+        default -> null;
+      };
+    }
+
+    private static Map<String, String> mergedAttrs(Xml.Node elem) {
+      String style = elem.attr("style");
+      if (style == null || style.isBlank()) {
+        return elem.attrs();
+      }
+      Map<String, String> merged = new LinkedHashMap<>(elem.attrs());
+      for (String decl : style.split(";")) {
+        int colon = decl.indexOf(':');
+        if (colon > 0) {
+          String key = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
+          String val = decl.substring(colon + 1).trim();
+          if (!key.isEmpty() && !val.isEmpty()) {
+            merged.put(key, val);
+          }
+        }
+      }
+      return merged;
+    }
+
+    private static Rasterizer.FillRule parseClipRule(Xml.Node elem) {
+      String cr = mergedAttrs(elem).get("clip-rule");
+      return "evenodd".equalsIgnoreCase(cr)
+          ? Rasterizer.FillRule.EVENODD
+          : Rasterizer.FillRule.NONZERO;
+    }
+
+    private static String href(Xml.Node node) {
+      String raw = node.attr("href");
+      if (raw == null) {
+        raw = node.attr("xlink:href");
+      }
+      if (raw == null) {
+        return null;
+      }
+      String s = raw.trim();
+      return s.startsWith("#") ? s.substring(1) : null;
+    }
+
+    private static String chainAttr(List<Xml.Node> chain, String name) {
+      for (Xml.Node node : chain) {
+        String v = node.attr(name);
+        if (v != null && !v.isBlank()) {
+          return v;
+        }
+      }
+      return null;
+    }
+
+    private static Paint.Spread parseSpread(String value) {
+      if (value == null) {
+        return Paint.Spread.PAD;
+      }
+      return switch (value.trim().toLowerCase(Locale.ROOT)) {
+        case "reflect" -> Paint.Spread.REFLECT;
+        case "repeat" -> Paint.Spread.REPEAT;
+        default -> Paint.Spread.PAD;
+      };
+    }
+
+    private static double parseGradientCoord(String raw, boolean userSpace, double fallback) {
+      if (raw == null || raw.isBlank()) {
+        return fallback;
+      }
+      String s = raw.trim();
+      if (s.endsWith("%")) {
+        try {
+          double pct = Double.parseDouble(s.substring(0, s.length() - 1).trim());
+          return userSpace ? pct : pct / 100.0;
+        } catch (NumberFormatException e) {
+          return fallback;
+        }
+      }
+      return parseNumberOr(s, fallback);
+    }
+
+    private static double parseStopOffset(String raw, double fallback) {
+      if (raw == null || raw.isBlank()) {
+        return fallback;
+      }
+      String s = raw.trim();
+      if (s.endsWith("%")) {
+        try {
+          return Double.parseDouble(s.substring(0, s.length() - 1).trim()) / 100.0;
+        } catch (NumberFormatException e) {
+          return fallback;
+        }
+      }
+      return parseNumberOr(s, fallback);
+    }
+
+    private static double[] parseViewBox(String raw) {
+      if (raw == null || raw.isBlank()) {
+        return null;
+      }
+      List<Double> nums = Transform.parseNumbers(raw);
+      if (nums.size() != 4) {
+        throw new IllegalArgumentException("Invalid SVG viewBox \"" + raw + "\".");
+      }
+      return new double[] {nums.get(0), nums.get(1), nums.get(2), nums.get(3)};
+    }
+
+    private static Double parseLength(String raw) {
+      if (raw == null || raw.isBlank()) {
+        return null;
+      }
+      String s = raw.trim().toLowerCase(Locale.ROOT);
+      if (s.endsWith("%")) {
+        return null;
+      }
+      double unit = 1.0;
+      if (s.endsWith("px")) {
+        s = s.substring(0, s.length() - 2).trim();
+      } else if (s.endsWith("pt")) {
+        s = s.substring(0, s.length() - 2).trim();
+        unit = 96.0 / 72.0;
+      } else if (s.endsWith("em") || s.endsWith("rem")) {
+        s = s.substring(0, s.endsWith("rem") ? s.length() - 3 : s.length() - 2).trim();
+        unit = 16.0;
+      }
+      try {
+        double v = Double.parseDouble(s) * unit;
+        return Double.isFinite(v) ? v : null;
+      } catch (NumberFormatException e) {
+        return null;
+      }
+    }
+
+    private static double parseNumberOr(String raw, double fallback) {
+      Double v = parseLength(raw);
+      return v != null ? v : fallback;
+    }
+
+    private static double parseOpacity(String raw, double fallback) {
+      if (raw == null || raw.isBlank()) {
+        return fallback;
+      }
+      String s = raw.trim();
+      try {
+        double v = s.endsWith("%")
+            ? Double.parseDouble(s.substring(0, s.length() - 1).trim()) / 100.0
+            : Double.parseDouble(s);
+        return Double.isFinite(v) ? Math.clamp(v, 0.0, 1.0) : fallback;
+      } catch (NumberFormatException e) {
+        return fallback;
+      }
+    }
+
+    private static String orEmpty(String s) {
+      return s == null ? "" : s;
+    }
+  }
+}

@@ -78,7 +78,10 @@ final class TreeDumper {
   /** One line of {@link El#dump}, for this element with its border box at this window position. */
   static void describe(StringBuilder out, El el, float left, float top) {
     Text text = el.text();
-    out.append(text != null ? "text" : el.image() != null ? "image" : "el");
+    out.append(
+        text != null
+            ? "text"
+            : el.image() != null ? "image" : el.vector() != null ? "vector" : "el");
     if (el.key() != null) {
       out.append(" #").append(el.key());
     }

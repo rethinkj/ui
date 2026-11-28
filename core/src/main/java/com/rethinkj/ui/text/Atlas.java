@@ -2,6 +2,9 @@ package com.rethinkj.ui.text;
 
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 
+import com.rethinkj.ui.Colors;
+import com.rethinkj.ui.Vector;
+import com.rethinkj.ui.render.Pixels;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
@@ -240,8 +243,18 @@ public final class Atlas {
     }
   }
 
-  private record Key(
+  private record GlyphKey(
       Font font, float pixelSize, TextRendering.Hinting hinting, int glyph, int quarter) {}
+
+  private record VectorKey(Vector vector, int width, int height, int color) {}
+
+  private static final double[] LINEAR = new double[256];
+
+  static {
+    for (int i = 0; i < 256; i++) {
+      LINEAR[i] = Colors.linear(i / 255.0);
+    }
+  }
 
   private static final class Entry {
     final Slot slot;
@@ -258,7 +271,7 @@ public final class Atlas {
   private final List<Page> pages = new ArrayList<>();
   private final List<Page> colorPages = new ArrayList<>();
   // In access order: the least recently used first.
-  private final LinkedHashMap<Key, Entry> entries = new LinkedHashMap<>(256, 0.75f, true);
+  private final LinkedHashMap<Object, Entry> entries = new LinkedHashMap<>(256, 0.75f, true);
   private long frame;
 
   /** Pages of {@link #PAGE_SIZE} texels, up to 16 MiB of them and 16384 glyphs. */
@@ -306,7 +319,7 @@ public final class Atlas {
     if (quarter < 0 || quarter > 3) {
       throw new IllegalArgumentException("quarter must be from 0 to 3, was " + quarter);
     }
-    Key key = new Key(font, pixelSize, hinting, glyph, quarter);
+    GlyphKey key = new GlyphKey(font, pixelSize, hinting, glyph, quarter);
     Entry entry = entries.get(key);
     if (entry == null) {
       entry = new Entry(store(font.rasterize(glyph, pixelSize, hinting, quarter)));
@@ -318,6 +331,59 @@ public final class Atlas {
     }
     trim();
     return entry.slot;
+  }
+
+  /** The side of each page in texels. */
+  public int pageSize() {
+    return pageSize;
+  }
+
+  /**
+   * The slot of a rasterized {@link Vector} at {@code width} by {@code height} physical pixels,
+   * rasterized and stored in a color page if it is not cached yet. Returns an empty slot if the
+   * bitmap does not fit in a page.
+   */
+  public Slot vector(Vector vector, int width, int height, int color) {
+    int keyColor = vector.usesCurrentColor() ? color : 0;
+    VectorKey key = new VectorKey(vector, width, height, keyColor);
+    Entry entry = entries.get(key);
+    if (entry == null) {
+      if (width <= 0 || height <= 0 || width + 1 > pageSize || height + 1 > pageSize) {
+        return new Slot(-1, 0, 0, 0, 0, 0, 0, true);
+      }
+      Pixels pixels = vector.rasterize(width, height, color);
+      byte[] premul = premultiplied(pixels.rgba());
+      entry =
+          new Entry(store(new Font.Bitmap(0, 0, pixels.width(), pixels.height(), premul, true)));
+      entries.put(key, entry);
+    }
+    entry.used = frame;
+    if (!entry.slot.isEmpty()) {
+      pages(entry.slot.color()).get(entry.slot.page()).used = frame;
+    }
+    trim();
+    return entry.slot;
+  }
+
+  private static byte[] premultiplied(byte[] rgba) {
+    byte[] out = rgba.clone();
+    for (int at = 0; at < out.length; at += 4) {
+      int alpha = out[at + 3] & 0xFF;
+      if (alpha != 255) {
+        if (alpha == 0) {
+          out[at] = 0;
+          out[at + 1] = 0;
+          out[at + 2] = 0;
+        } else {
+          double a = alpha / 255.0;
+          for (int c = 0; c < 3; c++) {
+            out[at + c] = (byte) Math.clamp(
+                Math.round(Colors.srgb(LINEAR[out[at + c] & 0xFF] * a) * 255), 0, 255);
+          }
+        }
+      }
+    }
+    return out;
   }
 
   /** The coverage pages, which slots and glyph instances refer to by index; the list grows. */
@@ -407,7 +473,7 @@ public final class Atlas {
 
   /** Forgets the least recently used glyphs beyond the bound, as far as this frame allows. */
   private void trim() {
-    Iterator<Map.Entry<Key, Entry>> eldest = entries.entrySet().iterator();
+    Iterator<Map.Entry<Object, Entry>> eldest = entries.entrySet().iterator();
     while (entries.size() > maxEntries) {
       Entry entry = eldest.next().getValue();
       if (entry.used == frame) {

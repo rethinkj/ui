@@ -20,12 +20,14 @@ on:
       - 'editor/src/main/**'
       - 'languages/*/src/main/**'
       - 'diagram/src/main/**'
+      - 'svg/src/main/**'
       - 'pom.xml'
       - 'core/pom.xml'
       - 'kit/pom.xml'
       - 'editor/pom.xml'
       - 'languages/**/pom.xml'
       - 'diagram/pom.xml'
+      - 'svg/pom.xml'
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
@@ -43,12 +45,14 @@ on:
       - 'editor/src/main/**'
       - 'languages/*/src/main/**'
       - 'diagram/src/main/**'
+      - 'svg/src/main/**'
       - 'pom.xml'
       - 'core/pom.xml'
       - 'kit/pom.xml'
       - 'editor/pom.xml'
       - 'languages/**/pom.xml'
       - 'diagram/pom.xml'
+      - 'svg/pom.xml'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -85,7 +89,7 @@ jobs:
       - name: Javadoc
         working-directory: .
         run: |
-          mvn -B -ntp -P '!natives-linux-x64' -pl core,kit,editor,languages/java,languages/javascript,languages/json,languages/sql,diagram -am javadoc:aggregate
+          mvn -B -ntp -P '!natives-linux-x64' -pl core,kit,editor,languages/java,languages/javascript,languages/json,languages/sql,diagram,svg -am javadoc:aggregate
           mkdir -p docs/public/api
           cp -R target/reports/apidocs/. docs/public/api/
       - run: npm run build
