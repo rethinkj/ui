@@ -227,7 +227,7 @@ public final class Svg implements Vector {
       double vh;
       double vx = 0;
       double vy = 0;
-      if (vb != null) {
+      if (vb.length == 4) {
         vx = vb[0];
         vy = vb[1];
         vw = vb[2];
@@ -796,7 +796,7 @@ public final class Svg implements Vector {
 
     private static double[] parseViewBox(String raw) {
       if (raw == null || raw.isBlank()) {
-        return null;
+        return new double[0]; // none
       }
       List<Double> nums = Transform.parseNumbers(raw);
       if (nums.size() != 4) {
