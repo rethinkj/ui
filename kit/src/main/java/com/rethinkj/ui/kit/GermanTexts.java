@@ -598,6 +598,31 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String change() {
+    return "Änderung";
+  }
+
+  @Override
+  public String previousChange() {
+    return "Vorherige Änderung";
+  }
+
+  @Override
+  public String nextChange() {
+    return "Nächste Änderung";
+  }
+
+  @Override
+  public String revertChange() {
+    return "Änderung zurücksetzen";
+  }
+
+  @Override
+  public String copyOriginal() {
+    return "Original kopieren";
+  }
+
+  @Override
   public String formatProblem(Formatted.Kind kind) {
     return switch (kind) {
       case UNEXPECTED -> "Hier nicht erwartet";

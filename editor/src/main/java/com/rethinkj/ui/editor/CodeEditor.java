@@ -20,12 +20,14 @@ import com.rethinkj.ui.TextDocument;
 import com.rethinkj.ui.TextEdit;
 import com.rethinkj.ui.WindowState;
 import com.rethinkj.ui.Work;
+import com.rethinkj.ui.kit.Button;
 import com.rethinkj.ui.kit.Callout;
 import com.rethinkj.ui.kit.Find;
 import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Markdown;
 import com.rethinkj.ui.kit.MarkdownDocument;
 import com.rethinkj.ui.kit.Menu;
+import com.rethinkj.ui.kit.Popover;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.TextField;
 import com.rethinkj.ui.kit.Texts;
@@ -590,6 +592,21 @@ public final class CodeEditor {
     private int navTo = -1;
     private Location navTarget;
     private Layer usagesShown; // the usages layer HIGHLIGHT_USAGES set, not one of the app's
+    // Live diff against a base text and the hunk popover open on a gutter change bar.
+    private String baseText;
+    private String baseDisplayed;
+    private String[] baseLines = new String[0];
+    private Highlighter baseHighlighter;
+    private Object[] baseHighlightStates;
+    private String diffedBase;
+    private String diffedText;
+    private Diff baseDiff = new Diff(0, 0, List.of());
+    private List<Change> baseChanges = List.of();
+    private String[] baseNewLines = new String[0];
+    private int[] baseNewStarts = {0};
+    private final Popover.State changePopover = new Popover.State();
+    private int changeHunk = -1;
+    private int changeLine = -1;
     // Package-private hooks used by DiffView to assemble diff blocks and unified gutter numbers.
     private ExtraBlocks extraBlocks;
     private OldNumbers oldNumbers;
@@ -935,6 +952,113 @@ public final class CodeEditor {
       Objects.requireNonNull(layer, "layer");
       layers.remove(layer);
       return this;
+    }
+
+    /**
+     * Tracks live line changes against {@code baseText}, such as the version control base: the
+     * editor diffs its current text against {@code baseText} as it changes, shows the resulting
+     * {@link Change} bars in the gutter and ticks along the vertical scrollbar, widens a hovered
+     * bar without shifting the gutter, and opens a hunk popover on press to step between hunks,
+     * inspect or copy removed base lines, and revert a hunk as one undo step. Passing {@code null}
+     * clears base tracking and closes any open hunk popover.
+     */
+    public State baseText(String baseText) {
+      if (!Objects.equals(this.baseText, baseText)) {
+        this.baseText = baseText;
+        if (baseText == null) {
+          clearBaseDiff();
+        }
+      }
+      return this;
+    }
+
+    /** The base text tracked for live change markers, or {@code null} when none is set. */
+    public String baseText() {
+      return baseText;
+    }
+
+    private void clearBaseDiff() {
+      baseDisplayed = null;
+      baseLines = new String[0];
+      baseHighlighter = null;
+      baseHighlightStates = null;
+      diffedBase = null;
+      diffedText = null;
+      baseDiff = new Diff(0, 0, List.of());
+      baseChanges = List.of();
+      baseNewLines = new String[0];
+      baseNewStarts = new int[] {0};
+      closeChangePopover();
+    }
+
+    private void closeChangePopover() {
+      changePopover.close();
+      changeHunk = -1;
+      changeLine = -1;
+    }
+
+    private void openChange(int hunkIndex, int lineIndex) {
+      if (hunkIndex < 0 || hunkIndex >= baseDiff.hunks().size()) {
+        closeChangePopover();
+        return;
+      }
+      changeHunk = hunkIndex;
+      changeLine = lineIndex;
+      changePopover.open();
+    }
+
+    private void updateBaseDiff() {
+      if (baseText == null) {
+        return;
+      }
+      String text = builtText == null ? "" : builtText;
+      boolean baseChanged = !baseText.equals(diffedBase);
+      boolean textChanged = !text.equals(diffedText);
+      if (baseChanged || textChanged) {
+        if (baseChanged) {
+          baseDisplayed = displayed(baseText);
+          baseLines = Diff.splitLines(baseDisplayed);
+          baseHighlighter = null;
+          baseHighlightStates = null;
+        }
+        String[] newLines = Diff.splitLines(text);
+        int[] newStarts = Diff.lineStarts(newLines);
+        Diff nextDiff = Diff.diffLines(baseLines, newLines);
+        List<Change> nextChanges = nextDiff.changes(text, newStarts);
+        if (changePopover.isOpen() && (baseChanged || !nextDiff.equals(baseDiff))) {
+          closeChangePopover();
+        }
+        diffedBase = baseText;
+        diffedText = text;
+        baseDiff = nextDiff;
+        baseChanges = nextChanges;
+        baseNewLines = newLines;
+        baseNewStarts = newStarts;
+      }
+      if (!changePopover.isOpen()) {
+        changeHunk = -1;
+        changeLine = -1;
+      } else if (changeHunk < 0 || changeHunk >= baseDiff.hunks().size()) {
+        closeChangePopover();
+      }
+    }
+
+    private Object[] baseStartStates(Highlighter highlighter) {
+      if (highlighter == null || baseLines.length == 0) {
+        return new Object[0];
+      }
+      if (Objects.equals(baseHighlighter, highlighter) && baseHighlightStates != null) {
+        return baseHighlightStates;
+      }
+      Object[] states = new Object[baseLines.length];
+      Object cur = null;
+      for (int i = 0; i < baseLines.length; i++) {
+        states[i] = cur;
+        cur = highlighter.line(baseLines[i], cur, new Spans(baseLines[i].length()));
+      }
+      baseHighlighter = highlighter;
+      baseHighlightStates = states;
+      return states;
     }
 
     /**
@@ -1818,6 +1942,7 @@ public final class CodeEditor {
         value,
         editor,
         state.diff ? new El.BracketFolds(List.of(), 0, true) : editor.bracketFolds());
+    state.updateBaseDiff();
     editor.folds(state.folds(), state::ask, fold -> foldMark(theme));
     State.Marks marks = state.marksOf(value);
     List<Diagnostic> diagnostics = marks.diagnostics();
@@ -1828,7 +1953,17 @@ public final class CodeEditor {
         ? List.of()
         : highlights.stream().filter(h -> h.tone == Highlight.Tone.NOTE).toList();
     List<Highlight> usageHighlights = marks.usageHighlights();
-    List<Change> changes = marks.changes();
+    List<Change> markupChanges = marks.changes();
+    List<Change> allChanges;
+    if (state.baseChanges.isEmpty()) {
+      allChanges = markupChanges;
+    } else if (markupChanges.isEmpty()) {
+      allChanges = state.baseChanges;
+    } else {
+      allChanges = new ArrayList<>(state.baseChanges.size() + markupChanges.size());
+      allChanges.addAll(state.baseChanges);
+      allChanges.addAll(markupChanges);
+    }
     String builtText = state.builtText;
     int markerSlots = Math.max(state.minMarkerSlots, maxMarkersPerLine(builtText, markers));
     List<InlayHint> inlayHints = marks.hints();
@@ -1919,11 +2054,12 @@ public final class CodeEditor {
                 theme,
                 state,
                 editor,
+                highlighter,
                 builtText,
                 diagnostics,
                 markers,
                 markerSlots,
-                changes,
+                markupChanges,
                 noteHighlights,
                 !fixes.isEmpty() && editor.onEdit() != null && !editor.isReadOnly(),
                 fixError,
@@ -1932,10 +2068,10 @@ public final class CodeEditor {
     if (state.navTarget != null) {
       editor.cursor(Cursor.POINTER);
     }
-    if (!usageHighlights.isEmpty() || !diagnostics.isEmpty() || !changes.isEmpty()) {
+    if (!usageHighlights.isEmpty() || !diagnostics.isEmpty() || !allChanges.isEmpty()) {
       List<Scrollbars.Mark> ticks =
-          new ArrayList<>(usageHighlights.size() + diagnostics.size() + changes.size());
-      for (Change c : changes) {
+          new ArrayList<>(usageHighlights.size() + diagnostics.size() + allChanges.size());
+      for (Change c : allChanges) {
         ticks.add(new Scrollbars.Mark(c.from(), c.to(), color(theme, c.kind())));
       }
       for (Highlight h : usageHighlights) {
@@ -2389,6 +2525,7 @@ public final class CodeEditor {
       Theme theme,
       State state,
       El editor,
+      Highlighter highlighter,
       String text,
       List<Diagnostic> diagnostics,
       List<Marker> markers,
@@ -2471,7 +2608,7 @@ public final class CodeEditor {
           .textAlign(Style.Align.END)
           .grow(1));
     }
-    cell.child(changeBar(theme, changes, line));
+    cell.child(changeBar(app, theme, state, editor, highlighter, changes, line));
     El control = gutterControl(app, theme, state, editor, line);
     cell.child(control);
     boolean hiddenControl = control.opacity() == 0; // a fold chevron shown on hover
@@ -2508,14 +2645,28 @@ public final class CodeEditor {
    * The VCS change bar of a line: full cell height for added, modified or multi-character deleted
    * lines, a short bar at the top or bottom of the cell for point deletions ({@code from == to}),
    * or an empty fixed-width placeholder. When a cell has more than one mark, the top and bottom
-   * deletion caps paint independently over any bar in the same lane.
+   * deletion caps paint independently over any bar in the same lane. Marks backed by {@link
+   * State#baseText} widen subtly on hover without shifting the gutter and open a hunk popover on
+   * press.
    */
-  private static El changeBar(Theme theme, List<Change> changes, El.Gutter.Line line) {
+  private static El changeBar(
+      App<?> app,
+      Theme theme,
+      State state,
+      El editor,
+      Highlighter highlighter,
+      List<Change> markupChanges,
+      El.Gutter.Line line) {
     float bar = theme.size().indicator();
     Change.Kind barKind = null;
+    int barHunk = -1;
     boolean top = false;
+    int topHunk = -1;
     boolean bottom = false;
-    for (Change c : changes) {
+    int bottomHunk = -1;
+    List<Change> baseChanges = state.baseChanges;
+    for (int i = 0; i < baseChanges.size(); i++) {
+      Change c = baseChanges.get(i);
       boolean isPoint = c.from == c.to;
       boolean hits = isPoint
           ? c.from >= line.start() && c.from <= line.end()
@@ -2525,15 +2676,43 @@ public final class CodeEditor {
       }
       if (c.kind == Change.Kind.DELETED && isPoint) {
         if (c.from == line.end() && line.end() > line.start()) {
-          bottom = true;
-        } else {
+          if (!bottom) {
+            bottom = true;
+            bottomHunk = i;
+          }
+        } else if (!top) {
           top = true;
+          topHunk = i;
         }
       } else if (barKind == null) {
         barKind = c.kind;
+        barHunk = i;
       }
       if (barKind != null && top && bottom) {
         break;
+      }
+    }
+    if (barKind == null || !top || !bottom) {
+      for (Change c : markupChanges) {
+        boolean isPoint = c.from == c.to;
+        boolean hits = isPoint
+            ? c.from >= line.start() && c.from <= line.end()
+            : c.to > line.start() && c.from <= line.end();
+        if (!hits) {
+          continue;
+        }
+        if (c.kind == Change.Kind.DELETED && isPoint) {
+          if (c.from == line.end() && line.end() > line.start()) {
+            bottom = true;
+          } else {
+            top = true;
+          }
+        } else if (barKind == null) {
+          barKind = c.kind;
+        }
+        if (barKind != null && top && bottom) {
+          break;
+        }
       }
     }
     if (barKind == null && !top && !bottom) {
@@ -2541,26 +2720,33 @@ public final class CodeEditor {
     }
     float dot = theme.size().dot();
     if (barKind != null && !top && !bottom) {
-      return El.el()
+      El mark = El.el()
           .key("change")
           .w(bar)
           .shrink(0)
           .fill(color(theme, barKind))
           .alignSelf(Style.Align.STRETCH);
+      return wireChange(app, theme, state, editor, highlighter, mark, barHunk, line.index(), true);
     }
     int deleted = color(theme, Change.Kind.DELETED);
     if (barKind == null && top != bottom) {
-      return El.el()
+      El cap = El.el()
           .key("change")
           .w(bar)
           .h(dot)
           .shrink(0)
           .fill(deleted)
           .alignSelf(bottom ? Style.Align.END : Style.Align.START);
+      int hunk = top ? topHunk : bottomHunk;
+      return wireChange(app, theme, state, editor, highlighter, cap, hunk, line.index(), true);
     }
     El lane = El.col().key("change").w(bar).shrink(0).alignSelf(Style.Align.STRETCH);
     if (barKind != null) {
       lane.fill(color(theme, barKind));
+      if (barHunk >= 0 || topHunk >= 0 || bottomHunk >= 0) {
+        widenOnHover(theme, lane);
+      }
+      wireChange(app, theme, state, editor, highlighter, lane, barHunk, line.index(), false);
     }
     if (top && bottom) {
       lane.justify(Style.Content.SPACE_BETWEEN);
@@ -2568,12 +2754,283 @@ public final class CodeEditor {
       lane.justify(Style.Content.END);
     }
     if (top) {
-      lane.child(El.el().key("change-top").w(bar).h(dot).shrink(0).fill(deleted));
+      El topCap = El.el().key("change-top").h(dot).shrink(0).fill(deleted);
+      if (barKind != null) {
+        topCap.wFull();
+      } else {
+        topCap.w(bar);
+      }
+      lane.child(wireChange(
+          app, theme, state, editor, highlighter, topCap, topHunk, line.index(), barKind == null));
     }
     if (bottom) {
-      lane.child(El.el().key("change-bottom").w(bar).h(dot).shrink(0).fill(deleted));
+      El bottomCap = El.el().key("change-bottom").h(dot).shrink(0).fill(deleted);
+      if (barKind != null) {
+        bottomCap.wFull();
+      } else {
+        bottomCap.w(bar);
+      }
+      lane.child(wireChange(
+          app,
+          theme,
+          state,
+          editor,
+          highlighter,
+          bottomCap,
+          bottomHunk,
+          line.index(),
+          barKind == null));
     }
     return lane;
+  }
+
+  private static void widenOnHover(Theme theme, El target) {
+    float bar = theme.size().indicator();
+    float expand = theme.size().stroke();
+    target.whenHovered(e -> e.w(bar + 2 * expand).margin(0, -expand, 0, -expand));
+  }
+
+  private static El wireChange(
+      App<?> app,
+      Theme theme,
+      State state,
+      El editor,
+      Highlighter highlighter,
+      El target,
+      int hunkIndex,
+      int lineIndex,
+      boolean widenSelf) {
+    if (hunkIndex < 0) {
+      return target;
+    }
+    target.cursor(Cursor.POINTER).keepFocus().onPress(() -> state.openChange(hunkIndex, lineIndex));
+    if (widenSelf) {
+      widenOnHover(theme, target);
+    }
+    if (state.changePopover.isOpen()
+        && state.changeHunk == hunkIndex
+        && state.changeLine == lineIndex) {
+      Texts texts = Texts.CURRENT.get();
+      return Popover.flush(
+          target,
+          state.changePopover,
+          Side.RIGHT,
+          Style.Align.START,
+          texts.change(),
+          changePopoverContent(app, theme, state, editor, highlighter, hunkIndex));
+    }
+    return target;
+  }
+
+  private static El changePopoverContent(
+      App<?> app, Theme theme, State state, El editor, Highlighter highlighter, int hunkIndex) {
+    Texts texts = Texts.CURRENT.get();
+    List<Diff.Hunk> hunks = state.baseDiff.hunks();
+    Diff.Hunk hunk = hunks.get(hunkIndex);
+    boolean hasOld = hunk.oldEnd() > hunk.oldStart();
+    boolean editable = editor.onEdit() != null && !editor.isReadOnly();
+    Button.Options small = Button.options().size(Button.Size.SMALL);
+    El toolbar = El.row()
+        .align(Style.Align.CENTER)
+        .gap(theme.space().xs())
+        .padding(theme.space().xs(), theme.space().s())
+        .fill(theme.surface().band())
+        .child(Button.icon(
+                Button.Variant.GHOST,
+                Symbol.ARROW_UP,
+                texts.previousChange(),
+                hunkIndex > 0 ? () -> stepChange(app, state, editor, hunkIndex - 1) : null,
+                small)
+            .key("change-prev"))
+        .child(Button.icon(
+                Button.Variant.GHOST,
+                Symbol.ARROW_DOWN,
+                texts.nextChange(),
+                hunkIndex + 1 < hunks.size()
+                    ? () -> stepChange(app, state, editor, hunkIndex + 1)
+                    : null,
+                small)
+            .key("change-next"));
+    if (hasOld && app != null) {
+      String original = joinLines(state.baseLines, hunk.oldStart(), hunk.oldEnd());
+      toolbar.child(Button.icon(
+              Button.Variant.GHOST,
+              Symbol.COPY,
+              texts.copyOriginal(),
+              () -> app.clipboard().write(original),
+              small)
+          .key("change-copy"));
+    }
+    if (editable) {
+      toolbar.child(Button.icon(
+              Button.Variant.GHOST,
+              Symbol.ARROW_UNDO,
+              texts.revertChange(),
+              () -> revertChange(app, state, editor, hunk),
+              small)
+          .key("change-revert"));
+    }
+    if (!hasOld) {
+      return toolbar;
+    }
+    toolbar.border(0, 0, theme.size().stroke(), 0, theme.border().divider());
+    return El.col()
+        .child(toolbar)
+        .child(changePreview(theme, state, highlighter, hunk, editor.text().tabSize()));
+  }
+
+  private static El changePreview(
+      Theme theme, State state, Highlighter highlighter, Diff.Hunk hunk, int tabSize) {
+    Theme.TextStyle mono = theme.type().mono();
+    El preview = El.col()
+        .key("change-preview")
+        .align(Style.Align.START) // rows keep their width, so a long line scrolls sideways
+        .fill(theme.diff().removed())
+        .padding(theme.space().s(), theme.space().m())
+        .scrollBoth()
+        .scrollbars(theme.scrollbars());
+    preview.style().maxWidth = Len.px(theme.size().palette());
+    preview.style().maxHeight = Len.px(theme.size().field());
+    Object[] startStates = state.baseStartStates(highlighter);
+    for (int i = hunk.oldStart(); i < hunk.oldEnd() && i < state.baseLines.length; i++) {
+      String raw = state.baseLines[i];
+      String shown = raw.isEmpty() ? " " : expandTabs(raw, tabSize);
+      El lineEl = El.text(shown)
+          .font(mono.font().get())
+          .fontSize(mono.size())
+          .color(theme.text().primary())
+          .wrapText(false);
+      if (highlighter != null && !raw.isEmpty()) {
+        Object startState = i < startStates.length ? startStates[i] : null;
+        lineEl.highlight(new BaseHighlightKey(highlighter, startState), (lineText, st, out) -> {
+          highlighter.line(lineText, startState, out);
+          return null;
+        });
+      }
+      preview.child(lineEl);
+    }
+    return preview;
+  }
+
+  private record BaseHighlightKey(Highlighter highlighter, Object startState) {}
+
+  /** Moves the caret to hunk {@code targetIndex}, which reveals it, and opens the popover there. */
+  private static void stepChange(App<?> app, State state, El editor, int targetIndex) {
+    List<Diff.Hunk> hunks = state.baseDiff.hunks();
+    if (targetIndex < 0 || targetIndex >= hunks.size()) {
+      return;
+    }
+    int anchorLine = hunkAnchorLine(hunks.get(targetIndex), state.baseNewLines.length);
+    state.changeHunk = targetIndex;
+    state.changeLine = anchorLine;
+    goTo(app, state, editor, state.baseNewStarts[anchorLine]);
+  }
+
+  private static int hunkAnchorLine(Diff.Hunk hunk, int newLineCount) {
+    if (hunk.kind() != Diff.Kind.DELETED) {
+      return hunk.newStart();
+    }
+    if (newLineCount <= 0) {
+      return 0;
+    }
+    return hunk.newStart() < newLineCount ? hunk.newStart() : newLineCount - 1;
+  }
+
+  private static void revertChange(App<?> app, State state, El editor, Diff.Hunk hunk) {
+    if (editor == null || editor.onEdit() == null || editor.isReadOnly()) {
+      return;
+    }
+    String revision = state.builtText == null ? "" : state.builtText;
+    LineEdits.Edit edit =
+        revertEdit(state.baseLines, state.baseNewLines, state.baseNewStarts, revision, hunk);
+    state.closeChangePopover();
+    if (app != null) {
+      app.edit(editor, edit.from(), edit.to(), edit.text(), edit.caret(), edit.anchor(), revision);
+    } else {
+      state.replace(edit.from(), edit.to(), edit.text(), 0);
+    }
+  }
+
+  /**
+   * Computes the single edit in {@code newDisplayed} that reverts {@code hunk} back to {@code
+   * oldLines}.
+   */
+  static LineEdits.Edit revertEdit(
+      String[] oldLines, String[] newLines, int[] newStarts, String newDisplayed, Diff.Hunk hunk) {
+    int oldCount = hunk.oldEnd() - hunk.oldStart();
+    int newCount = hunk.newEnd() - hunk.newStart();
+    int n = newLines.length;
+    if (oldCount > 0 && newCount > 0) {
+      int from = newStarts[hunk.newStart()];
+      int last = hunk.newEnd() - 1;
+      int to = newStarts[last] + newLines[last].length();
+      String replacement = joinLines(oldLines, hunk.oldStart(), hunk.oldEnd());
+      return new LineEdits.Edit(from, to, replacement, from, from);
+    }
+    if (oldCount == 0) {
+      int from;
+      int to;
+      if (hunk.newStart() == 0 && hunk.newEnd() == n) {
+        from = 0;
+        to = newDisplayed.length();
+      } else if (hunk.newEnd() < n) {
+        from = newStarts[hunk.newStart()];
+        to = newStarts[hunk.newEnd()];
+      } else {
+        from = newStarts[hunk.newStart()] - 1;
+        to = newDisplayed.length();
+      }
+      return new LineEdits.Edit(from, to, "", from, from);
+    }
+    String original = joinLines(oldLines, hunk.oldStart(), hunk.oldEnd());
+    if (n == 0) {
+      return new LineEdits.Edit(0, 0, original, 0, 0);
+    }
+    if (hunk.newStart() < n) {
+      int from = newStarts[hunk.newStart()];
+      return new LineEdits.Edit(from, from, original + "\n", from, from);
+    }
+    int from = newDisplayed.length();
+    return new LineEdits.Edit(from, from, "\n" + original, from, from);
+  }
+
+  private static String joinLines(String[] lines, int from, int to) {
+    if (to <= from) {
+      return "";
+    }
+    if (to - from == 1) {
+      return lines[from];
+    }
+    StringBuilder sb = new StringBuilder();
+    for (int i = from; i < to; i++) {
+      if (i > from) {
+        sb.append('\n');
+      }
+      sb.append(lines[i]);
+    }
+    return sb.toString();
+  }
+
+  private static String expandTabs(String raw, int tabSize) {
+    if (raw.indexOf('\t') < 0) {
+      return raw;
+    }
+    StringBuilder sb = new StringBuilder(raw.length() + 8);
+    int col = 0;
+    for (int i = 0; i < raw.length(); i++) {
+      char c = raw.charAt(i);
+      if (c == '\t') {
+        int spaces = tabSize - (col % tabSize);
+        for (int s = 0; s < spaces; s++) {
+          sb.append(' ');
+        }
+        col += spaces;
+      } else {
+        sb.append(c);
+        col++;
+      }
+    }
+    return sb.toString();
   }
 
   /**

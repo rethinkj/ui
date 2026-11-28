@@ -579,6 +579,31 @@ public interface Texts {
     return "Modified";
   }
 
+  /** The label of a code editor's gutter change popover. */
+  default String change() {
+    return "Change";
+  }
+
+  /** The button in a change popover that moves to the previous change hunk. */
+  default String previousChange() {
+    return "Previous change";
+  }
+
+  /** The button in a change popover that moves to the next change hunk. */
+  default String nextChange() {
+    return "Next change";
+  }
+
+  /** The button in a change popover that reverts a change hunk back to the base text. */
+  default String revertChange() {
+    return "Revert change";
+  }
+
+  /** The button in a change popover that copies the removed base lines to the clipboard. */
+  default String copyOriginal() {
+    return "Copy original";
+  }
+
   /**
    * What kept a text of code from formatting ({@link Formatted.Problem}), as a diagnostic of the
    * code editor says it.

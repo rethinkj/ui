@@ -139,4 +139,38 @@ class DiffTest {
     assertEquals(List.of(new Diff.Span(start, start + "pending".length())), paired.oldSpans());
     assertEquals(List.of(new Diff.Span(start, start + "paid".length())), paired.newSpans());
   }
+
+  @Test
+  void changesMapsHunksToNormalizedOffsetsIncludingEmptyLinesAndEofDeletions() {
+    assertEquals(List.of(), Diff.changes("a\nb", "a\nb"));
+    assertEquals(List.of(), Diff.changes("a\r\nb", "a\nb"));
+
+    // Added, modified, and mid-file deleted lines.
+    String oldText = "one\ntwo\nthree\nfour";
+    String newText = "one\nTWO\nadded\nfour";
+    List<CodeEditor.Change> mixed = Diff.changes(oldText, newText);
+    assertEquals(List.of(new CodeEditor.Change(4, 14, CodeEditor.Change.Kind.MODIFIED)), mixed);
+    assertEquals(mixed, Diff.lines(oldText, newText).changes(newText));
+
+    // Empty added line has to > from so changeBar treats it as a range covering only that line.
+    String withBlank = "a\n\nb";
+    List<CodeEditor.Change> blank = Diff.changes("a\nb", withBlank);
+    assertEquals(List.of(new CodeEditor.Change(2, 3, CodeEditor.Change.Kind.ADDED)), blank);
+
+    // Deletion in the middle points at the start of the line after it; at EOF points at length().
+    assertEquals(
+        List.of(new CodeEditor.Change(2, 2, CodeEditor.Change.Kind.DELETED)),
+        Diff.changes("a\nb\nc", "a\nc"));
+    assertEquals(
+        List.of(new CodeEditor.Change(1, 1, CodeEditor.Change.Kind.DELETED)),
+        Diff.changes("a\nb", "a"));
+    assertEquals(
+        List.of(new CodeEditor.Change(0, 0, CodeEditor.Change.Kind.DELETED)),
+        Diff.changes("a\nb", ""));
+
+    // CRLF input normalizes to LF offsets.
+    assertEquals(
+        List.of(new CodeEditor.Change(2, 5, CodeEditor.Change.Kind.ADDED)),
+        Diff.changes("a\r\n", "a\r\nbb\r\n"));
+  }
 }

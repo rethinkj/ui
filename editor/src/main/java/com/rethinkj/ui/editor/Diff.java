@@ -121,8 +121,85 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     return diffLines(oldLines, newLines);
   }
 
+  /**
+   * Computes {@link CodeEditor.Change} marks between {@code oldText} and {@code newText}, with
+   * UTF-16 offsets in {@code newText} as {@link CodeEditor} displays it (normalized to {@code \n}
+   * line feeds).
+   */
+  public static List<CodeEditor.Change> changes(String oldText, String newText) {
+    Objects.requireNonNull(oldText, "oldText");
+    Objects.requireNonNull(newText, "newText");
+    String displayed = CodeEditor.displayed(newText);
+    String[] oldLines = splitLines(CodeEditor.displayed(oldText));
+    String[] newLines = splitLines(displayed);
+    Diff diff = diffLines(oldLines, newLines);
+    if (diff.hunks.isEmpty()) {
+      return List.of();
+    }
+    return diff.changes(displayed, lineStarts(newLines));
+  }
+
+  /**
+   * Converts this diff's hunks into {@link CodeEditor.Change} marks with UTF-16 offsets in {@code
+   * newText} (normalized to {@code \n} line feeds as {@link CodeEditor} displays it).
+   *
+   * <p>Added and modified hunks span from their first line's start to the start of the line after
+   * their last (or the text's end), so empty changed lines keep {@code to > from}. Deleted hunks
+   * emit a point mark ({@code from == to}) at {@code newStart}, or at the text's end when lines
+   * were removed after the last line.
+   */
+  public List<CodeEditor.Change> changes(String newText) {
+    Objects.requireNonNull(newText, "newText");
+    if (hunks.isEmpty()) {
+      return List.of();
+    }
+    String displayed = CodeEditor.displayed(newText);
+    return changes(displayed, lineStarts(splitLines(displayed)));
+  }
+
+  List<CodeEditor.Change> changes(String displayed, int[] starts) {
+    if (hunks.isEmpty()) {
+      return List.of();
+    }
+    int len = displayed.length();
+    List<CodeEditor.Change> out = new ArrayList<>(hunks.size());
+    for (Hunk h : hunks) {
+      int from = lineOffset(starts, len, h.newStart());
+      switch (h.kind()) {
+        case ADDED ->
+          out.add(new CodeEditor.Change(
+              from, lineOffset(starts, len, h.newEnd()), CodeEditor.Change.Kind.ADDED));
+        case MODIFIED ->
+          out.add(new CodeEditor.Change(
+              from, lineOffset(starts, len, h.newEnd()), CodeEditor.Change.Kind.MODIFIED));
+        case DELETED -> out.add(new CodeEditor.Change(from, from, CodeEditor.Change.Kind.DELETED));
+      }
+    }
+    return List.copyOf(out);
+  }
+
   static String[] splitLines(String displayed) {
     return displayed.isEmpty() ? new String[0] : displayed.split("\n", -1);
+  }
+
+  /** Where each line starts in its normalized text, and one past the end after the last line. */
+  static int[] lineStarts(String[] lines) {
+    int[] starts = new int[lines.length + 1];
+    for (int i = 0; i < lines.length; i++) {
+      starts[i + 1] = starts[i] + lines[i].length() + 1;
+    }
+    return starts;
+  }
+
+  /** UTF-16 offset of {@code line} in a normalized text of {@code length}, clamped to the text. */
+  static int lineOffset(int[] starts, int length, int line) {
+    if (line <= 0) {
+      return 0;
+    }
+    if (line >= starts.length - 1) {
+      return length;
+    }
+    return Math.min(starts[line], length);
   }
 
   static Diff diffLines(String[] oldLines, String[] newLines) {
