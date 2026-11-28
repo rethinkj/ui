@@ -62,7 +62,10 @@ import java.util.function.Function;
  * <p>A link is an element over its range of the text ({@link El#range}): {@code role=link} with
  * its text as the label, its title (if it has one) as its tooltip, in {@link Theme.Prose#link} and
  * underlined, with the pointer's cursor and a tint under it, one stop for Tab, and pressed by
- * Enter; it hands its destination to {@link Options#onLink}. Headings have the key {@code
+ * Enter; it hands its destination to {@link Options#onLink}. {@link Options#codeLinks} similarly
+ * turns matching inline code spans (outside explicit Markdown links) into clickable links in
+ * {@link Theme.Prose#link} without an underline, with an optional tooltip and a context menu of
+ * Open and Copy code. Headings have the key {@code
  * heading-<id>} with GitHub's anchor as the id ({@link MarkdownDocument.Heading#id}), so that the
  * app finds one to scroll to for a link {@code #id}; with {@link Options#onLink}, a heading shows
  * a muted {@code #} anchor after its text on its last row (at the right edge on an image-only
@@ -189,9 +192,29 @@ public final class Markdown {
     }
   }
 
+  /**
+   * A jump target for an inline code span ({@code `code`}), returned by {@link Options#codeLinks}.
+   *
+   * @param title optional tooltip shown on hover, or {@code null} / {@code ""} for none
+   * @param onPress called when the code span is pressed with the pointer, activated with Enter, or
+   *     opened from its context menu
+   */
+  public record CodeLink(String title, Runnable onPress) {
+    public CodeLink {
+      Objects.requireNonNull(onPress, "onPress");
+      title = title == null ? "" : title;
+    }
+
+    /** A code link without a tooltip. */
+    public CodeLink(Runnable onPress) {
+      this("", onPress);
+    }
+  }
+
   /** What the document does beyond showing itself; each part is off unless set. */
   public static final class Options {
     private Consumer<String> onLink;
+    private Function<String, CodeLink> codeLinks;
     private Consumer<Task> onTask;
     private Function<String, Highlighter> languages = language -> null;
     private Function<MarkdownDocument.CodeBlock, El> codeBlocks = KEPT_CODE_BLOCKS;
@@ -247,6 +270,18 @@ public final class Markdown {
     /** Takes the destination of a link that is pressed, as written: a URL, or {@code #id}. */
     public Options onLink(Consumer<String> handler) {
       this.onLink = handler;
+      return this;
+    }
+
+    /**
+     * Resolves an inline code span ({@code `code`}) that is not already inside a Markdown link to
+     * a clickable {@link CodeLink}, or {@code null} to keep it as plain inline code. Asked on each
+     * build of the block's row without invalidating the document's cached text or layout, so
+     * {@link MarkdownDocument#next} keeps reusing unchanged blocks while streaming and resolved
+     * targets can update as the app's index changes.
+     */
+    public Options codeLinks(Function<String, CodeLink> resolver) {
+      this.codeLinks = resolver;
       return this;
     }
 
@@ -336,6 +371,7 @@ public final class Markdown {
     private Options copy() {
       Options copy = new Options();
       copy.onLink = onLink;
+      copy.codeLinks = codeLinks;
       copy.onTask = onTask;
       copy.languages = languages;
       copy.codeBlocks = codeBlocks;
@@ -1080,6 +1116,9 @@ public final class Markdown {
   /** A link of a piece: its range, what it shows, where it goes and its title. */
   private record Link(int from, int to, String label, String destination, String title) {}
 
+  /** An inline code span of a piece that is not already inside a Markdown link. */
+  private record CodeSpan(int from, int to, String code) {}
+
   /**
    * The text of a block with its ranges, its own highlighter: it hands each line the spans of its
    * range of the text, the line's start passed on as the state.
@@ -1088,11 +1127,13 @@ public final class Markdown {
     final String text;
     final List<Span> spans;
     final List<Link> links;
+    final List<CodeSpan> codes;
 
-    Piece(String text, List<Span> spans, List<Link> links) {
+    Piece(String text, List<Span> spans, List<Link> links, List<CodeSpan> codes) {
       this.text = text;
       this.spans = List.copyOf(spans);
       this.links = List.copyOf(links);
+      this.codes = List.copyOf(codes);
     }
 
     @Override
@@ -1137,8 +1178,9 @@ public final class Markdown {
     StringBuilder text = new StringBuilder();
     List<Span> spans = new ArrayList<>();
     List<Link> links = new ArrayList<>();
-    inline(c, content, 0, null, false, heading, text, spans, links);
-    Piece piece = new Piece(text.toString(), spans, links);
+    List<CodeSpan> codes = new ArrayList<>();
+    inline(c, content, 0, null, false, heading, text, spans, links, codes);
+    Piece piece = new Piece(text.toString(), spans, links, codes);
     byOwner.put(owner, piece);
     return piece;
   }
@@ -1152,7 +1194,8 @@ public final class Markdown {
       boolean heading,
       StringBuilder text,
       List<Span> spans,
-      List<Link> links) {
+      List<Link> links,
+      List<CodeSpan> codes) {
     Theme theme = c.theme;
     for (Inline part : parts) {
       int from = text.length();
@@ -1174,15 +1217,19 @@ public final class Markdown {
               null,
               theme.space().xs(),
               theme.radius().small()));
+          if (link == null && text.length() > from) {
+            codes.add(new CodeSpan(from, text.length(), x.code()));
+          }
         }
         case MarkdownDocument.Emphasis x ->
-          inline(c, x.content(), style | EM, link, strike, heading, text, spans, links);
+          inline(c, x.content(), style | EM, link, strike, heading, text, spans, links, codes);
         case MarkdownDocument.Strong x ->
-          inline(c, x.content(), style | STRONG, link, strike, heading, text, spans, links);
+          inline(c, x.content(), style | STRONG, link, strike, heading, text, spans, links, codes);
         case MarkdownDocument.Strike x ->
-          inline(c, x.content(), style, link, true, heading, text, spans, links);
+          inline(c, x.content(), style, link, true, heading, text, spans, links, codes);
         case MarkdownDocument.Link x -> {
-          inline(c, x.content(), style, x.destination(), strike, heading, text, spans, links);
+          inline(
+              c, x.content(), style, x.destination(), strike, heading, text, spans, links, codes);
           if (text.length() > from) {
             spans.add(new Span(COLOR, from, text.length(), theme.prose().link(), null));
             spans.add(new Span(UNDERLINE, from, text.length(), theme.prose().link(), null));
@@ -1373,25 +1420,52 @@ public final class Markdown {
     if (!c.compact) { // a fragment has no whole-document selection
       field.onKey(k -> keys(c, k));
     }
-    List<El> links = piece.links.isEmpty() ? List.of() : new ArrayList<>(piece.links.size());
-    for (int i = 0; i < piece.links.size(); i++) {
-      Link link = piece.links.get(i);
-      El el = link(c, link.label, link.destination).key("link-" + i).range(link.from, link.to);
-      if (c.options.onLink != null) {
-        // Show press through the link's text color alone, with no fill over callouts or code.
-        el.whenPressed(e -> e.fill(0).color(theme.text().primary()));
+    List<CodeSpan> codes = c.options.codeLinks == null ? List.of() : piece.codes;
+    List<FieldLink> interactive = piece.links.isEmpty() && codes.isEmpty()
+        ? List.of()
+        : new ArrayList<>(piece.links.size() + codes.size());
+    int li = 0;
+    int ci = 0;
+    while (li < piece.links.size() || ci < codes.size()) {
+      boolean takeLink = ci >= codes.size()
+          || (li < piece.links.size() && piece.links.get(li).from < codes.get(ci).from);
+      if (takeLink) {
+        Link link = piece.links.get(li);
+        El el = link(c, link.label, link.destination).key("link-" + li).range(link.from, link.to);
+        if (c.options.onLink != null) {
+          // Show press through the link's text color alone, with no fill over callouts or code.
+          el.whenPressed(e -> e.fill(0).color(theme.text().primary()));
+        }
+        if (!link.title.isEmpty()) {
+          Tooltip.tooltip(el, link.title);
+        }
+        field.child(el);
+        interactive.add(new FieldLink(el, link.destination, null, null));
+        li++;
+      } else {
+        CodeSpan span = codes.get(ci);
+        CodeLink resolved = c.options.codeLinks.apply(span.code);
+        if (resolved != null) {
+          El el = codeLink(c, span.code, resolved)
+              .key("code-link-" + span.from + "-" + Integer.toHexString(span.code.hashCode()))
+              .range(span.from, span.to)
+              .color(theme.prose().link());
+          if (!resolved.title().isEmpty()) {
+            Tooltip.tooltip(el, resolved.title());
+          }
+          field.child(el);
+          interactive.add(new FieldLink(el, null, span.code, resolved.onPress()));
+        }
+        ci++;
       }
-      if (!link.title.isEmpty()) {
-        Tooltip.tooltip(el, link.title);
-      }
-      field.child(el);
-      links.add(el);
     }
     field.fieldMenu((f, open) -> {
       List<Menu.Item> more = List.of();
-      for (int i = 0; i < links.size(); i++) {
-        if (open.openedOn(links.get(i))) {
-          more = linkItems(c, piece.links.get(i).destination);
+      for (FieldLink item : interactive) {
+        if (open.openedOn(item.element)) {
+          more = item.destination != null
+              ? linkItems(c, item.destination)
+              : codeLinkItems(c, item.code, item.onPress);
           break;
         }
       }
@@ -1404,6 +1478,9 @@ public final class Markdown {
     return field;
   }
 
+  /** A link or resolved inline code link attached to a text block's field. */
+  private record FieldLink(El element, String destination, String code, Runnable onPress) {}
+
   /** Context-menu items specific to a link, omitting any whose option is not set. */
   private static List<Menu.Item> linkItems(Context c, String destination) {
     Texts texts = Texts.CURRENT.get();
@@ -1413,6 +1490,17 @@ public final class Markdown {
     }
     if (c.options.clipboard != null) {
       items.add(Menu.item(texts.copyLinkAddress(), () -> c.options.clipboard.write(destination)));
+    }
+    return items;
+  }
+
+  /** Context-menu items specific to a resolved inline code link. */
+  private static List<Menu.Item> codeLinkItems(Context c, String code, Runnable onPress) {
+    Texts texts = Texts.CURRENT.get();
+    List<Menu.Item> items = new ArrayList<>(2);
+    items.add(Menu.item(texts.open(), onPress));
+    if (c.options.clipboard != null) {
+      items.add(Menu.item(texts.copyCode(), () -> c.options.clipboard.write(code)));
     }
     return items;
   }
@@ -1468,6 +1556,20 @@ public final class Markdown {
           .whenPressed(e -> e.fill(theme.surface().pressed()));
     }
     return el;
+  }
+
+  /** An inline code link element: focusable, without underline, showing press by its text color. */
+  private static El codeLink(Context c, String code, CodeLink target) {
+    Theme theme = c.theme;
+    return el().role("link")
+        .label(code)
+        .radius(theme.radius().small())
+        .focusable()
+        .focusRing(theme.accent().edge())
+        .cursor(Cursor.POINTER)
+        .onPress(target.onPress())
+        .whenHovered(e -> e.fill(theme.surface().hover()))
+        .whenPressed(e -> e.fill(0).color(theme.text().primary()));
   }
 
   /**

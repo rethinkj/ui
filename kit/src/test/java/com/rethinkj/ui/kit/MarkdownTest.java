@@ -3017,6 +3017,175 @@ class MarkdownTest {
     Golden.assertMatches(image, Png.decode(Files.readAllBytes(out.resolve(image + ".png"))), tree);
   }
 
+  @Test
+  void codeLinksMakeMatchingInlineCodeClickableWithTooltipMenuAndTabOrder() throws IOException {
+    String source = """
+        # Refactor `OrderService`
+
+        See `InvoiceStore`, [the spec](https://example.com), `findById`, `Unresolved`, and [`Explicit`](https://explicit.example.com).
+
+        | Symbol |
+        | --- |
+        | `CustomerView` |
+        """;
+    MarkdownDocument doc = Markdown.parse(source);
+    List<String> markdownLinks = new ArrayList<>();
+    List<String> codeHits = new ArrayList<>();
+    Clipboard clipboard = Clipboard.inMemory();
+    Function<String, Markdown.CodeLink> resolver = code -> switch (code) {
+      case "OrderService" ->
+        new Markdown.CodeLink("OrderService.java", () -> codeHits.add("heading:" + code));
+      case "InvoiceStore" ->
+        new Markdown.CodeLink("InvoiceStore.java", () -> codeHits.add("class:" + code));
+      case "findById" -> new Markdown.CodeLink(() -> codeHits.add("method:" + code));
+      case "CustomerView" ->
+        new Markdown.CodeLink("CustomerView.java", () -> codeHits.add("table:" + code));
+      case "Explicit" ->
+        new Markdown.CodeLink("should not override", () -> codeHits.add("wrong:" + code));
+      default -> null;
+    };
+    App<Object> app = new App<>(
+            new Object(),
+            ignored -> col()
+                .wFull()
+                .hFull()
+                .fill(Theme.CURRENT.get().surface().panel())
+                .child(Markdown.markdown(
+                        doc,
+                        Markdown.options()
+                            .onLink(markdownLinks::add)
+                            .codeLinks(resolver)
+                            .copy(clipboard))
+                    .grow(1)))
+        .provide(Theme.CURRENT, ignored -> Theme.DARK);
+
+    String tree = run(app, "frame");
+    assertFalse(tree.contains("label=\"Unresolved\""), "unresolved code stays plain:\n" + tree);
+    assertTrue(
+        line(tree, "label=\"Explicit\"").contains("value=\"https://explicit.example.com\""),
+        "explicit Markdown link around inline code wins:\n" + tree);
+    assertTrue(
+        line(tree, "label=\"InvoiceStore\"")
+            .startsWith(
+                "el #code-link-4-" + Integer.toHexString("InvoiceStore".hashCode()) + " role=link"),
+        tree);
+
+    // Clicking a code link runs its onPress; clicking an explicit link around code runs onLink.
+    run(app, "press role=link label=\"findById\"\nframe");
+    assertEquals(List.of("method:findById"), codeHits);
+    run(app, "press role=link label=\"Explicit\"\nframe");
+    assertEquals(List.of("https://explicit.example.com"), markdownLinks);
+    run(app, "press role=link label=\"CustomerView\"\nframe");
+    assertEquals(List.of("method:findById", "table:CustomerView"), codeHits);
+
+    // Tab order follows document order across code links and regular links in the same paragraph.
+    run(app, "focus role=link label=\"the spec\"\nframe");
+    tree = run(app, "key Tab shift\nframe");
+    assertTrue(line(tree, "label=\"InvoiceStore\"").contains(" focused"), tree);
+    tree = run(app, "key Tab\nkey Tab\nframe");
+    assertTrue(line(tree, "label=\"findById\"").contains(" focused"), tree);
+    run(app, "key Enter\nframe");
+    assertEquals(List.of("method:findById", "table:CustomerView", "method:findById"), codeHits);
+
+    // Tooltip shows when title is set and is omitted when empty.
+    tree = run(app, "move role=link label=\"InvoiceStore\"\nframe\nadvance 1\nframe");
+    assertTrue(line(tree, "role=tooltip").contains("label=\"InvoiceStore.java\""), tree);
+    tree = run(app, "move role=link label=\"findById\"\nframe\nadvance 1\nframe");
+    assertFalse(tree.contains("role=tooltip"), tree);
+
+    // Color uses Theme.Prose#link at rest and Theme.TextColors#primary without fill while pressed.
+    El findById = labeled(app.tree(), "link", "findById");
+    assertNotNull(findById);
+    assertEquals(Theme.DARK.prose().link(), findById.rangeColor());
+    run(app, "down role=link label=\"findById\"\nframe");
+    El pressed = labeled(app.tree(), "link", "findById");
+    assertNotNull(pressed);
+    assertEquals(0, pressed.fill());
+    assertEquals(Theme.DARK.text().primary(), pressed.rangeColor());
+    run(app, "up role=link label=\"findById\"\nframe");
+    assertEquals(4, codeHits.size());
+
+    // Context menu on a code link offers Open and Copy code, plus Copy link inside a heading.
+    tree = run(app, "press role=link label=\"findById\" right\nframe\nadvance 1\nframe");
+    assertEquals("Copy-, Select all, Open, Copy code", menuItems(tree), tree);
+    run(app, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
+    assertEquals("findById", clipboard.read());
+    tree = run(app, "press role=link label=\"findById\" right\nframe\nadvance 1\nframe");
+    run(app, "press role=menuitem label=\"Open\"\nframe\nadvance 1\nframe");
+    assertEquals(5, codeHits.size());
+
+    tree = run(app, "press role=link label=\"OrderService\" right\nframe\nadvance 1\nframe");
+    assertEquals("Copy-, Select all, Open, Copy code, Copy link", menuItems(tree), tree);
+
+    // Without clipboard or onLink, code links still work and omit Copy code from their menu.
+    List<String> bareHits = new ArrayList<>();
+    MarkdownDocument snippet = Markdown.parse("Call `findById`.");
+    App<Object> bare = new App<>(
+            new Object(),
+            ignored -> col()
+                .wFull()
+                .hFull()
+                .child(Markdown.fragment(
+                    snippet,
+                    Markdown.options()
+                        .codeLinks(code -> code.equals("findById")
+                            ? new Markdown.CodeLink(() -> bareHits.add(code))
+                            : null))))
+        .provide(Theme.CURRENT, ignored -> Theme.DARK);
+    tree = run(bare, "frame\npress role=link label=\"findById\" right\nframe\nadvance 1\nframe");
+    assertEquals("Copy-, Select all, Open", menuItems(tree), tree);
+    run(bare, "press role=menuitem label=\"Open\"\nframe\nadvance 1\nframe");
+    assertEquals(List.of("findById"), bareHits);
+  }
+
+  @Test
+  void codeLinksKeepCachedPiecesAcrossStreamingAndIndexUpdates() throws IOException {
+    class State {
+      String source = "First `InvoiceStore`.";
+      MarkdownDocument document = Markdown.parse(source);
+      final Map<String, String> index = new HashMap<>();
+      final List<String> opened = new ArrayList<>();
+    }
+    State state = new State();
+    App<State> app = new App<>(
+            state,
+            s -> col()
+                .wFull()
+                .hFull()
+                .child(Markdown.fragment(
+                        s.document, Markdown.options().virtual().codeLinks(code -> {
+                          String path = s.index.get(code);
+                          return path == null
+                              ? null
+                              : new Markdown.CodeLink(path, () -> s.opened.add(path));
+                        }))
+                    .grow(1)))
+        .provide(Theme.CURRENT, ignored -> Theme.DARK);
+
+    Markdown.piecesBuilt = 0;
+    String before = run(app, "frame");
+    assertEquals(1, Markdown.piecesBuilt);
+    assertFalse(before.contains("role=link"), before);
+
+    // Index resolves the symbol on a later rebuild without rebuilding the cached Piece.
+    state.index.put("InvoiceStore", "InvoiceStore.java");
+    app.invalidate();
+    String resolved = run(app, "frame");
+    assertEquals(1, Markdown.piecesBuilt, "updating codeLinks reuses cached Piece");
+    assertTrue(line(resolved, "role=link").contains("label=\"InvoiceStore\""), resolved);
+    run(app, "press role=link label=\"InvoiceStore\"\nframe");
+    assertEquals(List.of("InvoiceStore.java"), state.opened);
+
+    // Streaming appends a second block via next(): the first block's Piece stays cached.
+    state.index.put("findById", "InvoiceStore.java:42");
+    state.source = state.source + "\n\nSecond `findById`.";
+    state.document = state.document.next(state.source);
+    app.invalidate();
+    run(app, "frame\npress role=link label=\"findById\"\nframe");
+    assertEquals(2, Markdown.piecesBuilt, "only the appended block built a new Piece");
+    assertEquals(List.of("InvoiceStore.java", "InvoiceStore.java:42"), state.opened);
+  }
+
   private static void collectRole(El el, String role, List<El> into) {
     if (role.equals(el.role())) {
       into.add(el);

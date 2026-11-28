@@ -1,0 +1,1 @@
+- `Markdown.Options.codeLinks(Function<String, Markdown.CodeLink>)` turns matching inline code spans outside explicit Markdown links into focusable, clickable links in `Theme.Prose#link` without an underline, with an optional tooltip and an **Open** / **Copy code** context menu, while preserving `MarkdownDocument#next` block caching across streaming and index updates.

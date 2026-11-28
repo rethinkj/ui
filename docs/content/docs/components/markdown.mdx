@@ -5,7 +5,7 @@ description: Scrollable Markdown document viewer with syntax-highlighted code bl
 
 `Markdown.markdown` renders a parsed `MarkdownDocument` as a virtualized scrollable page supporting CommonMark plus GitHub tables, task lists, alerts, strikethrough, and autolinks. Only visible blocks are built, so long documents scroll smoothly.
 
-Javadoc: [`Markdown`](/api/com/rethinkj/ui/kit/Markdown.html), [`Markdown.Options`](/api/com/rethinkj/ui/kit/Markdown.Options.html), [`Markdown.Task`](/api/com/rethinkj/ui/kit/Markdown.Task.html), [`Markdown.Section`](/api/com/rethinkj/ui/kit/Markdown.Section.html), [`Markdown.Definition`](/api/com/rethinkj/ui/kit/Markdown.Definition.html), [`MarkdownDocument`](/api/com/rethinkj/ui/kit/MarkdownDocument.html).
+Javadoc: [`Markdown`](/api/com/rethinkj/ui/kit/Markdown.html), [`Markdown.Options`](/api/com/rethinkj/ui/kit/Markdown.Options.html), [`Markdown.CodeLink`](/api/com/rethinkj/ui/kit/Markdown.CodeLink.html), [`Markdown.Task`](/api/com/rethinkj/ui/kit/Markdown.Task.html), [`Markdown.Section`](/api/com/rethinkj/ui/kit/Markdown.Section.html), [`Markdown.Definition`](/api/com/rethinkj/ui/kit/Markdown.Definition.html), [`MarkdownDocument`](/api/com/rethinkj/ui/kit/MarkdownDocument.html).
 
 <Shot src="examples/manual-{theme}-2x-top" alt="The Manual example showing a Markdown document with headings, text and links" />
 
@@ -24,6 +24,7 @@ By default, code blocks have no syntax highlighting. Pass highlighters to `langu
 | Option | Description |
 | --- | --- |
 | `onLink(destination -> …)` | Called when a link is clicked (external URL or `#id` heading anchor). Open a URL with [`app.openUri`](/docs/concepts/platform#open-a-web-address) |
+| `codeLinks(code -> codeLink)` | Resolves inline code spans (outside explicit Markdown links) to a clickable `Markdown.CodeLink(title, onPress)`, or `null` to keep them as plain inline code, without invalidating cached streaming blocks |
 | `onTask(task -> …)` | Enables task-list checkboxes; passes a `Markdown.Task(source, offset, checked)` whose `applyTo(source)` returns the source with `[ ]` / `[x]` toggled; it throws for a source that changed since |
 | `images(address -> image)` | Returns an `Image` for a path/URL, or `null` while loading (shows a placeholder) |
 | `languages(language -> highlighter)` | Returns a highlighter for a fenced code block's language (the first word after the opening fence), or `null` for no highlighting |
@@ -42,7 +43,7 @@ With `images(...)`, images—including images inside links, emphasis, strong, or
 
 Drag or Shift+click to select text across blocks (paragraphs, lists, quotes, tables, and code blocks)—including blocks scrolled out of view—and press Ctrl+C to copy the selected text with line breaks between blocks. Dragging near or past the top or bottom edge scrolls the document while extending the selection.
 
-A right-click, the Menu key, or **Shift+F10** in a document or fragment opens a context menu with **Copy** (enabled when there is a selection, including across blocks or after **Select all**) and **Select all** on text; on a link it adds **Open link** (passing the destination to `onLink`) and **Copy link address**; on a heading (its text, its `#` anchor, or an image-only heading) it adds **Copy link** (copying `#<id>`); on a code block (anywhere on its panel, including its header) it adds **Copy code**. Items whose option (`onLink` or `copy`) was not provided do not show.
+A right-click, the Menu key, or **Shift+F10** in a document or fragment opens a context menu with **Copy** (enabled when there is a selection, including across blocks or after **Select all**) and **Select all** on text; on a link it adds **Open link** (passing the destination to `onLink`) and **Copy link address**; on a resolved inline code link (`codeLinks`) it adds **Open** and **Copy code**; on a heading (its text, its `#` anchor, or an image-only heading) it adds **Copy link** (copying `#<id>`); on a code block (anywhere on its panel, including its header) it adds **Copy code**. Items whose option (`onLink` or `copy`) was not provided do not show.
 
 Wrap the element `Markdown.markdown` returns with [`Find.find(app, rendered, state.find)`](/docs/components/find) to search across all its blocks in order: **Ctrl+F** opens the find bar from any block, highlights every match in view, displays the match count, and **Enter** / **Shift+Enter** (or **F3** / **Shift+F3**) step between matches, scrolling rows out of view into sight and selecting the current match so **Ctrl+C** copies it.
 
