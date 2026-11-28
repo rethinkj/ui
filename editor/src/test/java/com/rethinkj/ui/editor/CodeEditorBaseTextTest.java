@@ -4,6 +4,7 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -100,7 +101,7 @@ class CodeEditorBaseTextTest {
   }
 
   @Test
-  void liveTypingUndoEmptyLinesEofDeletionsAndClearingBaseText() throws IOException {
+  void liveTypingAndUndo() throws IOException {
     TextLibraries.assumeLoaded();
     String base = "alpha\nbeta\ngamma";
     Doc doc = new Doc(base);
@@ -132,10 +133,17 @@ class CodeEditorBaseTextTest {
     assertNull(change(typed, 1), typed);
     String undone = Files.readString(out.resolve("undone.tree.txt"));
     assertNull(change(undone, 0), undone);
+  }
+
+  @Test
+  void emptyLinesEofDeletionsClearingAndMergingMarkup() throws IOException {
+    TextLibraries.assumeLoaded();
+    String base = "alpha\nbeta\ngamma";
+    Doc doc = new Doc("alpha\n\nbeta");
+    doc.editor.baseText(base);
+    App<Doc> app = app(doc, 6);
 
     // 3. Added empty line and EOF deletion render a full bar and a bottom 2x4 cap.
-    doc.text = "alpha\n\nbeta";
-    app.invalidate();
     Script.run("size 520 200 scale 2\nframe\nsnap blankAndEof", app, out);
     String blankAndEof = Files.readString(out.resolve("blankAndEof.tree.txt"));
     assertNull(change(blankAndEof, 0), blankAndEof);
@@ -167,32 +175,43 @@ class CodeEditorBaseTextTest {
     assertEquals("2x16", change(merged, 1), merged);
   }
 
+  private static final String BASE = """
+      line0
+      old1
+      line2
+      gone3
+      line4
+      line5""";
+  private static final String EDITED = """
+      line0
+      new1
+      line2
+      line4
+      added5
+      line5""";
+
+  /** An editor showing {@link #EDITED} against {@link #BASE}. */
+  private static Doc popoverDoc() {
+    Doc doc = new Doc(EDITED);
+    doc.editor.baseText(BASE);
+    app(doc, 8);
+    return doc;
+  }
+
+  /** Where line 1's change bar is centered, after a first frame. */
+  private String change1Center(App<Doc> app) throws IOException {
+    Script.run("size 560 260 scale 2\nframe\nsnap rest", app, out);
+    return elementCenter(Files.readString(out.resolve("rest.tree.txt")), 1, "change");
+  }
+
   @Test
-  void hoverWidensBarWithoutShiftingGutterAndClickOpensPopoverWithNavCopyRevertAndDismiss()
-      throws IOException {
+  void hoverWidensBarWithoutShiftingGutter() throws IOException {
     TextLibraries.assumeLoaded();
-    String base = """
-        line0
-        old1
-        line2
-        gone3
-        line4
-        line5""";
-    String edited = """
-        line0
-        new1
-        line2
-        line4
-        added5
-        line5""";
-    Doc doc = new Doc(edited);
-    doc.editor.baseText(base);
-    App<Doc> app = app(doc, 8);
+    App<Doc> app = popoverDoc().app;
 
     // 1. Resting vs hovered: bar widens from 2x16 to 4x16 without shifting gutter or line numbers.
-    Script.run("size 560 260 scale 2\nframe\nsnap rest", app, out);
+    String change1Center = change1Center(app);
     String rest = Files.readString(out.resolve("rest.tree.txt"));
-    String change1Center = elementCenter(rest, 1, "change");
     Script.run("size 560 260 scale 2\nmove " + change1Center + "\nframe\nsnap hovered", app, out);
     String hovered = Files.readString(out.resolve("hovered.tree.txt"));
     assertEquals("2x16", change(rest, 1), rest);
@@ -200,6 +219,13 @@ class CodeEditorBaseTextTest {
     assertEquals(gutterWidth(rest), gutterWidth(hovered), "gutter width stays fixed on hover");
     assertEquals(lineNumberX(rest, 1), lineNumberX(hovered, 1), "line number stays put on hover");
     assertEquals(Cursor.POINTER, app.cursor());
+  }
+
+  @Test
+  void popoverStepsBetweenHunksCopiesAndDismisses() throws IOException {
+    TextLibraries.assumeLoaded();
+    App<Doc> app = popoverDoc().app;
+    String change1Center = change1Center(app);
 
     // 2. Click line 1 (hunk 0, MODIFIED): opens popover with prev disabled, next enabled, copy,
     // revert, and removed-lines preview ("old1").
@@ -274,6 +300,14 @@ class CodeEditorBaseTextTest {
     assertTrue(backTo1.contains("\"gone3\""), backTo1);
     String escaped = Files.readString(out.resolve("escaped.tree.txt"));
     assertFalse(escaped.contains("role=dialog label=\"Change\""), escaped);
+  }
+
+  @Test
+  void revertIsOneUndoStepAndEditsOrOutsidePressesClosePopover() throws IOException {
+    TextLibraries.assumeLoaded();
+    Doc doc = popoverDoc();
+    App<Doc> app = doc.app;
+    String change1Center = change1Center(app);
 
     // 7. Open hunk 0 and press Revert: replaces "new1" with "old1", closes popover, and Ctrl+Z
     // undoes the revert back to "new1".
@@ -304,7 +338,7 @@ class CodeEditorBaseTextTest {
         frame
         snap revertUndone
         """, app, out);
-    assertEquals(edited, doc.text);
+    assertEquals(EDITED, doc.text);
     String revertUndone = Files.readString(out.resolve("revertUndone.tree.txt"));
     assertEquals("2x16", change(revertUndone, 1), revertUndone);
 
@@ -320,7 +354,7 @@ class CodeEditorBaseTextTest {
 
     Script.run(
         "size 560 260 scale 2\npress " + change1Center + "\nframe\nadvance 0.5\nframe", app, out);
-    doc.text = base;
+    doc.text = BASE;
     app.invalidate();
     Script.run("size 560 260 scale 2\nframe\nadvance 0.5\nframe\nsnap autoClosed", app, out);
     String autoClosed = Files.readString(out.resolve("autoClosed.tree.txt"));
@@ -490,7 +524,7 @@ class CodeEditorBaseTextTest {
             Integer.parseInt(parts[i + 1].substring(0, x)),
             Integer.parseInt(parts[i + 1].substring(x + 1))
           };
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
           // continue scanning
         }
       }
@@ -505,13 +539,13 @@ class CodeEditorBaseTextTest {
 
   private static String elementCenter(String tree, int line, String key) {
     int[] b = elementBounds(tree, line, key);
-    assertTrue(b != null, "Missing #" + key + " on line " + line + ":\n" + tree);
+    assertNotNull(b, "Missing #" + key + " on line " + line + ":\n" + tree);
     return (b[0] + b[2] / 2) + "," + (b[1] + b[3] / 2);
   }
 
   private static int elementY(String tree, int line, String key) {
     int[] b = elementBounds(tree, line, key);
-    assertTrue(b != null, "Missing #" + key + " on line " + line + ":\n" + tree);
+    assertNotNull(b, "Missing #" + key + " on line " + line + ":\n" + tree);
     return b[1];
   }
 
