@@ -126,6 +126,7 @@ final class Path {
           cx = sx;
           cy = sy;
         }
+        default -> throw new IllegalStateException("Unknown path op " + op);
       }
     }
     if (cur != null && cur.size() >= 2) {
@@ -225,8 +226,8 @@ final class Path {
     if (w <= 0 || h <= 0) {
       return new Path(new byte[0], new double[0]);
     }
-    rx = Math.min(Math.max(0, rx), w * 0.5);
-    ry = Math.min(Math.max(0, ry), h * 0.5);
+    rx = Math.clamp(rx, 0, w * 0.5);
+    ry = Math.clamp(ry, 0, h * 0.5);
     Builder b = new Builder();
     if (rx == 0 && ry == 0) {
       b.moveTo(x, y);
