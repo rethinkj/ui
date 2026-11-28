@@ -38,6 +38,7 @@ public final class Svg implements Vector {
   record Group(Transform transform, double opacity, List<ClipItem> clipPaths, List<Node> children)
       implements Node {}
 
+  @SuppressWarnings("java:S6218") // never compared or hashed
   record Shape(
       Path path,
       Transform transform,
@@ -174,6 +175,7 @@ public final class Svg implements Vector {
 
   // ---- SVG document parser -----------------------------------------------------------------
 
+  @SuppressWarnings("java:S6218") // never compared or hashed
   private record StyleState(
       Paint fill,
       double fillOpacity,

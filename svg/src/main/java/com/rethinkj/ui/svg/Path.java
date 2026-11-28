@@ -21,6 +21,7 @@ final class Path {
   private static final double KAPPA = 0.5522847498307936;
   private static final int MAX_DEPTH = 12;
 
+  @SuppressWarnings("java:S6218") // never compared or hashed
   record Subpath(double[] points, boolean closed) {}
 
   record Bounds(double minX, double minY, double maxX, double maxY) {
@@ -603,12 +604,12 @@ final class Path {
     }
   }
 
-  private static double vectorAngle(double ux, double uy, double vx, double vy) {
-    double dot = ux * vx + uy * vy;
-    double len = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+  private static double vectorAngle(double ax, double ay, double bx, double by) {
+    double dot = ax * bx + ay * by;
+    double len = Math.hypot(ax, ay) * Math.hypot(bx, by);
     double cos = len == 0 ? 1 : Math.clamp(dot / len, -1.0, 1.0);
     double angle = Math.acos(cos);
-    return (ux * vy - uy * vx) < 0 ? -angle : angle;
+    return (ax * by - ay * bx) < 0 ? -angle : angle;
   }
 
   private static boolean isCommand(char c) {
