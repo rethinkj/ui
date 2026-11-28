@@ -101,6 +101,7 @@ class DocsExamplesTest {
       Map.entry("groups", List.of("view")),
       Map.entry("parts", List.of("view")),
       Map.entry("icon-own", List.of("view")),
+      Map.entry("icon-svg", List.of("view")),
       Map.entry("navigation", List.of("view")),
       Map.entry("navigation-sessions", List.of("view")),
       Map.entry("navigation-slots", List.of("view")),
@@ -181,6 +182,7 @@ class DocsExamplesTest {
     controls(all, "growing-text-area", Controls::growingTextArea, 304, 82);
     controls(all, "parts", Controls::parts, 400, 200);
     controls(all, "icon-own", Controls::ownIcons, 132, 48);
+    controls(all, "icon-svg", Controls::svgIcons, 132, 48);
     controls(all, "values", Controls::values, 360, 240);
     Clock fixed = Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC);
     all.put(

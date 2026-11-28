@@ -39,6 +39,7 @@ To paint an image behind an element's content without giving it an intrinsic siz
 - Painted over `fill`, inside the border and clipped to its inner rounded corners, under the element's `El.image`, lines, text, and children.
 - Centered in the padding box and fitted with `Image.Fit.FILL`, `CONTAIN`, or `COVER`; transparent pixels and uncovered parts show `fill`.
 - Has no intrinsic size and no effect on layout or hit testing. Text over it gets the glyph correction for an unknown backdrop unless `textBackground(...)` names one.
+- For scalable vector graphics (such as parsed SVGs), [`Background.vector(vector, fit)`](/api/com/rethinkj/ui/Background.html) and `Background.vector(vector, fit, color)` paint a `Vector` the same way, rasterized on demand for the element's physical size and scale.
 
 ## GPU memory limit
 

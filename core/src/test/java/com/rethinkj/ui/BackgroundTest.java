@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Scene;
 import com.rethinkj.ui.text.Font;
@@ -289,6 +290,96 @@ class BackgroundTest {
     float imageShare = firstGlyphLightShare(withImage.scene());
     assertEquals(0f, flatShare, "on flat white, gray text is dark");
     assertTrue(imageShare > 0.5f, "over image background, gray text uses unknown-backdrop share");
+  }
+
+  @Test
+  void vectorBackgroundFitsClipsTintsAndAddsNoIntrinsicSize() {
+    int canvas = 0xFF000000;
+    int fill = 0xFF102030;
+    int border = 0xFF405060;
+    int tint = 0xFF38BDF8;
+    Vector leftHalf = new Vector() {
+      @Override
+      public float width() {
+        return 20;
+      }
+
+      @Override
+      public float height() {
+        return 10;
+      }
+
+      @Override
+      public boolean usesCurrentColor() {
+        return true;
+      }
+
+      @Override
+      public Pixels rasterize(int width, int height, int currentColor) {
+        byte[] rgba = new byte[width * height * 4];
+        for (int y = 0; y < height; y++) {
+          for (int x = 0; x < width / 2; x++) {
+            int at = (y * width + x) * 4;
+            rgba[at] = (byte) ((currentColor >>> 16) & 0xFF);
+            rgba[at + 1] = (byte) ((currentColor >>> 8) & 0xFF);
+            rgba[at + 2] = (byte) (currentColor & 0xFF);
+            rgba[at + 3] = (byte) (currentColor >>> 24);
+          }
+        }
+        return new Pixels(width, height, rgba);
+      }
+    };
+
+    AtomicInteger clicks = new AtomicInteger();
+    App<Object> app = new App<>(
+        new Object(),
+        s -> el().size(120, 60)
+            .fill(canvas)
+            .padding(10)
+            .align(Style.Align.START)
+            .child(el().size(68, 40)
+                .radius(10)
+                .border(2, border)
+                .fill(fill)
+                .background(Background.vector(leftHalf, Image.Fit.CONTAIN, tint))
+                .onPress(clicks::incrementAndGet))
+            .child(el().background(Background.vector(leftHalf, Image.Fit.COVER))));
+    app.resize(120, 60, 1);
+    app.frame();
+    Pixels pixels = CpuRenderer.render(app.scene(), 120, 60, 1);
+
+    // Padding box is 64x36 at (12, 12)..(76, 48). 20x10 CONTAIN fits to 64x32 at y=14..46.
+    assertEquals(canvas, pixels.argb(11, 11), "clipped outside rounded corner");
+    assertEquals(border, pixels.argb(44, 11), "border stays visible");
+    assertEquals(fill, pixels.argb(24, 13), "uncovered top strip shows fill");
+    assertEquals(tint, pixels.argb(24, 30), "left half renders with currentColor tint");
+    assertEquals(fill, pixels.argb(60, 30), "transparent right half shows fill");
+
+    El unsized = app.tree().children().get(1);
+    assertEquals(0, unsized.width());
+    assertEquals(0, unsized.height());
+    app.pointerDown(24, 30);
+    app.pointerUp(24, 30);
+    app.frame();
+    assertEquals(1, clicks.get(), "click hits element normally");
+
+    Vector bad = new Vector() {
+      @Override
+      public float width() {
+        return 0;
+      }
+
+      @Override
+      public float height() {
+        return 10;
+      }
+
+      @Override
+      public Pixels rasterize(int width, int height, int currentColor) {
+        return new Pixels(width, height, new byte[width * height * 4]);
+      }
+    };
+    assertThrows(IllegalArgumentException.class, () -> Background.vector(bad, Image.Fit.CONTAIN));
   }
 
   @Test

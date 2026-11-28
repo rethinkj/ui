@@ -5,9 +5,9 @@ import java.util.Objects;
 /**
  * A background painted over an element's {@link El#fill} ({@link El#background(Background)}): a
  * two-color linear or elliptical radial gradient, repeating parallel stripes ({@link #stripes}),
- * or an {@link Image} ({@link #image}), where the fill shows, within the inner edge of the
- * element's border and its rounded corners, under its {@link El#image}, segments, text and
- * children.
+ * an {@link Image} ({@link #image}), or a {@link Vector} ({@link #vector}), where the fill shows,
+ * within the inner edge of the element's border and its rounded corners, under its {@link
+ * El#image}, {@link El#vector}, segments, text and children.
  *
  * <p>For gradients, positions and radii are {@link Len#px} in logical pixels or {@link
  * Len#percent} of the element's padding box (inside its border), where {@code 0} is the top-left
@@ -19,7 +19,11 @@ import java.util.Objects;
  * gets the glyph correction for an unknown backdrop unless {@link El#textBackground} names one.
  */
 public sealed interface Background
-    permits Background.Linear, Background.Radial, Background.Stripes, Background.Picture {
+    permits Background.Linear,
+        Background.Radial,
+        Background.Stripes,
+        Background.Picture,
+        Background.Graphic {
 
   /**
    * A linear gradient from {@code (x1, y1)} in {@code from} to {@code (x2, y2)} in {@code to}.
@@ -99,6 +103,32 @@ public sealed interface Background
   }
 
   /**
+   * A scalable {@link Vector} painted behind an element's content, centered in its padding box
+   * (inside its border), fitted with {@code fit}, and rasterized on demand for the drawn physical
+   * pixel size and scale. Behaves like {@link #image(Image, Image.Fit)}: has no intrinsic size or
+   * effect on layout or hit testing, and clips to the padding box and inner corners. Uses {@link
+   * Colors#BLACK} as {@code currentColor}.
+   *
+   * @param vector the vector graphic to paint
+   * @param fit how the vector fits the element's padding box
+   */
+  static Background vector(Vector vector, Image.Fit fit) {
+    return new Graphic(vector, fit, Colors.BLACK);
+  }
+
+  /**
+   * The same as {@link #vector(Vector, Image.Fit)}, with {@code color} (0xAARRGGBB) passed as
+   * {@code currentColor} when {@link Vector#usesCurrentColor} is true.
+   *
+   * @param vector the vector graphic to paint
+   * @param fit how the vector fits the element's padding box
+   * @param color the current color as 0xAARRGGBB
+   */
+  static Background vector(Vector vector, Image.Fit fit, int color) {
+    return new Graphic(vector, fit, color);
+  }
+
+  /**
    * A two-color linear gradient ({@link #linear}).
    *
    * @param x1 horizontal start position in pixels or percent of the padding box
@@ -171,6 +201,27 @@ public sealed interface Background
     public Picture {
       Objects.requireNonNull(image, "image");
       Objects.requireNonNull(fit, "fit");
+    }
+  }
+
+  /**
+   * A vector background ({@link #vector}).
+   *
+   * @param vector the vector graphic to paint
+   * @param fit how the vector fits the element's padding box
+   * @param color the current color as 0xAARRGGBB
+   */
+  record Graphic(Vector vector, Image.Fit fit, int color) implements Background {
+
+    public Graphic {
+      Objects.requireNonNull(vector, "vector");
+      Objects.requireNonNull(fit, "fit");
+      float w = vector.width();
+      float h = vector.height();
+      if (!(w > 0 && Float.isFinite(w) && h > 0 && Float.isFinite(h))) {
+        throw new IllegalArgumentException(
+            "A background's vector needs positive finite dimensions; got " + w + "x" + h + ".");
+      }
     }
   }
 

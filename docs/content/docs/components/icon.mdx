@@ -35,6 +35,15 @@ Every component that takes an icon accepts any `Icon`, not only a `Symbol`:
 ```java snippet="icon-own"
 ```
 
+## SVG icons
+
+Parse an SVG once into your state with `Svg.parse(...)` from `rethinkj-ui-svg` and wrap it with `Icon.vector`. Monochrome SVGs that use `currentColor` (or `svg.monochrome()`) take the button's variant or tone; multicolor SVGs keep their own colors and dim to 40 % opacity while disabled.
+
+<Shot src="examples/docs/icon-svg/view-{theme}" alt="Ghost icon buttons with a monochrome currentColor SVG icon and a multicolor gradient SVG icon, enabled and disabled" />
+
+```java snippet="icon-svg"
+```
+
 ## In a tree dump
 
 Appears as a `text` element (`image` for `Icon.image`, `vector` for `Icon.vector`) whose `label` is the lowercase symbol name or the label passed to `Icon.glyph`, `Icon.image`, or `Icon.vector`:

@@ -195,11 +195,12 @@ public final class Svg implements Vector {
     private final Map<String, Xml.Node> byId = new HashMap<>();
     private final Map<String, Paint> gradients = new HashMap<>();
     private final Map<String, List<ClipItem>> clipPaths = new HashMap<>();
+    private final Css css = new Css();
     private boolean usesCurrentColor;
 
     Parser(Xml.Node root) {
       this.root = root;
-      indexIds(root);
+      indexIdsAndStyles(root);
       parseDefs(root);
     }
 
@@ -230,18 +231,23 @@ public final class Svg implements Vector {
       float logicalW = (float) (attrW != null && attrW > 0 ? attrW : vw);
       float logicalH = (float) (attrH != null && attrH > 0 ? attrH : vh);
 
-      StyleState rootStyle = applyStyle(StyleState.INITIAL, root);
-      List<Node> nodes = parseChildren(root, rootStyle, new HashSet<>());
+      List<Xml.Node> ancestors = new ArrayList<>();
+      StyleState rootStyle = applyStyle(StyleState.INITIAL, mergedAttrs(root, ancestors));
+      ancestors.add(root);
+      List<Node> nodes = parseChildren(root, rootStyle, ancestors, new HashSet<>());
       return new Svg(logicalW, logicalH, vx, vy, vw, vh, nodes, usesCurrentColor, false);
     }
 
-    private void indexIds(Xml.Node node) {
+    private void indexIdsAndStyles(Xml.Node node) {
       String id = node.attr("id");
       if (id != null && !id.isEmpty()) {
         byId.putIfAbsent(id, node);
       }
+      if (node.tag().equals("style")) {
+        css.addStylesheet(node.text());
+      }
       for (Xml.Node child : node.children()) {
-        indexIds(child);
+        indexIdsAndStyles(child);
       }
     }
 
@@ -324,7 +330,7 @@ public final class Svg implements Vector {
         if (!child.tag().equals("stop")) {
           continue;
         }
-        Map<String, String> merged = mergedAttrs(child);
+        Map<String, String> merged = mergedAttrs(child, List.of(gradient));
         double offset = parseStopOffset(merged.get("offset"), prevOffset);
         offset = Math.clamp(offset, prevOffset, 1.0);
         prevOffset = offset;
@@ -374,10 +380,10 @@ public final class Svg implements Vector {
     }
 
     private List<Node> parseChildren(
-        Xml.Node parent, StyleState parentStyle, Set<String> activeUse) {
+        Xml.Node parent, StyleState parentStyle, List<Xml.Node> ancestors, Set<String> activeUse) {
       List<Node> out = new ArrayList<>();
       for (Xml.Node child : parent.children()) {
-        Node parsed = parseNode(child, parentStyle, activeUse);
+        Node parsed = parseNode(child, parentStyle, ancestors, activeUse);
         if (parsed != null) {
           out.add(parsed);
         }
@@ -385,7 +391,8 @@ public final class Svg implements Vector {
       return out;
     }
 
-    private Node parseNode(Xml.Node elem, StyleState parentStyle, Set<String> activeUse) {
+    private Node parseNode(
+        Xml.Node elem, StyleState parentStyle, List<Xml.Node> ancestors, Set<String> activeUse) {
       String tag = elem.tag();
       if (tag.equals("defs")
           || tag.equals("title")
@@ -397,7 +404,7 @@ public final class Svg implements Vector {
           || tag.equals("style")) {
         return null;
       }
-      Map<String, String> attrs = mergedAttrs(elem);
+      Map<String, String> attrs = mergedAttrs(elem, ancestors);
       if ("none".equalsIgnoreCase(attrs.get("display"))) {
         return null;
       }
@@ -416,7 +423,9 @@ public final class Svg implements Vector {
             transform = transform.multiply(Transform.translate(x, y));
           }
         }
-        List<Node> children = parseChildren(elem, style, activeUse);
+        ancestors.add(elem);
+        List<Node> children = parseChildren(elem, style, ancestors, activeUse);
+        ancestors.removeLast();
         if (children.isEmpty()) {
           return null;
         }
@@ -437,7 +446,9 @@ public final class Svg implements Vector {
           double y = parseNumberOr(attrs.get("y"), 0);
           Transform useTransform =
               (x != 0 || y != 0) ? transform.multiply(Transform.translate(x, y)) : transform;
-          Node referenced = parseNode(target, style, activeUse);
+          ancestors.add(elem);
+          Node referenced = parseNode(target, style, ancestors, activeUse);
+          ancestors.removeLast();
           if (referenced == null) {
             return null;
           }
@@ -510,10 +521,6 @@ public final class Svg implements Vector {
         }
       }
       return List.of();
-    }
-
-    private StyleState applyStyle(StyleState base, Xml.Node elem) {
-      return applyStyle(base, mergedAttrs(elem));
     }
 
     private StyleState applyStyle(StyleState base, Map<String, String> attrs) {
@@ -673,27 +680,21 @@ public final class Svg implements Vector {
       };
     }
 
-    private static Map<String, String> mergedAttrs(Xml.Node elem) {
-      String style = elem.attr("style");
-      if (style == null || style.isBlank()) {
+    private Map<String, String> mergedAttrs(Xml.Node elem, List<Xml.Node> ancestors) {
+      String inlineStyle = elem.attr("style");
+      if (css.isEmpty() && (inlineStyle == null || inlineStyle.isBlank())) {
         return elem.attrs();
       }
       Map<String, String> merged = new LinkedHashMap<>(elem.attrs());
-      for (String decl : style.split(";")) {
-        int colon = decl.indexOf(':');
-        if (colon > 0) {
-          String key = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
-          String val = decl.substring(colon + 1).trim();
-          if (!key.isEmpty() && !val.isEmpty()) {
-            merged.put(key, val);
-          }
-        }
+      css.apply(elem, ancestors, merged);
+      if (inlineStyle != null && !inlineStyle.isBlank()) {
+        merged.putAll(Css.parseDeclarations(inlineStyle));
       }
       return merged;
     }
 
-    private static Rasterizer.FillRule parseClipRule(Xml.Node elem) {
-      String cr = mergedAttrs(elem).get("clip-rule");
+    private Rasterizer.FillRule parseClipRule(Xml.Node elem) {
+      String cr = mergedAttrs(elem, List.of()).get("clip-rule");
       return "evenodd".equalsIgnoreCase(cr)
           ? Rasterizer.FillRule.EVENODD
           : Rasterizer.FillRule.NONZERO;

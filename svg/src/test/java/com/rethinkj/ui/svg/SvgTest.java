@@ -206,6 +206,47 @@ class SvgTest {
   }
 
   @Test
+  void styleElementSelectorsCascadeBySpecificityAndInlineOverride() {
+    String illustratorStyle = """
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <style><![CDATA[
+              /* Illustrator-style class rules */
+              rect { fill: #222222; }
+              .cls-1, .cls-2 { fill: #EF4444; }
+              rect.cls-1 { fill: #3B82F6; }
+              #special { fill: #10B981; }
+              .group > .inner { fill: #F59E0B; }
+              .group circle { fill: #A855F7; }
+            ]]></style>
+          </defs>
+          <rect class="cls-1" x="0" y="0" width="8" height="16" fill="#000000"/>
+          <rect class="cls-2" x="8" y="0" width="8" height="16"/>
+          <rect id="special" class="cls-1" x="16" y="0" width="8" height="16"/>
+          <rect class="cls-1" x="24" y="0" width="8" height="16" style="fill: #FFFFFF;"/>
+          <g class="group">
+            <rect class="inner" x="0" y="16" width="16" height="16"/>
+            <g><circle cx="24" cy="24" r="6"/></g>
+          </g>
+        </svg>
+        """;
+    Pixels px = Svg.parse(illustratorStyle).rasterize(32, 32);
+    // rect.cls-1 (0,1,1) beats .cls-1 (0,1,0) and presentation attr fill="#000000" -> blue
+    // (#3B82F6)
+    assertEquals(0xFF3B82F6, px.argb(4, 8), "compound selector beats class and attr");
+    // .cls-2 beats rect -> red (#EF4444)
+    assertEquals(0xFFEF4444, px.argb(12, 8), "comma-separated class rule");
+    // #special (1,0,0) beats rect.cls-1 (0,1,1) -> green (#10B981)
+    assertEquals(0xFF10B981, px.argb(20, 8), "id selector beats compound class");
+    // inline style beats stylesheet -> white (#FFFFFF)
+    assertEquals(0xFFFFFFFF, px.argb(28, 8), "inline style beats stylesheet");
+    // direct child .group > .inner -> amber (#F59E0B)
+    assertEquals(0xFFF59E0B, px.argb(8, 24), "child combinator");
+    // descendant .group circle -> purple (#A855F7)
+    assertEquals(0xFFA855F7, px.argb(24, 24), "descendant combinator");
+  }
+
+  @Test
   void rejectsInvalidSvgInput() {
     assertThrows(IllegalArgumentException.class, () -> Svg.parse(""));
     assertThrows(IllegalArgumentException.class, () -> Svg.parse("<html></html>"));

@@ -40,6 +40,7 @@ import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.kit.Toggle;
 import com.rethinkj.ui.kit.ValueField;
 import com.rethinkj.ui.render.Pixels;
+import com.rethinkj.ui.svg.Svg;
 import com.rethinkj.ui.text.Font;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -89,6 +90,24 @@ final class Controls {
   final Menu.State runMenu = new Menu.State();
   final Menu.State exportMenu = new Menu.State();
   final Image logo = logoImage();
+  final Svg searchSvg = Svg.parse("""
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <path d="m21 21-4.3-4.3"/>
+      </svg>""");
+  final Svg badgeSvg = Svg.parse("""
+      <svg viewBox="0 0 24 24">
+        <defs>
+          <linearGradient id="badge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38BDF8"/>
+            <stop offset="100%" stop-color="#6366F1"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="20" height="20" rx="5" fill="url(#badge-grad)"/>
+        <path d="M8 12.5 11 15.5 16.5 9.5" fill="none" stroke="#FFFFFF" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>""");
   // docs:start value-state
   BigDecimal amount = new BigDecimal("12.50");
   final ValueField.Draft amountDraft = new ValueField.Draft();
@@ -748,6 +767,22 @@ final class Controls {
     // docs:end icon-own
     return Frame.of(
         row().gap(theme.space().s()).children(stopButton, stopOff, brandButton, brandOff));
+  }
+
+  static El svgIcons(Controls state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start icon-svg
+    Icon search = Icon.vector(state.searchSvg, "search");
+    Icon badge = Icon.vector(state.badgeSvg, "badge");
+    El searchButton =
+        Button.icon(GHOST, search, "Search", state::run, Button.options().tone(Button.Tone.DANGER));
+    El searchOff =
+        Button.icon(GHOST, search, "Search", null, Button.options().tone(Button.Tone.DANGER));
+    El badgeButton = Button.icon(GHOST, badge, "Verified", state::run);
+    El badgeOff = Button.icon(GHOST, badge, "Verified", null);
+    // docs:end icon-svg
+    return Frame.of(
+        row().gap(theme.space().s()).children(searchButton, searchOff, badgeButton, badgeOff));
   }
 
   private static Image logoImage() {

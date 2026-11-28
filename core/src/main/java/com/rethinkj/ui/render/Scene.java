@@ -903,6 +903,25 @@ public final class Scene {
           clip,
           free);
     }
+    if (el.background() instanceof Background.Graphic graphic && inside) {
+      vector(
+          graphic.vector(),
+          graphic.color(),
+          graphic.fit(),
+          left,
+          top,
+          width,
+          height,
+          borders[0],
+          borders[1],
+          borders[2],
+          borders[3],
+          shown,
+          radii,
+          opacity,
+          clip,
+          free);
+    }
     int ringed = el != ring ? 0 : el.focusRing() != null ? el.focusRing() : ringColor;
     float ringWidth = stroke(RING);
     float gap = stroke(el.focusRingGap());
@@ -1159,7 +1178,9 @@ public final class Scene {
       float opacity,
       boolean free) {
     Background background = el.background();
-    if (background == null || background instanceof Background.Picture) {
+    if (background == null
+        || background instanceof Background.Picture
+        || background instanceof Background.Graphic) {
       return;
     }
     float l = left + borders[3];
@@ -1221,7 +1242,7 @@ public final class Scene {
         put(offset + STRIPE_WIDTH, stripes.width());
         put(offset + STRIPE_PERIOD, (float) period);
       }
-      case Background.Picture _ -> throw new AssertionError("unreachable");
+      case Background.Picture _, Background.Graphic _ -> throw new AssertionError("unreachable");
     }
     put(offset + GRADIENT_OPACITY, opacity);
     data.set(ValueLayout.JAVA_INT, offset + CLIP, 0);

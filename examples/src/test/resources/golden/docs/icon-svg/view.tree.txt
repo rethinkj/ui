@@ -1,0 +1,10 @@
+el 0,0 132x48
+  el 12,12 108x24
+    el role=button label="Search" 12,12 24x24
+      vector role=img label="search" 16,16 16x16
+    el role=button label="Search" 40,12 24x24 disabled
+      vector role=img label="search" 44,16 16x16
+    el role=button label="Verified" 68,12 24x24
+      vector role=img label="badge" 72,16 16x16
+    el role=button label="Verified" 96,12 24x24 disabled
+      vector role=img label="badge" 100,16 16x16

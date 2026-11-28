@@ -7,11 +7,12 @@ import java.util.Map;
 
 /**
  * Minimal XML parser using {@code java.base} only, for SVG documents: handles declarations,
- * comments, DOCTYPE, CDATA, quoted attributes, standard character entities and nested elements.
+ * comments, DOCTYPE, CDATA, text content (such as {@code <style>}), quoted attributes, standard
+ * character entities and nested elements.
  */
 final class Xml {
 
-  record Node(String tag, Map<String, String> attrs, List<Node> children) {
+  record Node(String tag, Map<String, String> attrs, List<Node> children, String text) {
 
     String attr(String name) {
       return attrs.get(name);
@@ -59,7 +60,7 @@ final class Xml {
       if (c == '/') {
         pos++;
         expect('>');
-        return new Node(tag, attrs, List.of());
+        return new Node(tag, attrs, List.of(), "");
       }
       if (c == '>') {
         pos++;
@@ -76,8 +77,10 @@ final class Xml {
       attrs.put(name, value);
     }
     List<Node> children = new ArrayList<>();
+    StringBuilder text = null;
+    boolean collectText = tag.equals("style");
     while (true) {
-      skipTextAndMisc();
+      text = readTextAndMisc(collectText, text);
       if (pos >= src.length()) {
         throw new IllegalArgumentException("Unclosed element <" + rawTag + ">.");
       }
@@ -90,7 +93,7 @@ final class Xml {
           throw new IllegalArgumentException(
               "Mismatched closing tag </" + closeTag + "> for <" + rawTag + ">.");
         }
-        return new Node(tag, attrs, children);
+        return new Node(tag, attrs, children, text == null ? "" : text.toString());
       }
       children.add(parseElement(depth + 1));
     }
@@ -111,12 +114,18 @@ final class Xml {
     }
   }
 
-  private void skipTextAndMisc() {
+  private StringBuilder readTextAndMisc(boolean collect, StringBuilder out) {
     while (pos < src.length()) {
       int lt = src.indexOf('<', pos);
       if (lt < 0) {
+        if (collect && pos < src.length()) {
+          out = appendUnescaped(out, src.substring(pos));
+        }
         pos = src.length();
-        return;
+        return out;
+      }
+      if (collect && lt > pos) {
+        out = appendUnescaped(out, src.substring(pos, lt));
       }
       pos = lt;
       if (startsWith("<!--")) {
@@ -124,11 +133,31 @@ final class Xml {
       } else if (startsWith("<?")) {
         skipUntil("?>", "processing instruction");
       } else if (startsWith("<![CDATA[")) {
-        skipUntil("]]>", "CDATA section");
+        int start = pos + 9;
+        int end = src.indexOf("]]>", start);
+        if (end < 0) {
+          throw new IllegalArgumentException("Unclosed XML CDATA section.");
+        }
+        if (collect) {
+          if (out == null) {
+            out = new StringBuilder();
+          }
+          out.append(src, start, end);
+        }
+        pos = end + 3;
       } else {
-        return;
+        return out;
       }
     }
+    return out;
+  }
+
+  private static StringBuilder appendUnescaped(StringBuilder out, String chunk) {
+    if (out == null) {
+      out = new StringBuilder();
+    }
+    out.append(chunk.indexOf('&') < 0 ? chunk : unescape(chunk));
+    return out;
   }
 
   private void skipDoctype() {

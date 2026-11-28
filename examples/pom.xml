@@ -66,6 +66,12 @@
       <artifactId>rethinkj-ui-diagram</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- Pure-Java SVG parsing for the icon documentation's examples. -->
+    <dependency>
+      <groupId>com.rethinkj.ui</groupId>
+      <artifactId>rethinkj-ui-svg</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>com.rethinkj.ui</groupId>
       <artifactId>rethinkj-ui-fonts</artifactId>
