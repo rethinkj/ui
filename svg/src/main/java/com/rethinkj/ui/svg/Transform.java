@@ -125,9 +125,9 @@ record Transform(double a, double b, double c, double d, double e, double f) {
         case "rotate" ->
           args.size() >= 3
               ? rotate(args.get(0), args.get(1), args.get(2))
-              : args.size() >= 1 ? rotate(args.get(0)) : IDENTITY;
-        case "skewx" -> args.size() >= 1 ? skewX(args.get(0)) : IDENTITY;
-        case "skewy" -> args.size() >= 1 ? skewY(args.get(0)) : IDENTITY;
+              : !args.isEmpty() ? rotate(args.get(0)) : IDENTITY;
+        case "skewx" -> !args.isEmpty() ? skewX(args.get(0)) : IDENTITY;
+        case "skewy" -> !args.isEmpty() ? skewY(args.get(0)) : IDENTITY;
         default -> IDENTITY;
       };
       result = result.multiply(next);
@@ -184,7 +184,7 @@ record Transform(double a, double b, double c, double d, double e, double f) {
         if (Double.isFinite(v)) {
           out.add(v);
         }
-      } catch (NumberFormatException ignored) {
+      } catch (NumberFormatException _) {
         // skip malformed token
       }
     }

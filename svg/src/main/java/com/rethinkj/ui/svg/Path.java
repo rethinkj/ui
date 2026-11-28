@@ -721,7 +721,7 @@ final class Path {
       try {
         double v = Double.parseDouble(s.substring(start, pos));
         return Double.isFinite(v) ? v : 0;
-      } catch (NumberFormatException e) {
+      } catch (NumberFormatException _) {
         return 0;
       }
     }

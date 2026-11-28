@@ -772,7 +772,7 @@ public final class Svg implements Vector {
         try {
           double pct = Double.parseDouble(s.substring(0, s.length() - 1).trim());
           return userSpace ? pct : pct / 100.0;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
           return fallback;
         }
       }
@@ -787,7 +787,7 @@ public final class Svg implements Vector {
       if (s.endsWith("%")) {
         try {
           return Double.parseDouble(s.substring(0, s.length() - 1).trim()) / 100.0;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
           return fallback;
         }
       }
@@ -826,7 +826,7 @@ public final class Svg implements Vector {
       try {
         double v = Double.parseDouble(s) * unit;
         return Double.isFinite(v) ? v : null;
-      } catch (NumberFormatException e) {
+      } catch (NumberFormatException _) {
         return null;
       }
     }
@@ -846,7 +846,7 @@ public final class Svg implements Vector {
             ? Double.parseDouble(s.substring(0, s.length() - 1).trim()) / 100.0
             : Double.parseDouble(s);
         return Double.isFinite(v) ? Math.clamp(v, 0.0, 1.0) : fallback;
-      } catch (NumberFormatException e) {
+      } catch (NumberFormatException _) {
         return fallback;
       }
     }

@@ -272,7 +272,7 @@ final class Xml {
             if (Character.isValidCodePoint(cp)) {
               yield Character.toString(cp);
             }
-          } catch (NumberFormatException ignored) {
+          } catch (NumberFormatException _) {
             // fall through
           }
         }
