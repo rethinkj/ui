@@ -29,7 +29,8 @@ import java.util.Objects;
  * it, leaves the keyboard focus where it is ({@link El#keepFocus}), closes itself after {@link
  * Theme.Motion#toast} seconds of the app's clock ({@link El#onShownFor}), and pauses that timer
  * while the pointer is over it ({@link El#pauseShownOnHover}). A message wraps onto two lines at
- * most and then ends in an ellipsis, with the whole in a tooltip.
+ * most and then ends in an ellipsis, with the whole in a tooltip that shows on hover and, in place of
+ * the close button's, while the focus is in the toast.
  *
  * <p>{@link #progress(String)} opens a toast with a {@link Progress} bar that does not time out
  * while running; its {@link Handle} updates the progress or message and turns it into a result
@@ -125,6 +126,7 @@ public final class Toasts {
     boolean progress;
     double fraction;
     boolean closed;
+    El shown; // the message as the last build made it, laid out since
 
     Entry(
         long id,
@@ -259,9 +261,23 @@ public final class Toasts {
 
   private El item(Theme theme, Entry entry) {
     Runnable onClose = () -> close(entry);
+    // Whether the message ends in an ellipsis is known only after layout, so this build reads the
+    // last one's; a message with a new size or place builds again in the same frame (onResize).
+    // shortcut: a progress message that comes to be cut at the same size shows Close's tooltip
+    // until the next build, such as the next update; a key per text would end that, but would
+    // also restart the hover delay of the message's own tooltip on each update.
+    boolean cut = entry.shown != null && entry.shown.text().shortened();
+    El message = message(entry).onResize((width, height) -> {});
+    entry.shown = message;
     El close = Button.icon(
             Button.Variant.GHOST, Symbol.DISMISS, Texts.CURRENT.get().close(), onClose)
         .key("close-" + entry.id);
+    // While the focus is in the toast, the whole of a cut message shows at once, in place of the
+    // tooltip of Close, which would only name the button and cover the message's.
+    El frame = Toast.frame(theme, row(), entry.message, onClose)
+        .key("toast-" + entry.id)
+        .whenFocusWithin(
+            cut ? e -> Tooltip.showWholeInstead(theme, message, entry.message, close) : null);
     // Close lies in a keyed row in both layouts, so that it keeps the focus as a progress toast
     // finishes into a result.
     El buttons =
@@ -271,7 +287,7 @@ public final class Toasts {
           .minSize(0, theme.size().control())
           .align(Style.Align.CENTER)
           .gap(theme.space().m())
-          .child(message(entry));
+          .child(message);
       if (!Double.isNaN(entry.fraction)) {
         Theme.TextStyle body = theme.type().body();
         header.child(El.text(Progress.percent(entry.fraction))
@@ -287,8 +303,7 @@ public final class Toasts {
           .key("progress")
           .wFull();
       bar.style().minWidth = Len.px(theme.size().field());
-      return Toast.frame(theme, row(), entry.message, onClose)
-          .key("toast-" + entry.id)
+      return frame
           .padding(
               theme.space().xs(),
               theme.space().xs(),
@@ -304,13 +319,12 @@ public final class Toasts {
           .color(theme.callout().of(entry.kind).mark())
           .shrink(0));
     }
-    content.child(message(entry));
+    content.child(message);
     if (entry.action != null) {
       buttons.child(Toast.action(entry.action, entry.onAction, onClose));
     }
     buttons.child(close);
-    return Toast.frame(theme, row(), entry.message, onClose)
-        .key("toast-" + entry.id)
+    return frame
         .onShownFor(theme.motion().toast(), onClose)
         .pauseShownOnHover()
         .padding(

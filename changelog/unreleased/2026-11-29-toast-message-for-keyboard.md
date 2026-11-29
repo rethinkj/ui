@@ -1,0 +1,1 @@
+- Fixed: a `Toasts` message cut after two lines now shows whole in its tooltip while the keyboard focus is in the toast, in place of the close button's "Close" tooltip, so sighted keyboard users can read it too; before, only the pointer showed it.

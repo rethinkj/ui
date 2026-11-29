@@ -2136,6 +2136,45 @@ class TabGroupsTest {
   }
 
   @Test
+  void externalDropFromAWindowThatIsNoFrameRaisesTheMainWindow() throws IOException {
+    String a = new String("a");
+    String e = new String("e");
+    TabGroups<String> groups = acceptingGroups(Map.of("a", a, "e", e), "a");
+    App<Object> app = withSidebar(groups);
+    Script.run("""
+        size 480 160 at 100,100
+        frame""", app, out);
+    // A library window over main's right half, on top, whose item drags into main's bar.
+    app.windows()
+        .open(
+            "library",
+            200,
+            160,
+            Window.options(),
+            new App<>(
+                new Object(),
+                s -> El.el()
+                    .key("item-e")
+                    .size(80, 24)
+                    .dragPayload(new SidebarItem("e"))
+                    .onDrag(drag -> {})));
+    Script.run("""
+        window library
+        size 200 160 at 380,100
+        frame
+        down #item-e
+        move screen 200,117
+        frame
+        up screen 200,117
+        frame""", app, out);
+    assertEquals(List.of("e", "a"), groups.main().active().tabs());
+    assertSame(
+        app.windows().of(app),
+        app.windows().place(app, 380, 80).window(),
+        "the drop raises the main window over the library");
+  }
+
+  @Test
   void externalDragYieldsToContentOnDropAndWorksAcrossDetachedWindows() throws IOException {
     List<Drop> contentDrops = new ArrayList<>();
     String a = new String("a");
