@@ -253,6 +253,136 @@ public final class GridChanges {
     return values != null && values.containsKey(column) ? Status.CHANGED : Status.UNCHANGED;
   }
 
+  /**
+   * Whether a cell of these ranges, of the app's columns and the rows as {@link #rowCount} last
+   * placed them, has a {@link #cellStatus} other than unchanged: cheap enough to ask at every
+   * build, as to enable a "Revert selected". It stops at the first such cell and walks the
+   * selected rows or the changed ones, whichever are fewer, the latter through {@link Rows#place},
+   * which should find a key without a search. A range of whole rows holds all their columns.
+   */
+  public boolean anyIn(List<Range> ranges) {
+    return anyIn(ranges, (int[]) null);
+  }
+
+  /**
+   * {@link #anyIn(List)} of ranges of the columns a layout shows, as a selection's {@link
+   * DataGrid.Selection#ranges} are while the grid has one; whole rows hold the hidden columns too.
+   * The grid moves the selection to a changed layout as it builds: read it after the grid.
+   */
+  public boolean anyIn(List<Range> ranges, DataGrid.Layout layout) {
+    int[] shown = new int[layout.titles.size()];
+    Arrays.fill(shown, -1);
+    int[] columns = layout.shownColumns();
+    for (int i = 0; i < columns.length; i++) {
+      shown[columns[i]] = i;
+    }
+    return anyIn(ranges, shown);
+  }
+
+  /** {@link #anyIn(List)} with where each app's column is shown, -1 hidden; null for in place. */
+  private boolean anyIn(List<Range> ranges, int[] shown) {
+    long selected = 0;
+    for (Range range : ranges) {
+      selected += Math.max(0, Math.min(range.bottom(), count - 1) - range.top() + 1);
+    }
+    long changed = (long) (deleted.size() + edits.size() + errors.size()) * ranges.size();
+    return changed < selected ? anyChangeIn(ranges, shown) : anyRowIn(ranges, shown);
+  }
+
+  /** {@link #anyIn} through the selected rows. */
+  private boolean anyRowIn(List<Range> ranges, int[] shown) {
+    for (Range range : ranges) {
+      for (int r = range.top(); r <= range.bottom() && r < count; r++) {
+        int at = Arrays.binarySearch(places, r);
+        if (at >= 0) {
+          return true;
+        }
+        long key = rows.key(r - (-at - 1));
+        if (deleted.contains(key)
+            || anyColumn(edits.get(key), range, shown)
+            || anyColumn(errors.get(key), range, shown)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** {@link #anyIn} through the changed rows. */
+  private boolean anyChangeIn(List<Range> ranges, int[] shown) {
+    for (Range range : ranges) {
+      int at = Arrays.binarySearch(places, range.top());
+      if (at >= 0 || -at - 1 < places.length && places[-at - 1] <= range.bottom()) {
+        return true; // a new row
+      }
+    }
+    for (long key : deleted) {
+      if (anyRowIn(key, ranges, null, shown)) {
+        return true;
+      }
+    }
+    for (Map.Entry<Long, Map<Integer, Object>> e : edits.entrySet()) {
+      if (anyRowIn(e.getKey(), ranges, e.getValue(), shown)) {
+        return true;
+      }
+    }
+    for (Map.Entry<Long, Map<Integer, String>> e : errors.entrySet()) {
+      if (anyRowIn(e.getKey(), ranges, e.getValue(), shown)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Whether the app's row with this key is shown in a range, at one of these columns, or at any
+   * for null. A new row's key is passed over: its row is found as new.
+   */
+  private boolean anyRowIn(long key, List<Range> ranges, Map<Integer, ?> columns, int[] shown) {
+    int place = key < 0 ? -1 : rows.place(key);
+    if (place < 0) {
+      return false;
+    }
+    int row = place + newBeforePlace(place);
+    for (Range range : ranges) {
+      if (row >= range.top()
+          && row <= range.bottom()
+          && (columns == null || anyColumn(columns, range, shown))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** How many new rows are shown before the app's row at this place: those after an earlier one. */
+  private int newBeforePlace(int place) {
+    int low = 0;
+    int high = places.length; // places[k] - k - 1 is the place of the k-th new row's anchor
+    while (low < high) {
+      int mid = (low + high) >>> 1;
+      if (places[mid] - mid - 1 < place) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
+
+  private static boolean anyColumn(Map<Integer, ?> columns, Range range, int[] shown) {
+    if (columns != null) {
+      for (int column : columns.keySet()) {
+        int at = shown == null || range.wholeRows()
+            ? column
+            : column < shown.length ? shown[column] : -1;
+        if (at >= 0 && range.left() <= at && at <= range.right()) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /** Whether the row is a new one. */
   public boolean isNew(int row) {
     return Arrays.binarySearch(places, row) >= 0;
@@ -281,13 +411,7 @@ public final class GridChanges {
     if (place < 0) {
       return -1;
     }
-    int row = place;
-    for (int p : places) {
-      if (p <= row) {
-        row++;
-      }
-    }
-    return row;
+    return place + newBeforePlace(place);
   }
 
   /** The message of a failed cell ({@link #error}), or null. */
