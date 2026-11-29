@@ -2225,12 +2225,13 @@ public final class El {
   }
 
   /**
-   * Draws a thin rectangular outline behind the text of a {@link #multiline} field around
-   * characters {@code from} to {@code to} in {@code argb}: horizontally from the smallest start
-   * column of the range's non-blank lines (starting at {@code from} on its first line) to after its
-   * widest line (ending at {@code to} on its last line), and vertically from the top of its first
-   * visible line to the bottom of its last, following scroll, {@link #folds} and {@link #blocks}
-   * without changing layout. Lines of the range that have not been in view yet widen it once they
+   * Draws a thin outline behind the text of a {@link #multiline} field around characters {@code
+   * from} to {@code to} in {@code argb}: horizontally from the smallest start column of the range's
+   * non-blank lines (starting at {@code from} on its first line) to after its widest line (ending
+   * at {@code to} on its last line), and vertically from the top of its first visible line to the
+   * bottom of its last, following scroll, {@link #folds} and {@link #blocks} without changing
+   * layout. Where the range's first line starts after other text, or its last line ends before
+   * other text, the outline steps around that text; otherwise it is a rectangle. Lines of the range that have not been in view yet widen it once they
    * come into view. {@code from >= to}, a transparent color or a field that {@link #wrapText wraps}
    * draws nothing. The range is clamped to the text.
    *

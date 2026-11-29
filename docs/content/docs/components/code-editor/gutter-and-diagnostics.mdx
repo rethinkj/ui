@@ -24,9 +24,9 @@ All positions (for `select(caret, anchor)`, diagnostics, and gutter markers) are
 
 ## Marked blocks
 
-`block(from, to)` highlights a range of lines on the gutter rail (for example, the SQL statement that **Ctrl+Enter** will run); call `noBlock()` to clear it. Call `blockOutline(true)` (off by default) to also draw a thin outline around the block's text in the code area:
+`block(from, to)` highlights a range of lines on the gutter rail (for example, the SQL statement that **Ctrl+Enter** will run); call `noBlock()` to clear it. Call `blockOutline(true)` (off by default) to also draw a thin outline around the block's text in the code area. Where the block starts after other text on its first line, or ends before other text on its last, the outline steps around that text:
 
-<Shot src="editor/block-outline-{theme}-2x-outline" alt="SQL statements in the code editor with a multi-line query highlighted on the gutter rail and outlined in the code area" />
+<Shot src="editor/block-outline-{theme}-2x-steps" alt="SQL statements in the code editor with the middle statement highlighted on the gutter rail and outlined in the code area, the outline stepping around the statements before and after it on the same lines" />
 
 ## Gutter lanes
 
