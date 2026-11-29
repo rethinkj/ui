@@ -403,6 +403,34 @@ class CompletionTest {
   }
 
   @Test
+  void theListIsWideEnoughForItsWidestRowsDetailAndKind() throws IOException {
+    TextLibraries.assumeLoaded();
+    // The detail of the longer row, a pixel from being cut; the short row shows it whole.
+    List<String> details = widths(
+        List.of(entry("id", "parent", "bigint"), entry("customer_id", "parent", "integer")),
+        "parent");
+    assertEquals(details.get(0), details.get(1));
+    // A kind gets at most half a row; the same text as a detail shows whole.
+    String type = "timestamp without time zone";
+    List<String> types = widths(List.of(entry("a", type, null), entry("b", null, type)), type);
+    assertEquals(types.get(0), types.get(1));
+  }
+
+  private static Completion.Entry entry(String text, String detail, String kind) {
+    return new Completion.Entry(text, Symbol.TABLE, kind, null, detail, -1, -1, List.of());
+  }
+
+  /** The widths of the texts {@code label} in the list of {@code entries}, from the top. */
+  private List<String> widths(List<Completion.Entry> entries, String label) throws IOException {
+    String tree = run(app(word -> entries), "frame\npress #query\nkey Space control");
+    var texts =
+        java.util.regex.Pattern.compile("text \"" + label + "\" \\S+ (\\d+)x").matcher(tree);
+    List<String> widths = texts.results().map(r -> r.group(1)).toList();
+    assertEquals(2, widths.size(), tree);
+    return widths;
+  }
+
+  @Test
   void entriesFromTheBackgroundShowLoadingUntilTheyArrive() throws IOException {
     TextLibraries.assumeLoaded();
     CountDownLatch release = new CountDownLatch(1);
