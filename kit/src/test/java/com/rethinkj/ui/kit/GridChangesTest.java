@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.kit.DataGrid.Align;
 import com.rethinkj.ui.kit.DataGrid.CellValue;
@@ -207,6 +208,35 @@ class GridChangesTest {
     List<GridChanges.Change> list = changes.changes();
     assertEquals(deletes, list.stream().filter(c -> c.kind() == Kind.DELETE).count(), did);
     assertEquals(inserts, list.stream().filter(c -> c.kind() == Kind.INSERT).count(), did);
+    int n = rows.size();
+    List<List<Range>> selections = new ArrayList<>();
+    for (int r = 0; r < n; r++) {
+      for (int c = 0; c < COLUMNS; c++) {
+        selections.add(List.of(new Range(r, c, r, c)));
+      }
+      selections.add(List.of(new Range(r, 0, r, Range.ALL)));
+    }
+    if (n > 0) {
+      selections.add(List.of(new Range(0, 0, n - 1, Range.ALL)));
+      selections.add(List.of(new Range(0, 1, n - 1, 1), new Range(n / 2, 2, n + 5, 2)));
+    }
+    for (List<Range> ranges : selections) {
+      assertEquals(anyChanged(changes, ranges), changes.anyIn(ranges), did + ", " + ranges);
+    }
+  }
+
+  /** {@link GridChanges#anyIn} cell by cell. */
+  private static boolean anyChanged(GridChanges changes, List<Range> ranges) {
+    for (Range range : ranges) {
+      for (int r = range.top(); r <= range.bottom() && r < changes.rowCount(); r++) {
+        for (int c = range.left(); c <= range.right() && c < COLUMNS; c++) {
+          if (changes.cellStatus(r, c) != Status.UNCHANGED) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
   }
 
   @Test
@@ -239,6 +269,33 @@ class GridChangesTest {
     changes.clear();
     assertEquals(4, changes.rowCount());
     assertEquals(0, changes.count());
+  }
+
+  @Test
+  void aSelectionHoldsAChangeWhereTheChangedRowIsShown() {
+    GridChanges changes = new GridChanges(rows(new int[] {0, 1, 2, 3, 4, 5}));
+    changes.set(5, 1, "five");
+    changes.set(4, 2, "four");
+    changes.insert(-1);
+    changes.rows(rows(new int[] {4, 3, 2, 1, 0})); // key 5 hidden, key 4 at 1 below the new row
+    assertFalse(changes.anyIn(List.of(new Range(2, 0, 5, Range.ALL))));
+    assertTrue(changes.anyIn(List.of(new Range(1, 2, 5, 2))));
+    assertFalse(changes.anyIn(List.of(new Range(1, 0, 5, 1))));
+    assertTrue(changes.anyIn(List.of(new Range(0, 1, 0, 1))), "the new row");
+  }
+
+  @Test
+  void aSelectionOfTheColumnsShownHoldsTheChangesOfTheirColumns() {
+    GridChanges changes = new GridChanges(5, GridChangesTest::base);
+    changes.set(1, 1, "x");
+    DataGrid.Layout layout = new DataGrid.Layout(List.of("a", "b", "c"));
+    layout.moveBefore(1, 0); // shown: b, a, c
+    assertTrue(changes.anyIn(List.of(new Range(1, 0, 1, 0)), layout));
+    assertTrue(changes.anyIn(List.of(new Range(0, 0, 4, 0)), layout));
+    assertFalse(changes.anyIn(List.of(new Range(0, 1, 4, 2)), layout));
+    layout.hide(1); // shown: a, c
+    assertFalse(changes.anyIn(List.of(new Range(1, 0, 1, 1)), layout));
+    assertTrue(changes.anyIn(List.of(new Range(1, 0, 1, Range.ALL)), layout), "whole rows");
   }
 
   private static GridChanges.Rows rows(int[] keys) {
