@@ -672,7 +672,8 @@ public final class DataGrid {
      * selected or holds the keyboard focus; not called for unloaded rows or the append row. While
      * they show, they cover the end of the cell, on the row's fill.
      * Presses on controls inside the actions act on those controls without starting an edit or a
-     * selection drag.
+     * selection drag, and with the pointer on the actions only their own tooltips show, not the
+     * cell's.
      */
     public Column actions(IntFunction<El> actions) {
       return new Column(
@@ -3981,6 +3982,7 @@ public final class DataGrid {
         - treeBefore
         - (icon == null ? 0 : theme.size().icon() + pad);
     El valueText = null;
+    boolean[] onActions = {false}; // whether the pointer is on the row's actions
     float detailWidth = 0; // the detail's with its gap, 0 where it gives way
     if (!loaded) {
       box.child(text(theme, false, Text.ELLIPSIS, theme.text().muted()));
@@ -4059,6 +4061,8 @@ public final class DataGrid {
             .fill(actionFill)
             .opacity(showActions ? 1 : HIDDEN_ACTIONS)
             .child(actions);
+        // Hover looks run before the cell's tooltip look: on the actions, theirs stand alone.
+        slot.whenHovered(e -> onActions[0] = true);
         if (sel != null) { // a press between the actions or on a disabled one acts on nothing
           slot.onPointerDown((clicks, modifiers) -> sel.pressedCell = false);
         }
@@ -4104,6 +4108,9 @@ public final class DataGrid {
       boolean hidden = detail != null && detailWidth == 0;
       El shownText = valueText;
       Tooltip.whenHovered(theme, box, () -> {
+        if (onActions[0]) {
+          return null;
+        }
         boolean shortened =
             shownText != null && value != null && shownText.text().shortened();
         String cut = shortened || hidden ? named : null;
