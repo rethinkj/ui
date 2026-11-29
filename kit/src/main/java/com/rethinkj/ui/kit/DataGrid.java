@@ -4699,6 +4699,18 @@ public final class DataGrid {
    */
   public static Summary summary(
       List<Column> columns, List<Range> ranges, int rowCount, long limit) {
+    return summary(columns, ranges, rowCount, limit, null);
+  }
+
+  /**
+   * {@link #summary(List, List, int, long)} for a grid whose rows load late: rows for which {@code
+   * loaded} is false, such as those of {@link Options#loading}, are skipped and their cells never
+   * asked for, so the count is the number of values read. The limit still counts their cells.
+   *
+   * @param loaded whether a row is loaded, as passed to {@link Options#loading}; null for all rows
+   */
+  public static Summary summary(
+      List<Column> columns, List<Range> ranges, int rowCount, long limit, IntPredicate loaded) {
     int columnCount = columns.size();
     List<Range> clamped = new ArrayList<>();
     if (rowCount > 0 && columnCount > 0) {
@@ -4734,6 +4746,9 @@ public final class DataGrid {
     BigDecimal maximum = null;
     for (int[] span : rowSpans(clamped)) {
       for (int r = span[0]; r <= span[1]; r++) {
+        if (loaded != null && !loaded.test(r)) {
+          continue;
+        }
         for (int c = numeric.nextSetBit(0); c >= 0; c = numeric.nextSetBit(c + 1)) {
           boolean selected = false;
           for (Range range : clamped) {
