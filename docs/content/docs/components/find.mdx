@@ -25,7 +25,7 @@ You can also trigger find actions from a menu: `Find.open(findState)`, `openRepl
 
 When the bar jumps to a match, the match scrolls into view below the bar, even on the first line. While the bar is open, the field or selection scope can scroll above its first row by the bar's height ([`coveredTop`](/docs/concepts/text-fields#options)).
 
-Regex replacements support capture groups (`$1`, `${name}`). Large documents are searched on a background thread, and runaway regular expressions time out safely.
+Regex replacements support capture groups (`$1`, `${name}`). A replacement goes to the field's `onEdit` handler as typed text does, so the app can refuse it; a refused Replace or Replace All keeps the selected match and the lines searched in as they were. Large documents are searched on a background thread, and runaway regular expressions time out safely.
 
 ## State API
 
