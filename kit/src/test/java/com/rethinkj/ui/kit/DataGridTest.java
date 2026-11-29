@@ -326,6 +326,18 @@ class DataGridTest {
     assertTrue(selection.firstRowInView() > 0, "held out of view");
     run(app, "key ArrowUp\nframe");
     assertInView(app, 0);
+
+    // The app's select wins over following, also where it leaves the selection as it was.
+    selection.select(5, 0);
+    app.invalidate();
+    app.frame();
+    long next = keys.get(6);
+    keys.remove(5);
+    selection.select(5, 0);
+    app.invalidate();
+    app.frame();
+    assertEquals(5, selection.row(), "on the row that took the place of the one removed");
+    assertEquals(next, keys.get(selection.row()));
   }
 
   @Test
