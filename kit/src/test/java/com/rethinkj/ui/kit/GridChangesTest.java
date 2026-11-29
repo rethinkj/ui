@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -414,6 +415,33 @@ class GridChangesTest {
     assertEquals("refused", changes.cell(0, 0));
     assertNull(changes.errorText(0, 0), "the value it failed with is another now");
     assertEquals(Status.CHANGED, changes.cellStatus(0, 0));
+  }
+
+  @Test
+  void forgettingTheHistoryKeepsTheChangesAndTheirErrors() {
+    String[] rows = {"a", "b", "c"};
+    GridChanges changes = new GridChanges(rows.length, (row, column) -> rows[row]);
+    changes.set(0, 0, "edited");
+    changes.set(0, 0, "a"); // reverted: a second step
+    rows[0] = "other"; // a reload put another row at index 0
+    changes.set(2, 0, "x");
+    changes.error(2, 0, "refused");
+    changes.set(1, 0, "y");
+    changes.undo(); // a step to redo
+    int revision = changes.revision();
+    changes.forgetHistory();
+    assertFalse(changes.canUndo());
+    assertFalse(changes.canRedo());
+    changes.redo();
+    changes.undo();
+    changes.undo();
+    assertEquals("other", changes.cell(0, 0), "no old step replayed onto the new row");
+    assertEquals("b", changes.cell(1, 0));
+    assertEquals("x", changes.cell(2, 0));
+    assertEquals("refused", changes.errorText(2, 0));
+    assertEquals(1, changes.count());
+    assertFalse(changes.isEmpty());
+    assertEquals(revision, changes.revision());
   }
 
   @Test
