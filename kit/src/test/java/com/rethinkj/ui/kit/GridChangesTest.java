@@ -30,8 +30,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The log of changes ({@link GridChanges}) against a plain model, a list of rows copied for each
- * step, through random runs of setting, pasting, adding, deleting, undoing and redoing; and the
- * reading of pasted text ({@link DataGrid#parseText}). Neither needs native libraries.
+ * step, through random runs of setting, pasting, adding, deleting, reverting, undoing and
+ * redoing; and the reading of pasted text ({@link DataGrid#parseText}). Neither needs native
+ * libraries.
  */
 class GridChangesTest {
 
@@ -75,7 +76,7 @@ class GridChangesTest {
       List<Row> before = List.copyOf(rows);
       int revision = changes.revision();
       int n = rows.size();
-      int what = random.nextInt(10);
+      int what = random.nextInt(11);
       String did;
       if (what < 3 && n > 0) {
         List<CellValue> cells = new ArrayList<>();
@@ -134,6 +135,19 @@ class GridChangesTest {
         did = "undo";
         compare(changes, rows, did);
         continue;
+      } else if (what == 10 && n > 0) {
+        int top = random.nextInt(n);
+        int bottom = Math.min(n - 1, top + random.nextInt(3));
+        int left = random.nextInt(COLUMNS);
+        int right = random.nextBoolean() ? Range.ALL : left + random.nextInt(COLUMNS - left);
+        changes.revert(List.of(new Range(top, left, bottom, right)));
+        for (int r = top; r <= bottom; r++) {
+          Row row = rows.get(r);
+          Map<Integer, String> v = new HashMap<>(row.values());
+          v.keySet().removeIf(c -> c >= left && c <= right);
+          rows.set(r, row.with(row.deleted(), v));
+        }
+        did = "revert " + top + "-" + bottom + " columns " + left + "-" + right;
       } else {
         changes.redo();
         if (!redo.isEmpty()) {
@@ -190,6 +204,10 @@ class GridChangesTest {
       assertEquals(status, changes.rowStatus(r), did + ", row " + r);
       for (int c = 0; c < COLUMNS; c++) {
         assertEquals(row.cell(c), changes.cell(r, c), did + ", row " + r + " column " + c);
+        assertEquals(
+            !row.added() || row.values().containsKey(c),
+            changes.hasValue(r, c),
+            did + ", value of " + r + "," + c);
         Status cell = status == Status.CHANGED
             ? (row.values().containsKey(c) ? Status.CHANGED : Status.UNCHANGED)
             : status;
