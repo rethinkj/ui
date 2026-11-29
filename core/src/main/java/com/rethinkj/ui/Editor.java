@@ -1933,7 +1933,8 @@ final class Editor {
     topShown = t.rowStartAt(top);
     topPast = (top - t.caretTop(topShown)) / scale;
     topLineHeight = lineHeight / scale;
-    wasAtEnd = el.scrollY() > 0 && !el.canScroll(false, 1);
+    ScrollState state = el.scrollState();
+    wasAtEnd = !el.canScroll(false, 1) && (el.scrollY() > 0 || state != null && state.followEnd);
     caretWasShown = box != null
         && box.y() >= 0
         && box.y() + lineHeight <= t.contentHeight()
@@ -1965,11 +1966,16 @@ final class Editor {
     }
     if (topShown >= 0 && t.lineHeight() / scale != topLineHeight) {
       // Rows of another height: the row at the top stays, or the end, and a caret in view stays.
-      double row = t.caretTop(topShown) / scale; // measures its line, which the extent then knows
-      double past = topPast >= 0 ? topPast * t.lineHeight() / scale / topLineHeight : topPast;
-      el.measureScroll();
-      el.setScroll(el.scrollX(), wasAtEnd ? Double.POSITIVE_INFINITY : row + past);
-      reveal |= focused && caretWasShown;
+      if (wasAtEnd) {
+        el.toEnd(true); // held there below as the rows measure, also from an end at 0
+      } else {
+        double past = topPast >= 0 ? topPast * t.lineHeight() / scale / topLineHeight : topPast;
+        keepTop(t, past);
+        do { // until the rows in view and above them are measured where the row is
+          t.layOut();
+        } while (keepTop(t, past));
+        reveal |= focused && caretWasShown;
+      }
     }
     topShown = -1;
     boolean revealed = (focused || asked) && reveal;
@@ -2048,6 +2054,13 @@ final class Editor {
       }
       moved = t.layOut();
     }
+  }
+
+  /** Scrolls to {@code past} logical pixels below the top of the row {@link #topShown} starts. */
+  private boolean keepTop(Text t, double past) {
+    double y = t.caretTop(topShown) / t.scale() + past; // measures the row's line first
+    el.measureScroll();
+    return el.setScroll(el.scrollX(), y);
   }
 
   /**
