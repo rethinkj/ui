@@ -2219,7 +2219,7 @@ public final class Markdown {
       totalBasis += basis[j];
       totalMin += min[j];
     }
-    // Whole pixels: at a fractional scale, a fraction of overflow rounds away and does not scroll.
+    // Whole pixels: a table that fits its area before layout rounds then fits it after, too.
     totalMin = (float) Math.ceil(totalMin);
     El grid = col()
         .role("table")
@@ -2266,10 +2266,10 @@ public final class Markdown {
       }
       grid.child(line);
     }
-    // Room for the bar below only while the table scrolls, that is while the area is narrower
-    // than totalMin: then the two parts of totalMin no longer share a line, and the row gap
-    // between the two lines is the room.
-    El room = row().wrap().child(col().w(totalMin - 1)).child(col().w(1));
+    // Room for the bar below only while the table scrolls, that is while it overflows the area
+    // by more than the 1/64 px a scroll area lets pass: then the two parts no longer share a
+    // line, and the row gap between the two lines is the room.
+    El room = row().wrap().child(col().w(totalMin - 1)).child(col().w(1 - 1 / 64f));
     room.style().rowGap =
         Len.px(theme.scrollbars().thickness() + theme.scrollbars().margin());
     return col().scrollBoth().scrollbars(theme.scrollbars()).child(grid).child(room);

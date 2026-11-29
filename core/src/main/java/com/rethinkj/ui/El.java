@@ -131,6 +131,10 @@ public final class El {
   private double askedY;
   private double maxScrollX;
   private double maxScrollY;
+  // How far the children reach past the end padding before layout rounds, NaN until layout
+  // tells it; see placeOverflow.
+  private float exactOverX = Float.NaN;
+  private float exactOverY = Float.NaN;
   // How far the offsets reach past the content, for bars over its end and a selection scope's
   // coveredTop over its start; see measureScrolls.
   private float coverX;
@@ -5680,12 +5684,37 @@ public final class El {
         }
       }
     }
-    float right = Math.max(extent[0] + padding(Side.RIGHT), out[0]);
-    float bottom = Math.max(extent[1] + padding(Side.BOTTOM), out[1]);
-    double overX = right + border(Side.RIGHT) - width;
-    double overY = bottom + border(Side.BOTTOM) - height;
+    double overX = Math.max(
+        childrenOver(extent[0] + padding(Side.RIGHT) + border(Side.RIGHT) - width, exactOverX),
+        out[0] + border(Side.RIGHT) - width);
+    double overY = Math.max(
+        childrenOver(extent[1] + padding(Side.BOTTOM) + border(Side.BOTTOM) - height, exactOverY),
+        out[1] + border(Side.BOTTOM) - height);
     maxScrollX = style.overflowX == Style.Overflow.SCROLL && overX > 0 ? overX + coverX : 0;
     maxScrollY = style.overflowY == Style.Overflow.SCROLL && overY > 0 ? overY + coverY : 0;
+  }
+
+  /**
+   * How far children scroll that overflow by {@code rounded} after layout rounds and by {@code
+   * exact} before. Whether they overflow is decided before rounding, as a field decides it for its
+   * text and as layout decides what wraps: rounding neither hides a fraction of a pixel nor makes
+   * one. Where both overflow, the rounded overflow is the range.
+   */
+  private static double childrenOver(double rounded, double exact) {
+    if (Double.isNaN(exact)) {
+      return rounded;
+    }
+    return exact <= SLACK ? 0 : rounded > 0 ? rounded : exact;
+  }
+
+  /**
+   * Called by layout for a scroll area: how far its children, with their margins, reach past its
+   * end padding to the right and to the bottom before layout rounds, in logical pixels; 0 or less
+   * where they do not.
+   */
+  public void placeOverflow(float right, float bottom) {
+    exactOverX = right;
+    exactOverY = bottom;
   }
 
   /**
@@ -6871,6 +6900,12 @@ public final class El {
    * layout sees it, without the parent's scroll offset.
    */
   public void place(float x, float y, float width, float height) {
+    if (width != this.width) {
+      exactOverX = Float.NaN; // told for another width; placeOverflow follows when layout places
+    }
+    if (height != this.height) {
+      exactOverY = Float.NaN;
+    }
     this.x = x;
     this.y = y;
     this.width = width;
