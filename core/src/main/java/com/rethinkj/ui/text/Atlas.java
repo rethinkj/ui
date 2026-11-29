@@ -31,7 +31,8 @@ import java.util.Map;
  * to empty, pages of the other kind are {@linkplain Page#isDropped dropped}, those used least
  * recently first, until the new page fits. None of this touches a glyph used since the last {@link
  * #nextFrame}: the current frame may need more than the bounds, and then the atlas grows beyond
- * them.
+ * them. {@link #removeDropped} then takes the dropped pages out of the lists, so that a renderer
+ * needs no more layers than the pages that hold texels.
  *
  * <p>Each page records the region that changed since it was last {@link Page#takeChanged taken},
  * so that a renderer uploads only that.
@@ -127,7 +128,8 @@ public final class Atlas {
      * Whether the atlas gave up this page's memory to make room for a page of the other kind: it
      * holds no texels, no slot refers to it, and {@link #pixels} is empty, until the atlas takes the
      * page up again for new glyphs of its kind. The page keeps its place, so that the indices of
-     * the pages after it stay what slots already handed out say.
+     * the pages after it stay what slots already handed out say, until {@link
+     * Atlas#removeDropped} takes it out.
      */
     public boolean isDropped() {
       return pixels.byteSize() == 0;
@@ -300,7 +302,7 @@ public final class Atlas {
   }
 
   private static final class Entry {
-    final Slot slot;
+    Slot slot;
     long used;
 
     Entry(Slot slot) {
@@ -348,6 +350,43 @@ public final class Atlas {
   public void nextFrame() {
     frame++;
     Font.nextFrame();
+  }
+
+  /**
+   * Takes the {@linkplain Page#isDropped dropped} pages of a kind out of its list: the pages after
+   * them move down, and so do the slots the atlas keeps for their glyphs. A scene calls this once
+   * it is built, and moves its own glyphs with the result.
+   *
+   * @param color the color pages rather than the coverage pages
+   * @return for each page of the list before, its index now, or -1 for a dropped page; empty if no
+   *     page was dropped
+   */
+  public int[] removeDropped(boolean color) {
+    List<Page> list = pages(color);
+    int[] moved = new int[list.size()];
+    int kept = 0;
+    for (int i = 0; i < list.size(); i++) {
+      moved[i] = list.get(i).isDropped() ? -1 : kept++;
+    }
+    if (kept == list.size()) {
+      return new int[0];
+    }
+    list.removeIf(Page::isDropped);
+    for (Entry entry : entries.values()) { // no entry lies in a dropped page
+      Slot slot = entry.slot;
+      if (slot.color() == color && !slot.isEmpty() && moved[slot.page()] != slot.page()) {
+        entry.slot = new Slot(
+            moved[slot.page()],
+            slot.x(),
+            slot.y(),
+            slot.width(),
+            slot.height(),
+            slot.left(),
+            slot.top(),
+            color);
+      }
+    }
+    return moved;
   }
 
   /**
@@ -429,18 +468,29 @@ public final class Atlas {
     return out;
   }
 
-  /** The coverage pages, which slots and glyph instances refer to by index; the list grows. */
+  /**
+   * The coverage pages, which slots and glyph instances refer to by index; the list grows, and
+   * loses its {@linkplain Page#isDropped dropped} pages to {@link #removeDropped}.
+   */
   public List<Page> pages() {
     return Collections.unmodifiableList(pages);
   }
 
-  /** The color pages, which color slots and color glyph instances refer to by index; the list grows. */
+  /**
+   * The color pages, which color slots and color glyph instances refer to by index; the list grows,
+   * and loses its {@linkplain Page#isDropped dropped} pages to {@link #removeDropped}.
+   */
   public List<Page> colorPages() {
     return Collections.unmodifiableList(colorPages);
   }
 
   private List<Page> pages(boolean color) {
     return color ? colorPages : pages;
+  }
+
+  /** How many bytes the pages may take, beyond which only a frame that needs more takes them. */
+  public long maxBytes() {
+    return maxBytes;
   }
 
   /** The number of glyphs kept. */

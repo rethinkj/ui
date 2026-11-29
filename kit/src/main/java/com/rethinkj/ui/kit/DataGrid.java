@@ -719,7 +719,10 @@ public final class DataGrid {
       return with(new Editing(editing.rows(), true, editing.choices(), editing.editor()));
     }
 
-    /** This column choosing its values from {@code choices}, as a {@link DataType#ENUM} does. */
+    /**
+     * This column choosing its values from {@code choices}, as a {@link DataType#ENUM} does; an
+     * empty choice taken in the editor is the empty text, not NULL.
+     */
     public Column choices(List<String> choices) {
       return with(new Editing(editing.rows(), editing.nullable(), choices, editing.editor()));
     }
