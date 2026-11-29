@@ -270,13 +270,13 @@ class GridFindTest {
 
   @Test
   void countsAPageThatArrivesInsideTheRowsBuilt() throws IOException {
-    // Pages of eight rows: those of rows 8 to 31 wait, then 16 to 23 arrive after nine scrolls.
+    // Rows 8 to 31 wait, then the page of rows 18 and 19 arrives first, after nine scrolls.
     IntPredicate[] loaded = {row -> row < 8 || row >= 32};
     App<Void> app = lateRows(560, 840, 19, loaded);
     for (int row = 100; row <= 900; row += 100) {
       Script.run("scroll #rows row " + row + "\nframe", app, out);
     }
-    loaded[0] = row -> row < 8 || row >= 16 && row < 24 || row >= 32;
+    loaded[0] = row -> row < 8 || row >= 18 && row < 20 || row >= 32;
     app.invalidate();
     Script.run("frame", app, out);
     assertEquals("1+ results", count(app.tree().dump()));
