@@ -270,13 +270,18 @@ public final class GridChanges {
    * The grid moves the selection to a changed layout as it builds: read it after the grid.
    */
   public boolean anyIn(List<Range> ranges, DataGrid.Layout layout) {
+    return anyIn(ranges, shownOf(layout));
+  }
+
+  /** Where each app's column is shown in a layout, -1 where it is hidden. */
+  private static int[] shownOf(DataGrid.Layout layout) {
     int[] shown = new int[layout.titles.size()];
     Arrays.fill(shown, -1);
     int[] columns = layout.shownColumns();
     for (int i = 0; i < columns.length; i++) {
       shown[columns[i]] = i;
     }
-    return anyIn(ranges, shown);
+    return shown;
   }
 
   /** {@link #anyIn(List)} with where each app's column is shown, -1 hidden; null for in place. */
@@ -372,15 +377,29 @@ public final class GridChanges {
   private static boolean anyColumn(Map<Integer, ?> columns, Range range, int[] shown) {
     if (columns != null) {
       for (int column : columns.keySet()) {
-        int at = shown == null || range.wholeRows()
-            ? column
-            : column < shown.length ? shown[column] : -1;
-        if (at >= 0 && range.left() <= at && at <= range.right()) {
+        if (covers(range, column, shown)) {
           return true;
         }
       }
     }
     return false;
+  }
+
+  /** Whether a range holds an app's column, shown where {@code shown} says, null for in place. */
+  private static boolean covers(Range range, int column, int[] shown) {
+    int at =
+        shown == null || range.wholeRows() ? column : column < shown.length ? shown[column] : -1;
+    return at >= 0 && range.left() <= at && at <= range.right();
+  }
+
+  /**
+   * Whether a cell has a value: false only for a new row's cell that no edit gave one, which its
+   * insert leaves out ({@link #changes()}) so that the database gives the column its default.
+   * {@link #cell} says null for it as for NULL. Cheap enough to ask per cell.
+   */
+  public boolean hasValue(int row, int column) {
+    int at = Arrays.binarySearch(places, row);
+    return at < 0 || value(shown[at].id(), column) != null;
   }
 
   /** Whether the row is a new one. */
@@ -557,6 +576,54 @@ public final class GridChanges {
       }
     }
     apply(step);
+  }
+
+  /**
+   * Takes the cells of these ranges back as one step, of the app's columns and the rows as {@link
+   * #rowCount} last placed them: an app's row's cell to the app's value, a new row's to no value
+   * ({@link #hasValue}). The rows stay: a new row stays new, and a row marked to be deleted keeps
+   * its mark. A range of whole rows holds all their columns.
+   */
+  public void revert(List<Range> ranges) {
+    revert(ranges, (int[]) null);
+  }
+
+  /**
+   * {@link #revert(List)} of ranges of the columns a layout shows, as a selection's {@link
+   * DataGrid.Selection#ranges} are while the grid has one; whole rows hold the hidden columns too.
+   */
+  public void revert(List<Range> ranges, DataGrid.Layout layout) {
+    revert(ranges, shownOf(layout));
+  }
+
+  private void revert(List<Range> ranges, int[] shown) {
+    List<Op> step = new ArrayList<>();
+    for (int i = 0; i < this.shown.length; i++) {
+      revert(this.shown[i].id(), places[i], ranges, shown, step);
+    }
+    for (long key : edits.keySet()) {
+      int place = key < 0 ? -1 : rows.place(key);
+      if (place >= 0) {
+        revert(key, place + newBeforePlace(place), ranges, shown, step);
+      }
+    }
+    apply(step);
+  }
+
+  /** Adds to a step the reverts of the changed cells of a row that lie in the ranges. */
+  private void revert(long key, int row, List<Range> ranges, int[] shown, List<Op> step) {
+    Map<Integer, Object> values = edits.get(key);
+    if (values == null) {
+      return;
+    }
+    for (Map.Entry<Integer, Object> e : values.entrySet()) {
+      for (Range range : ranges) {
+        if (row >= range.top() && row <= range.bottom() && covers(range, e.getKey(), shown)) {
+          step.add(new Put(key, e.getKey(), e.getValue(), null));
+          break;
+        }
+      }
+    }
   }
 
   /**
