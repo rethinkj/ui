@@ -306,6 +306,8 @@ public final class Script {
           Win to = desk.held == null ? aim.win : desk.held;
           float[] at = aim.in(to);
           desk.pointerTo(to);
+          desk.pointerX = aim.sx();
+          desk.pointerY = aim.sy();
           to.app.pointerMove(at[0], at[1], modifiers);
         }
         case "leave" -> {
@@ -773,16 +775,18 @@ public final class Script {
    */
   private record Found(El el, float left, float top, float x, float y) {}
 
-  /** A target's point in logical pixels of the window it was found in. */
-  private record Aim(Win win, float x, float y) {
+  /** A target's point in logical pixels of the window it was found in, and on the screen. */
+  private record Aim(Win win, float x, float y, float sx, float sy) {
+    Aim(Win win, float x, float y) {
+      this(win, x, y, win.x + x * win.scale, win.y + y * win.scale);
+    }
+
     /** The point in logical pixels of {@code to}, through the screen if it is another window. */
     float[] in(Win to) {
       if (to == win) {
         return new float[] {x, y};
       }
-      return new float[] {
-        (win.x + x * win.scale - to.x) / to.scale, (win.y + y * win.scale - to.y) / to.scale
-      };
+      return new float[] {(sx - to.x) / to.scale, (sy - to.y) / to.scale};
     }
   }
 
@@ -838,11 +842,15 @@ public final class Script {
     }
 
     void resize(float width, float height, float scale) {
+      float from = this.scale;
       this.width = width;
       this.height = height;
       this.scale = scale;
       sized = true;
       app.resize(width, height, scale);
+      if (scale != from && desk.pointer == this) { // the pointer stays on its pixel of the screen
+        app.pointerAt((desk.pointerX - x) / scale, (desk.pointerY - y) / scale);
+      }
     }
 
     /** A request to close, as from the close button. */
@@ -990,6 +998,8 @@ public final class Script {
     Win chosen;
     Win held; // the window a press began in, until its release
     Win pointer; // the window the pointer was last moved in
+    float pointerX; // where on the screen it was moved to, in physical pixels
+    float pointerY;
     Win dropping; // the window another application's drag is over, from `drop over`
     final ArrayDeque<Answer> answers = new ArrayDeque<>(); // of the steps `dialog`, in order
     final List<String> unanswered = new ArrayList<>(); // dialogs that found no answer
@@ -1303,7 +1313,7 @@ public final class Script {
           throw line.fail(
               "No window lies at " + target.getLast() + " on the screen, so " + consequence + ".");
         }
-        return new Aim(at, (sx - at.x) / at.scale, (sy - at.y) / at.scale);
+        return new Aim(at, (sx - at.x) / at.scale, (sy - at.y) / at.scale, sx, sy);
       }
       Win in = current();
       List<String> rest = target;
