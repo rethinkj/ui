@@ -1,0 +1,1 @@
+- A grid's find now counts the rows it skipped as not loaded once they arrive at the same row count, without starting over or dropping a step to the next match; the count no longer stays at `0+ results` after a page loads.
