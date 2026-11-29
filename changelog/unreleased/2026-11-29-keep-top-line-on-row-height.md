@@ -1,0 +1,1 @@
+- Fixed: a scrolled multi-line field whose line height or font size changes, such as with a zoom or a setting, keeps the line at its top, or its end when scrolled to it, and a focused field keeps a caret that was in view in view. Before, it kept its scroll offset in pixels and showed other lines.

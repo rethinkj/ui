@@ -93,6 +93,15 @@ final class Editor {
   private double leftX;
   private double leftY;
   private boolean returning;
+  // A multi-line field's row at the top of the view as last placed, kept when the line height
+  // changes: the shown position it starts at, -1 for none, and how far the view is below its top,
+  // in logical pixels, negative above it (a block, a covered top); whether the view was at the end,
+  // and whether the caret was in view.
+  private int topShown = -1;
+  private double topPast;
+  private float topLineHeight; // in logical pixels
+  private boolean wasAtEnd;
+  private boolean caretWasShown;
   private boolean changed;
   // A multi-line field: whether the caret has moved since it was last shown, which scrolls it into
   // view; the x Up and Down keep, in physical pixels, NaN until they move; whether Tab moves the
@@ -1920,6 +1929,16 @@ final class Editor {
         : null;
     t.decorate(viewX, selection, box, underline, blockSelection);
     t.showCaret(caretOn);
+    float top = t.scrollY();
+    topShown = t.rowStartAt(top);
+    topPast = (top - t.caretTop(topShown)) / scale;
+    topLineHeight = lineHeight / scale;
+    wasAtEnd = el.scrollY() > 0 && !el.canScroll(false, 1);
+    caretWasShown = box != null
+        && box.y() >= 0
+        && box.y() + lineHeight <= t.contentHeight()
+        && box.x() >= 0
+        && box.x() + caretWidth <= t.contentWidth();
     el.placeRanges();
     el.placeGutter(lines().line(Math.min(caret, text.length())));
     el.placeLineEnds();
@@ -1944,6 +1963,15 @@ final class Editor {
       returning = false;
       el.setScroll(leftX, leftY);
     }
+    if (topShown >= 0 && t.lineHeight() / scale != topLineHeight) {
+      // Rows of another height: the row at the top stays, or the end, and a caret in view stays.
+      double row = t.caretTop(topShown) / scale; // measures its line, which the extent then knows
+      double past = topPast >= 0 ? topPast * t.lineHeight() / scale / topLineHeight : topPast;
+      el.measureScroll();
+      el.setScroll(el.scrollX(), wasAtEnd ? Double.POSITIVE_INFINITY : row + past);
+      reveal |= focused && caretWasShown;
+    }
+    topShown = -1;
     boolean revealed = (focused || asked) && reveal;
     // The app's selection, such as a find bar's match, comes into view below what covers the top.
     double covered = asked ? el.coveredContent() * scale : 0;
