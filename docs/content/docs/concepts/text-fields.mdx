@@ -50,7 +50,7 @@ To let two multi-line fields scroll together, give each a `ScrollState` and call
 | `masked()` | Password field (displays `•`) |
 | `placeholder(text, argb)` | Placeholder text shown when empty |
 | `codeWords()` | Treats letters, digits, `_`, and any extra characters from the highlighter (`Highlighter.wordCharacters()`, such as `$`) as word characters for Ctrl+Arrow and double-click |
-| `highlight(key, highlighter)` | Syntax highlighting (colors, fonts, backgrounds, underlines) |
+| `highlight(key, highlighter)` | Syntax highlighting (colors, fonts, backgrounds, underlines); a multi-line field keeps the highlighter's answers while `key` stays equal across builds, so pass a new key only when the highlighting changes, such as another language or theme |
 | `decorate(decorator)`, `alsoDecorate(decorator)` | Multi-line only: adds line highlights, search matches, or error underlines (`alsoDecorate` layers on top of an existing decorator) |
 | `gutter(line -> cell)`, `gutter(cells, rail)` | Adds a left gutter (line numbers, markers) with an optional background rail |
 | `folds(folds, unfold)`, `folds(folds, unfold, mark)` | Multi-line only: hides line ranges (`El.Fold(first, last)` keeps `first` shown with a placeholder mark and hides `first + 1` through `last`), calling `unfold` when the user clicks a mark, edits into a fold, or lands a selection/undo inside one |
