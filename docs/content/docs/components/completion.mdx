@@ -42,6 +42,7 @@ Call `state.completion.documentation(name, provider)` to show Markdown documenta
 - Typing letters, digits, `_`, or characters from the highlighter's `wordCharacters()` (such as `$`) opens the popup automatically once the word reaches 2 characters.
 - Call `state.completion.openAfter(".")` to trigger immediately after specific characters (such as after a table name).
 - **Ctrl+Space** opens completions manually at any position.
+- Call `state.completion.automatic(false)` to open the popup only on **Ctrl+Space** (or `State.open()`): typing and `openAfter` characters then open nothing, while an open popup still narrows and closes as you type.
 - Clicking outside, scrolling the wheel, or deleting the entire word closes the popup.
 
 ## Keyboard
