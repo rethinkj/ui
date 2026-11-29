@@ -1,0 +1,1 @@
+- Fixed: a node dragged near the bottom of a `Tree` that a horizontal scrollbar covers, its own or one of a scroll area around it, scrolls the tree along above the bar and drops where its line shows. Before, the tree scrolled the bar's height too far, and the drop could land a row below the line.
