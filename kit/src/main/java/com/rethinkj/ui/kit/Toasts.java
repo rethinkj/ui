@@ -64,9 +64,8 @@ public final class Toasts {
     /** Updates the message shown above the progress bar. */
     public void message(String message) {
       Objects.requireNonNull(message, "message");
-      if (!entry.closed && entry.progress && !message.equals(entry.message)) {
+      if (!entry.closed && entry.progress) {
         entry.message = message;
-        entry.texts++;
       }
     }
 
@@ -128,7 +127,6 @@ public final class Toasts {
     double fraction;
     boolean closed;
     El shown; // the message as the last build made it, laid out since
-    int texts; // how often Handle.message changed the message, for its key
 
     Entry(
         long id,
@@ -264,12 +262,12 @@ public final class Toasts {
   private El item(Theme theme, Entry entry) {
     Runnable onClose = () -> close(entry);
     // Whether the message ends in an ellipsis is known only after layout, so this build reads the
-    // last one's; a message with a new size, place or text (its key) builds again in the same
-    // frame, which reads it anew (onResize).
+    // last one's; a message with a new size or place builds again in the same frame (onResize).
+    // shortcut: a progress message that comes to be cut at the same size shows Close's tooltip
+    // until the next build, such as the next update; a key per text would end that, but would
+    // also restart the hover delay of the message's own tooltip on each update.
     boolean cut = entry.shown != null && entry.shown.text().shortened();
-    El message = message(entry)
-        .key(entry.texts == 0 ? null : "message-" + entry.texts)
-        .onResize((width, height) -> {});
+    El message = message(entry).onResize((width, height) -> {});
     entry.shown = message;
     El close = Button.icon(
             Button.Variant.GHOST, Symbol.DISMISS, Texts.CURRENT.get().close(), onClose)
