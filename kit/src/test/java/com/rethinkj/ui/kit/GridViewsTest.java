@@ -54,6 +54,7 @@ class GridViewsTest {
     final boolean[] enabled = {true, true, false, true, false, true};
     final List<String> log = new ArrayList<>();
     boolean editable;
+    int serviceWidth = 180;
     App<Fixture> app;
 
     Fixture(Mode mode) {
@@ -63,7 +64,7 @@ class GridViewsTest {
     El view() {
       Theme theme = Theme.CURRENT.get();
       List<Column> columns = List.of(
-          new Column("service", 180, Align.LEFT, false, row -> SERVICES[row])
+          new Column("service", serviceWidth, Align.LEFT, false, row -> SERVICES[row])
               .actions(row -> row()
                   .gap(theme.space().xs())
                   .children(
@@ -203,6 +204,24 @@ class GridViewsTest {
         DataGrid.HIDDEN_ACTIONS, findIn(find(app, "cell-2-0"), "actions").opacity());
     run(app, "focus #check-2\nframe");
     assertEquals(1f, findIn(find(app, "cell-2-0"), "actions").opacity());
+  }
+
+  @Test
+  void onAnActionOnlyItsTooltipShowsAndOnTheCutTextTheWholeText() throws IOException {
+    Fixture fixture = new Fixture(Mode.ROWS);
+    fixture.serviceWidth = 72;
+    App<Fixture> app = fixture.app();
+    run(app, "frame\nmove #copy-2\nframe\nadvance 1\nframe");
+    assertEquals(List.of("Copy search-idx"), tooltips(app.tree().dump()));
+    run(app, "move 0,0\nframe\nmove #cell-2-0 at left+8\nframe\nadvance 1\nframe");
+    assertEquals(List.of("search-idx"), tooltips(app.tree().dump()));
+  }
+
+  private static List<String> tooltips(String dump) {
+    return dump.lines()
+        .filter(line -> line.contains("role=tooltip"))
+        .map(line -> line.replaceAll(".*role=tooltip label=\"([^\"]*)\".*", "$1"))
+        .toList();
   }
 
   private static El findIn(El root, String key) {
