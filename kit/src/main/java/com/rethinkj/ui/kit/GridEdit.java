@@ -634,13 +634,15 @@ final class GridEdit {
 
   /**
    * Clears the selected cells, or sets them NULL: in one change, of the cells whose column takes
-   * the value, as pasted ones.
+   * the value, as pasted ones. A column without NULL clears to the empty text when it takes free
+   * text or offers an empty choice.
    */
   static void clear(Build b, boolean toNull) {
     List<CellValue> cells = new ArrayList<>();
     for (int[] at : targets(b)) {
       Column c = b.columns.get(at[1]);
-      String value = c.editing().nullable() ? null : !toNull && textLike(c) ? "" : null;
+      boolean empty = textLike(c) || c.editing().choices().contains("");
+      String value = c.editing().nullable() ? null : !toNull && empty ? "" : null;
       if (check(c, value) == null) {
         cells.add(new CellValue(at[0], at[1], value));
       }

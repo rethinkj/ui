@@ -516,6 +516,21 @@ class GridEditTest {
     assertEquals(List.of("commit 0,5 "), longer.log, app.tree().dump());
   }
 
+  @Test
+  void deleteClearsToAnEmptyChoiceAndLeavesAColumnWithoutOne() throws IOException {
+    Ledger ledger = new Ledger(T, 40);
+    ledger.choices = List.of("", "paid", "pending"); // a column that is not nullable
+    App<Ledger> app = start(ledger);
+    run(app, "press #cell-0-5\nframe\nkey Delete\nframe");
+    assertEquals("", ledger.changes.cell(0, 5));
+
+    Ledger without = new Ledger(T, 40);
+    without.choices = List.of("paid", "pending");
+    app = start(without);
+    run(app, "press #cell-0-5\nframe\nkey Delete\nframe");
+    assertTrue(without.changes.isEmpty(), without.changes.changes().toString());
+  }
+
   /** More choices than a menu shows at once: the editor is a field that filters them. */
   @Test
   void aLongEnumerationFiltersItsChoicesAsTyped() throws IOException {
