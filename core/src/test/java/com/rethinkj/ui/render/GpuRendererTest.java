@@ -361,9 +361,11 @@ class GpuRendererTest {
     assertEquals(0, compare(gpu, upper).beyond());
 
     Case lower = text("pages-lower", paragraph(LOWER), 300, 120, 2, TextRendering.LINUX, atlas);
-    List<Atlas.Page> emptied = atlas.pages().subList(0, pages).stream()
-        .filter(page -> page.changed().equals(new Atlas.Region(0, 0, 64, 64)))
-        .toList();
+    // The pages the second frame did not need are dropped, beyond the bytes.
+    List<Atlas.Page> emptied =
+        atlas.pages().subList(0, Math.min(pages, atlas.pages().size())).stream()
+            .filter(page -> page.changed().equals(new Atlas.Region(0, 0, 64, 64)))
+            .toList();
     assertTrue(!emptied.isEmpty(), "a page of the first frame was emptied for the second");
     long texels = gpu.atlasTexels();
     assertEquals(0, compare(gpu, lower).beyond());

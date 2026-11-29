@@ -272,6 +272,9 @@ class MarkdownTest {
     app.invalidate();
     Script.run("size 360 400 scale 2\nframe", app, out);
     assertEquals(1, Markdown.tablesMeasured, "next() carries cached table widths over");
+    app.systemFonts(true);
+    Script.run("size 360 400 scale 2\nframe", app, out);
+    assertEquals(2, Markdown.tablesMeasured, "measures again with the system's fonts");
 
     // Just below the table's least width, at a fraction of a pixel that layout rounds away or
     // adds, and from a whole and a half pixel, the room below shows exactly with the bar: with it
