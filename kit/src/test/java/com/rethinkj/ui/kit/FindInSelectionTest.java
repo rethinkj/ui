@@ -126,6 +126,27 @@ class FindInSelectionTest {
     assertEquals("a\nbc", other.scope(), "bc put back");
     run(app, "key Z control");
     assertEquals("a\nbc\n", other.scope(), "and then the line feed");
+
+    Doc third = new Doc();
+    third.text = "a\nbcd\nuvw";
+    app = app(third);
+    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey ArrowDown\nkey Backspace");
+    String deleteTwo = "key ArrowLeft\nkey ArrowRight shift\nkey ArrowRight shift\nkey Delete";
+    run(app, deleteTwo + "\n" + deleteTwo);
+    assertEquals("a\nbw", third.text);
+    run(app, "key Z control");
+    assertEquals("a\nbc", third.scope(), "each step put back");
+    run(app, "key Z control");
+    assertEquals("a\nbcd", third.scope());
+    run(app, "key Z control");
+    assertEquals("a\nbcd\n", third.scope());
+
+    Doc fourth = new Doc();
+    app = app(fourth);
+    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey Delete\nkey F3\nkey Delete");
+    assertEquals("a\nc", fourth.text);
+    run(app, "key Z control");
+    assertEquals("a\nb\n", fourth.scope(), "a key of the bar's between them");
   }
 
   @Test
