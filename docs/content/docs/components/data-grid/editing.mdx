@@ -110,6 +110,7 @@ When a backend commit fails, mark the rejected cells with `changes.error(change,
 | `changes()`, `changes(table, columns)` | List of pending changes (as text or typed values via [GridTable](/docs/components/data-grid/typed)) |
 | `set(row, column, value)`, `set(cells)` | Programmatically stage cell edits as one undo step |
 | `rows(rows)` | Update underlying `Rows` after sorting or filtering while preserving keyed changes |
+| `revision()` | A number that changes whenever the values the rows show through it change, to recompute what the app derives from them, such as a selection's `DataGrid.summary`; after changing its own rows, the app calls `rows(rows)` |
 
 See [`GridChanges` Javadoc](/api/com/rethinkj/ui/kit/GridChanges.html) for more methods.
 
