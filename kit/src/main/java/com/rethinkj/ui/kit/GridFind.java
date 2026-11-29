@@ -190,7 +190,8 @@ final class GridFind {
     if (f.open && !now.equals(f.scope)) {
       startScan(f, b, now);
       stepScan(f, b, deadline);
-    } else if (f.open) {
+    }
+    if (f.open) {
       split(f, b);
       if (f.kept == null && !f.recheck) {
         f.recheck = arrived(f, b);
@@ -792,12 +793,17 @@ final class GridFind {
       return onRows;
     }
     return (first, last) -> {
-      System.arraycopy(f.told, 0, f.told, 2, f.told.length - 2); // the oldest drops out
-      f.told[0] = first;
-      f.told[1] = last + 1;
-      f.tolds = Math.min(f.tolds + 1, TOLD);
+      tell(f, first, last + 1);
       onRows.accept(first, last);
     };
+  }
+
+  /** Holds the rows from {@code from} to one before {@code to} as the newest told. */
+  private static void tell(DataGrid.Find f, int from, int to) {
+    System.arraycopy(f.told, 0, f.told, 2, f.told.length - 2); // the oldest drops out
+    f.told[0] = from;
+    f.told[1] = to;
+    f.tolds = Math.min(f.tolds + 1, TOLD);
   }
 
   /**
@@ -810,10 +816,12 @@ final class GridFind {
     }
     Selection sel = b.sel;
     if (sel != null && sel.firstRowInView() >= 0) {
-      split(
-          f,
-          Math.max(sel.firstRowInView() - El.OVERSCAN, 0),
-          sel.lastRowInView() + El.OVERSCAN + 1);
+      int from = Math.max(sel.firstRowInView() - El.OVERSCAN, 0);
+      int to = sel.lastRowInView() + El.OVERSCAN + 1;
+      if (b.o.onRows == null && (f.tolds == 0 || f.told[0] != from || f.told[1] != to)) {
+        tell(f, from, to); // nothing tells the rows the app fetches: watch those in view
+      }
+      split(f, from, to);
     }
   }
 
