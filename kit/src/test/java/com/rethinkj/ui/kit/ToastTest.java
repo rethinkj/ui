@@ -252,6 +252,31 @@ class ToastTest {
     }
   }
 
+  @Test
+  void focusInAToastShowsTheWholeOfACutMessageInPlaceOfClose() throws IOException {
+    StackState state = new StackState();
+    String error = "Cannot open a-file-with-a-rather-long-name.sql: it is larger than 512 KB and"
+        + " cannot be opened in this editor, which reads files of up to 512 KB only";
+    state.toasts.show(Callout.Kind.DANGER, error);
+    App<StackState> app = stackApp(state);
+    Script.run("size 360 240 scale 2\nframe\npress #input\nframe\nadvance 0.3\nframe\n", app, out);
+    String whole = "role=tooltip label=\"" + error + "\"";
+    String close = "role=tooltip label=\"Close\"";
+    assertFalse(app.tree().dump().contains(whole), "no tooltip before the focus comes");
+    Script.run("key Tab\nframe\nadvance 1\nframe\n", app, out);
+    assertEquals("close-1", app.focused().key());
+    String dump = app.tree().dump();
+    assertTrue(dump.contains(whole) && !dump.contains(close), dump);
+
+    // A message that fits leaves Close its own tooltip.
+    Script.run("key Escape\nframe\npress #input\nframe\n", app, out);
+    state.toasts.show(Callout.Kind.INFO, "Saved");
+    app.invalidate();
+    Script.run("frame\nadvance 0.3\nframe\nkey Tab\nframe\nadvance 1\nframe\n", app, out);
+    dump = app.tree().dump();
+    assertTrue(dump.contains(close) && !dump.contains("#whole-text"), dump);
+  }
+
   private static float topOf(String dump, String key) {
     String line =
         dump.lines().filter(l -> l.contains(" " + key + " ")).findFirst().orElseThrow();
