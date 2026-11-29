@@ -84,6 +84,32 @@ class FindInSelectionTest {
   }
 
   @Test
+  void anUndoOfDeletionsThatReachedItsEdgePutsThemBack() throws IOException {
+    Doc doc = new Doc();
+    App<Doc> app = app(doc);
+    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey Delete\nkey Delete");
+    assertEquals("a\nc", doc.text);
+    assertEquals("a\n", doc.scope(), "its last line deleted with Delete");
+    run(app, "key Z control");
+    assertEquals("a\nb\n", doc.scope(), "and put back in one step");
+
+    run(app, "key Home control\nkey ArrowDown\nkey Backspace\nkey Backspace");
+    assertEquals("b\nc", doc.text);
+    assertEquals("b\n", doc.scope(), "its first line deleted with Backspace");
+    run(app, "key Z control");
+    assertEquals("a\nb\n", doc.scope(), "and put back in one step");
+
+    run(
+        app,
+        "key Home control\nkey ArrowDown\nkey Delete\nkey ArrowLeft\nkey ArrowRight\nkey Delete");
+    assertEquals("a\n", doc.scope(), "deleted in two steps");
+    run(app, "key Z control");
+    assertEquals("a\n\n", doc.scope(), "the line feed put back");
+    run(app, "key Z control");
+    assertEquals("a\nb\n", doc.scope(), "and then the b");
+  }
+
+  @Test
   void anEditTheAppChangesKeepsTheScopeOnItsLines() throws IOException {
     Doc doc = new Doc();
     App<Doc> app = app(doc);

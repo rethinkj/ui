@@ -1,0 +1,1 @@
+- Fixed: with "Find in selection" on, an undo of characters deleted one by one with Delete or Backspace until they reached the start or end of the lines searched in put only the last of them back into those lines. The whole undo step now goes back in.

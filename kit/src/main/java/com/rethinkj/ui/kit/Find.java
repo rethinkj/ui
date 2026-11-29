@@ -115,6 +115,14 @@ public final class Find {
     // does.
     String scopeHead = "";
     String scopeTail = "";
+    // How much of the tail's start and the head's end a run of deletions took from inside the scope
+    // before it reached the edge: an undo of a step of their own puts it back there instead.
+    int tailRun;
+    int headRun;
+    // The text the last deletions inside the scope took at deletionAt, which the field groups into
+    // one undo step: Delete on at the same offset, Backspace on up to where the last one began.
+    String deletion = "";
+    int deletionAt;
     // The field's editing state when it has none of its own, whose edits move the scope along.
     final FieldState fieldState = new FieldState();
     int caret;
@@ -470,11 +478,11 @@ public final class Find {
         if (s < e && !oneLine) { // the lines a search in the selection keeps to
           state.scopeFrom = s;
           state.scopeTo = e;
-          state.scopeHead = state.scopeTail = "";
+          state.scopeHead = state.scopeTail = state.deletion = "";
         } else if (!wasOpen) {
           state.scopeFrom = state.scopeTo = 0;
           state.inSelection = false;
-          state.scopeHead = state.scopeTail = "";
+          state.scopeHead = state.scopeTail = state.deletion = "";
         }
       }
     }
@@ -747,18 +755,30 @@ public final class Find {
       int from = state.scopeFrom;
       int to = state.scopeTo;
       String put = edit.text();
+      String deletion = state.deletion;
+      state.deletion = "";
       if (at == edit.to() && at == to) { // inserted at the end: in if it puts back the tail
         String tail = state.scopeTail;
+        if (!put.startsWith(tail)) {
+          tail = tail.substring(state.tailRun);
+        }
         int back = put.startsWith(tail) ? tail.length() : tail.startsWith(put) ? put.length() : 0;
-        state.scopeTail = tail.substring(back);
+        if (back > 0) {
+          state.scopeTail = tail.substring(back);
+          state.tailRun = 0;
+        }
         state.scopeTo += back;
         continue;
       }
       if (at == edit.to() && at == from && !state.scopeHead.isEmpty()) { // and at the start
         String head = state.scopeHead;
+        if (!put.endsWith(head)) {
+          head = head.substring(0, head.length() - state.headRun);
+        }
         int back = put.endsWith(head) ? head.length() : head.endsWith(put) ? put.length() : 0;
         if (back > 0) {
           state.scopeHead = head.substring(0, head.length() - back);
+          state.headRun = 0;
           state.scopeFrom = at + put.length() - back;
           state.scopeTo += put.length();
           continue;
@@ -766,10 +786,17 @@ public final class Find {
       }
       if (put.isEmpty() && edits.size() == 1 && base != null) { // base is the text it applies to
         int cut = edit.to();
+        String before = at == state.deletionAt ? deletion : ""; // which the same undo step holds
+        String after = cut == state.deletionAt ? deletion : "";
         if (at >= from && at < to && cut >= to) {
-          state.scopeTail = base.substring(at, to) + (cut == to ? state.scopeTail : "");
+          state.scopeTail = before + base.substring(at, to) + (cut == to ? state.scopeTail : "");
+          state.tailRun = before.length();
         } else if (at <= from && cut > from && cut < to) {
-          state.scopeHead = (at == from ? state.scopeHead : "") + base.substring(from, cut);
+          state.scopeHead = (at == from ? state.scopeHead : "") + base.substring(from, cut) + after;
+          state.headRun = after.length();
+        } else if (at > from && cut < to) {
+          state.deletion = before + base.substring(at, cut) + after;
+          state.deletionAt = at;
         }
       }
       state.scopeFrom = follow(state.scopeFrom, edit, true, text);
