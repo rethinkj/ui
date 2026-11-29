@@ -52,7 +52,11 @@ import java.util.Set;
  * the renderer has not seen in its layer before is written whole, once. The renderer is meant to
  * be the only one that takes the changes of an atlas's pages. When a scene has more pages than an
  * array has layers, or pages of another size, that array is replaced by one with the next power of
- * two of layers, and every page of that kind is written whole again.
+ * two of layers, as far as the atlas's {@link com.rethinkj.ui.text.Atlas#maxBytes bytes} leave room
+ * for beside the other array; an array with more layers than that is replaced by a smaller one, so
+ * that the two take no more than the atlas once its pages shrink. A replaced array has every page
+ * of its kind written whole again. The old array is released, and wgpu frees it once the frames
+ * that use it are done.
  *
  * <p>Each image ({@link Scene#images}) is a texture of its own, format {@code rgba8unorm} decoded
  * from sRGB in the shader, with the levels the image computed as its mip levels, uploaded when it
@@ -754,9 +758,9 @@ public final class GpuRenderer implements AutoCloseable {
   private Buffer instances;
   private Buffer clips;
   /**
-   * The atlas pages, one layer each, in a texture array as large as a page: before the first page
-   * one layer of 1 by 1, since the shader needs a texture bound. Replaced, larger, when a scene
-   * has more pages than layers, or pages of another size.
+   * The atlas pages, one layer each, in a texture array as large as a page: without pages one
+   * layer of 1 by 1, since the shader needs a texture bound. Replaced when a scene has more pages
+   * than layers, or pages of another size, or the array more layers than {@link #layers} gives.
    */
   private Texture atlas;
 
@@ -974,20 +978,30 @@ public final class GpuRenderer implements AutoCloseable {
     List<Atlas.Page> pages = scene.pages();
     List<Atlas.Page> colorPages = scene.colorPages();
     boolean grow = data.byteSize() > instances.size() || table.byteSize() > clips.size();
-    boolean newAtlas = !pages.isEmpty()
-        && (pages.getFirst().size() != atlas.width() || pages.size() > atlas.layers());
-    boolean newColorAtlas = !colorPages.isEmpty()
-        && (colorPages.getFirst().size() != colorAtlas.width()
-            || colorPages.size() > colorAtlas.layers());
+    int needed = needed(pages);
+    int colorNeeded = needed(colorPages);
+    int size = needed > 0 ? pages.getFirst().size() : 1;
+    int colorSize = colorNeeded > 0 ? colorPages.getFirst().size() : 1;
+    long layerBytes = (long) size * size;
+    long colorLayerBytes = 4L * colorSize * colorSize;
+    int limit = device.limits().maxTextureArrayLayers();
+    int layers =
+        layers(needed, layerBytes, colorNeeded * colorLayerBytes, scene.atlasBytes(), limit);
+    int colorLayers =
+        layers(colorNeeded, colorLayerBytes, layers * layerBytes, scene.atlasBytes(), limit);
+    boolean newAtlas = size != atlas.width() || needed > atlas.layers() || atlas.layers() > layers;
+    boolean newColorAtlas = colorSize != colorAtlas.width()
+        || colorNeeded > colorAtlas.layers()
+        || colorAtlas.layers() > colorLayers;
     if (grow || newAtlas || newColorAtlas) {
       // Checked before anything is made, so that the renderer can still draw a smaller scene.
       checkFits("instances", data.byteSize());
       checkFits("clips", table.byteSize());
       replace(
-          newAtlas ? pages.getFirst().size() : 0,
-          newAtlas ? layers(pages.size()) : 0,
-          newColorAtlas ? colorPages.getFirst().size() : 0,
-          newColorAtlas ? layers(colorPages.size()) : 0,
+          newAtlas ? size : 0,
+          newAtlas ? layers : 0,
+          newColorAtlas ? colorSize : 0,
+          newColorAtlas ? colorLayers : 0,
           data.byteSize() > instances.size() ? grown(instances.size(), data.byteSize()) : 0,
           table.byteSize() > clips.size() ? grown(clips.size(), table.byteSize()) : 0);
     }
@@ -1079,15 +1093,32 @@ public final class GpuRenderer implements AutoCloseable {
     }
   }
 
-  /** The layers of an atlas texture for this many pages: the next power of two, within limits. */
-  private int layers(int pages) {
-    int limit = device.limits().maxTextureArrayLayers();
+  /** The layers that pages of a kind need: up to the last that is not dropped. */
+  private static int needed(List<Atlas.Page> pages) {
+    int needed = pages.size();
+    while (needed > 0 && pages.get(needed - 1).isDropped()) {
+      needed--;
+    }
+    return needed;
+  }
+
+  /**
+   * The layers of an atlas array for this many pages of {@code layerBytes} each, beside another
+   * array of {@code otherBytes}: the next power of two, so that the next pages fit without
+   * replacing the array, as far as the atlas's {@code budget} leaves room for, but never fewer
+   * than the pages nor more than {@code limit}; 1 for no pages.
+   */
+  static int layers(int pages, long layerBytes, long otherBytes, long budget, int limit) {
     if (pages > limit) {
       throw new IllegalArgumentException("The scene's glyphs lie in " + pages + " atlas pages,"
           + " more than the device's limit of " + limit + " layers of a texture array.");
     }
-    int layers = Integer.highestOneBit(pages);
-    return Math.min(layers < pages ? layers * 2 : layers, limit);
+    if (pages == 0) {
+      return 1;
+    }
+    int power = Integer.highestOneBit(pages);
+    power = power < pages ? power * 2 : power;
+    return Math.clamp((budget - otherBytes) / layerBytes, pages, Math.min(power, limit));
   }
 
   /**
@@ -1185,6 +1216,12 @@ public final class GpuRenderer implements AutoCloseable {
       }
       clips = newClips;
     }
+  }
+
+  /** The bytes the two atlas arrays take on the GPU. */
+  long atlasBytes() {
+    return (long) atlas.width() * atlas.width() * atlas.layers()
+        + 4L * colorAtlas.width() * colorAtlas.width() * colorAtlas.layers();
   }
 
   /** How many times a region of an atlas page was written to the GPU. */

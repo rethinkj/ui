@@ -273,11 +273,33 @@ class MarkdownTest {
     Script.run("size 360 400 scale 2\nframe", app, out);
     assertEquals(1, Markdown.tablesMeasured, "next() carries cached table widths over");
 
-    // At a fractional scale, where the overflow rounds, the room shows exactly with the bar.
-    Script.run("size 199 400 scale 1.75\nframe", app, out);
-    El[] edge = tableAndArea(app.tree(), null);
-    assertNotNull(edge);
-    assertEquals(edge[0].horizontalBar() != null, edge[0].height() > edge[1].height());
+    // Just below the table's least width, at a fraction of a pixel that layout rounds away or
+    // adds, and from a whole and a half pixel, the room below shows exactly with the bar: with it
+    // half a pixel under, without it within the slack a scroll area lets pass.
+    float[] box = {0, 40}; // left margin and width of the column around the fragment
+    App<Object> fraction = new App<>(
+        new Object(),
+        state -> col()
+            .fill(t.surface().panel())
+            .child(col()
+                .margin(0, 0, 0, box[0])
+                .w(box[1])
+                .child(Markdown.fragment(current[0], Markdown.options()))));
+    fraction.textRendering(TextRendering.LINUX);
+    Script.run("size 400 300 scale 1.75\nframe", fraction, out);
+    float least = tableAndArea(fraction.tree(), null)[1].width();
+    for (float left : new float[] {0, 0.5f}) {
+      for (float under : new float[] {0.5f, 1 / 128f}) {
+        box[0] = left;
+        box[1] = least - under;
+        fraction.invalidate();
+        Script.run("size 400 300 scale 1.75\nframe", fraction, out);
+        El[] edge = tableAndArea(fraction.tree(), null);
+        String at = under + " px under from " + left;
+        assertEquals(under == 0.5f, edge[0].horizontalBar() != null, "bar " + at);
+        assertEquals(under == 0.5f, edge[0].height() > edge[1].height(), "room " + at);
+      }
+    }
   }
 
   @Test
