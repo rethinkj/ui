@@ -107,6 +107,10 @@ final class Editor {
   // view; the x Up and Down keep, in physical pixels, NaN until they move; whether Tab moves the
   // focus after Escape, or after Control+M until the next Control+M.
   private boolean reveal;
+  // A multi-line field's scroll after a reveal that left lines in view waiting for highlighting,
+  // NaN for none: while the view stays there, the caret stays in view as catch-up reshapes them.
+  private double heldX = Double.NaN;
+  private double heldY;
   // App.select asked: a multi-line field scrolls the selection into view also without the focus.
   private boolean asked;
   // A shown position whose line the next frame keeps in the middle while it measures rows.
@@ -1959,6 +1963,10 @@ final class Editor {
     float scale = t.scale();
     int shownCaret = composition.isEmpty() ? caret : start() + compositionCursor;
     float caretWidth = caretWidth(scale);
+    if (el.scrollX() == heldX && el.scrollY() == heldY) { // not scrolled away since
+      reveal |= focused;
+    }
+    heldX = Double.NaN;
     el.measureScroll();
     if (returning) { // not where the field this identity had before scrolled to
       returning = false;
@@ -2053,6 +2061,10 @@ final class Editor {
         break; // laid out where it is
       }
       moved = t.layOut();
+    }
+    if (revealed && t.highlightPending()) {
+      heldX = el.scrollX();
+      heldY = el.scrollY();
     }
   }
 

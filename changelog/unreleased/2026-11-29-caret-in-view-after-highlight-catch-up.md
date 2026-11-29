@@ -1,0 +1,1 @@
+- Fixed: after a far jump such as Control+End, a multi-line field keeps its caret in view when the following frames highlight the lines in view and a highlighter's fonts make the caret's line wider or wrap differently. A view the user scrolled meanwhile stays where they put it.
