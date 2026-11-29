@@ -88,6 +88,8 @@ Enable features with `DataGrid.options()` (all features are off by default):
 | `onActivate(row -> …)` | Opens a row on Enter or double-click. See [Opening a row](#opening-a-row) |
 | `rowKey(row -> …)` | Gives each row a stable `long` key so the selection follows moved rows without scrolling back and the viewport stays anchored. See [Selection](/docs/components/data-grid/selection#selection-api) |
 | `rowNumbers()` | Adds a row-number gutter column that selects whole rows |
+| `columnLines(true)` | Draws a subtle vertical line between columns in the header, rows and footer |
+| `nullBadge(true)` | Shows `NULL` cells in a quiet rounded badge instead of plain muted text |
 | `frozen(int columns)` | Keeps the first `N` columns fixed while scrolling horizontally |
 | `copy(Clipboard)`, `nullText(String)`, `copyLimit(cells)`, `onLargeCopy(handler)` | Enables Ctrl+C tab-separated copy. See [Copying](/docs/components/data-grid/selection#copying) |
 | `commands(Commands)` | Lets external menus trigger Copy, Paste, and Select All. See [Commands](/docs/components/data-grid/selection#commands-from-an-external-menu) |

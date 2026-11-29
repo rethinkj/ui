@@ -3810,13 +3810,7 @@ public final class CodeEditor {
     return out;
   }
 
-  /**
-   * Keeps each fold whose pair of brackets is still a pair that can fold in {@code found}, with its
-   * lines now; one set by its lines takes the pair on its first line. While {@code found} is not
-   * complete, a fold whose closing bracket has not been read yet stays.
-   *
-   * @param value the editor's string, which the pairs' positions are in
-   */
+  /** Adds the {@code extra} ranges of more than one line whose first line no bracket pair starts on. */
   static El.BracketFolds mergeFoldRanges(El.BracketFolds bracketFolds, List<El.Fold> extra) {
     if (extra.isEmpty()) {
       return bracketFolds;
@@ -3831,10 +3825,17 @@ public final class CodeEditor {
       }
     }
     List<El.BracketFold> merged = new ArrayList<>(byFirst.values());
-    merged.sort(java.util.Comparator.comparingInt(f -> f.lines().first()));
+    merged.sort(Comparator.comparingInt(f -> f.lines().first()));
     return new El.BracketFolds(merged, bracketFolds.scannedLines(), bracketFolds.complete());
   }
 
+  /**
+   * Keeps each fold whose pair of brackets is still a pair that can fold in {@code found}, with its
+   * lines now; one set by its lines takes the pair on its first line. While {@code found} is not
+   * complete, a fold whose closing bracket has not been read yet stays.
+   *
+   * @param value the editor's string, which the pairs' positions are in
+   */
   static List<Folded> reconcileFolds(List<Folded> folds, El.BracketFolds found, String value) {
     Map<Integer, El.BracketFold> byOpen = new HashMap<>();
     for (El.BracketFold pair : found.folds()) {

@@ -49,6 +49,8 @@ For nested tabs inside a card or pane (such as Result / Messages below a query),
 | `contextMenu(menuState, items)` | Right-click / Menu-key context menu on tabs |
 | `variant(Tabs.Variant.LINE)` | Compact underline style instead of default `CARD` |
 | `active(false)` | Omits the top accent mark in `CARD` and uses `Theme.Accent.edgeMuted` in `LINE` (for inactive split groups) |
+| `hueIndicator(true)` | Colors the active tab's indicator with its `hue` instead of the accent, in place of its leading tick |
+| `hideEmptyBar(true)` | Hides the bar while there are no tabs, no `onAdd` button and no drag, so the content fills the card |
 | `switchKeys(false)` | Lets Ctrl+Tab / Ctrl+PageUp/Down bubble to an outer `Tabs` bar when nesting tabs |
 
 To list all tabs when a bar overflows, keep one `Tabs.Overflow` instance per bar in your state and pass it to `Tabs.options().overflow(state.overflow)`. While the tabs do not fit, a button at the bar's end opens a dropdown listing every tab in bar order with its icon and the active tab checked; choosing a tab selects it and scrolls it into view, including when it is already active and scrolled off-screen.

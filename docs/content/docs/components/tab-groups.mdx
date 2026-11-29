@@ -64,6 +64,7 @@ Call `.accept(payload -> …)` so users can drag items from elsewhere in the app
 | Method | Description |
 | --- | --- |
 | `splits(boolean)` | Enables splitting within windows (off by default) |
+| `hueIndicator(boolean)`, `hideEmptyBar(boolean)` | Passes the [Tabs options](/docs/components/tabs#options) of the same names to every group's bar |
 | `accept(payload -> …)` | Opens or moves a tab when a non-tab drag drops on a bar, center, or split edge (returns `null` to refuse) |
 | `onWindowClose(frame -> …)` | Action when a detached window closes, by a close request or the app's `Handle.close()`: `dockAll` (default) or `closeAll` |
 | `onCloseTab((group, index) -> …)` | Custom close handler (e.g., to confirm unsaved changes before calling `close`) |
