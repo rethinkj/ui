@@ -1156,6 +1156,7 @@ class TreeTest {
     java.util.function.Predicate<Tree.Move<String>> allows = move -> true;
     String selected;
     float padding;
+    boolean wide; // in a scroll area too narrow for it, whose bar along the bottom covers it
 
     Folders(int files) {
       List<String> docs = new ArrayList<>(List.of("drafts", "a.txt"));
@@ -1193,7 +1194,7 @@ class TreeTest {
     }
 
     El view() {
-      return Tree.tree(
+      El tree = Tree.tree(
               this,
               new Tree.Options<String>()
                   .open(open::contains, (node, on) -> {
@@ -1216,8 +1217,17 @@ class TreeTest {
                       move -> log.add(move.node() + " " + move.place() + " " + move.target())))
           .key("tree")
           .padding(padding)
-          .wFull()
           .hFull();
+      return wide ? tree.w(600) : tree.wFull();
+    }
+
+    El area() {
+      return El.el()
+          .scrollBoth()
+          .scrollbars(Theme.CURRENT.get().scrollbars())
+          .wFull()
+          .hFull()
+          .child(view());
     }
   }
 
@@ -1350,6 +1360,23 @@ class TreeTest {
     run(app, "up 140,5\nframe");
     assertEquals("f099.txt AFTER f084.txt", folders.log.getLast());
     assertEquals(along, find(app, "tree").scrollY(), "where the drag left it");
+  }
+
+  @Test
+  void scrollingAlongStopsAboveTheBarOfAnAreaAroundAndDropsWhereTheLineShows() throws IOException {
+    Folders folders = new Folders(100);
+    folders.open.remove("drafts");
+    folders.wide = true;
+    App<Folders> app = new App<>(folders, Folders::area);
+    run(app, "frame\ndown #row-a.txt\nmove 140,280\nframe\nadvance 0.5\nframe");
+    El tree = find(app, "tree");
+    assertTrue(tree.coverY() > 0, "the area's bar covers the tree's bottom");
+    assertEquals(120, tree.scrollY(), 0.01, "half a second of ten rows a second");
+    // The pointer at 280 is at 400 of the rows, the lower half of f013.txt (384 to 408): the line
+    // shows below it, along the top of f014.txt.
+    assertNotNull(find(find(app, "row-f014.txt"), "marker"), "the line below f013.txt");
+    run(app, "up 140,280\nframe");
+    assertEquals("a.txt AFTER f013.txt", folders.log.getLast());
   }
 
   /** A chain of twelve open folders, n1 holding n2 down to the leaf n12, and the root other. */
