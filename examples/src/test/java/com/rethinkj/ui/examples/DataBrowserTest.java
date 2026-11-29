@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.kit.DataGrid.Filter;
+import com.rethinkj.ui.kit.DataGrid.Filter.Kind;
+import com.rethinkj.ui.kit.DataGrid.Filter.NullCheck;
+import com.rethinkj.ui.kit.DataGrid.Filter.TextMatch;
 import com.rethinkj.ui.kit.Theme;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -142,6 +146,28 @@ class DataBrowserTest {
     String dump = app.tree().dump();
     assertTrue(line(dump, "text #status ").contains("order 1 selected\""), dump);
     assertFalse(line(dump, "#inspect ").contains(" disabled"), dump);
+  }
+
+  /** At the smallest window, many filters scroll in their bar and leave the grid its rows. */
+  @Test
+  void manyFiltersLeaveTheGridRowsInASmallWindow(@TempDir Path out) throws IOException {
+    Snaps.assumeText();
+    DataBrowser browser = new DataBrowser();
+    App<DataBrowser> app =
+        new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);
+    browser.app = app;
+    List<Filter> filters = new ArrayList<>();
+    for (int column = 1; column <= 5; column++) {
+      filters.add(new Filter(column, new NullCheck(false)));
+      filters.add(new Filter(column, new TextMatch(Kind.CONTAINS, "")));
+    }
+    browser.filters(filters);
+    Script.run("size 480 320\nframe\nframe", app, out);
+    String dump = app.tree().dump();
+    float rows = rect(line(dump, "el #rows "))[3];
+    float row = browser.theme().grid().rowHeight();
+    assertTrue(rows >= 2 * row, "rows clear of the scrollbar: " + dump);
+    assertTrue(line(dump, "#filters ").contains(" thumb-y "), "the filters scroll: " + dump);
   }
 
   @Test

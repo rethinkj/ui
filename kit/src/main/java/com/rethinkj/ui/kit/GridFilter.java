@@ -8,6 +8,7 @@ import static com.rethinkj.ui.kit.TextField.textField;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
+import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.DataGrid.Build;
@@ -513,6 +514,9 @@ final class GridFilter {
     });
   }
 
+  /** The lines of badges {@link DataGrid#filterBar} shows at most before it scrolls. */
+  static final int BAR_LINES = 2;
+
   /** {@link DataGrid#filterBar}. */
   static El bar(
       Theme theme, List<Column> columns, List<Filter> filters, Consumer<List<Filter>> onFilter) {
@@ -520,13 +524,26 @@ final class GridFilter {
       return null;
     }
     Texts texts = Texts.CURRENT.get();
+    float ring = Dialog.ring(theme);
+    float strip = Math.max(ring, theme.scrollbars().strip());
+    float line = theme.size().control();
+    // At most BAR_LINES lines, then it scrolls, so that many filters leave the grid its height.
+    // The padding, taken back by the margin, keeps the rings and the bar clear of the clip.
     El bar = row()
         .key("filters")
         .role("list")
         .label(texts.filters())
         .wrap()
         .gap(theme.space().xs())
-        .align(Style.Align.CENTER);
+        .align(Style.Align.CENTER)
+        .scroll()
+        .scrollbars(theme.scrollbars())
+        .minSize(0, 0)
+        .maxSize(
+            Float.POSITIVE_INFINITY,
+            BAR_LINES * line + (BAR_LINES - 1) * theme.space().xs() + 2 * ring)
+        .padding(ring, strip, ring, ring)
+        .margin(-ring, -strip, -ring, -ring);
     for (Filter f : filters) {
       String title = f.column() < columns.size()
           ? columns.get(f.column()).title()
@@ -543,6 +560,9 @@ final class GridFilter {
       bar.child(button(Button.Variant.GHOST, texts.clearAll(), () -> onFilter.accept(List.of()))
           .key("clear-filters"));
     }
-    return bar;
+    // A scroll area gives way to nothing in a column; this row keeps its height but not its width.
+    El fit = row().child(bar);
+    fit.style().minWidth = Len.px(0);
+    return fit;
   }
 }

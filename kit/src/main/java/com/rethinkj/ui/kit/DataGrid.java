@@ -4635,7 +4635,8 @@ public final class DataGrid {
   /**
    * The filters as a row of badges to remove, each saying what it keeps ({@link
    * Filter#describe}), and a button that removes them all; null without filters. The app puts it
-   * above the grid, as a bar of a card.
+   * above the grid, as a bar of a card. It wraps onto two lines at most and scrolls beyond them,
+   * so that many filters leave the grid its rows.
    *
    * @param columns the grid's columns, whose titles the badges name
    * @param onFilter told the filters left
