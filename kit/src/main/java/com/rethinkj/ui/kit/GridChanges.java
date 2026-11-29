@@ -267,6 +267,7 @@ public final class GridChanges {
   /**
    * {@link #anyIn(List)} of ranges of the columns a layout shows, as a selection's {@link
    * DataGrid.Selection#ranges} are while the grid has one; whole rows hold the hidden columns too.
+   * The grid moves the selection to a changed layout as it builds: read it after the grid.
    */
   public boolean anyIn(List<Range> ranges, DataGrid.Layout layout) {
     int[] shown = new int[layout.titles.size()];
