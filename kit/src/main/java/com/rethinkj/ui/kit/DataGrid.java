@@ -3154,7 +3154,7 @@ public final class DataGrid {
         .scrollBoth()
         .scrollbars(theme.scrollbars())
         .fill(g.row())
-        .child(content.grow(1));
+        .child(content.grow(1).basis(0)); // grows to fill: an area does not shrink its children
     if (options.totals != null) {
       grid.child(footerRoom(b));
     }

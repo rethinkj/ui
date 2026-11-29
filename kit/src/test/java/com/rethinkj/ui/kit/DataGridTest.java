@@ -837,6 +837,12 @@ class DataGridTest {
         y(app, find(app, "footer")) + find(app, "footer").height()
             <= y(app, find(app, "footer-room")),
         "the footer above its room");
+    // A grid of no height of its own is as tall as its rows.
+    orders.count = 3;
+    App<Orders> small = new App<>(orders, o -> col().child(o.grid().key("small")))
+        .provide(Theme.CURRENT, o -> o.theme);
+    run(small, "frame");
+    assertEquals(3 * T.grid().rowHeight(), find(small, "rows").height());
   }
 
   private static Theme theme(String name) {
