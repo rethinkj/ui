@@ -3687,11 +3687,7 @@ public final class DataGrid {
     return style.font().get().shape(text, style.size(), scale).width() / scale;
   }
 
-  /** The width of a header cell's content when nothing is cut short, at the window's scale. */
-  private static float headerWidth(Build b, int c) {
-    return headerWidth(b, c, WindowState.CURRENT.get().scale());
-  }
-
+  /** The width of a header cell's content when nothing is cut short, shaped at a scale. */
   private static float headerWidth(Build b, int c, float scale) {
     Theme theme = b.theme;
     Column column = b.columns.get(c);
@@ -3725,7 +3721,9 @@ public final class DataGrid {
     float room =
         b.columns.get(c).width() - theme.size().stroke() - 2 * theme.space().s();
     float whole = natural(Label.label(Label.Variant.MUTED, type));
-    float left = room - (headerWidth(b, c) - whole);
+    // The header's other parts: headerWidth less the type as it measured it.
+    float scale = WindowState.CURRENT.get().scale();
+    float left = room - (headerWidth(b, c, scale) - width(theme.type().body(), type, scale));
     if (left >= whole) {
       return true;
     }

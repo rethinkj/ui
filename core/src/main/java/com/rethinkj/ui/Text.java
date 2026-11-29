@@ -1051,8 +1051,13 @@ public final class Text implements Measure {
     }
   }
 
-  /** For {@link App}: whether characters the fonts lack come from the system's fonts. */
-  void systemFonts(boolean on) {
+  /**
+   * Sets whether characters the fonts lack come from the system's fonts ({@link
+   * Font#withSystemFonts}). {@link App} sets it from {@link App#systemFonts()} for the text it lays
+   * out; a component that measures text while it is built sets it from {@link WindowState#CURRENT},
+   * so that it gets the width layout will.
+   */
+  public void systemFonts(boolean on) {
     if (on != systemFonts) {
       systemFonts = on;
       invalidate();
