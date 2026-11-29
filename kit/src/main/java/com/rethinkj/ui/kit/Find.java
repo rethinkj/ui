@@ -349,6 +349,9 @@ public final class Find {
       field.onSelect((caret, anchor) -> {
         state.caret = caret;
         state.anchor = anchor;
+        if (caret != anchor || caret != state.deletionAt) {
+          state.deletion = ""; // the caret moved, which ends the field's undo step
+        }
         if (ownSelect != null) {
           ownSelect.select(caret, anchor);
         }
@@ -759,10 +762,11 @@ public final class Find {
       state.deletion = "";
       if (at == edit.to() && at == to) { // inserted at the end: in if it puts back the tail
         String tail = state.scopeTail;
-        if (!put.startsWith(tail)) {
-          tail = tail.substring(state.tailRun);
-        }
         int back = put.startsWith(tail) ? tail.length() : tail.startsWith(put) ? put.length() : 0;
+        if (back == 0 && state.tailRun > 0) { // the run's own undo step: only the edge's part
+          tail = tail.substring(state.tailRun);
+          back = put.startsWith(tail) ? tail.length() : tail.startsWith(put) ? put.length() : 0;
+        }
         if (back > 0) {
           state.scopeTail = tail.substring(back);
           state.tailRun = 0;
@@ -772,10 +776,11 @@ public final class Find {
       }
       if (at == edit.to() && at == from && !state.scopeHead.isEmpty()) { // and at the start
         String head = state.scopeHead;
-        if (!put.endsWith(head)) {
-          head = head.substring(0, head.length() - state.headRun);
-        }
         int back = put.endsWith(head) ? head.length() : head.endsWith(put) ? put.length() : 0;
+        if (back == 0 && state.headRun > 0) {
+          head = head.substring(0, head.length() - state.headRun);
+          back = put.endsWith(head) ? head.length() : head.endsWith(put) ? put.length() : 0;
+        }
         if (back > 0) {
           state.scopeHead = head.substring(0, head.length() - back);
           state.headRun = 0;

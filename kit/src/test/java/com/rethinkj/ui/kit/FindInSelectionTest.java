@@ -98,15 +98,33 @@ class FindInSelectionTest {
     assertEquals("b\n", doc.scope(), "its first line deleted with Backspace");
     run(app, "key Z control");
     assertEquals("a\nb\n", doc.scope(), "and put back in one step");
+  }
 
-    run(
-        app,
-        "key Home control\nkey ArrowDown\nkey Delete\nkey ArrowLeft\nkey ArrowRight\nkey Delete");
-    assertEquals("a\n", doc.scope(), "deleted in two steps");
+  @Test
+  void anUndoKeepsToTheFieldsUndoSteps() throws IOException {
+    Doc doc = new Doc();
+    doc.text = "a\nb\nb\nz";
+    App<Doc> app = app(doc);
+    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey End\nkey Delete\nkey Delete");
+    run(app, "key ArrowLeft\nkey ArrowRight\nkey Delete\nkey Delete\nkey Delete");
+    assertEquals("az", doc.text);
     run(app, "key Z control");
-    assertEquals("a\n\n", doc.scope(), "the line feed put back");
+    assertEquals("a\nb\nz", doc.text);
+    assertEquals("a\n", doc.scope(), "the line after it stays out");
     run(app, "key Z control");
-    assertEquals("a\nb\n", doc.scope(), "and then the b");
+    assertEquals("a\nb\n", doc.scope());
+
+    Doc other = new Doc();
+    other.text = "a\nbc\nz";
+    app = app(other);
+    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey ArrowDown\nkey Backspace");
+    run(app, "key Home\nkey Delete\nkey Delete");
+    assertEquals("a\nz", other.text);
+    assertEquals("a\n", other.scope(), "deleted after a line feed deleted at its end");
+    run(app, "key Z control");
+    assertEquals("a\nbc", other.scope(), "bc put back");
+    run(app, "key Z control");
+    assertEquals("a\nbc\n", other.scope(), "and then the line feed");
   }
 
   @Test
