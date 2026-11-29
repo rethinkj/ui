@@ -202,6 +202,7 @@ class GridChangesTest {
       }
     }
     assertEquals(updates + inserts + deletes, changes.count(), did);
+    assertEquals(updates + inserts + deletes == 0, changes.isEmpty(), did);
     List<GridChanges.Change> list = changes.changes();
     assertEquals(deletes, list.stream().filter(c -> c.kind() == Kind.DELETE).count(), did);
     assertEquals(inserts, list.stream().filter(c -> c.kind() == Kind.INSERT).count(), did);

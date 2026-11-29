@@ -85,16 +85,17 @@ import java.util.function.Function;
  * while it has none, and the kit's {@link Image} shows it, or its placeholder with the image's
  * description until then. An image is as large as its pixels at its scale and at most as wide as
  * the page, and its title, if it has one, is its tooltip. Images inside links, emphasis, strong or
- * strikethrough also show as images; a linked image is {@code role=link} labeled by its alt text
- * and hands its destination to {@link Options#onLink}. Images that follow each other in a
- * paragraph, separated only by spaces or line breaks, sit in one wrapping row; among text they
- * break the paragraph there, the text before above and the text after below, since a block of text
- * is one field whose lines cannot make room for an image. A heading or table cell that holds only
- * images (and links or emphasis around them) shows those images; one that mixes text and images
- * keeps their alt text for the same reason. An image that arrives later makes its row higher; when
- * that row is above the top of the view, the view moves along with it, so that what is in view
- * stays where it is. Without {@link Options#images}, an image shows as its description: in a
- * frame alone in its paragraph, in muted text (or as a text link) everywhere else.
+ * strikethrough also show as images; a linked image is {@code role=link} labeled by its alt text,
+ * hands its destination to {@link Options#onLink} and, without a title of its own, has the link's
+ * as its tooltip. Images that follow each other in a paragraph, separated only by spaces or line
+ * breaks, sit in one wrapping row; among text they break the paragraph there, the text before above
+ * and the text after below, since a block of text is one field whose lines cannot make room for an
+ * image. A heading or table cell that holds only images (and links or emphasis around them) shows
+ * those images; one that mixes text and images keeps their alt text for the same reason. An image
+ * that arrives later makes its row higher; when that row is above the top of the view, the view
+ * moves along with it, so that what is in view stays where it is. Without {@link Options#images},
+ * an image shows as its description: in a frame alone in its paragraph, in muted text (or as a text
+ * link) everywhere else.
  *
  * <p>What the component makes of a document for a theme it keeps with the document, so a rebuild of
  * the view reads nothing again and highlights nothing again. To show a document that grows while it
@@ -1718,14 +1719,14 @@ public final class Markdown {
     return blocks;
   }
 
-  /** An image of a block, with the destination of the link around it, if any. */
-  private record Picture(MarkdownDocument.Image image, String link) {}
+  /** An image of a block, with the link around it, if any. */
+  private record Picture(MarkdownDocument.Image image, MarkdownDocument.Link link) {}
 
   /**
    * The content with its images, however deep, taken out as {@link Picture}s, in order; the text
    * between them stays in the emphasis and links it was in.
    */
-  private static List<Object> split(List<Inline> content, String link) {
+  private static List<Object> split(List<Inline> content, MarkdownDocument.Link link) {
     List<Object> out = new ArrayList<>();
     for (Inline part : content) {
       switch (part) {
@@ -1738,7 +1739,7 @@ public final class Markdown {
           rewrap(split(x.content(), link), MarkdownDocument.Strike::new, out);
         case MarkdownDocument.Link x ->
           rewrap(
-              split(x.content(), x.destination()),
+              split(x.content(), x),
               run -> new MarkdownDocument.Link(x.destination(), x.title(), run),
               out);
         default -> out.add(part);
@@ -1798,7 +1799,7 @@ public final class Markdown {
     return out;
   }
 
-  private static El imageItem(Context c, MarkdownDocument.Image image, String destination) {
+  private static El imageItem(Context c, MarkdownDocument.Image image, MarkdownDocument.Link link) {
     String alt = image.alt().isEmpty() ? image.source() : image.alt();
     com.rethinkj.ui.Image picture =
         c.options.images == null ? null : c.options.images.apply(image.source());
@@ -1806,15 +1807,17 @@ public final class Markdown {
     if (picture == null) {
       el.justify(Style.Content.START);
     }
-    El out = destination == null
+    El out = link == null
         ? el
-        : link(c, alt, destination)
+        : link(c, alt, link.destination())
             .radius(c.theme.radius().medium())
             .align(Style.Align.START)
             .minSize(0, 0)
             .child(el);
-    if (picture != null && !image.title().isEmpty()) {
-      Tooltip.tooltip(out, image.title());
+    // The image's own title wins over the link's.
+    String title = image.title().isEmpty() && link != null ? link.title() : image.title();
+    if (picture != null && !title.isEmpty()) {
+      Tooltip.tooltip(out, title);
     }
     return out;
   }
