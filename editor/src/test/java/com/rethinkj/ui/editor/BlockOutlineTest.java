@@ -100,6 +100,42 @@ class BlockOutlineTest {
     Golden.assertSnaps("block-outline-" + name + "-2x-", files, "outline");
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"dark", "light"})
+  void stepsAroundTextOutsideTheBlock(String name) throws IOException {
+    Theme theme = name.equals("dark") ? Theme.DARK : Theme.LIGHT;
+    String text = """
+        SELECT 1; SELECT o.id, c.name
+        FROM orders o
+          JOIN customers c ON c.id = o.cid
+        WHERE o.total > 10; SELECT 3;""";
+    Doc doc = new Doc(text);
+    doc.editor.block(text.indexOf("SELECT o.id"), text.indexOf("10;") + 3).blockOutline(true);
+    App<Doc> app = app(doc, theme, 4);
+
+    List<Path> files = Script.run("size 500 130 scale 2\nframe\nsnap steps\n", app, out);
+    Golden.assertSnaps("block-outline-" + name + "-2x-", files, "steps");
+
+    // A first line starting right of where the last line ends: a box around each part.
+    String apart = "SELECT 1; SELECT 2, id\nFROM t; SELECT 3;";
+    doc.text = apart;
+    doc.editor.block(apart.indexOf("SELECT 2"), apart.indexOf("t;") + 2);
+    app.invalidate();
+    app.frame();
+    assertEquals(8, outlineBoxes(doc.editor.editor(), theme.accent().edge()).size());
+
+    // A block from the end of a line with other text on it starts on the next line.
+    String after = "SELECT 1;\nSELECT id\nFROM t;";
+    doc.text = after;
+    doc.editor.block(after.indexOf('\n'), after.length());
+    app.invalidate();
+    app.frame();
+    List<Text.Box> boxes = outlineBoxes(doc.editor.editor(), theme.accent().edge());
+    List<Text.Line> lines = doc.editor.editor().text().lines();
+    assertEquals(4, boxes.size());
+    assertEquals(lines.get(2).baseline() - lines.get(1).baseline(), boxes.get(0).y(), 0.01f);
+  }
+
   @Test
   void outlineIsOffByDefaultMatchesBoundsAndDoesNotChangeLayout() {
     Theme theme = Theme.DARK;
