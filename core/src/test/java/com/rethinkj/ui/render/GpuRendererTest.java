@@ -2,6 +2,7 @@ package com.rethinkj.ui.render;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -371,6 +372,48 @@ class GpuRendererTest {
     Case again =
         text("pages-upper-again", paragraph(UPPER), 300, 120, 2, TextRendering.LINUX, atlas);
     assertEquals(0, compare(gpu, again).beyond());
+  }
+
+  @Test
+  void theAtlasArraysShrinkToTheAtlasBytesInTheFrameThatDropsAPage() {
+    // Room for six coverage pages of 32 texels, or two and a color page; an o at 40 pixels fills
+    // a page.
+    Atlas atlas = new Atlas(32, 6L * 32 * 32, 100);
+    int o = Font.sans().shape("o", 40, 1).glyph(0);
+    atlas.nextFrame();
+    for (int quarter = 0; quarter < 3; quarter++) {
+      atlas.glyph(Font.sans(), 40, TextRendering.Hinting.LIGHT, o, quarter);
+    }
+    Case blank = text(
+        "atlas-blank",
+        el().wFull().hFull().fill(0xFFFFFFFF),
+        120,
+        80,
+        1,
+        TextRendering.LINUX,
+        atlas);
+    gpu.render(blank.scene(), 120, 80, 1); // three pages in four layers
+
+    Case shown = text("atlas-shrunk", shrunk(), 120, 80, 1, TextRendering.LINUX, atlas);
+    assertEquals(2, atlas.pages().size(), "a coverage page made room for the emoji");
+    assertEquals(0, compare(gpu, shown).beyond());
+    assertEquals(6L * 32 * 32, gpu.atlasBytes(), "two coverage layers and one color layer");
+    Case alone = text("atlas-alone", shrunk(), 120, 80, 1, TextRendering.LINUX, new Atlas());
+    assertArrayEquals(
+        CpuRenderer.render(alone.scene(), 120, 80, 1).rgba(),
+        CpuRenderer.render(shown.scene(), 120, 80, 1).rgba(),
+        "the glyphs moved with their pages");
+  }
+
+  /** An o of 40 pixels and an emoji. */
+  private static El shrunk() {
+    return col()
+        .wFull()
+        .hFull()
+        .fill(0xFFFFFFFF)
+        .children(
+            El.text("o").fontSize(40).color(0xFF1A1A1A),
+            El.text("😀").font(Examples.emoji()).fontSize(16));
   }
 
   @Test

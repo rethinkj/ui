@@ -25,7 +25,7 @@ After layout, `el.text()` returns a [`Text`](/api/com/rethinkj/ui/Text.html) obj
 
 ## Line height
 
-`lineHeight(multiple)` sets the height of one line as a multiple of the font size (as CSS's unitless `line-height`). It can be set on any element and is inherited by descendant text elements and fields; overlays start fresh. The difference from the font's own height is split evenly above and below the glyphs, and the caret, selection, wrapping, gutter, and row scrolling follow it.
+`lineHeight(multiple)` sets the height of one line as a multiple of the font size (as CSS's unitless `line-height`). It can be set on any element and is inherited by descendant text elements and fields; overlays start fresh. The difference from the font's own height is split evenly above and below the glyphs, and the caret, selection, wrapping, gutter, and row scrolling follow it. When the line height or the font size of a scrolled multi-line field changes, such as with a zoom, the line at its top stays there, or its end when it was scrolled to it, and a caret that was in view stays in view.
 
 ```java snippet="line-height"
 ```

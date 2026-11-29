@@ -1,0 +1,1 @@
+- `Tooltip`: a tooltip on an element around a list or grid, such as a panel around a `DataGrid`, gives way to the tooltip of a control in its rows, and the whole text of a cut label counts as an inner tooltip everywhere, not only in rows. `El.givesWayInside()` makes an overlay of your own give way likewise.
