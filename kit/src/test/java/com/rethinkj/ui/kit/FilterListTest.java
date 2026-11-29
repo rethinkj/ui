@@ -299,4 +299,30 @@ class FilterListTest {
     assertFalse(StructureTest.line(moved, "#option-29 ").contains(" selected"), moved);
     assertNotEquals("Item 29", chosen[0], moved);
   }
+
+  @Test
+  void theWheelAtARestingPointerAfterAScaleChangeHighlightsTheRowUnderIt() throws IOException {
+    TextLibraries.assumeLoaded();
+    List<FilterList.Entry> items = new ArrayList<>();
+    for (int i = 0; i < 30; i++) {
+      items.add(FilterList.entry("Item " + i, () -> {}));
+    }
+    FilterList.Entries entries = FilterList.Entries.of(items);
+    App<FilterList.State> app = new App<>(
+        new FilterList.State(),
+        s -> col().child(FilterList.filterList(s, "Search", entries).w(280)));
+
+    String open = run(app, "size 320 320\nframe\npress role=textbox label=\"Search\"");
+    float[] at = StructureTest.rect(StructureTest.line(open, "#option-3 "));
+    int x = Math.round(at[0] + at[2] / 2);
+    int y = Math.round(at[1] + at[3] / 2);
+    run(app, "move " + x + "," + y + "\nframe\nkey End");
+
+    // The pointer keeps its physical pixel, which the window now reports at 1/1.25 of its place.
+    String wheeled =
+        run(app, "size 320 320 scale 1.25\nframe\nwheel " + x / 1.25f + "," + y / 1.25f + " 0 -40");
+    String hovered = StructureTest.line(wheeled, " hovered");
+    assertTrue(hovered.contains("role=option") && hovered.contains(" selected"), wheeled);
+    assertFalse(StructureTest.line(wheeled, "#option-29 ").contains(" selected"), wheeled);
+  }
 }
