@@ -1,0 +1,1 @@
+- `GridChanges.isEmpty()` no longer counts every staged edit: it answers at once, so an app can ask it per row or per selected cell.

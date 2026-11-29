@@ -1,0 +1,1 @@
+- `Markdown` now shows a linked image's link title as its tooltip when the image has no title of its own.
