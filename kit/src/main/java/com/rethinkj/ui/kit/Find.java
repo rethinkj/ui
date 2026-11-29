@@ -17,6 +17,7 @@ import com.rethinkj.ui.TextEdit;
 import com.rethinkj.ui.Work;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -106,6 +107,10 @@ public final class Find {
     // The selection of several lines the bar opened with, which a search in the selection takes.
     int scopeFrom;
     int scopeTo;
+    // A replacement in the selection: the text it makes and scopeTo then, once the app takes it.
+    String replaced;
+    int replacedTo;
+    boolean answered; // the app's onEdit had the replacement: the next build tells if it took it
     int caret;
     int anchor;
     int origin; // where typing in the field searches from
@@ -312,6 +317,21 @@ public final class Find {
       state.caret = Math.min(state.caret, text.length());
       state.anchor = Math.min(state.anchor, text.length());
     }
+    if (state.answered) {
+      // shortcut: an edit the app took changed, as cut to maxLength, keeps scopeTo as it was
+      if (!scope && state.replaced.equals(text)) {
+        state.scopeTo = state.replacedTo;
+      }
+      state.replaced = null;
+      state.answered = false;
+    }
+    Consumer<String> ownEdit = field.onEdit();
+    if (state.replaced != null && ownEdit != null) {
+      field.editable(v -> {
+        state.answered = state.replaced != null;
+        ownEdit.accept(v);
+      });
+    }
     if (text != null) { // a scope's while the bar is open: core then reads its whole text
       El.SelectHandler ownSelect = field.onSelect();
       field.onSelect((caret, anchor) -> {
@@ -446,6 +466,8 @@ public final class Find {
         if (s < e && !oneLine) { // the lines a search in the selection keeps to
           state.scopeFrom = s;
           state.scopeTo = e;
+          state.replaced = null;
+          state.answered = false;
         } else if (!wasOpen) {
           state.scopeFrom = state.scopeTo = 0;
           state.inSelection = false;
@@ -787,14 +809,17 @@ public final class Find {
       } catch (Search.Stopped _) {
         next = null;
       }
-      app.edit(field, s, e, with, s + with.length());
       if (state.inSelection()) {
-        state.scopeTo += delta;
+        state.replaced = text.substring(0, s) + with + text.substring(e);
+        state.replacedTo = state.scopeTo + delta;
       }
       if (next != null && !(next[0] == s && next[1] == e)) {
+        // Selects the next match once the app takes the edit; a refused one keeps this match.
         int shift = next[0] >= e ? delta : 0;
-        select(state, new int[] {next[0] + shift, next[1] + shift});
-      } // else onSelect tells the caret once the app took the edit
+        app.edit(field, s, e, with, next[1] + shift, next[0] + shift);
+      } else {
+        app.edit(field, s, e, with, s + with.length());
+      }
       return;
     }
     go(state, 1);
@@ -839,7 +864,14 @@ public final class Find {
     int end = edits.getLast().to() + delta;
     app.edit(field, edits, end);
     if (state.inSelection()) {
-      state.scopeTo += delta;
+      StringBuilder after = new StringBuilder();
+      int kept = 0;
+      for (TextEdit e : edits) {
+        after.append(text, kept, e.from()).append(e.text());
+        kept = e.to();
+      }
+      state.replaced = after.append(text, kept, text.length()).toString();
+      state.replacedTo = state.scopeTo + delta;
     }
   }
 

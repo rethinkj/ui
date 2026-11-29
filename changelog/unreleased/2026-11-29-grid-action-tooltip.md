@@ -1,0 +1,1 @@
+- `DataGrid`: resting the pointer on a row action (`Column.actions`) shows only the action's tooltip; the cell's tooltip, such as the whole text of a cut cell, no longer shows on top of it.

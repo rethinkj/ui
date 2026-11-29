@@ -345,13 +345,13 @@ class FindKeysTest {
 
   @Test
   void aReplaceTheAppRefusesLeavesTheMatchToReplace() throws IOException {
-    Doc doc = new Doc("a b");
+    Doc doc = new Doc("a a");
     App<Doc> app = app(doc);
     run(app, """
         frame
         focus #query
         key H control
-        type "b"
+        type "a"
         frame
         advance 0.25
         frame
@@ -359,9 +359,36 @@ class FindKeysTest {
         type "c\"""");
     doc.refuse = true;
     run(app, "press #replace-one");
-    assertEquals("a b", doc.text);
+    assertEquals("a a", doc.text);
     run(app, "press #replace-one");
-    assertEquals("a c", doc.text, "the match stayed selected");
+    assertEquals("c a", doc.text, "the match stayed selected, not the next one");
+  }
+
+  @Test
+  void aReplaceTheAppRefusesLeavesTheLinesSearchedIn() throws IOException {
+    Doc doc = new Doc("a\nx\na");
+    App<Doc> app = app(doc);
+    run(app, """
+        frame
+        focus #query
+        key ArrowDown shift
+        key H control
+        frame
+        advance 0.25
+        frame
+        focus #find-field
+        type "a"
+        key L alt
+        frame
+        focus #replace
+        type "aaaa\"""");
+    doc.refuse = true;
+    run(app, "press #replace-one");
+    assertEquals("a\nx\na", doc.text);
+    run(app, "press #replace-all");
+    assertEquals("aaaa\nx\na", doc.text, "the last a lies after the lines searched in");
+    run(app, "press #replace-all");
+    assertEquals("a".repeat(16) + "\nx\na", doc.text, "the lines grew with the replacement");
   }
 
   @Test
