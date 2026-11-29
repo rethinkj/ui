@@ -255,6 +255,7 @@ public final class App<S> {
   private float height;
   private float scale = 1;
   private boolean stale = true;
+  private boolean justBuilt; // remapScopeSelection runs on a tree built from the state of now
   private El root;
   private Capture capture = IDLE; // what the pointer holds between down and up
   private Object keyPressed; // the element Enter or Space pressed, while its pressed look shows
@@ -4455,7 +4456,12 @@ public final class App<S> {
       toldSizes = sizes;
     }
     animator.update(root, time, keyScroll ? revealedScrolls : null);
-    remapScopeSelection();
+    justBuilt = true;
+    try {
+      remapScopeSelection();
+    } finally {
+      justBuilt = false;
+    }
     untimed = true;
     stale = false;
     ran |= handled;
@@ -6310,11 +6316,16 @@ public final class App<S> {
   }
 
   /** Whether the keyed rows of the list of {@code nest} in row {@code at} of {@code list} changed. */
-  private static boolean moved(El list, ScopePosition at, Nest nest) {
-    if (nest != null && !list.hasRow(at.row())) {
+  private boolean moved(El list, ScopePosition at, Nest nest) {
+    // Only the row functions of the tree just built build the rows of the state of now; the next
+    // build follows a change before it.
+    if (nest == null || !justBuilt) {
+      return false;
+    }
+    if (!list.hasRow(at.row())) {
       list.rowElement(at.row()); // a row out of view brings its list's keys only when built
     }
-    return nest != null && nest.moved();
+    return nest.moved();
   }
 
   /**
