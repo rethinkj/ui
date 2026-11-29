@@ -1831,7 +1831,9 @@ public final class CodeEditor {
       }
       allMarkers.addAll(markers);
       if (problem != null) {
-        String message = Texts.CURRENT.get().formatProblem(problem.kind());
+        String message = problem.message() != null
+            ? problem.message()
+            : Texts.CURRENT.get().formatProblem(problem.kind());
         diagnostics.add(new Diagnostic(problem.from(), problem.to(), Severity.ERROR, message));
       }
       return new Marks(
