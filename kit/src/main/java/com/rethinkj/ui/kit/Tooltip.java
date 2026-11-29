@@ -22,7 +22,8 @@ import java.util.function.Supplier;
  * came between ({@link El#whenHoveredFor}). It
  * needs no state: the app's clock carries the delay ({@link El#whenHoveredFor}, {@link
  * El#whenFocusVisibleFor}), and an idle window wakes for it without drawing frames meanwhile. Where
- * there is no room below, it shows above, and where it would cover the element, beside it.
+ * there is no room below, it shows above, and where it would cover the element, beside it. Where
+ * the pointer rests on an element with a tooltip inside another, only the inner one shows.
  *
  * <p>It lies on the popup surface with the control border, the medium radius and the shadow of a
  * card, its text in the small type, wrapping where it would be wider than {@link
@@ -184,7 +185,8 @@ public final class Tooltip {
   }
 
   private static void show(El anchor, Supplier<El> panel) {
-    if (anchor.overlays().stream().noneMatch(o -> KEY.equals(o.key()))) { // one for both looks
+    // One for both looks, and none over the tooltip of an element inside, whose look came first.
+    if (anchor.overlays().stream().noneMatch(o -> KEY.equals(o.key())) && !showsInside(anchor)) {
       El shown = panel.get();
       if (shown != null) {
         // A tooltip the view gives stands in place of the one with the anchor's whole text.
@@ -192,6 +194,16 @@ public final class Tooltip {
         anchor.overlay(shown);
       }
     }
+  }
+
+  /** Whether an element inside {@code el} shows a tooltip. */
+  private static boolean showsInside(El el) {
+    for (El child : el.children()) {
+      if (child.overlays().stream().anyMatch(o -> KEY.equals(o.key())) || showsInside(child)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static final String KEY = "tooltip";
