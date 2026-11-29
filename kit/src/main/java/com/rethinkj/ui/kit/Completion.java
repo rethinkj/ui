@@ -186,6 +186,7 @@ public final class Completion {
     private String typedCharacter; // the character typed when triggered, until the next build
     private boolean history; // the key of this input is undo or redo: its edit is no typing
     private String openAfter = "";
+    private boolean automatic = true;
     private String wordCharacters = ""; // the field's language's, as of the last build
     private boolean loading; // set by the app: what suggest returns is not all there yet
     // completeInBackground: the context asked for, the work that finds its entries, and the
@@ -278,6 +279,16 @@ public final class Completion {
                 + "\"");
       }
       openAfter = characters;
+      return this;
+    }
+
+    /**
+     * Says whether typing opens the list by itself, from a word's second character and after a
+     * character of {@link #openAfter}; true unless set. Off, only Control+Space and {@link #open}
+     * open it, and an open list still narrows and closes as typing goes on.
+     */
+    public State automatic(boolean automatic) {
+      this.automatic = automatic;
       return this;
     }
 
@@ -449,7 +460,7 @@ public final class Completion {
     // openAfter's at once; an undo that brings one back leaves the caret elsewhere, or a
     // selection, and opens nothing.
     if (!waiting) {
-      if (state.typed >= 0 && state.typed == caret) {
+      if (state.typed >= 0 && state.typed == caret && (state.open || state.automatic)) {
         if (state.triggered) {
           if (!state.open) {
             state.open();

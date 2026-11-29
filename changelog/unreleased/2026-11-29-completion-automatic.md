@@ -1,0 +1,1 @@
+- `Completion.State.automatic(false)` keeps typing and `openAfter` characters from opening the completion list, so it opens only on Control+Space or `State.open()`; an open list still narrows and closes as typing goes on.
