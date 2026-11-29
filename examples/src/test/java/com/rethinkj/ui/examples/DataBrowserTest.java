@@ -125,6 +125,25 @@ class DataBrowserTest {
     assertFalse(browser.inspecting);
   }
 
+  /** A commit deletes the cursor's order: the status and Inspect follow the cursor's new order. */
+  @Test
+  void aCommitThatDeletesTheCursorsOrderSelectsTheOneTheCursorMovesTo(@TempDir Path out)
+      throws IOException {
+    Snaps.assumeText();
+    DataBrowser browser = new DataBrowser();
+    App<DataBrowser> app =
+        new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);
+    browser.app = app;
+    Script.run(
+        "size 1000 600\nframe\npress #cell-1-1\nkey Delete control\nframe\nkey S control\nframe",
+        app,
+        out);
+    assertEquals(0, browser.selection.row());
+    String dump = app.tree().dump();
+    assertTrue(line(dump, "text #status ").contains("order 1 selected\""), dump);
+    assertFalse(line(dump, "#inspect ").contains(" disabled"), dump);
+  }
+
   @Test
   void theTextColumnsRepeatAfterAPeriod() {
     for (int row = 0; row < DataBrowser.ROWS; row += 99_991) {

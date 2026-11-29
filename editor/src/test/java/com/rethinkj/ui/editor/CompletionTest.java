@@ -521,6 +521,40 @@ class CompletionTest {
   }
 
   @Test
+  void refreshDocumentationLooksTheHighlightedEntryUpAgainAndKeepsItsDocumentUntilThen()
+      throws IOException {
+    TextLibraries.assumeLoaded();
+    String[] columns = {"columns not read"};
+    App<Query> app = app();
+    app.state().completion.documentation("doc", entry -> Markdown.parse(columns[0]));
+    Script.run("""
+        size 640 220
+        frame
+        press #query
+        type "SELECT c"
+        key Space control
+        frame
+        advance 0.6
+        frame
+        await
+        frame
+        snap s""", app, out);
+    String tree = java.nio.file.Files.readString(out.resolve("s.tree.txt"));
+    assertTrue(tree.contains("columns not read"), tree);
+
+    columns[0] = "id, name";
+    app.state().completion.refreshDocumentation();
+    app.invalidate();
+    Script.run("frame\nsnap s", app, out);
+    tree = java.nio.file.Files.readString(out.resolve("s.tree.txt"));
+    assertTrue(tree.contains("columns not read"), "the document stays until the new one: " + tree);
+
+    Script.run("advance 0.6\nframe\nawait\nframe\nsnap s", app, out);
+    tree = java.nio.file.Files.readString(out.resolve("s.tree.txt"));
+    assertTrue(tree.contains("id, name") && !tree.contains("columns not read"), tree);
+  }
+
+  @Test
   void longDocumentationInASmallWindowShrinksOffTheListSoEntriesStayClickable() throws IOException {
     TextLibraries.assumeLoaded();
     String paragraph = """
