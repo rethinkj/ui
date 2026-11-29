@@ -1470,13 +1470,13 @@ class MarkdownTest {
   @Test
   void headingsAndCellsOfImagesShowThemAndMixedOnesTheirAltText() throws IOException {
     String source = """
-        # [![Logo](logo.png "Project logo")](https://logo.example.com)
+        # [![Logo](logo.png "Project logo")](https://logo.example.com "Home")
 
         ## Status ![CI](ci.png)
 
         | ![Col](col.png) | Notes |
         | :---: | --- |
-        | [![Badge](badge.png)](https://badge.example.com) | See ![Tip](tip.png) |
+        | [![Badge](badge.png)](https://badge.example.com "Build status") | See ![Tip](tip.png) |
         """;
     App<Doc> app = app(source);
     for (String image : List.of("logo.png", "ci.png", "col.png", "badge.png", "tip.png")) {
@@ -1504,11 +1504,15 @@ class MarkdownTest {
     assertTrue(badge[0] >= cell[0] && badge[0] + badge[2] <= cell[0] + cell[2], cells);
     Script.run("size 800 600 scale 2\nframe", app, out);
 
-    // A linked image's title is its tooltip.
+    // A linked image's title is its tooltip, over the link's; without one, the link's title is.
     tree = run(
         app,
         "move role=link label=\"Logo\" value=\"https://logo.example.com\"\nframe\nadvance 1\nframe");
     assertTrue(line(tree, "role=tooltip").contains("label=\"Project logo\""), tree);
+    tree = run(
+        app,
+        "move role=link label=\"Badge\" value=\"https://badge.example.com\"\nframe\nadvance 1\nframe");
+    assertTrue(line(tree, "role=tooltip").contains("label=\"Build status\""), tree);
 
     // Without Options#images, the images stay their alt text and a linked one a text link.
     MarkdownDocument parsed = Markdown.parse(source);

@@ -220,6 +220,10 @@ public final class Canvas {
     // The node being dragged, which the canvas draws above the others and builds also outside it,
     // or its drag would end.
     private String dragged;
+    // The nodes of the latest build, and the dragged node as it was when its drag started: a press
+    // keeps the handlers of its own view, but the node may have moved before the drag starts.
+    private List<Node> built = List.of();
+    private Node draggedFrom;
     // Where the dragged node is, and the pointer's distance at the last step of a drag of a node
     // or of the canvas: each step adds its own movement at the zoom of that step, so that a zoom
     // during the drag moves nothing.
@@ -645,9 +649,10 @@ public final class Canvas {
    * @param content builds what each node shows at the zoom of the moment
    * @param onMove told a node moved and pinned while the user drags it, and the node as it was
    *     when the drag is cancelled, which may be unpinned. {@link Viewport#dragging()} is the
-   *     node's key during moves and on cancel, and null when the drag ends. It is the node of the
-   *     view the drag began in: an app that changes a node during a drag takes only the position
-   *     and the pin from it. Null fixes the nodes.
+   *     node's key during moves and on cancel, and null when the drag ends. It is the node as it
+   *     was when the drag started, past the pointer's threshold, not at the press: an app that
+   *     changes a node during a drag takes only the position and the pin from it. Null fixes the
+   *     nodes.
    */
   public static El canvas(
       Viewport viewport, List<Node> nodes, NodeContent content, Consumer<Node> onMove) {
@@ -741,6 +746,7 @@ public final class Canvas {
           new Edges.View(left, top, zoom, viewport.width, viewport.height),
           style);
     }
+    viewport.built = nodes;
     El dragged = null;
     for (Node node : nodes) {
       boolean isDragged = node.key().equals(viewport.dragged);
@@ -839,10 +845,15 @@ public final class Canvas {
     viewport.draggedDy = drag.dy();
   }
 
-  private static void move(Viewport viewport, Node node, Consumer<Node> onMove, Drag drag) {
+  private static void move(Viewport viewport, Node pressed, Consumer<Node> onMove, Drag drag) {
     switch (drag.phase()) {
       case START -> {
+        Node node = viewport.built.stream()
+            .filter(built -> built.key().equals(pressed.key()))
+            .findFirst()
+            .orElse(pressed);
         viewport.dragged = node.key();
+        viewport.draggedFrom = node;
         viewport.draggedX = node.x();
         viewport.draggedY = node.y();
         viewport.draggedDx = 0;
@@ -851,7 +862,7 @@ public final class Canvas {
       case CANCEL -> {
         // Still dragging while told, so that a caller tells a cancel from the end of a drag.
         try {
-          onMove.accept(node);
+          onMove.accept(viewport.draggedFrom);
         } finally {
           viewport.dragged = null;
         }
@@ -866,7 +877,7 @@ public final class Canvas {
     viewport.draggedY += (drag.dy() - viewport.draggedDy) / zoom;
     viewport.draggedDx = drag.dx();
     viewport.draggedDy = drag.dy();
-    onMove.accept(node.movedTo(viewport.draggedX, viewport.draggedY));
+    onMove.accept(viewport.draggedFrom.movedTo(viewport.draggedX, viewport.draggedY));
   }
 
   private static boolean key(Viewport viewport, Key key) {
