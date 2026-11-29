@@ -364,6 +364,8 @@ public final class TabGroups<T> {
   private Function<Object, T> accept;
   private Windows windows = Windows.NONE;
   private boolean splits;
+  private boolean hueIndicator;
+  private boolean hideEmptyBar;
 
   private enum Zone {
     LEFT("left", Side.LEFT),
@@ -495,6 +497,24 @@ public final class TabGroups<T> {
    */
   public TabGroups<T> splits(boolean on) {
     this.splits = on;
+    return this;
+  }
+
+  /**
+   * Passes {@link Tabs.Options#hueIndicator} to every group's tabs: when on, the active tab's
+   * indicator takes that tab's {@link Tabs.Tab#hue}.
+   */
+  public TabGroups<T> hueIndicator(boolean on) {
+    this.hueIndicator = on;
+    return this;
+  }
+
+  /**
+   * Passes {@link Tabs.Options#hideEmptyBar} to every group's tabs: when on, an empty group's bar
+   * is hidden while no drag is active and there is no add button.
+   */
+  public TabGroups<T> hideEmptyBar(boolean on) {
+    this.hideEmptyBar = on;
     return this;
   }
 
@@ -733,6 +753,8 @@ public final class TabGroups<T> {
         .drag(dragging)
         .id(group)
         .active(!split || group.frame.active == group)
+        .hueIndicator(hueIndicator)
+        .hideEmptyBar(hideEmptyBar)
         .onTablist(list -> group.tablist = list)
         .onAdd(
             onAdd == null

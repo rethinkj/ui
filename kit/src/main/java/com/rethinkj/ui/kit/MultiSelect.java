@@ -146,10 +146,11 @@ public final class MultiSelect {
         .fill(fill)
         .motion(theme.motion().feedback());
     if (!enabled) {
-      TextField.edge(theme, box, theme.border().divider(), theme.border().divider());
+      TextField.edge(theme, box, theme.border().subtle(), theme.border().subtle());
     } else {
       int hover = over(fill, theme.surface().hover());
-      TextField.edge(theme, box, theme.border().control(), theme.border().strong())
+      int hoverEdge = TextField.hoverBorder(theme);
+      TextField.edge(theme, box, theme.border().control(), theme.border().control())
           .cursor(Cursor.TEXT)
           .keepFocus()
           .onPress(() -> {
@@ -162,7 +163,7 @@ public final class MultiSelect {
           .whenHovered(e -> {
             e.fill(hover);
             if (e.borderColor() != theme.status().danger()) {
-              TextField.edge(theme, e, theme.border().strong(), theme.border().strong());
+              TextField.edge(theme, e, hoverEdge, hoverEdge);
             }
           })
           .whenFocusWithin(e -> {

@@ -1,0 +1,1 @@
+- Changed: `TextField` and `MultiSelect` now draw a uniform `border().control()` frame at rest (and a subtle lifted border on hover) instead of a bright `border().strong()` bottom underline, matching `Select`, `ComboBox`, and buttons cleanly across light and dark themes.

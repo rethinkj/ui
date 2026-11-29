@@ -2279,6 +2279,8 @@ public final class DataGrid {
     Consumer<List<SortKey>> onSort;
     Resize onResize;
     boolean rowNumbers;
+    boolean columnLines;
+    boolean nullBadge;
     int frozen;
     Clipboard clipboard;
     String nullText = "";
@@ -2858,6 +2860,21 @@ public final class DataGrid {
       }
     }
 
+    /** Shows a subtle vertical hairline between columns in the header, rows and footer; false by default. */
+    public Options columnLines(boolean on) {
+      this.columnLines = on;
+      return this;
+    }
+
+    /**
+     * Draws {@code NULL} cells in a quiet rounded badge instead of plain muted text, keeping
+     * {@code "NULL"} as the text inside for search highlights and tree dumps; false by default.
+     */
+    public Options nullBadge(boolean on) {
+      this.nullBadge = on;
+      return this;
+    }
+
     /** Offers filters only on the columns {@code columns} accepts; all unless set. */
     public Options filterable(IntPredicate columns) {
       this.filterable = Objects.requireNonNull(columns, "columns");
@@ -3264,14 +3281,19 @@ public final class DataGrid {
       pinned.add(
           pin(b, cellBox(theme, Align.RIGHT, b.numbers).key(numbersKey).fill(g.header()), 0));
       // The lines in the frozen part are filled, so that nothing scrolled under it shows.
-      pinned.add(pin(b, line(theme, false).fill(g.header()), b.numbers - stroke));
+      El numLine = line(theme, b.o.columnLines);
+      if (!b.o.columnLines) {
+        numLine.fill(g.header());
+      }
+      pinned.add(pin(b, numLine, b.numbers - stroke));
     }
     for (int c = 0; c < b.columns.size(); c++) {
-      El after = line(theme, c == b.frozen - 1);
+      boolean showLine = c == b.frozen - 1 || b.o.columnLines;
+      El after = line(theme, showLine);
       if (lines != null) {
         lines[c] = after;
       }
-      if (c < b.frozen - 1) {
+      if (c < b.frozen - 1 && !showLine) {
         after.fill(g.header());
       }
       El cell = cells.apply(c);
@@ -3815,7 +3837,7 @@ public final class DataGrid {
     for (int c = first; c <= last; c++) {
       r.children(
           cell(b, i, c, loaded, fill, status, showActions, pinned, hiddenActions),
-          line(theme, false));
+          line(theme, b.o.columnLines));
     }
     // The editor lies over the cells, and the frozen ones over it unless it is one of them; it is
     // there wherever its cell is, also scrolled out of the part the row was built for.
@@ -3844,8 +3866,11 @@ public final class DataGrid {
         }
       }
       // The lines in the frozen part are filled, so that nothing scrolled under it shows.
-      El after = line(theme, false).fill(fill);
-      pinned.add(after);
+      El after = line(theme, b.o.columnLines);
+      if (!b.o.columnLines) {
+        after.fill(fill);
+        pinned.add(after);
+      }
       r.children(pinRow(b, number, 0), pinRow(b, after, b.numbers - stroke));
     }
     for (int c = 0; c < b.frozen; c++) {
@@ -3854,8 +3879,9 @@ public final class DataGrid {
         cell.fill(fill);
         pinned.add(cell);
       }
-      El after = line(theme, c == b.frozen - 1);
-      if (c < b.frozen - 1) {
+      boolean showLine = c == b.frozen - 1 || b.o.columnLines;
+      El after = line(theme, showLine);
+      if (c < b.frozen - 1 && !showLine) {
         after.fill(fill);
         pinned.add(after);
       }
@@ -4074,18 +4100,44 @@ public final class DataGrid {
           box.gap(pad).child(Icon.icon(icon.symbol(), icon.variant()));
         }
         if (!alone) {
-          El text = text(
-              theme,
-              column.mono(),
-              shown,
-              value == null || row == Status.DELETED
-                  ? theme.text().muted()
-                  : theme.text().primary());
-          if (findMatches != null) {
-            GridFind.mark(text, findMatches, findTint(theme, currentMatch), currentMatch);
+          El text;
+          if (b.o.nullBadge && value == null) {
+            text = El.text(shown)
+                .font(theme.badge().text().font().get())
+                .fontSize(theme.badge().text().size())
+                .color(theme.text().muted())
+                .ellipsis()
+                .minSize(0, 0);
+            if (findMatches != null) {
+              GridFind.mark(text, findMatches, findTint(theme, currentMatch), currentMatch);
+            }
+            float pillH =
+                Math.min(theme.badge().row(), b.g.rowHeight() - theme.space().s());
+            El pill = row()
+                .h(pillH)
+                .padding(0, theme.space().s())
+                .align(Style.Align.CENTER)
+                .radius(theme.radius().small())
+                .fill(theme.badge().neutral().soft())
+                .minSize(0, 0)
+                .clip()
+                .child(text);
+            valueText = text;
+            box.child(pill);
+          } else {
+            text = text(
+                theme,
+                column.mono(),
+                shown,
+                value == null || row == Status.DELETED
+                    ? theme.text().muted()
+                    : theme.text().primary());
+            if (findMatches != null) {
+              GridFind.mark(text, findMatches, findTint(theme, currentMatch), currentMatch);
+            }
+            valueText = text;
+            box.child(text);
           }
-          valueText = text;
-          box.child(text);
           if (row == Status.DELETED) { // struck through, a line as the text is wide
             float before = treeBefore + (icon == null ? 0 : theme.size().icon() + pad);
             float width = Math.min(natural(text), room - detailWidth);

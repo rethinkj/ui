@@ -742,6 +742,50 @@ class TabsTest {
     assertTrue(dumpLine(app, "tab-1").endsWith(" disabled"));
   }
 
+  @Test
+  void hueIndicatorUsesActiveTabsHueAndHidesItsLeadingTick() throws IOException {
+    App<Object> app = new App<>(
+        new Object(),
+        s -> col()
+            .wFull()
+            .hFull()
+            .child(tabs(
+                    List.of(
+                        new Tab("prod").hue(Theme.Hue.RED), new Tab("local").hue(Theme.Hue.GREEN)),
+                    0,
+                    i -> {},
+                    null,
+                    null,
+                    Tabs.options().hueIndicator(true))
+                .grow(1)));
+    run(app, "frame");
+    assertEquals(
+        T.withAccent(Theme.Hue.RED).accent().edge(), find(app, "indicator").fill());
+    assertNull(find(app, "hue-0"));
+    assertNotNull(find(app, "hue-1"));
+    assertTrue(dumpLine(app, "tab-0").contains("value=\"red\""));
+  }
+
+  @Test
+  void hideEmptyBarOmitsBarWhenThereAreNoTabs() throws IOException {
+    App<Object> app = new App<>(
+        new Object(),
+        s -> col()
+            .wFull()
+            .hFull()
+            .child(tabs(
+                    List.of(),
+                    -1,
+                    i -> {},
+                    null,
+                    El.el().key("welcome").grow(1),
+                    Tabs.options().hideEmptyBar(true))
+                .grow(1)));
+    run(app, "frame");
+    assertNull(find(app, "bar"));
+    assertNotNull(find(app, "welcome"));
+  }
+
   // Images
 
   @ParameterizedTest

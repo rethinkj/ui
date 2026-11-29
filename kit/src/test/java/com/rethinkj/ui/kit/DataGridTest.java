@@ -946,4 +946,36 @@ class DataGridTest {
     app.frame();
     assertEquals(2, userScrolls[0]);
   }
+
+  @Test
+  void columnLinesAndNullBadgeStyleCellsAndDividers() {
+    List<DataGrid.Column> columns = List.of(
+        new DataGrid.Column("id", 80, DataGrid.DataType.INTEGER, r -> String.valueOf(r + 1)),
+        new DataGrid.Column("note", 120, DataGrid.DataType.TEXT, r -> r == 0 ? null : "ok"));
+    App<Object> app = new App<>(
+        new Object(),
+        s -> Theme.CURRENT.with(
+            T,
+            () -> DataGrid.dataGrid(
+                    columns,
+                    2,
+                    DataGrid.options().rowNumbers().columnLines(true).nullBadge(true))
+                .key("grid")
+                .size(300, 120)));
+    app.resize(300, 120, 1);
+    app.frame();
+
+    El row0 = find(app, "row-0");
+    // Each cell is followed by a subtle vertical hairline when columnLines is enabled.
+    long hairlines = row0.children().stream()
+        .filter(c -> c.key() == null && c.fill() == T.border().subtle())
+        .count();
+    assertTrue(hairlines >= 2, "expected subtle column lines between cells");
+
+    El nullCell = find(app, "cell-0-1");
+    assertEquals(1, nullCell.children().size());
+    El pill = nullCell.children().getFirst();
+    assertEquals(T.badge().neutral().soft(), pill.fill());
+    assertEquals("NULL", pill.children().getFirst().text().string());
+  }
 }

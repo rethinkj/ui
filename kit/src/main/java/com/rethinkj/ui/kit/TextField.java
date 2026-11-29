@@ -4,6 +4,7 @@ import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.kit.Icon.icon;
 import static com.rethinkj.ui.kit.Theme.over;
 
+import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.FieldMenu;
 import com.rethinkj.ui.Key;
@@ -230,9 +231,9 @@ public final class TextField {
         .motion(theme.motion().feedback())
         .fieldMenu((f, open) -> menu(f, open, List.of()));
     if (enabled) {
-      edge(theme, field, theme.border().control(), theme.border().strong());
+      edge(theme, field, theme.border().control(), theme.border().control());
     } else {
-      edge(theme, field, theme.border().divider(), theme.border().divider());
+      edge(theme, field, theme.border().subtle(), theme.border().subtle());
     }
     if (placeholder != null) {
       field.placeholder(
@@ -242,14 +243,20 @@ public final class TextField {
       return field;
     }
     int hover = over(fill, theme.surface().hover());
+    int hoverEdge = hoverBorder(theme);
     return field
         .whenHovered(e -> {
           e.fill(hover);
           if (e.borderColor() != theme.status().danger()) { // an invalid field keeps its frame
-            edge(theme, e, theme.border().strong(), theme.border().strong());
+            edge(theme, e, hoverEdge, hoverEdge);
           }
         })
         .whenFocused(e -> edge(theme, e, theme.accent().color(), theme.accent().color()));
+  }
+
+  /** Subtle lifted border for hovered input frames, calmer than {@link Theme.Borders#strong}. */
+  static int hoverBorder(Theme theme) {
+    return Colors.mix(theme.border().control(), theme.border().strong(), 0.35);
   }
 
   /**

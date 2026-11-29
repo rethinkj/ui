@@ -1,0 +1,1 @@
+- Added: `Tabs.Options.hueIndicator(boolean)` and `Tabs.Options.hideEmptyBar(boolean)` (also forwarded by `TabGroups.hueIndicator` and `TabGroups.hideEmptyBar`) let the active tab's indicator adopt its hue color instead of showing a second leading tick, and hide an empty tab bar when no drag or add button is present.

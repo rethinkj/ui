@@ -395,6 +395,8 @@ public final class Tabs {
     private boolean tearOffOutside;
     private boolean switchKeys = true;
     private boolean active = true;
+    private boolean hueIndicator;
+    private boolean hideEmptyBar;
     private Object focusBar;
     private El panelOverlay;
     private Consumer<El> onTablist;
@@ -515,6 +517,25 @@ public final class Tabs {
      */
     public Options active(boolean on) {
       this.active = on;
+      return this;
+    }
+
+    /**
+     * Whether the active tab's indicator takes that tab's {@link Tab#hue} instead of the theme's
+     * accent, omitting the leading color tick on the active tab while keeping it on inactive tabs;
+     * false by default.
+     */
+    public Options hueIndicator(boolean on) {
+      this.hueIndicator = on;
+      return this;
+    }
+
+    /**
+     * Whether to hide the tab bar while there are no tabs, no {@link #onAdd} button, and no active
+     * drag, so empty content fills the whole card; false by default.
+     */
+    public Options hideEmptyBar(boolean on) {
+      this.hideEmptyBar = on;
       return this;
     }
 
@@ -829,7 +850,12 @@ public final class Tabs {
     list.style().minHeight = Len.px(height);
     boolean indicator = active >= 0 && active < tabs.size() && line;
     list.revealRow(indicator ? active + 1 : active);
-    int indicatorColor = options.active ? theme.accent().edge() : theme.accent().edgeMuted();
+    Theme.Hue activeHue = options.hueIndicator && active >= 0 && active < tabs.size()
+        ? tabs.get(active).hue()
+        : null;
+    Theme.Accent activeAccent =
+        activeHue != null ? theme.withAccent(activeHue).accent() : theme.accent();
+    int indicatorColor = options.active ? activeAccent.edge() : activeAccent.edgeMuted();
     if (indicator) {
       // One element under whichever tab is active, so that it slides there; the first child, so
       // that the tabs lie over it and take the presses, also where it slides across them.
@@ -869,18 +895,23 @@ public final class Tabs {
       }
       Theme.Hue hue = tabs.get(i).hue();
       if (hue != null) {
-        float indicatorWidth = theme.size().indicator();
-        float tickH = theme.size().icon() - theme.space().s();
-        float innerH = line ? height : height - theme.size().stroke();
-        float tickX = (theme.space().m() - indicatorWidth) / 2;
-        float tickY = (innerH - tickH) / 2;
-        El tick = el().key("hue-" + i)
-            .inert()
-            .absolute(tickX, tickY)
-            .size(indicatorWidth, tickH)
-            .radius(indicatorWidth / 2)
-            .fill(theme.withAccent(hue).accent().edge());
-        tab.value(hue.name().toLowerCase(java.util.Locale.ROOT)).child(tick);
+        tab.value(hue.name().toLowerCase(java.util.Locale.ROOT));
+        boolean carriedByIndicator =
+            options.hueIndicator && i == active && (line || options.active);
+        if (!carriedByIndicator) {
+          float indicatorWidth = theme.size().indicator();
+          float tickH = theme.size().icon() - theme.space().s();
+          float innerH = line ? height : height - theme.size().stroke();
+          float tickX = (theme.space().m() - indicatorWidth) / 2;
+          float tickY = (innerH - tickH) / 2;
+          El tick = el().key("hue-" + i)
+              .inert()
+              .absolute(tickX, tickY)
+              .size(indicatorWidth, tickH)
+              .radius(indicatorWidth / 2)
+              .fill(theme.withAccent(hue).accent().edge());
+          tab.child(tick);
+        }
       }
       if (!line && i == active && options.active) {
         float indicatorH = theme.size().indicator();
@@ -891,7 +922,7 @@ public final class Tabs {
             .absolute(inset, -stroke)
             .h(indicatorH)
             .radius(0, 0, indicatorH, indicatorH)
-            .fill(theme.accent().edge());
+            .fill(activeAccent.edge());
         mark.style().right = Len.px(inset);
         tab.child(mark);
       }
@@ -1035,7 +1066,12 @@ public final class Tabs {
     if (enabled && options.onPanelDrop != null) {
       panel.onDrop(d -> options.onPanelDrop.accept(panel, d));
     }
-    El root = (line ? col() : Card.surface(theme, Card.Variant.OUTLINED)).children(bar, panel);
+    boolean hideBar = options.hideEmptyBar
+        && tabs.isEmpty()
+        && options.onAdd == null
+        && (dragging == null || !dragging.isActive());
+    El root = (line ? col() : Card.surface(theme, Card.Variant.OUTLINED))
+        .children(hideBar ? null : bar, panel);
     // It fills the room it is given: a list of rows in the content is no minimum.
     root.style().minWidth = Len.ZERO;
     root.style().minHeight = Len.ZERO;
