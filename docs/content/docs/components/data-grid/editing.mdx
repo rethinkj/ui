@@ -129,7 +129,7 @@ See [`GridChanges` Javadoc](/api/com/rethinkj/ui/kit/GridChanges.html) for more 
 | Tab / Shift+Tab | Commit and move right / left |
 | Ctrl+Enter | Commit and stay (also commits multi-line editor) |
 | Escape | Cancel edit |
-| Delete | Clear selected cells (`NULL` if nullable, else empty string) |
+| Delete | Clear selected cells (`NULL` if nullable, else the empty string where the column takes free text or offers an empty choice; other cells are left) |
 | Ctrl+0 | Set `NULL` |
 | Ctrl+V, Shift+Insert | Paste tab-separated values |
 | Insert, Ctrl+Plus | Insert row below cursor |
