@@ -108,6 +108,7 @@ When a backend commit fails, mark the rejected cells with `changes.error(change,
 | `count()`, `isEmpty()` | Number of pending row changes |
 | `canUndo()`, `canRedo()`, `undo()`, `redo()` | Undo/redo history state and actions |
 | `forgetHistory()` | Drop the undo/redo history but keep the pending changes and their errors, as when rows keyed by index are reloaded and an index now holds another row |
+| `anyIn(ranges)`, `anyIn(ranges, layout)` | Whether the ranges hold a changed, new, deleted or failed cell, cheap enough to ask at every build to enable a "Revert selected" while `Rows.place` finds a key without a search; pass `selection.ranges()`, read after building the grid, with the grid's `DataGrid.Layout` when it has one, as the selection counts the columns shown |
 | `changes()`, `changes(table, columns)` | List of pending changes (as text or typed values via [GridTable](/docs/components/data-grid/typed)) |
 | `set(row, column, value)`, `set(cells)` | Programmatically stage cell edits as one undo step |
 | `rows(rows)` | Update underlying `Rows` after sorting or filtering while preserving keyed changes |

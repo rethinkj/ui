@@ -81,7 +81,7 @@ el 0,0 960x640
                 text "#" 514.63,56.75 16x32
             el role=separator 281,93 646x1
         el 281,102 646x63 pos=2/39
-          text role=paragraph "A document of the kit is written in Markdown and shown by Markdown.markdown. This manual uses every " … "r jump to tables, code or the checklist." length 237 281,102 646x51 readonly lines 1-1/1
+          text role=paragraph "A document of the kit is written in Markdown and shown by Markdown.markdown. This manual uses every " … "r jump to tables, code or the checklist." length 237 281,102 646x51 readonly lines 1-1/1 hovered
             el #link-0 role=link label="tables" 404.5,136 39.38x17 value="#tables"
             el #link-1 role=link label="code" 451.75,136 32.75x17 value="#code-blocks"
             el #link-2 role=link label="checklist" 530.38,136 58x17 value="#a-checklist"
@@ -92,7 +92,7 @@ el 0,0 960x640
                 text "#" 325.5,189 13x24
             el role=separator 281,217 646x1
         el 281,226 646x80 pos=4/39
-          text role=paragraph "A paragraph is lines of text with no blank line between them. They flow together and wrap at the wid" … "eps a character literal: *not emphasis*." length 324 281,226 646x68 readonly lines 1-1/1 hovered
+          text role=paragraph "A paragraph is lines of text with no blank line between them. They flow together and wrap at the wid" … "eps a character literal: *not emphasis*." length 324 281,226 646x68 readonly lines 1-1/1
         el 281,306 646x63 pos=5/39
           text role=paragraph "Two spaces at the end of a line\nbreak it without starting a new paragraph. Entities such as ©, — and € turn into their characters, and raw HTML such as <kbd>Ctrl</kbd> stays text." 281,306 646x51 readonly lines 1-2/2
         el 281,369 646x41 pos=6/39

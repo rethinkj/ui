@@ -1,0 +1,1 @@
+- `GridChanges.anyIn(ranges)`, and `anyIn(ranges, layout)` for a grid with a `DataGrid.Layout`, tell whether a selection holds a changed, new, deleted or failed cell, stopping at the first one and walking the selected rows or the changes, whichever are fewer, so a "Revert selected" can ask at every build. `GridChanges.rowOf` no longer walks every new row.
