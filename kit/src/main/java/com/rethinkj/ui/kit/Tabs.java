@@ -531,8 +531,8 @@ public final class Tabs {
     }
 
     /**
-     * Whether to hide the tab bar while there are no tabs, no {@link #onAdd} button, and no active
-     * drag, so empty content fills the whole card; false by default.
+     * Whether to hide the tab bar while there are no tabs, no {@link #onAdd} button, no drop from
+     * elsewhere and no active drag, so empty content fills the whole card; false by default.
      */
     public Options hideEmptyBar(boolean on) {
       this.hideEmptyBar = on;
@@ -1068,7 +1068,7 @@ public final class Tabs {
     }
     boolean hideBar = options.hideEmptyBar
         && tabs.isEmpty()
-        && options.onAdd == null
+        && (!enabled || options.onAdd == null && options.onExternalDrop == null)
         && (dragging == null || !dragging.isActive());
     El root = (line ? col() : Card.surface(theme, Card.Variant.OUTLINED))
         .children(hideBar ? null : bar, panel);

@@ -511,7 +511,7 @@ public final class TabGroups<T> {
 
   /**
    * Passes {@link Tabs.Options#hideEmptyBar} to every group's tabs: when on, an empty group's bar
-   * is hidden while no drag is active and there is no add button.
+   * is hidden while no drag is active and there is neither an add button nor {@link #accept}.
    */
   public TabGroups<T> hideEmptyBar(boolean on) {
     this.hideEmptyBar = on;

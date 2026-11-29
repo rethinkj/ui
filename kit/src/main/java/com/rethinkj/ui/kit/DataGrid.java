@@ -2867,8 +2867,8 @@ public final class DataGrid {
     }
 
     /**
-     * Draws {@code NULL} cells in a quiet rounded badge instead of plain muted text, keeping
-     * {@code "NULL"} as the text inside for search highlights and tree dumps; false by default.
+     * Draws {@code NULL} cells in a quiet rounded badge instead of plain muted text, with the same
+     * text inside, which tree dumps show; false by default.
      */
     public Options nullBadge(boolean on) {
       this.nullBadge = on;
@@ -3673,7 +3673,9 @@ public final class DataGrid {
         if (!treeColumn && icon == null && detail == null && !seen.add(shown)) {
           continue; // a text alone that was measured
         }
-        width += width(style, shown, shaping);
+        // A NULL badge adds its padding on both sides.
+        width += width(style, shown, shaping)
+            + (b.o.nullBadge && value == null ? 2 * theme.space().s() : 0);
         parts++;
       }
       if (detail != null) {
@@ -4108,9 +4110,6 @@ public final class DataGrid {
                 .color(theme.text().muted())
                 .ellipsis()
                 .minSize(0, 0);
-            if (findMatches != null) {
-              GridFind.mark(text, findMatches, findTint(theme, currentMatch), currentMatch);
-            }
             float pillH =
                 Math.min(theme.badge().row(), b.g.rowHeight() - theme.space().s());
             El pill = row()

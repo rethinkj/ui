@@ -1444,7 +1444,8 @@ public final class CodeEditor {
       asked.clear();
       if (!folds.isEmpty()) {
         if (edited) {
-          folds = shiftFolds(edits(builtText, builtRevision, text, revision), folds);
+          folds =
+              shiftFolds(edits(builtText, builtRevision, text, revision), folds, builtText, text);
         }
         folds = reconcileFolds(folds, found, text);
       }
@@ -3697,8 +3698,9 @@ public final class CodeEditor {
       if (range.lines().first() > line) {
         break;
       }
-      // Up to its closing bracket's line, which stays shown.
-      if (line <= range.lines().last() + 1 && state.foldAt(range.lines().first()) == null) {
+      // Up to its closing bracket's line, which stays shown; a range of foldRanges has none.
+      if (line <= range.lines().last() + (range.open() == NO_BRACKETS ? 0 : 1)
+          && state.foldAt(range.lines().first()) == null) {
         best = range;
       }
     }
@@ -3714,7 +3716,7 @@ public final class CodeEditor {
       if (f.lines().first() > line) {
         break;
       }
-      if (line <= f.lines().last() + 1) {
+      if (line <= f.lines().last() + (f.open() == NO_BRACKETS ? 0 : 1)) {
         best = f.lines();
       }
     }
@@ -3769,6 +3771,9 @@ public final class CodeEditor {
    */
   record Folded(El.Fold lines, int open, int close) {}
 
+  /** The bracket positions of a range of {@link State#foldRanges}, which has no brackets. */
+  static final int NO_BRACKETS = -2;
+
   /** {@code text} as a field shows it, with each line break one line feed ({@link El#multiline}). */
   static String displayed(String text) {
     return text.replace("\r\n", "\n")
@@ -3792,11 +3797,21 @@ public final class CodeEditor {
   /**
    * Moves the brackets of {@code folds} across {@code edits}: each
    * bracket moves with the text around it, and a fold whose bracket was deleted or replaced goes.
-   * Folds not found yet stay as they are.
+   * A fold of {@link State#foldRanges} moves with the start of its first line from {@code before}
+   * to {@code after}. Folds not found yet stay as they are.
    */
-  static List<Folded> shiftFolds(TextEdits edits, List<Folded> folds) {
+  static List<Folded> shiftFolds(TextEdits edits, List<Folded> folds, String before, String after) {
     List<Folded> out = new ArrayList<>(folds.size());
     for (Folded f : folds) {
+      if (f.open() == NO_BRACKETS) { // its lines move with the start of its first line
+        int start = edits.mapPoint(lineStart(before, f.lines().first()));
+        if (start >= 0) {
+          int shift = lineOf(after, start) - f.lines().first();
+          out.add(
+              new Folded(new El.Fold(f.lines().first() + shift, f.lines().last() + shift), -1, -1));
+        }
+        continue;
+      }
       if (f.open() < 0) {
         out.add(f);
         continue;
@@ -3821,7 +3836,7 @@ public final class CodeEditor {
     }
     for (El.Fold fold : extra) {
       if (fold.last() > fold.first()) {
-        byFirst.putIfAbsent(fold.first(), new El.BracketFold(fold, -1, -1));
+        byFirst.putIfAbsent(fold.first(), new El.BracketFold(fold, NO_BRACKETS, NO_BRACKETS));
       }
     }
     List<El.BracketFold> merged = new ArrayList<>(byFirst.values());

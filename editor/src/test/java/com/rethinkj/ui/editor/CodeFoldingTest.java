@@ -292,5 +292,10 @@ class CodeFoldingTest {
         """, app, out);
     assertEquals(List.of(new El.Fold(0, 3)), doc.editor.folds());
     assertTrue(Files.readString(out.resolve("folded.tree.txt")).contains("#fold-0"));
+
+    // A statement added above: the fold moves with its statement, not onto the new one.
+    doc.editor.foldRanges(List.of(new El.Fold(0, 1), new El.Fold(2, 5)));
+    edit(app, doc, "SELECT id", "VALUES (1),\n  (2);\nSELECT id");
+    assertEquals(List.of(new El.Fold(2, 5)), doc.editor.folds());
   }
 }
