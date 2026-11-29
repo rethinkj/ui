@@ -133,7 +133,11 @@ public final class Atlas {
       return pixels.byteSize() == 0;
     }
 
-    /** The texels, read-only, {@code size * size * bytesPerTexel} bytes, none when dropped. */
+    /**
+     * The texels, read-only, {@code size * size * bytesPerTexel} bytes, none when dropped. The
+     * segment is valid until the page is dropped or its atlas is no longer reachable; read it while
+     * holding the page.
+     */
     public MemorySegment pixels() {
       return pixels.asReadOnly();
     }
