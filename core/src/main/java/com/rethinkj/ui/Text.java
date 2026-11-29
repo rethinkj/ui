@@ -3806,6 +3806,17 @@ public final class Text implements Measure {
     }
     int firstLine = lines.line(a);
     int lastLine = lines.line(b - 1);
+    // A first or last line whose part of the range is blank, beside other text, is left out.
+    if (firstLine < lastLine
+        && isOutlineBlank(a, lines.end(firstLine))
+        && !isOutlineBlank(lines.start(firstLine), a)) {
+      a = lines.start(++firstLine);
+    }
+    if (firstLine < lastLine
+        && isOutlineBlank(lines.start(lastLine), b)
+        && !isOutlineBlank(b, lines.end(lastLine))) {
+      b = lines.start(lastLine--);
+    }
     int vFirst = lines.visibleAtOrAfter(firstLine);
     int vLast = lines.visibleAtOrBefore(lastLine);
     if (vFirst < 0 || vLast < 0 || vFirst > vLast) {

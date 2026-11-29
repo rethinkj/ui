@@ -123,6 +123,17 @@ class BlockOutlineTest {
     app.invalidate();
     app.frame();
     assertEquals(8, outlineBoxes(doc.editor.editor(), theme.accent().edge()).size());
+
+    // A block from the end of a line with other text on it starts on the next line.
+    String after = "SELECT 1;\nSELECT id\nFROM t;";
+    doc.text = after;
+    doc.editor.block(after.indexOf('\n'), after.length());
+    app.invalidate();
+    app.frame();
+    List<Text.Box> boxes = outlineBoxes(doc.editor.editor(), theme.accent().edge());
+    List<Text.Line> lines = doc.editor.editor().text().lines();
+    assertEquals(4, boxes.size());
+    assertEquals(lines.get(2).baseline() - lines.get(1).baseline(), boxes.get(0).y(), 0.01f);
   }
 
   @Test
