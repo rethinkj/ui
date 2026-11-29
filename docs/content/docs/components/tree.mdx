@@ -112,7 +112,7 @@ A `Tree.Move` contains the dragged `node`, the `target` node, and a `place`: `BE
 
 <Shot src="kit/tree-{theme}-drop-into" alt="The same drag over the schema public, whose row is outlined in the accent's color" />
 
-Holding the pointer near the top or bottom edge scrolls the tree. If a closed node can accept the dragged node, resting the pointer on it for the theme's `submenuDelay` expands it. **Escape** cancels the drag. Clicking or double-clicking without dragging still selects, expands, and activates rows as before. Select the moved node in `onDrop` so the tree follows it to its new position.
+Holding the pointer near the top edge, or near the bottom edge just above a horizontal scrollbar that covers the tree, scrolls the tree. If a closed node can accept the dragged node, resting the pointer on it for the theme's `submenuDelay` expands it. **Escape** cancels the drag. Clicking or double-clicking without dragging still selects, expands, and activates rows as before. Select the moved node in `onDrop` so the tree follows it to its new position.
 
 In a script, drag with `down`, `move`, and `up`. Aiming at a row's center means `INTO` when the node can drop there. Otherwise, it targets the position below the row. For other drop positions, aim near a row's top or bottom edge with `at` (see [A point near an edge](/docs/testing/selectors#a-point-near-an-edge)):
 
