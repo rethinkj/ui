@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.Examples;
+import com.rethinkj.ui.Vector;
+import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.text.TextRendering.Hinting;
 import java.util.Arrays;
 import java.util.List;
@@ -254,6 +256,49 @@ class AtlasTest {
     assertEquals(0, moved.page(), "down by one, with its slot");
     assertEquals(List.of(second.x(), second.y()), List.of(moved.x(), moved.y()));
     assertEquals(2, atlas.size(), "kept, not rasterized again");
+  }
+
+  @Test
+  void pagesAFrameNeededBeyondTheBytesAreDroppedWithTheFirstFrameThatNoLongerUsesThem() {
+    // Room for two color pages of 32 texels; a vector of 31 by 31 pixels fills one.
+    long page = 4L * 32 * 32;
+    Atlas atlas = new Atlas(32, 2 * page, 100);
+    List<Vector> vectors = List.of(new Square(), new Square(), new Square(), new Square());
+    atlas.nextFrame();
+    for (Vector vector : vectors) {
+      atlas.vector(vector, 31, 31, 0);
+    }
+    atlas.shrink();
+    assertEquals(4 * page, atlas.bytes(), "the frame needed four pages");
+
+    atlas.nextFrame();
+    Atlas.Slot kept = atlas.vector(vectors.getLast(), 31, 31, 0);
+    atlas.shrink();
+    assertEquals(2 * page, atlas.bytes(), "the two used least recently dropped");
+    assertArrayEquals(new int[] {-1, -1, 0, 1}, atlas.removeDropped(true));
+    assertEquals(1, atlas.vector(vectors.getLast(), 31, 31, 0).page(), "the one in use moved down");
+    assertEquals(kept.x(), atlas.vector(vectors.getLast(), 31, 31, 0).x());
+    assertEquals(2, atlas.size());
+  }
+
+  /** A vector of one opaque color, a new one for each instance. */
+  private static final class Square implements Vector {
+    @Override
+    public float width() {
+      return 31;
+    }
+
+    @Override
+    public float height() {
+      return 31;
+    }
+
+    @Override
+    public Pixels rasterize(int width, int height, int currentColor) {
+      byte[] rgba = new byte[width * height * 4];
+      Arrays.fill(rgba, (byte) 0xFF);
+      return new Pixels(width, height, rgba);
+    }
   }
 
   private static int glyph(String character) {
