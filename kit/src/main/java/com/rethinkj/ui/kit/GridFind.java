@@ -29,6 +29,14 @@ final class GridFind {
   // the build its query changes in however slow the machine; a larger one in time-budgeted slices.
   static final int WHOLE_CELLS = 4096;
 
+  // The rows onRows told last, whose runs each build ends again for rows a scan skipped since, and
+  // whose rows it looks at one by one for a page of any size: few, so what a build looks at stays
+  // bounded.
+  static final int TOLD = 32;
+  // The rows between the ends of runs in rows told, so that a page of at least as many rows told
+  // before those last holds the end of one; the grid does not know the app's pages.
+  static final int PAGE = 8;
+
   private GridFind() {}
 
   /** What a scan and its cached match positions belong to. */
@@ -64,9 +72,9 @@ final class GridFind {
   /**
    * The rows a scan left out as not loaded, as runs from a row to one before another, in order and
    * apart, so that a grid of millions of rows not loaded holds a few ints. A run also ends where
-   * the rows a build had built began and ended ({@link #split}): the app fetches the rows it is
-   * shown, and a page that arrives there after the view moved on loads the end of a run, which
-   * each build looks at.
+   * the rows that onRows told and the rows in view begin and end, and every {@link #PAGE} rows
+   * between ({@link #split}): the app fetches those, and a page of them that arrives after the view
+   * moved on loads the end of a run, which each build looks at.
    */
   static final class Skips {
     // Beyond it, the view splits no runs, and a new row joins the last run across the loaded rows
@@ -99,8 +107,26 @@ final class GridFind {
       size += 2;
     }
 
+    /** Whether a row it holds from {@code from} to one before {@code to} is {@code loaded}. */
+    boolean loadedIn(int from, int to, IntPredicate loaded) {
+      for (int i = 2 * after(from); i < size && runs[i] < to; i += 2) {
+        for (int r = Math.max(runs[i], from); r < Math.min(runs[i + 1], to); r++) {
+          if (loaded.test(r)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
     /** The index in {@link #runs} of the run that holds {@code row}, or -1. */
     private int runAt(int row) {
+      int low = after(row);
+      return low < size / 2 && runs[2 * low] <= row ? 2 * low : -1;
+    }
+
+    /** The number of runs that end at or before {@code row}. */
+    private int after(int row) {
       int low = 0;
       int high = size / 2;
       while (low < high) {
@@ -111,7 +137,7 @@ final class GridFind {
           high = mid;
         }
       }
-      return low < size / 2 && runs[2 * low] <= row ? 2 * low : -1;
+      return low;
     }
 
     private void room(int ints) {
@@ -164,7 +190,8 @@ final class GridFind {
     if (f.open && !now.equals(f.scope)) {
       startScan(f, b, now);
       stepScan(f, b, deadline);
-    } else if (f.open) {
+    }
+    if (f.open) {
       split(f, b);
       if (f.kept == null && !f.recheck) {
         f.recheck = arrived(f, b);
@@ -756,25 +783,66 @@ final class GridFind {
   }
 
   /**
-   * Ends runs where the rows built begin and end, which onRows asks the app for: in the runs a pass
-   * keeps for the rows it went past, else in those it walks.
+   * The handler of {@link DataGrid.Options#loading} that also holds the rows it is told, for find
+   * to end runs at ({@link #split}).
+   */
+  static El.RowsHandler onRows(Build b) {
+    DataGrid.Find f = b.o.find;
+    El.RowsHandler onRows = b.o.onRows;
+    if (f == null || onRows == null) {
+      return onRows;
+    }
+    return (first, last) -> {
+      tell(f, first, last + 1);
+      onRows.accept(first, last);
+    };
+  }
+
+  /** Holds the rows from {@code from} to one before {@code to} as the newest told. */
+  private static void tell(DataGrid.Find f, int from, int to) {
+    System.arraycopy(f.told, 0, f.told, 2, f.told.length - 2); // the oldest drops out
+    f.told[0] = from;
+    f.told[1] = to;
+    f.tolds = Math.min(f.tolds + 1, TOLD);
+  }
+
+  /**
+   * Ends runs in the rows onRows told and, for an app that fetches those, the rows in view, which a
+   * page the app fetched for them then loads the end of.
    */
   private static void split(DataGrid.Find f, Build b) {
-    if (b.sel == null || b.sel.firstRowInView() < 0) {
-      return;
+    for (int i = 0; i < 2 * f.tolds; i += 2) {
+      split(f, f.told[i], f.told[i + 1]);
     }
-    int[] bounds = {
-      Math.max(b.sel.firstRowInView() - El.OVERSCAN, 0), b.sel.lastRowInView() + El.OVERSCAN + 1
-    };
-    for (int row : bounds) {
+    Selection sel = b.sel;
+    if (sel != null && sel.firstRowInView() >= 0) {
+      int from = Math.max(sel.firstRowInView() - El.OVERSCAN, 0);
+      int to = sel.lastRowInView() + El.OVERSCAN + 1;
+      if (b.o.onRows == null && (f.tolds == 0 || f.told[0] != from || f.told[1] != to)) {
+        tell(f, from, to); // nothing tells the rows the app fetches: watch those in view
+      }
+      split(f, from, to);
+    }
+  }
+
+  /**
+   * Ends runs at {@code from}, {@code to} and every {@link #PAGE} rows between, so that a page of
+   * at least as many rows holds the end of one: in the runs a pass keeps for the rows it went past,
+   * else in those it walks.
+   */
+  private static void split(DataGrid.Find f, int from, int to) {
+    for (int row = from; ; row = Math.min(row + PAGE, to)) {
       (f.kept != null && row < f.recheckRow ? f.kept : f.skips).split(row);
+      if (row == to) {
+        return;
+      }
     }
   }
 
   /**
    * Whether a row the scan left out as not loaded is loaded now. It looks at the first and the last
-   * row of each run ({@link #split} ends runs where the rows built begin and end), not at every
-   * row it left out; the pass that follows does.
+   * row of each run ({@link #split} ends runs in the rows told) and at each one in the rows told
+   * last, not at every row it left out; the pass that follows does.
    */
   private static boolean arrived(DataGrid.Find f, Build b) {
     Skips skips = f.skips;
@@ -787,6 +855,11 @@ final class GridFind {
     }
     for (int i = 0; i < skips.size; i += 2) {
       if (loaded.test(skips.runs[i]) || loaded.test(skips.runs[i + 1] - 1)) {
+        return true;
+      }
+    }
+    for (int i = 0; i < 2 * f.tolds; i += 2) {
+      if (skips.loadedIn(f.told[i], f.told[i + 1], loaded)) {
         return true;
       }
     }

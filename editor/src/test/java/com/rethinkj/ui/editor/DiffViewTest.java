@@ -17,11 +17,14 @@ import com.rethinkj.ui.Spans;
 import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.render.Pixels;
+import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -375,6 +378,37 @@ class DiffViewTest {
   private static float elementTop(String tree, String marker) {
     String line = tree.lines().filter(l -> l.contains(marker)).findFirst().orElseThrow();
     return Float.parseFloat(line.trim().split(" ")[2].split(",")[1]);
+  }
+
+  @Test
+  void unifiedPartlyBelowAScrollAreasBottomPaintsWhatShows() throws IOException {
+    Model model = new Model();
+    App<Model> app = new App<>(
+            model,
+            s -> col()
+                .wFull()
+                .hFull()
+                .scroll()
+                .child(el().h(140))
+                .child(DiffView.unified(s.app, OLD_TEXT, NEW_TEXT, s.diff, null)
+                    .wFull()
+                    .h(200)))
+        .provide(Theme.CURRENT, s -> Theme.DARK);
+    model.app = app;
+    app.textRendering(TextRendering.LINUX);
+
+    Script.run("size 400 200\nframe\nadvance 1\nframe\nsnap half\n", app, out);
+
+    // The code rows in the diff's top 60 px show without a scroll, past the gutter and the
+    // collapsed lines above them: text, not one flat color.
+    Pixels shot = Png.decode(Files.readAllBytes(out.resolve("half.png")));
+    Set<Integer> colors = new HashSet<>();
+    for (int y = 162; y < 192; y++) {
+      for (int x = 95; x < 200; x++) {
+        colors.add(shot.argb(x, y));
+      }
+    }
+    assertTrue(colors.size() > 10, "colors in the diff's part in view: " + colors.size());
   }
 
   @Test
