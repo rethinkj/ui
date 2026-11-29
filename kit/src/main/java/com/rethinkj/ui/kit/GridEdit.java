@@ -49,6 +49,8 @@ final class GridEdit {
     long key;
     String draft; // null for NULL
     String original; // the value the editing began with
+    boolean blank; // the cell had no value (GridChanges.hasValue): NULL and "" are a change
+    boolean noValue; // blank, and the draft is still that: it hands nothing on
     String error; // what the app or the type said is wrong with the draft, null for nothing
     CellEditMode mode; // how the open editor edits, null while none is open
     int edits; // the editors opened so far: each new one takes the focus by this key
@@ -62,6 +64,7 @@ final class GridEdit {
     private List<String> searchChoices;
     private boolean searchNullable;
     private String searchOriginal;
+    private boolean searchBlank;
     List<FilterList.Entry> searchEntries; // package-private for tests
     private Consumer<String> searchChoose;
     // A switch of a boolean that was refused, and its cell, until the next key or press.
@@ -74,12 +77,20 @@ final class GridEdit {
       row = column = -1;
       keyed = false;
       draft = original = error = null;
+      blank = noValue = false;
       mode = null;
       choices.close();
       calendar.close();
       searchChoices = null; // lets go of the build the handler holds
       searchEntries = null;
       searchChoose = null;
+    }
+
+    /** Puts a draft in place of what the editor held, which takes its message away. */
+    void draft(String text) {
+      draft = text;
+      error = null;
+      noValue = false;
     }
 
     /** Puts the editor on its column's new place, or closes it where its column is gone. */
@@ -197,6 +208,8 @@ final class GridEdit {
     sel.edit.column = column;
     keep(b, row);
     sel.edit.original = value;
+    sel.edit.blank = DataGrid.noValue(b, row, column);
+    sel.edit.noValue = sel.edit.blank && draft == null;
     sel.edit.error = null;
     sel.edit.edits++;
     sel.edit.field =
@@ -268,7 +281,8 @@ final class GridEdit {
     Column c = b.columns.get(column);
     CellEditMode mode = sel.edit.mode; // the app's handler may close the editor
     String value = normalize(c, sel.edit.draft);
-    boolean same = Objects.equals(value, sel.edit.original); // nothing changed: nothing to check
+    // Nothing changed: nothing to check.
+    boolean same = sel.edit.noValue || !sel.edit.blank && Objects.equals(value, sel.edit.original);
     String error = same ? null : mode.check(c, value);
     boolean appended = false;
     // The row to append; by its key where the rows have keys, as b may be older than the rows.
@@ -286,6 +300,7 @@ final class GridEdit {
       mode.refused(b, c, value);
       if (appended) {
         sel.edit.original = null; // the row is the app's now, and empty
+        sel.edit.blank = DataGrid.noValue(b, row, column); // a new row of GridChanges
         if (sel.edit.keyed) {
           sel.edit.key = b.o.rowKey.applyAsLong(row); // no longer the row to append
         }
@@ -431,8 +446,12 @@ final class GridEdit {
         if (mods != Key.CONTROL || !c.editing().nullable()) {
           return false;
         }
-        sel.edit.draft = null;
-        sel.edit.error = null;
+        sel.edit.draft(null);
+        if (sel.edit.mode instanceof CellEditMode.ChoiceMenu) { // Enter then chooses NULL
+          sel.edit.choices.highlightByKey(0, indexOf(c, null));
+        } else if (sel.edit.mode instanceof CellEditMode.ChoiceSearch) {
+          sel.edit.search.reset(entryOf(c, null));
+        }
         return true;
       }
       default -> {
@@ -822,7 +841,7 @@ final class GridEdit {
       @Override
       public void start(Build b, int row, int column, String value, String typed) {
         Selection sel = open(b, row, column, value, value, this);
-        int at = entryOf(b.columns.get(column), value);
+        int at = sel.edit.blank ? -1 : entryOf(b.columns.get(column), value); // no value: none
         sel.edit.search.reset(at);
         sel.edit.search.none = at < 0; // a value not among the entries: nothing until a key moves
         if (typed != null) {
@@ -853,9 +872,10 @@ final class GridEdit {
         Selection sel = open(b, row, column, value, value, this);
         Column c = b.columns.get(column);
         List<Menu.Item> items = choiceItems(b, c);
-        int at = typed == null ? indexOf(c, value) : Menu.startingWith(items, -1, typed);
+        int current = sel.edit.blank ? -1 : indexOf(c, value); // no value: no choice
+        int at = typed == null ? current : Menu.startingWith(items, -1, typed);
         if (typed != null && at < 0) {
-          at = indexOf(c, value);
+          at = current;
         }
         sel.edit.choices.open();
         sel.edit.choices.highlight(0, at);
@@ -954,12 +974,16 @@ final class GridEdit {
     }
   }
 
+  /** What the editor shows for a draft of null: NULL, or the text of a cell without a value. */
+  private static String nullText(Build b) {
+    return b.sel.edit.noValue ? b.o.noValueText : "NULL";
+  }
+
   /** Puts typed text on the end of the draft, where the column takes it. */
   private static void append(Selection sel, Column c, String text) {
     String draft = (sel.edit.draft == null ? "" : sel.edit.draft) + text;
     if (accepts(c, draft)) {
-      sel.edit.draft = draft;
-      sel.edit.error = null;
+      sel.edit.draft(draft);
     }
   }
 
@@ -1047,7 +1071,7 @@ final class GridEdit {
         .fontSize(style.size())
         .color(theme.text().primary())
         .placeholder(
-            sel.edit.draft == null ? "NULL" : DataGrid.oneLine(sel.edit.draft),
+            sel.edit.draft == null ? nullText(b) : DataGrid.oneLine(sel.edit.draft),
             theme.text().muted())
         .selectionColor(theme.accent().selection())
         .hFull()
@@ -1066,13 +1090,8 @@ final class GridEdit {
   /** The editor of the app's own, which hands its value on as it changes. */
   private static El customEditor(Build b, Column c, int column, El box) {
     Selection sel = b.sel;
-    box.child(c.editing()
-        .editor()
-        .editor(sel.edit.draft, v -> {
-          sel.edit.draft = v;
-          sel.edit.error = null;
-        })
-        .autofocus(sel.edit.edits));
+    box.child(
+        c.editing().editor().editor(sel.edit.draft, sel.edit::draft).autofocus(sel.edit.edits));
     return place(b, box, column, cell(b, c), true, Side.BOTTOM);
   }
 
@@ -1083,7 +1102,7 @@ final class GridEdit {
     El shown = DataGrid.text(
         theme,
         c.mono(),
-        draft == null ? "NULL" : DataGrid.oneLine(draft),
+        draft == null ? nullText(b) : DataGrid.oneLine(draft),
         draft == null ? theme.text().muted() : theme.text().primary());
     return box.child(c.align() == DataGrid.Align.RIGHT ? shown : shown.grow(1));
   }
@@ -1126,10 +1145,11 @@ final class GridEdit {
         .minSize(0, 0)
         .focusRing(0) // the editor's edge says where the keys go
         .autofocus(sel.edit.edits);
+    boolean hint = sel.edit.draft == null && (c.editing().nullable() || sel.edit.noValue);
     if (sel.edit.draft == null) {
-      field.value("NULL");
-      if (c.editing().nullable()) {
-        field.placeholder("NULL", theme.text().muted());
+      field.value(nullText(b));
+      if (hint) {
+        field.placeholder(nullText(b), theme.text().muted());
       }
     } else if (text.isEmpty() && c.editing().nullable() && textLike(c)) {
       field.placeholder(b.texts.empty(), theme.text().muted()); // not NULL: Control+0 makes it that
@@ -1141,7 +1161,7 @@ final class GridEdit {
       // at the window's scale and with its hinting, which a measure here cannot know (the
       // field, measured 0 wide, came out narrower than its text and scrolled its first
       // character away); the field below it takes that width, the caret's room included.
-      El copy = El.text(text)
+      El copy = El.text(hint ? nullText(b) : text) // room for the placeholder too
           .font(style.font().get())
           .fontSize(style.size())
           .padding(0, caret, 0, 0)
@@ -1201,8 +1221,7 @@ final class GridEdit {
     Runnable clear = !c.editing().nullable()
         ? null
         : () -> {
-          sel.edit.draft = null;
-          sel.edit.error = null;
+          sel.edit.draft(null);
           sel.edit.calendar.close();
           commit(b, Move.NONE);
         };
@@ -1213,9 +1232,8 @@ final class GridEdit {
         sel.edit.calendar,
         DatePicker.parseDatePrefix(sel.edit.draft),
         day -> {
-          sel.edit.draft =
-              DatePicker.replaceDate(c.type(), v -> check(c, v) == null, sel.edit.draft, day);
-          sel.edit.error = null;
+          sel.edit.draft(
+              DatePicker.replaceDate(c.type(), v -> check(c, v) == null, sel.edit.draft, day));
           sel.edit.calendar.close();
           commit(b, Move.NONE);
         },
@@ -1241,8 +1259,7 @@ final class GridEdit {
     if (!accepts(c, text)) {
       return; // refused: the field shows the draft as it was
     }
-    sel.edit.draft = text;
-    sel.edit.error = null;
+    sel.edit.draft(text);
   }
 
   /**
@@ -1285,7 +1302,7 @@ final class GridEdit {
     if (c.editing().nullable()) {
       items.add(Menu.separator());
       items.add(Menu.item("NULL", () -> choose(b, null, Move.NONE))
-          .checked(sel.edit.original == null && sel.isEditing()));
+          .checked(sel.edit.original == null && !sel.edit.blank && sel.isEditing()));
     }
     return items;
   }
@@ -1305,7 +1322,7 @@ final class GridEdit {
   }
 
   private static void choose(Build b, String value, Move move) {
-    b.sel.edit.draft = value;
+    b.sel.edit.draft(value);
     commit(b, move);
   }
 
@@ -1322,6 +1339,7 @@ final class GridEdit {
     String original = state.original;
     if (state.searchEntries != null
         && nullable == state.searchNullable
+        && state.blank == state.searchBlank
         && Objects.equals(original, state.searchOriginal)
         && choices.equals(state.searchChoices)) {
       return state.searchEntries;
@@ -1333,11 +1351,12 @@ final class GridEdit {
     }
     if (nullable) {
       entries.add(FilterList.entry("NULL", () -> state.searchChoose.accept(null))
-          .checked(original == null));
+          .checked(original == null && !state.blank));
     }
     state.searchChoices = choices;
     state.searchNullable = nullable;
     state.searchOriginal = original;
+    state.searchBlank = state.blank;
     state.searchEntries = List.copyOf(entries);
     return state.searchEntries;
   }
@@ -1446,7 +1465,9 @@ final class GridEdit {
     String label = b.texts.edit(c.title());
     El area = TextField.textArea(
             sel.edit.draft == null ? "" : sel.edit.draft,
-            sel.edit.draft == null && c.editing().nullable() ? "NULL" : null,
+            sel.edit.draft == null && (c.editing().nullable() || sel.edit.noValue)
+                ? nullText(b)
+                : null,
             v -> edit(c, sel, v))
         .key("text")
         .label(label)
@@ -1457,7 +1478,7 @@ final class GridEdit {
         .autofocus()
         .fieldState(sel.edit.field); // goes on from the caret and history of the field it replaces
     if (sel.edit.draft == null) {
-      area.value("NULL");
+      area.value(nullText(b));
     }
     if (sel.edit.error != null) {
       TextField.invalid(area);

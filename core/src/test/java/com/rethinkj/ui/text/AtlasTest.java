@@ -202,6 +202,32 @@ class AtlasTest {
     assertTrue(atlas.pages().getFirst().changed().isEmpty(), "coverage page untouched");
   }
 
+  @Test
+  void aPageOfOneKindIsDroppedToKeepThePageOfTheOtherWithinTheBytes() {
+    TextLibraries.assumeLoaded();
+    Font emoji = Examples.emoji();
+    int grin = emoji.shape("😀", 16, 1).glyph(0);
+    // Room for one color page (4 * 32x32) or four coverage pages, not for both kinds.
+    Atlas atlas = new Atlas(32, 4L * 32 * 32, 100);
+    atlas.nextFrame();
+    atlas.glyph(Font.sans(), 14, LIGHT, glyph("H"), 0);
+    atlas.nextFrame();
+    Atlas.Slot face = atlas.glyph(emoji, 16, LIGHT, grin, 0);
+    assertEquals(4L * 32 * 32, atlas.bytes(), "the idle coverage page made room");
+    assertTrue(atlas.pages().getFirst().isDropped());
+    assertEquals(1, atlas.size(), "its H is forgotten");
+
+    atlas.nextFrame();
+    Atlas.Slot letter = atlas.glyph(Font.sans(), 14, LIGHT, glyph("H"), 0);
+    assertEquals(0, letter.page(), "the dropped page taken up again");
+    assertEquals(1, atlas.pages().size());
+    assertEquals(new Atlas.Region(0, 0, 32, 32), atlas.pages().getFirst().takeChanged());
+    assertTrue(atlas.colorPages().getFirst().isDropped(), "and the idle color page dropped");
+    assertEquals(32L * 32, atlas.bytes());
+    assertEquals(face, atlas.glyph(emoji, 16, LIGHT, grin, 0), "back where it was");
+    assertEquals(5L * 32 * 32, atlas.bytes(), "over the bytes rather than dropping the H in use");
+  }
+
   private static int glyph(String character) {
     return Font.sans().shape(character, 14, 1).glyph(0);
   }
