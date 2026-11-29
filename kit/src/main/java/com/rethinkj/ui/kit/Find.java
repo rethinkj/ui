@@ -331,7 +331,8 @@ public final class Find {
       if (edited == null && was != null && was != state.fieldState) {
         edited = was; // the app gives the field its own after this call
       } else if (edited == null) {
-        field.fieldState(edited = state.fieldState);
+        edited = state.fieldState;
+        field.fieldState(edited);
       }
       followEdits(state, edited, text);
     }
