@@ -2968,6 +2968,15 @@ public final class DataGrid {
       this.room = bars.strip();
     }
 
+    /**
+     * The content's width: the columns and the strip for the rows' bar on the right, in whole
+     * pixels, so that nothing in it reaches past it once layout rounds, and whether the grid
+     * scrolls sideways is decided where its footer's room is.
+     */
+    float contentWidth() {
+      return (float) Math.ceil(xs[columns.size()] + room);
+    }
+
     float fixedWidth() {
       return xs[frozen];
     }
@@ -3088,6 +3097,7 @@ public final class DataGrid {
     El body = col()
         .key("rows")
         .grow(1)
+        .basis(0) // no part of the content's least height
         .rows(b.rows, g.rowHeight(), (i, from, to) -> dataRow(b, i, from, to))
         .scrollbars(theme.scrollbars());
     b.body = body;
@@ -3122,7 +3132,7 @@ public final class DataGrid {
       body.onDrag(d -> drag(b, d));
     }
 
-    El content = col().key("content").w(b.xs[columns.size()] + b.room);
+    El content = col().key("content").w(b.contentWidth());
     if (b.edits && sel.isEditing()) {
       GridEdit.anchor(b, content); // first, so that what lies over it takes the presses
     }
@@ -3139,14 +3149,13 @@ public final class DataGrid {
       fitting(b, content);
     }
     content.style().minWidth = Len.percent(1); // the rows reach across a grid wider than them
-    content.style().minHeight = Len.px(0); // as tall as the grid, not as all its rows
     // Header and rows scroll sideways together in the grid; the rows scroll up and down alone.
     El grid = col()
         .role("grid")
         .scrollBoth()
         .scrollbars(theme.scrollbars())
         .fill(g.row())
-        .child(content.grow(1).basis(0));
+        .child(content.grow(1).basis(0)); // at least as tall as its bands: the rows shrink
     if (options.totals != null) {
       grid.child(footerRoom(b));
     }
@@ -3239,7 +3248,7 @@ public final class DataGrid {
    * than the 1/64 px a scroll area lets pass, and the row gap between the two lines is the strip.
    */
   private static El footerRoom(Build b) {
-    float width = b.xs[b.columns.size()] + b.room; // the content's
+    float width = b.contentWidth();
     El room = row()
         .key("footer-room")
         .wrap()

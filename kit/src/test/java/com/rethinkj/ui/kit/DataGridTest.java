@@ -831,6 +831,12 @@ class DataGridTest {
       float below = y(app, grid) + grid.height() - y(app, footer) - footer.height();
       assertEquals(scrolls ? strip : 0, below, "room below the footer at " + width);
     }
+    // In a grid too short for its header and footer, the room stays below the footer.
+    Script.run("size 560 60\nframe", app, out);
+    assertTrue(
+        y(app, find(app, "footer")) + find(app, "footer").height()
+            <= y(app, find(app, "footer-room")),
+        "the footer above its room");
   }
 
   private static Theme theme(String name) {
