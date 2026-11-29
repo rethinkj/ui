@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Button.button;
 import static com.rethinkj.ui.kit.Workbench.dumpLine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -837,18 +839,22 @@ class DataGridTest {
       assertEquals(y(app, find(app, "footer")), y(app, empty) + empty.height(), "empty view");
       orders.count = 1_000_000;
     }
-    // In a grid too short for its header and footer, the room stays below the footer.
+    // Given less height than its header, footer and room, the grid is as tall as them.
     Script.run("size 560 60\nframe", app, out);
     assertTrue(
         y(app, find(app, "footer")) + find(app, "footer").height()
             <= y(app, find(app, "footer-room")),
         "the footer above its room");
-    // A grid of no height of its own is as tall as its rows.
+    // A grid of no height of its own is as tall as its rows: in a column, in a row, and alone.
     orders.count = 3;
-    App<Orders> small = new App<>(orders, o -> col().child(o.grid().key("small")))
-        .provide(Theme.CURRENT, o -> o.theme);
-    run(small, "frame");
-    assertEquals(3 * T.grid().rowHeight(), find(small, "rows").height());
+    List<Function<El, El>> places =
+        List.of(grid -> col().child(grid), grid -> row().child(grid), grid -> grid);
+    for (var place : places) {
+      App<Orders> small =
+          new App<>(orders, o -> place.apply(o.grid())).provide(Theme.CURRENT, o -> o.theme);
+      run(small, "frame");
+      assertEquals(3 * T.grid().rowHeight(), find(small, "rows").height());
+    }
   }
 
   private static Theme theme(String name) {

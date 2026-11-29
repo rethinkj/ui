@@ -3154,12 +3154,17 @@ public final class DataGrid {
         .fill(g.row())
         .child(content);
     if (footer != null) {
-      // In a column the content grows to fill, as an area does not shrink its children, and is
-      // at least as tall as its header and footer: the rows shrink to fit.
+      // In a column the content is as tall as the grid, or as its rows in a grid without a
+      // height, and shrinks by the room below the footer. The grid then scrolls only sideways, as
+      // an area does not shrink its children along the axis it scrolls on, and is at least as tall
+      // as the header, the footer and the room.
       float bands = header.style().height.pixelsOrZero()
           + findStrip
           + footer.style().height.pixelsOrZero();
-      content.grow(1).basis(0).style().minHeight = Len.px(bands);
+      content.style().basis = Len.percent(1);
+      content.style().minHeight = Len.px(bands);
+      grid.style().overflowY = Style.Overflow.VISIBLE;
+      grid.style().minHeight = Len.px(bands + b.room);
       grid.child(footerRoom(b));
     }
     if (b.rows == 0 && options.empty != null) {

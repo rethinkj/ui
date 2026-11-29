@@ -3,7 +3,7 @@ title: Totals and summary
 description: A pinned footer row for column totals and a bounded selection summary for the status bar.
 ---
 
-`options().footer(totals)` pins a summary row to the bottom of a `DataGrid`, styled like the header. It scrolls sideways with the columns (keeping frozen columns fixed) and stays fixed vertically. While the grid scrolls sideways, it keeps room below the footer for the horizontal scrollbar, so the bar never covers a total. The grid computes nothing itself so large tables stay fast; your app returns a `DataGrid.Total` per column.
+`options().footer(totals)` pins a summary row to the bottom of a `DataGrid`, styled like the header. It scrolls sideways with the columns (keeping frozen columns fixed) and stays fixed vertically. While the grid scrolls sideways, it keeps room below the footer for the horizontal scrollbar, so the bar never covers a total. A grid with a footer is at least as tall as its header, its footer and that room. The grid computes nothing itself so large tables stay fast; your app returns a `DataGrid.Total` per column.
 
 For the active selection, `DataGrid.summary` computes count, sum, average, minimum, and maximum over numeric columns up to a cell limit, and `DataGrid.summaryGroups` turns that `DataGrid.Summary` into [StatusBar](/docs/components/status-bar) groups.
 
