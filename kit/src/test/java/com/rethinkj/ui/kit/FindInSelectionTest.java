@@ -184,6 +184,16 @@ class FindInSelectionTest {
       assertEquals("b\nc\n", doc.scope(), deletion);
       assertTrue(doc.find.inSelection(), deletion);
     }
+
+    Doc doc = new Doc();
+    doc.text = "a\nb\nc\nd";
+    App<Doc> app = app(doc);
+    run(app, "focus #notes\nkey ArrowDown\n" + FIND_IN_THE_FIRST_TWO_LINES);
+    run(app, "key ArrowDown\nkey ArrowDown shift\nkey Delete shift\nkey Delete\nkey Delete");
+    assertEquals("a\nd", doc.text);
+    run(app, "key Z control\nkey Z control");
+    assertEquals("a\nb\nc\nd", doc.text);
+    assertEquals("b\nc\n", doc.scope(), "its first line cut, then the others deleted");
   }
 
   @Test

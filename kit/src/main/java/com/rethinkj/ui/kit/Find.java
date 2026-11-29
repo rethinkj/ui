@@ -834,6 +834,9 @@ public final class Find {
             : at <= from && cut >= from ? state.scopeHead : null;
         Deleted step = new Deleted(state.runText, state.runBefore, state.runIn);
         if (edge != null && edge != state.runEdge) {
+          if (state.runEdge != null) { // the run took all of the scope: its step moves to the end
+            state.runEdge.pop();
+          }
           state.runEdge = edge;
           edge.push(step);
           if (edge.size() > 100) { // as many steps as the field's undo history keeps
