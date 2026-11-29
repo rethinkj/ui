@@ -1,0 +1,1 @@
+- In a multi-line field that does not wrap, tabs on a line longer than 2048 characters now stop on the same grid along the whole line, as on a shorter line, instead of off the grid after the first 2048 characters. `GlyphRun.tabbed` takes the run's distance from the previous tab stop for a run that starts inside a line.

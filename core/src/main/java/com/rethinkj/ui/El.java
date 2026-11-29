@@ -3658,7 +3658,8 @@ public final class El {
     return this;
   }
 
-  FieldState fieldState() {
+  /** The state {@link #fieldState(FieldState)} gave this field, or null. */
+  public FieldState fieldState() {
     return field == null ? null : field.fieldState;
   }
 
@@ -4270,7 +4271,8 @@ public final class El {
    * seconds} shows at once, as the tooltips along a toolbar do; a press ends that. {@link
    * App#nextChange} says when the look is due, so an
    * idle window wakes for it and presents nothing while it waits. Besides what {@link
-   * #whenHovered} may change, such a look may attach overlays; it comes after the hover look.
+   * #whenHovered} may change, such a look may attach overlays; it comes after the hover look, and
+   * after the looks of the elements inside it that are due, so it sees the overlays they attached.
    *
    * @param look changes the element, or null for none
    */
