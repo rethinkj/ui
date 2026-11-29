@@ -511,6 +511,8 @@ public final class El {
     int rangeFrom = -1; // see El#atRange; -1 when not anchored to a range
     int rangeTo;
     boolean whenShortened; // see El#whenShortened
+    boolean givesWay; // see El#givesWayInside
+    boolean gaveWay; // whether it gave way when last placed
     Side edge; // see El#atWindowEdge; null for beside the anchor
     boolean modal;
     int scrim;
@@ -4680,6 +4682,17 @@ public final class El {
    */
   public El whenShortened() {
     layer().whenShortened = true;
+    return this;
+  }
+
+  /**
+   * Hides this overlay while an overlay that gives way too shows on an element inside its anchor:
+   * of the tooltips of nested elements, only the inner one shows. It is decided as the overlays
+   * are placed, after the rows of virtual lists are built, which the looks of the elements around
+   * a list run before.
+   */
+  public El givesWayInside() {
+    layer().givesWay = true;
     return this;
   }
 

@@ -56,7 +56,7 @@ class GridViewsTest {
     final List<String> log = new ArrayList<>();
     boolean editable;
     int serviceWidth = 180;
-    boolean tooltips; // the active column's cells and checkboxes get tooltips
+    boolean tooltips; // the panel, the active column's cells and checkboxes get tooltips
     App<Fixture> app;
 
     Fixture(Mode mode) {
@@ -123,7 +123,7 @@ class GridViewsTest {
           return null;
         });
       }
-      return col()
+      El panel = col()
           .wFull()
           .hFull()
           .padding(theme.space().m())
@@ -132,6 +132,7 @@ class GridViewsTest {
               .key("services")
               .label("Services")
               .grow(1));
+      return tooltips ? Tooltip.tooltip(panel, "All services") : panel;
     }
 
     App<Fixture> app() {
@@ -229,7 +230,7 @@ class GridViewsTest {
   }
 
   @Test
-  void onAControlInAViewOnlyItsTooltipShowsAndBesideItTheCells() throws IOException {
+  void onAControlInAViewOnlyItsTooltipShowsAndBesideItTheCellsAndThePanels() throws IOException {
     Fixture fixture = new Fixture(Mode.ROWS);
     fixture.tooltips = true;
     App<Fixture> app = fixture.app();
@@ -239,6 +240,12 @@ class GridViewsTest {
     assertEquals(List.of("Checked search-idx"), tooltips(app.tree().dump()));
     run(app, "move 0,0\nframe\nmove #restart-2\nframe\nadvance 1\nframe");
     assertEquals(List.of("Restart search-idx"), tooltips(app.tree().dump()));
+    run(app, "move #cell-2-2\nframe\nadvance 1\nframe");
+    assertEquals(List.of("All services"), tooltips(app.tree().dump()));
+    run(app, "move #check-2\nframe\nadvance 1\nframe");
+    assertEquals(List.of("Switch search-idx"), tooltips(app.tree().dump()));
+    run(app, "press #check-2\nframe\nadvance 0.03\nframe"); // the panel's, given way, does not fade
+    assertFalse(tooltips(app.tree().dump()).contains("All services"));
   }
 
   private static final Pattern TOOLTIP = Pattern.compile("role=tooltip label=\"([^\"]*)\"");

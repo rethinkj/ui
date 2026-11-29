@@ -81,14 +81,16 @@ final class Overlays {
    * invisible by the view, the clips above the anchor leave nothing of its rectangle or it lies
    * wholly outside the window, and not while the view makes the overlay itself invisible. An
    * anchor or overlay that fades in counts from its first frame. One with {@link
-   * El#whenShortened} shows only while a text of its anchor is cut. One attached in {@link
-   * El#inert} content is made inert too.
+   * El#whenShortened} shows only while a text of its anchor is cut, and one that {@link
+   * El#givesWayInside gives way} not while one that does too shows inside its anchor. One attached
+   * in {@link El#inert} content is made inert too.
    */
   static boolean place(El root, float width, float height) {
     List<El> shown = new ArrayList<>();
     boolean[] fieldAnchored = {false};
     float far = Float.POSITIVE_INFINITY;
     place(root, 0, 0, -far, -far, far, far, width, height, shown, fieldAnchored, null, null, false);
+    giveWay(shown);
     shown.sort(Comparator.comparingLong(overlay -> overlay.placement().opened)); // stable
     root.shownOverlays(List.copyOf(shown));
     return fieldAnchored[0];
@@ -195,6 +197,39 @@ final class Overlays {
           dialog,
           inert || el.isInert());
     }
+  }
+
+  /**
+   * Leaves out of {@code shown} each overlay that {@link El#givesWayInside gives way} to another
+   * shown one that does too and lies on an element inside its anchor, and one that gave way as it
+   * began to leave, which would show only to fade.
+   */
+  private static void giveWay(List<El> shown) {
+    List<El> placed = List.copyOf(shown);
+    shown.removeIf(overlay -> {
+      El.Layer l = overlay.placement();
+      if (l.givesWay && !overlay.isExiting()) {
+        l.gaveWay = placed.stream()
+            .anyMatch(inner -> inner.placement().givesWay
+                && !inner.isExiting()
+                && inner.placement().anchor != l.anchor
+                && inside(l.anchor, inner.placement().anchor));
+      }
+      return l.givesWay && l.gaveWay;
+    });
+  }
+
+  /** Whether {@code el} is {@code anchor} or an element inside it, not counting its overlays. */
+  private static boolean inside(El anchor, El el) {
+    if (anchor == el) {
+      return true;
+    }
+    for (El child : anchor.children()) {
+      if (inside(child, el)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Whether layout cut a text of the element, or of one inside it, to end in an ellipsis. */

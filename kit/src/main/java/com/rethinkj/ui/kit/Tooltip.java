@@ -23,10 +23,9 @@ import java.util.function.Supplier;
  * needs no state: the app's clock carries the delay ({@link El#whenHoveredFor}, {@link
  * El#whenFocusVisibleFor}), and an idle window wakes for it without drawing frames meanwhile. Where
  * there is no room below, it shows above, and where it would cover the element, beside it. Where
- * the pointer rests on an element with a tooltip inside another, only the inner one shows; the
- * whole text of a cut label ({@link #whenShortened}) counts as one only in the rows of a virtual
- * list, which are laid out before their looks. One around a virtual list does not give way yet to
- * one in its rows.
+ * the pointer rests on an element with a tooltip inside another, also in the rows of a list
+ * inside it, only the inner one shows ({@link El#givesWayInside}), and the whole text of a cut
+ * label ({@link #whenShortened}) counts as one.
  *
  * <p>It lies on the popup surface with the control border, the medium radius and the shadow of a
  * card, its text in the small type, wrapping where it would be wider than {@link
@@ -164,7 +163,10 @@ public final class Tooltip {
    * highlight without giving it the focus, as a menu's item.
    */
   static El whole(Theme theme, String text) {
-    return panel(theme, text(theme, text), text, options()).key(WHOLE).whenShortened();
+    return panel(theme, text(theme, text), text, options())
+        .key(WHOLE)
+        .whenShortened()
+        .givesWayInside();
   }
 
   private static El tooltip(Theme theme, El anchor, Supplier<El> panel) {
@@ -194,7 +196,7 @@ public final class Tooltip {
       if (shown != null) {
         // A tooltip the view gives stands in place of the one with the anchor's whole text.
         anchor.overlays().stream().filter(o -> WHOLE.equals(o.key())).forEach(o -> o.opacity(0));
-        anchor.overlay(shown);
+        anchor.overlay(shown.givesWayInside()); // of nested tooltips, the inner one shows
       }
     }
   }
