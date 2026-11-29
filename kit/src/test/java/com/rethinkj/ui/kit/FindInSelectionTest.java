@@ -105,9 +105,9 @@ class FindInSelectionTest {
     Doc doc = new Doc();
     doc.text = "a\nb\nb\nz";
     App<Doc> app = app(doc);
-    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey End\nkey Delete\nkey Delete");
-    run(app, "key End\nkey Delete\nkey Delete\nkey Delete");
-    assertEquals("az", doc.text);
+    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey Delete\nkey Delete");
+    run(app, "key Home\nkey Delete\nkey Delete");
+    assertEquals("a\nz", doc.text);
     run(app, "key Z control");
     assertEquals("a\nb\nz", doc.text);
     assertEquals("a\n", doc.scope(), "the line after it stays out");
@@ -147,6 +147,8 @@ class FindInSelectionTest {
     assertEquals("a\nc", fourth.text);
     run(app, "key Z control");
     assertEquals("a\nb\n", fourth.scope(), "a key of the bar's between them");
+    run(app, "key Delete\nkey Z control\nkey Z control shift\nkey Delete\nkey Z control");
+    assertEquals("a\n\n", fourth.scope(), "a Delete after a redo, a step of its own");
   }
 
   @Test
