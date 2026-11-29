@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.kit.DataGrid.Align;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.Fit;
 import java.io.IOException;
@@ -266,6 +268,27 @@ class GridFitTest {
     run(noneApp, "frame\n" + fitAll);
     assertEquals(7, resizes(none).size(), "the headers alone: " + none.log);
     assertTrue(none.widths[6] < 240, "the note's header is short: " + none.widths[6]);
+  }
+
+  /** Inter has no Arabic: only a font of the system has it, so this is skipped where none does. */
+  @Test
+  void theFitMeasuresWithTheSystemsFontsWhereTheAppFallsBackToThem() throws IOException {
+    String words = "نص عربي طويل";
+    float[] width = {T.grid().minColumn()};
+    App<Object> app = new App<>(
+            new Object(),
+            state -> DataGrid.dataGrid(
+                List.of(new Column("x", width[0], Align.LEFT, false, i -> words)),
+                3,
+                DataGrid.options().fitColumns(new Fit()).onResize((c, w) -> width[0] = w)))
+        .provide(Theme.CURRENT, state -> T);
+    app.systemFonts(true);
+    Script.run("size 600 200\nframe\nframe", app, out);
+    El shown = find(app, "cell-0-0").children().getFirst();
+    float bundled = TextSizing.measured(Label.label(Label.Variant.MUTED, words));
+    assumeTrue(TextSizing.measured(shown) != bundled, "Skipped: no system font has Arabic");
+    float padding = 2 * T.space().s() + T.size().stroke();
+    assertEquals((float) Math.ceil(TextSizing.measured(shown)) + padding, width[0]);
   }
 
   @Test

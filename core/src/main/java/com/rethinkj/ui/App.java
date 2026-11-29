@@ -4419,8 +4419,10 @@ public final class App<S> {
     List<Object> ids = Animator.identities(pointed());
     long start = System.nanoTime();
     scopeIndexes.clear(); // the view's rows may say something else now
-    El built = WindowState.CURRENT.with(
-        new WindowState(active, maximized, scale, systemFonts), () -> view.apply(state));
+    El built = Windows.CURRENT.with(
+        windows,
+        () -> WindowState.CURRENT.with(
+            new WindowState(active, maximized, scale, systemFonts), () -> view.apply(state)));
     buildNanos += System.nanoTime() - start;
     El.fix(built);
     shown = applyLooks(built, ids);

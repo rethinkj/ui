@@ -148,14 +148,26 @@ public final class Tooltip {
    */
   public static El whenShortened(El anchor, String text) {
     Theme theme = Theme.CURRENT.get();
-    Consumer<El> show = e -> {
-      if (e.overlays().stream().noneMatch(o -> WHOLE.equals(o.key()) || KEY.equals(o.key()))) {
-        e.overlay(whole(theme, text));
-      }
-    };
+    Consumer<El> show = e -> showWhole(theme, e, text);
     return anchor
         .whenHoveredFor(theme.motion().tooltipDelay(), show)
         .whenFocusVisibleFor(theme.motion().tooltipDelay(), show);
+  }
+
+  /**
+   * Attaches the overlay of {@link #whenShortened} to {@code anchor} at once and hides the tooltip
+   * of {@code instead}: for a look of another element, such as a toast that shows its cut message
+   * while its Close button has the focus.
+   */
+  static void showWholeInstead(Theme theme, El anchor, String text, El instead) {
+    instead.overlays().stream().filter(o -> KEY.equals(o.key())).forEach(o -> o.opacity(0));
+    showWhole(theme, anchor, text);
+  }
+
+  private static void showWhole(Theme theme, El anchor, String text) {
+    if (anchor.overlays().stream().noneMatch(o -> WHOLE.equals(o.key()) || KEY.equals(o.key()))) {
+      anchor.overlay(whole(theme, text));
+    }
   }
 
   /**
