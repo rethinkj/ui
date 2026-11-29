@@ -469,6 +469,8 @@ public final class Window implements AutoCloseable {
   private StringBuilder dropText;
   private float pointerX;
   private float pointerY;
+  private float pointerUnitsX; // the same in window units, as SDL reported it
+  private float pointerUnitsY;
   private Cursor cursor = Cursor.DEFAULT;
   /** The text input area last set, in window coordinates, while text input is on; else null. */
   private int[] textInput;
@@ -999,8 +1001,10 @@ public final class Window implements AutoCloseable {
       case Sdl.EVENT_MOUSE_MOTION -> {
         backend.pointerInClient();
         pointerIn = true;
-        pointerX = logical(e.get(JAVA_FLOAT, Sdl.MOTION_X));
-        pointerY = logical(e.get(JAVA_FLOAT, Sdl.MOTION_Y));
+        pointerUnitsX = e.get(JAVA_FLOAT, Sdl.MOTION_X);
+        pointerUnitsY = e.get(JAVA_FLOAT, Sdl.MOTION_Y);
+        pointerX = logical(pointerUnitsX);
+        pointerY = logical(pointerUnitsY);
         if (pointerWindow != this) { // it entered: the cursor is the one this window wants
           pointerWindow = this;
           showCursor();
@@ -1088,6 +1092,8 @@ public final class Window implements AutoCloseable {
         if (width != oldWidth || height != oldHeight) {
           queue(new Resized(width, height));
         }
+        pointerX = logical(pointerUnitsX); // where the next input reports a resting pointer
+        pointerY = logical(pointerUnitsY);
       }
       case Sdl.EVENT_WINDOW_MOVED -> {
         dragFirst = false;
@@ -2351,6 +2357,19 @@ public final class Window implements AutoCloseable {
       pixels += 0.5 - 1 / 256.0;
     }
     return (float) (pixels / scale);
+  }
+
+  /** Whether the pointer is in the window; where it is then, in logical pixels, follows. */
+  boolean pointerIn() {
+    return pointerIn;
+  }
+
+  float pointerX() {
+    return pointerX;
+  }
+
+  float pointerY() {
+    return pointerY;
   }
 
   int units(float logical) {
