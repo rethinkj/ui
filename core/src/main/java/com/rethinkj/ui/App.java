@@ -727,17 +727,19 @@ public final class App<S> {
           ScopePosition anchorFrom = new ScopePosition(sf.row, sf.ordinal, from);
           ScopePosition anchorTo = new ScopePosition(sf.row, sf.ordinal, to);
           ScopePosition end = new ScopePosition(sf.row, sf.ordinal, editor.caret());
-          scopeSelection = new ScopeSelection(
-              scopeId,
-              anchorFrom,
-              anchorTo,
-              end,
-              listId,
-              rowsVersion,
-              rowKey,
-              rowKey,
-              outsideId,
-              outsideId);
+          scopeSelection = nested(
+              new ScopeSelection(
+                  scopeId,
+                  anchorFrom,
+                  anchorTo,
+                  end,
+                  listId,
+                  rowsVersion,
+                  rowKey,
+                  rowKey,
+                  outsideId,
+                  outsideId),
+              list);
           keptScope = null;
           capture = new Selecting(
               fieldId,
@@ -1370,6 +1372,8 @@ public final class App<S> {
     int occurrence;
     int fields;
     String field;
+    Nest anchorNest; // where anchorFrom and anchorTo lie in a list in their row, or null
+    Nest endNest;
 
     ScopeSelection(
         Object scopeId,
@@ -1462,6 +1466,16 @@ public final class App<S> {
           && end.equals(other.end)
           && Objects.equals(anchorFieldId, other.anchorFieldId)
           && Objects.equals(endFieldId, other.endFieldId);
+    }
+  }
+
+  /**
+   * An endpoint in a row of a keyed list inside a row of a scope's list: that list's heights at a
+   * version, the key of its row and the ordinal of the field within that row.
+   */
+  private record Nest(RowHeights heights, int version, Object key, int field) {
+    boolean moved() {
+      return heights.version() != version;
     }
   }
 
@@ -5269,6 +5283,7 @@ public final class App<S> {
     int from = index.offset(anchor);
     int[] tracked = trackInRow(s, index, caret, from);
     if (tracked != null) {
+      nested(s, scopeList(scope)); // its fields are others now
       caret = tracked[0];
       from = tracked[1];
       stale |= s == scopeSelection; // its fields' ranges come from the next build
@@ -5716,7 +5731,7 @@ public final class App<S> {
           endRowKey,
           anchorFieldId,
           endFieldId);
-      scopeSelection = next;
+      scopeSelection = nested(next, list);
       keptScope = null;
       if (list != null && caretPos.inRows()) {
         if (listId != null) {
@@ -6199,7 +6214,8 @@ public final class App<S> {
           s.rowsVersion = version;
         }
         if ((s.anchorFrom.inRows() && s.anchorFrom.row() >= list.rowCount())
-            || (s.end.inRows() && s.end.row() >= list.rowCount())) {
+            || (s.end.inRows() && s.end.row() >= list.rowCount())
+            || !followNests(list, s)) {
           return false;
         }
       }
@@ -6208,6 +6224,139 @@ public final class App<S> {
       s.rowsVersion = currentList.rowsVersion();
     }
     return true;
+  }
+
+  /**
+   * Records where the endpoints of {@code s} lie in keyed lists inside rows of the scope's {@code
+   * list}, so that they follow those lists' rows by key; see {@link #followNests}.
+   */
+  private ScopeSelection nested(ScopeSelection s, El list) {
+    s.anchorNest = nestOf(list, s.anchorFrom);
+    s.endNest = s.end.sameField(s.anchorFrom) ? s.anchorNest : nestOf(list, s.end);
+    return s;
+  }
+
+  /** Where {@code at} lies in a keyed list inside its row of {@code list}, or null. */
+  private Nest nestOf(El list, ScopePosition at) {
+    if (list == null || !at.inRows() || list.spansRows()) {
+      return null;
+    }
+    El rowEl = list.rowElement(at.row());
+    Object[] inner = rowEl == null ? null : innerRowOf(rowEl, new int[] {at.field()});
+    if (inner == null) {
+      return null;
+    }
+    El nested = (El) inner[0];
+    Object key = nested.rowKey((Integer) inner[1]);
+    RowHeights heights = nested.rowHeights();
+    return key == null ? null : new Nest(heights, heights.version(), key, (Integer) inner[2]);
+  }
+
+  /**
+   * The first virtual list inside row element {@code el} that holds the field with ordinal {@code
+   * ordinal}, the row of it that does and the field's ordinal in that row, or null.
+   */
+  private Object[] innerRowOf(El el, int[] ordinal) {
+    if (!numbered(el) || (isScopeFieldCandidate(el) && ordinal[0]-- == 0)) {
+      return null;
+    }
+    if (el.isVirtualList()) {
+      for (int row = 0; row < el.rowCount(); row++) {
+        int count = el.hasRow(row) ? builtFields(el.rowElement(row)) : fieldsInRow(el, row);
+        if (ordinal[0] < count) {
+          return new Object[] {el, row, ordinal[0]};
+        }
+        ordinal[0] -= count;
+      }
+      return null;
+    }
+    for (El child : el.children()) {
+      Object[] found = innerRowOf(child, ordinal);
+      if (found != null || ordinal[0] < 0) {
+        return found;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Moves the endpoints of {@code s} whose list inside their row of {@code list} has new keyed rows
+   * onto the ordinal of their field in its row by key. Returns false when such a row is gone.
+   */
+  private boolean followNests(El list, ScopeSelection s) {
+    boolean anchorMoved = moved(list, s.anchorFrom, s.anchorNest);
+    boolean endMoved = moved(list, s.end, s.endNest);
+    if (anchorMoved || endMoved) {
+      s.text = null; // the keys placed it: trackInRow records its text anew
+    }
+    if (anchorMoved) {
+      ScopePosition from = followNest(list, s.anchorFrom, s.anchorNest);
+      if (from == null) {
+        return false;
+      }
+      s.anchorTo = new ScopePosition(from.row(), from.field(), s.anchorTo.offset());
+      s.anchorFrom = from;
+      s.anchorNest = nestOf(list, from);
+    }
+    if (endMoved) {
+      ScopePosition end = followNest(list, s.end, s.endNest);
+      if (end == null) {
+        return false;
+      }
+      s.end = end;
+      s.endNest = nestOf(list, end);
+    }
+    return true;
+  }
+
+  /** Whether the keyed rows of the list of {@code nest} in row {@code at} of {@code list} changed. */
+  private static boolean moved(El list, ScopePosition at, Nest nest) {
+    if (nest != null && !list.hasRow(at.row())) {
+      list.rowElement(at.row()); // a row out of view brings its list's keys only when built
+    }
+    return nest != null && nest.moved();
+  }
+
+  /**
+   * {@code at} on the field of {@code nest} in its row by key: null when that row is gone, {@code
+   * at} when its row of {@code list} has that list no more.
+   */
+  private ScopePosition followNest(El list, ScopePosition at, Nest nest) {
+    El rowEl = list.rowElement(at.row()); // builds a row not built, which brings its list's keys
+    int row = nest.heights().indexOf(nest.key());
+    if (row < 0) {
+      return null;
+    }
+    int[] ordinal = {0};
+    return rowEl == null || !startOfRow(rowEl, nest.heights(), row, ordinal)
+        ? at
+        : new ScopePosition(at.row(), ordinal[0] + nest.field(), at.offset());
+  }
+
+  /**
+   * Counts into {@code ordinal} the fields inside row element {@code el} before row {@code row} of
+   * the list with {@code heights}; returns whether that list is inside.
+   */
+  private boolean startOfRow(El el, RowHeights heights, int row, int[] ordinal) {
+    if (!numbered(el)) {
+      return false;
+    }
+    if (isScopeFieldCandidate(el)) {
+      ordinal[0]++;
+    }
+    if (el.isVirtualList()) {
+      boolean found = el.rowHeights() == heights;
+      for (int r = 0; r < (found ? row : el.rowCount()); r++) {
+        ordinal[0] += el.hasRow(r) ? builtFields(el.rowElement(r)) : fieldsInRow(el, r);
+      }
+      return found;
+    }
+    for (El child : el.children()) {
+      if (startOfRow(child, heights, row, ordinal)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -7459,7 +7608,7 @@ public final class App<S> {
           s.anchorFieldId,
           endFieldId);
       changed |= !next.sameEndpoints(scopeSelection);
-      scopeSelection = next;
+      scopeSelection = nested(next, list);
       keptScope = null;
       changed |= focus.set(target, false, time);
       return changed;
@@ -7479,7 +7628,7 @@ public final class App<S> {
         s.anchorFieldId,
         endFieldId);
     boolean scopeChanged = !next.sameEndpoints(scopeSelection);
-    scopeSelection = next;
+    scopeSelection = nested(next, list);
     keptScope = null;
     ScopePosition start = scopeSelection.start();
     ScopePosition finish = scopeSelection.finish();

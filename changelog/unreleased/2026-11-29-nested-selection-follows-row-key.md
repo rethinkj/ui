@@ -1,0 +1,1 @@
+- A selection in a row of a virtual list inside a row of a selection scope's list now follows that inner row's key when inner rows above it are inserted or removed, as it follows the outer row's key, when the inner list's `RowHeights` has keys. Find's current match no longer moves to another field then.

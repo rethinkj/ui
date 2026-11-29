@@ -759,6 +759,64 @@ class FieldDragTest {
     assertEquals("150", app.clipboard().read());
   }
 
+  /** A selection in a row of a keyed list in a row follows that row's key, not its ordinal. */
+  @Test
+  void selectionFollowsTheKeyOfARowOfAListInARow() {
+    List<Integer> lines = new ArrayList<>();
+    for (int i = 0; i < 60; i++) {
+      lines.add(i);
+    }
+    RowHeights inner = new RowHeights(i -> 30, lines::get);
+    App<Object> app = new App<>(
+        new Object(),
+        state -> col()
+            .wFull()
+            .hFull()
+            .child(col()
+                .key("scope")
+                .selectionScope()
+                .grow(1)
+                .minSize(0, 0)
+                .child(col()
+                    .key("list")
+                    .grow(1)
+                    .minSize(0, 0)
+                    .rows(
+                        30,
+                        new RowHeights(i -> 30),
+                        i -> i == 1
+                            ? col()
+                                .children(
+                                    readOnly("head", "head"), col().rows(lines.size(), inner, j -> {
+                                      int line = lines.get(j);
+                                      return readOnly("line " + line, "l" + line);
+                                    }))
+                            : readOnly("message " + i, "m" + i)))));
+    app.textRendering(TextRendering.LINUX);
+    app.resize(220, 160, 1);
+    app.frame();
+    String all = app.scopeText(byKey(app.tree(), "scope"));
+    int at = all.indexOf("line 30");
+    app.select(byKey(app.tree(), "scope"), at + 7, at + 5); // "30"
+    app.frame();
+
+    lines.add(10, 100); // above the selection
+    lines.remove(Integer.valueOf(50)); // below it
+    app.invalidate();
+    app.frame();
+    assertEquals("30", byKey(app.tree(), "l30").editor().selectedText());
+
+    app.scrollToRow(byKey(app.tree(), "list"), 20);
+    app.frame();
+    assertNull(byKey(app.tree(), "head"), "the row with the inner list is out of view");
+    lines.remove(Integer.valueOf(5)); // above the selection, in a row not built
+    app.invalidate();
+    app.frame();
+    app.keyDown(new Key("C", Key.CONTROL, false));
+    app.frame();
+    assertEquals("30", app.clipboard().read());
+  }
+
   private static El readOnly(String text, String key) {
     return El.text(text).editable(v -> {}).readOnly().key(key).w(180).h(24);
   }
