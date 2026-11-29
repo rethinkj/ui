@@ -1135,9 +1135,9 @@ public final class WindowLoop {
         }
       }
       case StateChanged state -> app.windowMaximized(state.maximized());
-      case Resized _ -> resize(e);
+      case Resized _ -> resized(e);
       case ScaleChanged _ -> {
-        resize(e);
+        resized(e);
         refreshRate(e);
         if (e.trays != null) {
           e.trays.scaleChanged();
@@ -1401,6 +1401,14 @@ public final class WindowLoop {
       e.height = h;
       e.scale = s;
       e.app.resize(w, h, s);
+    }
+  }
+
+  /** A size or scale event: a new scale or density may put a resting pointer at another point. */
+  private void resized(Entry e) {
+    resize(e);
+    if (e.window.pointerIn()) { // also after a move in the same batch, which had the old scale
+      e.app.pointerAt(e.window.pointerX(), e.window.pointerY());
     }
   }
 
