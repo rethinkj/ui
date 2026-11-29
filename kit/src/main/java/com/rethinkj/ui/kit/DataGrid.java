@@ -3687,11 +3687,7 @@ public final class DataGrid {
     return style.font().get().shape(text, style.size(), scale).width() / scale;
   }
 
-  /** The width of a header cell's content when nothing is cut short, at the window's scale. */
-  private static float headerWidth(Build b, int c) {
-    return headerWidth(b, c, WindowState.CURRENT.get().scale());
-  }
-
+  /** The width of a header cell's content when nothing is cut short, shaped at a scale. */
   private static float headerWidth(Build b, int c, float scale) {
     Theme theme = b.theme;
     Column column = b.columns.get(c);
