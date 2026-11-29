@@ -108,9 +108,11 @@ final class Editor {
   // focus after Escape, or after Control+M until the next Control+M.
   private boolean reveal;
   // A multi-line field's scroll after a reveal that left lines in view waiting for highlighting,
-  // NaN for none: while the view stays there, the caret stays in view as catch-up reshapes them.
+  // NaN for none: while the view stays there, the caret stays in view as catch-up reshapes them,
+  // and below what covers the top if App.select asked for that reveal.
   private double heldX = Double.NaN;
   private double heldY;
+  private boolean heldAsked;
   // App.select asked: a multi-line field scrolls the selection into view also without the focus.
   private boolean asked;
   // A shown position whose line the next frame keeps in the middle while it measures rows.
@@ -1963,8 +1965,9 @@ final class Editor {
     float scale = t.scale();
     int shownCaret = composition.isEmpty() ? caret : start() + compositionCursor;
     float caretWidth = caretWidth(scale);
-    if (el.scrollX() == heldX && el.scrollY() == heldY) { // not scrolled away since
-      reveal |= focused;
+    if (!reveal && el.scrollX() == heldX && el.scrollY() == heldY) { // not scrolled away since
+      reveal = focused || heldAsked;
+      asked |= heldAsked;
     }
     heldX = Double.NaN;
     el.measureScroll();
@@ -1987,6 +1990,7 @@ final class Editor {
     }
     topShown = -1;
     boolean revealed = (focused || asked) && reveal;
+    boolean byApp = revealed && asked;
     // The app's selection, such as a find bar's match, comes into view below what covers the top.
     double covered = asked ? el.coveredContent() * scale : 0;
     asked = false;
@@ -2065,6 +2069,7 @@ final class Editor {
     if (revealed && t.highlightPending()) {
       heldX = el.scrollX();
       heldY = el.scrollY();
+      heldAsked = byApp;
     }
   }
 

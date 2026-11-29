@@ -415,6 +415,29 @@ class HighlightTest {
   }
 
   @Test
+  void aMatchTheAppSelectedStaysBelowTheCoverWhenCatchUpRewrapsItsLine() {
+    // Sans makes the match's long line take fewer rows than its plain monospace shape.
+    Highlighter sans = (line, state, out) -> {
+      out.font(0, line.length(), Font.sans());
+      return null;
+    };
+    String text = "x\n".repeat(Lines.HIGHLIGHT_BUDGET * 2) + "iiii ".repeat(40) + "match\n"
+        + "x\n".repeat(40);
+    App<Model> app = area(text, f -> f.wrapText().coveredTop(29).highlight(1, sans));
+    int start = text.indexOf("match");
+    app.select(field(app), start + 5, start);
+    app.frame();
+    Text t = field(app).text();
+    assertTrue(t.highlightPending(), "the jump shaped the last line plain");
+    for (int frames = 0; app.nextChange() == app.time(); frames++) {
+      app.frame();
+      assertTrue(frames < 100, "catching up finishes");
+    }
+    double top = t.caretTop(start) - t.scrollY();
+    assertTrue(top >= 25 && top + 18 <= 90, "the match's row below the cover: " + top);
+  }
+
+  @Test
   void bracketsStayCorrectWhileStatesAreMissingOrBudgetRunsOut() {
     int count = Lines.HIGHLIGHT_BUDGET * 2 + 100;
     String text = numbered(count) + "\nf(')')";
