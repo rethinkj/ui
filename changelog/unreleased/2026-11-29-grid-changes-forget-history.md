@@ -1,0 +1,1 @@
+- `GridChanges.forgetHistory()` drops the undo and redo history but keeps the pending changes and their errors, so that an app whose rows are keyed by index can reload them without undo replaying an old step onto the row now at that index.
