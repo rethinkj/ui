@@ -297,6 +297,25 @@ class CompletionTest {
   }
 
   @Test
+  void withoutAutomaticOnlyControlSpaceOpensAndTypingNarrowsAndCloses() throws IOException {
+    TextLibraries.assumeLoaded();
+    App<Query> app = app();
+    app.state().completion.automatic(false).openAfter(".");
+    String tree = run(app, "frame\npress #query\ntype \"o.\"");
+    assertFalse(tree.contains("role=listbox"), "a dot opens nothing");
+    tree = run(app, "type \" SELECT co\"");
+    assertFalse(tree.contains("role=listbox"), "a word opens nothing");
+
+    tree = run(app, "key Backspace\nframe\nkey Space control");
+    assertTrue(tree.contains("label=\"count\"") && tree.contains("label=\"customers\""), tree);
+    tree = run(app, "type \"u\"");
+    assertTrue(tree.contains("label=\"customers\""), tree);
+    assertFalse(tree.contains("label=\"count\""), "narrowed to what starts with cu");
+    tree = run(app, "type \"x\"\nframe\nkey Backspace\nframe\ntype \"s\"");
+    assertFalse(tree.contains("role=listbox"), "closed without entries, and stays closed");
+  }
+
+  @Test
   void aListWithoutEntriesClosesAndDoesNotComeBackWhereTheCaretGoes() throws IOException {
     TextLibraries.assumeLoaded();
     App<Query> app = app();
