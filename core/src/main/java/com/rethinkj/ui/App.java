@@ -296,6 +296,12 @@ public final class App<S> {
   // Editors with a FieldState displaced from their identity during attachEditors; sweepEditors
   // leaves the ones whose field did not re-attach under another identity.
   private final Set<Editor> displaced = Collections.newSetFromMap(new IdentityHashMap<>());
+  // Each field's highlight key and lines asked before a build that ran for bracket lookups alone,
+  // see takeBracketsDue; another build forgets them.
+  private final Map<Editor, Asked> bracketAsks = new IdentityHashMap<>();
+
+  private record Asked(Object key, int lines) {}
+
   private Clipboard clipboard = Clipboard.inMemory();
   private Dialogs dialogs = Dialogs.NONE;
   private Browser browser = Browser.NONE;
@@ -4112,6 +4118,7 @@ public final class App<S> {
     frames++;
     resizeRounds = 0;
     highlightBudget.reset();
+    long framed = builds; // a build for bracket lookups alone has the frame's whole budget
     rowOrdinalCache.clear();
     if (keyPressed != null && keyPressKey == null && time >= keyPressUntil) {
       keyPressed = null; // the look of a key that is up ends; wanted() then differs from shown
@@ -4191,14 +4198,7 @@ public final class App<S> {
     ran |= handled;
     stale |= handled || !Objects.equals(focus.id(), wasFocused) || focus.ring() != hadRing;
     stale |= resizeDue; // sizes changed in the input, or a view has not settled
-    if (bracketsDue()) {
-      stale = true;
-      for (Editor editor : editors.values()) {
-        if (editor.lineIndex() != null) {
-          editor.lineIndex().unread = -1;
-        }
-      }
-    }
+    stale |= takeBracketsDue(!stale && builds == framed);
     stale |= blink(focus.element() == null ? null : focus.element().editor());
     if (stale) { // the rebuild builds all rows anyway
       drawn |= scrolled;
@@ -4372,6 +4372,9 @@ public final class App<S> {
    *     El#onResize} handlers; another only notes that sizes changed, for the last to tell
    */
   private void build(boolean between, boolean last) {
+    if (!last) {
+      bracketAsks.clear(); // a build for input since the one for bracket lookups alone
+    }
     Map<Object, Long> told = toldSizes;
     buildTree(between, last);
     if (editFirst(between, last, told) && !last) {
@@ -4973,16 +4976,60 @@ public final class App<S> {
   /**
    * Whether a bracket lookup of a field in the tree ({@link El#matchingBracket}) met a line whose
    * state was not known, or ran out of the frame's budget there, and the state is known now: the
-   * view builds again, so that it reads the pair the highlighter marks.
+   * view builds again, so that it reads the pair the highlighter marks. After a build for these
+   * lookups alone, only if it read on: if a field whose {@link El#highlight} key stayed the same
+   * asked the highlighter about lines. Otherwise, as when a key new on every build forgets the
+   * states each time, or such a field's lookups took the frame's budget, building again would keep
+   * an idle window busy.
    */
   private boolean bracketsDue() {
+    boolean waiting = false;
+    boolean progressed = bracketAsks.isEmpty();
     for (Map.Entry<Object, Editor> entry : editors.entrySet()) {
-      Lines lines = entry.getValue().lineIndex();
-      if (lines != null && lines.unreadKnown() && inTree(entry)) {
-        return true;
+      Editor editor = entry.getValue();
+      Lines lines = editor.lineIndex();
+      if (lines != null) {
+        waiting |= lines.unreadKnown() && inTree(entry);
+        Asked before = bracketAsks.get(editor);
+        progressed |= before != null && before.lines() != lines.highlighted && kept(editor);
       }
     }
-    return false;
+    return waiting && progressed;
+  }
+
+  /**
+   * For {@link #frame}: whether the view builds again for {@link #bracketsDue}. Forgets the lines
+   * the lookups could not read, then; otherwise those whose state is known, which building again
+   * would not read on, and those of a field whose key changed on a build for the lookups alone,
+   * whose states the next build would forget again.
+   *
+   * @param alone whether nothing else builds the view in this frame, nor has built it
+   */
+  private boolean takeBracketsDue(boolean alone) {
+    boolean due = bracketsDue();
+    for (Editor editor : editors.values()) {
+      Lines lines = editor.lineIndex();
+      if (lines != null && (due || lines.unreadKnown() || !kept(editor))) {
+        lines.unread = -1;
+      }
+    }
+    bracketAsks.clear();
+    if (due && alone) {
+      for (Editor editor : editors.values()) {
+        if (editor.lineIndex() != null) {
+          Object key = editor.element().text().highlightKey();
+          bracketAsks.put(editor, new Asked(key, editor.lineIndex().highlighted));
+        }
+      }
+    }
+    return due;
+  }
+
+  /** Whether {@code editor}'s highlight key stayed the same on a build for bracket lookups alone. */
+  private boolean kept(Editor editor) {
+    Asked before = bracketAsks.get(editor);
+    return before == null
+        || Objects.equals(before.key(), editor.element().text().highlightKey());
   }
 
   /** Whether a field asked for {@link El#bracketFolds} before its lines were attached. */

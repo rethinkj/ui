@@ -1,0 +1,1 @@
+- Fixed: a view that passes `El#highlight` a new key on every build, such as `new Object()`, and calls `El#matchingBracket` no longer keeps an idle window drawing frames. Such a key still highlights every build from the first line, and its bracket lookups then pair every bracket; keep the key equal across builds.

@@ -438,6 +438,25 @@ class HighlightTest {
         "falls back to plain matching when the first line's spans cannot be computed");
   }
 
+  @Test
+  void aKeyNewOnEveryBuildLeavesAnIdleWindowIdle() {
+    // The bracket's line lies beyond one frame's budget, so its state is known only after catch-up.
+    String text = numbered(Lines.HIGHLIGHT_BUDGET * 2) + "\nf(')')";
+    int at = text.length() - 4; // after the (
+    FieldState state = new FieldState();
+    state.select(at, at);
+    App<Model> app = area(text, f -> {
+      f.fieldState(state).highlight(new Object(), new Quotes()).matchingBracket(at);
+      return f;
+    });
+    key(app, "End"); // a build whose lookup meets the states of the previous build's key
+    int frames = 0;
+    while (app.nextChange() == app.time()) {
+      app.frame();
+      assertTrue(++frames < 50, "the window comes to rest");
+    }
+  }
+
   // Backgrounds and underlines
 
   private static final int YELLOW = 0xFFFFEE00;
