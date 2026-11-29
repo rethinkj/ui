@@ -1,0 +1,1 @@
+- Fixed: a `Canvas` node drag started from the node as it was at the press. A node moved between the press and the drag's start, such as an `ErDiagram` table nudged with Shift+arrow, jumped back when the drag started, and Escape put it back to its place at the press. A drag now starts, and Escape now cancels it, from where the node is when the pointer passes the threshold.

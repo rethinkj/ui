@@ -544,6 +544,7 @@ class DocsExamplesTest {
               : "size " + example.width() + " " + example.height() + "\nframe\nsnap view\n";
           App<?> app = example.app().apply(Theme.DARK).provide(Theme.CURRENT, state -> Theme.DARK);
           app.textRendering(TextRendering.LINUX); // the same trees on every platform
+          Snaps.clear(out.resolve("trees"));
           Script.run(script, app, out.resolve("trees"));
           compare(out.resolve("trees"), STORED.resolve(e.getKey()));
 
