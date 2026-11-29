@@ -248,6 +248,14 @@ public final class GlyphRun {
    * leading[i]} sits before tab {@code i} and {@code trailing[i]} right after it, or null for none.
    */
   public GlyphRun tabbed(int[] tabs, float stop, float[] leading, float[] trailing) {
+    return tabbed(tabs, stop, 0, leading, trailing);
+  }
+
+  /**
+   * Like {@link #tabbed(int[], float, float[], float[])} for a run whose pen starts {@code origin}
+   * after a tab stop, such as a piece of a longer line: tabs advance to the stops of that line.
+   */
+  public GlyphRun tabbed(int[] tabs, float stop, float origin, float[] leading, float[] trailing) {
     int n = glyphs.length;
     float[] moved = new float[n + 1];
     float shift = 0;
@@ -259,7 +267,7 @@ public final class GlyphRun {
       }
       if (t < tabs.length && tabs[t] == clusters[i] && (i == 0 || clusters[i - 1] != clusters[i])) {
         float tabStart = moved[i] + (leading == null ? 0 : leading[t]);
-        float next = (float) ((Math.floor(tabStart / stop) + 1) * stop);
+        float next = (float) ((Math.floor((origin + tabStart) / stop) + 1) * stop) - origin;
         float afterTab = trailing == null ? 0 : trailing[t];
         shift += (next + afterTab) - moved[i] - (pen[i + 1] - pen[i]);
         t++;

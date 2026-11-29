@@ -8,6 +8,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.CodeWords;
 import com.rethinkj.ui.Decorator;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.FieldState;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Scrollbars;
@@ -17,7 +18,6 @@ import com.rethinkj.ui.TextEdit;
 import com.rethinkj.ui.Work;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -91,7 +91,8 @@ public final class Find {
   /**
    * What the app keeps of a field's find bar, as a {@link Menu.State}: whether it is open and with
    * what, the switches, and the last search's matches. Keep one per field, such as one per tab;
-   * a code editor's state holds one.
+   * a code editor's state holds one. A field without a {@link FieldState} of its own gets the one
+   * this holds, whose edits move the lines a search in the selection keeps to along.
    */
   public static final class State {
     boolean open;
@@ -107,10 +108,15 @@ public final class Find {
     // The selection of several lines the bar opened with, which a search in the selection takes.
     int scopeFrom;
     int scopeTo;
-    // A replacement in the selection: the text it makes and scopeTo then, once the app takes it.
-    String replaced;
-    int replacedTo;
-    boolean answered; // the app's onEdit had the replacement: the next build tells if it took it
+    // The revision of the field's text that the scope's offsets are in, and that text.
+    long scopeRevision;
+    String scopeBase;
+    // Text deleted from the scope's start and end, which an insertion there puts back, as undo
+    // does.
+    String scopeHead = "";
+    String scopeTail = "";
+    // The field's editing state when it has none of its own, whose edits move the scope along.
+    final FieldState fieldState = new FieldState();
     int caret;
     int anchor;
     int origin; // where typing in the field searches from
@@ -269,7 +275,8 @@ public final class Find {
    * Gives a multi-line field or a {@link El#selectionScope selection scope} its find bar: the bar
    * while {@code state} is open, the marks of the matches and the keys that open it and go from
    * match to match. The element's own handlers go on as before: its keys, decorator and (for a
-   * field) selection handler run after the bar's.
+   * field) selection handler run after the bar's. Give a field its {@link El#fieldState} before
+   * this call; one without gets the one in {@code state}.
    *
    * @param app the app the field or scope is in, which reads scope text, selects and replaces
    *     ({@link App#scopeText}, {@link App#select}, {@link App#edit})
@@ -304,6 +311,7 @@ public final class Find {
     if (scope && state.mode == Mode.LINE) {
       state.mode = Mode.FIND;
     }
+    El before = state.field;
     state.field = field;
     state.app = app;
     state.texts = Texts.CURRENT.get();
@@ -317,20 +325,16 @@ public final class Find {
       state.caret = Math.min(state.caret, text.length());
       state.anchor = Math.min(state.anchor, text.length());
     }
-    if (state.answered) {
-      // shortcut: an edit the app took changed, as cut to maxLength, keeps scopeTo as it was
-      if (!scope && state.replaced.equals(text)) {
-        state.scopeTo = state.replacedTo;
+    if (field.isEditable()) {
+      FieldState edited = field.fieldState();
+      FieldState was = before == null ? null : before.fieldState();
+      if (edited == null && was != null && was != state.fieldState) {
+        edited = was; // the app gives the field its own after this call
+      } else if (edited == null) {
+        edited = state.fieldState;
+        field.fieldState(edited);
       }
-      state.replaced = null;
-      state.answered = false;
-    }
-    Consumer<String> ownEdit = field.onEdit();
-    if (state.replaced != null && ownEdit != null) {
-      field.editable(v -> {
-        state.answered = state.replaced != null;
-        ownEdit.accept(v);
-      });
+      followEdits(state, edited, text);
     }
     if (text != null) { // a scope's while the bar is open: core then reads its whole text
       El.SelectHandler ownSelect = field.onSelect();
@@ -466,11 +470,11 @@ public final class Find {
         if (s < e && !oneLine) { // the lines a search in the selection keeps to
           state.scopeFrom = s;
           state.scopeTo = e;
-          state.replaced = null;
-          state.answered = false;
+          state.scopeHead = state.scopeTail = "";
         } else if (!wasOpen) {
           state.scopeFrom = state.scopeTo = 0;
           state.inSelection = false;
+          state.scopeHead = state.scopeTail = "";
         }
       }
     }
@@ -715,6 +719,95 @@ public final class Find {
   }
 
   /**
+   * Moves the lines a search in the selection keeps to along with the field's edits since the last
+   * build, the bar's replacements among them: text above moves them, and so do whole lines typed or
+   * put back in front of them; other text in them, also at their start, grows them, and text typed
+   * right at their end stays out, unless it is text deleted there that an undo puts back. A
+   * change the field does not know, as one the app made to an edit or a string it set, goes by where
+   * the texts differ.
+   */
+  private static void followEdits(State state, FieldState edited, String text) {
+    long revision = edited.revision(text);
+    String base = state.scopeBase;
+    state.scopeBase = text;
+    long since = state.scopeRevision;
+    if (revision == since) {
+      return;
+    }
+    state.scopeRevision = revision;
+    if (state.scopeTo <= state.scopeFrom) {
+      return;
+    }
+    List<TextEdit> edits = edited.editsSince(since, text);
+    if (edits.isEmpty() && base != null) {
+      edits = List.of(difference(base, text));
+    }
+    for (TextEdit edit : edits) {
+      int at = edit.from();
+      int from = state.scopeFrom;
+      int to = state.scopeTo;
+      String put = edit.text();
+      if (at == edit.to() && at == to) { // inserted at the end: in if it puts back the tail
+        String tail = state.scopeTail;
+        int back = put.startsWith(tail) ? tail.length() : tail.startsWith(put) ? put.length() : 0;
+        state.scopeTail = tail.substring(back);
+        state.scopeTo += back;
+        continue;
+      }
+      if (at == edit.to() && at == from && !state.scopeHead.isEmpty()) { // and at the start
+        String head = state.scopeHead;
+        int back = put.endsWith(head) ? head.length() : head.endsWith(put) ? put.length() : 0;
+        if (back > 0) {
+          state.scopeHead = head.substring(0, head.length() - back);
+          state.scopeFrom = at + put.length() - back;
+          state.scopeTo += put.length();
+          continue;
+        }
+      }
+      if (put.isEmpty() && edits.size() == 1 && base != null) { // base is the text it applies to
+        int cut = edit.to();
+        if (at >= from && at < to && cut >= to) {
+          state.scopeTail = base.substring(at, to) + (cut == to ? state.scopeTail : "");
+        } else if (at <= from && cut > from && cut < to) {
+          state.scopeHead = (at == from ? state.scopeHead : "") + base.substring(from, cut);
+        }
+      }
+      state.scopeFrom = follow(state.scopeFrom, edit, true, text);
+      state.scopeTo = follow(to, edit, false, text);
+    }
+  }
+
+  /**
+   * Where {@code offset} is after {@code edit}: an offset in what it replaced goes to its end.
+   * shortcut: whether an insertion starts a line is read in {@code text}, after all the edits, which
+   * a later edit of the same change in front of it can mislead.
+   */
+  private static int follow(int offset, TextEdit edit, boolean start, String text) {
+    int at = edit.from();
+    int end = at + edit.text().length();
+    boolean linesAbove = start
+        && at == edit.to()
+        && offset == at
+        && edit.text().endsWith("\n")
+        && (at == 0 || at <= text.length() && text.charAt(at - 1) == '\n');
+    if (offset <= at && !linesAbove) {
+      return offset;
+    }
+    return offset >= edit.to() ? offset - edit.to() + end : end;
+  }
+
+  /** The one edit from {@code prev} to {@code text}: the part between their common ends. */
+  private static TextEdit difference(String prev, String text) {
+    int same = commonPrefix(prev, text, prev.length());
+    int tail = 0;
+    while (tail < Math.min(prev.length(), text.length()) - same
+        && prev.charAt(prev.length() - 1 - tail) == text.charAt(text.length() - 1 - tail)) {
+      tail++;
+    }
+    return new TextEdit(same, prev.length() - tail, text.substring(same, text.length() - tail));
+  }
+
+  /**
    * Moves a selection scope's offsets along when its text changes. Core tells the match's new
    * offsets by its row after the build, which wins; this covers what core cannot tell: the origin,
    * a bar that was closed, rows without keys and a match whose row is gone. shortcut: there, changes
@@ -809,10 +902,6 @@ public final class Find {
       } catch (Search.Stopped _) {
         next = null;
       }
-      if (state.inSelection()) {
-        state.replaced = text.substring(0, s) + with + text.substring(e);
-        state.replacedTo = state.scopeTo + delta;
-      }
       if (next != null && !(next[0] == s && next[1] == e)) {
         // Selects the next match once the app takes the edit; a refused one keeps this match.
         int shift = next[0] >= e ? delta : 0;
@@ -863,16 +952,6 @@ public final class Find {
     }
     int end = edits.getLast().to() + delta;
     app.edit(field, edits, end);
-    if (state.inSelection()) {
-      StringBuilder after = new StringBuilder();
-      int kept = 0;
-      for (TextEdit e : edits) {
-        after.append(text, kept, e.from()).append(e.text());
-        kept = e.to();
-      }
-      state.replaced = after.append(text, kept, text.length()).toString();
-      state.replacedTo = state.scopeTo + delta;
-    }
   }
 
   /** Goes to the line, and column, the line field holds, and closes the bar. */
