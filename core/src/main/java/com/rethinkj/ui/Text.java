@@ -3375,6 +3375,20 @@ public final class Text implements Measure {
     return py / scale;
   }
 
+  /**
+   * For {@link App#scrollToBlock}: the vertical scroll offset in logical pixels of the top of the
+   * first block equal to {@code block}, as last laid out, or NaN when no block shown is equal.
+   */
+  double blockToOffset(El.Block block) {
+    Lines ls = shownLines();
+    for (int i = 0; i < ls.activeBlockCount(); i++) {
+      if (ls.activeBlock(i).equals(block)) {
+        return ls.blockTop(i, lineHeight) / scale;
+      }
+    }
+    return Double.NaN;
+  }
+
   /** The vertical scroll of a multi-line field in physical pixels; 0 for other text. */
   float scrollY() {
     return multiline ? viewY : 0;

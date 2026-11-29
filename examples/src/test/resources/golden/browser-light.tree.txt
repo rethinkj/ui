@@ -39,12 +39,13 @@ el 0,0 900x520
           text label="save" "\u{EA43}" 773,45 16x16
           text "Commit (4)" 793,45 69x16
       el 9,73 882x30
-        el #filters role=list label="Filters" 25,73 174x22
-          el role=listitem label="status in paid, shipped" 25,73 174x22
-            text label="filter" "\u{E609}" 33,78 12x12
-            text "status in paid, shipped" 47,77 130x15
-            el #remove role=button label="Remove status in paid, shipped" 179,75 18x18
-              text label="dismiss" "\u{F367}" 182,78 12x12
+        el 21,69 188x30
+          el #filters role=list label="Filters" 21,69 188x30
+            el role=listitem label="status in paid, shipped" 25,73 174x22
+              text label="filter" "\u{E609}" 33,78 12x12
+              text "status in paid, shipped" 47,77 130x15
+              el #remove role=button label="Remove status in paid, shipped" 179,75 18x18
+                text label="dismiss" "\u{F367}" 182,78 12x12
       el role=separator 9,103 882x1
       el #orders role=grid label="Orders" 9,104 882x378 scroll 759,0 thumb-x 417.1,474 471.9x6 focused
         el #content -750,104 1641x378

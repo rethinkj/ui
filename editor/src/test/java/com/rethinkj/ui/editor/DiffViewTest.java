@@ -291,6 +291,69 @@ class DiffViewTest {
   }
 
   @Test
+  void f7InUnifiedShowsRemovedLinesBelowATallCard() throws IOException {
+    String shared = numbered("shared ", 5);
+    String middle = numbered("middle ", 5);
+    String last = numbered("last ", 3);
+    String oldText = shared + "removed 0\nremoved 1\n" + middle + "gone 0\ngone 1\n" + last;
+    // Added lines first, so that the cards are below the view until F7 goes to the changes.
+    String newText = numbered("added ", 40) + shared + "replacement\n" + middle + last;
+    Model model = new Model();
+    // Cards taller than the view right above both removals, and one below the last.
+    model.diff.markup(
+        DiffView.Side.NEW,
+        "review",
+        newText,
+        List.of(
+            new CodeEditor.Block(newText.indexOf("shared 4"), () -> el().h(400)),
+            new CodeEditor.Block(newText.indexOf("middle 4"), () -> el().h(400)),
+            new CodeEditor.Block(newText.indexOf("last 0"), () -> el().h(400))));
+    App<Model> app = new App<>(
+            model,
+            s -> col()
+                .wFull()
+                .hFull()
+                .child(DiffView.unified(s.app, oldText, newText, s.diff, null)
+                    .wFull()
+                    .grow(1)))
+        .provide(Theme.CURRENT, s -> Theme.DARK);
+    model.app = app;
+    app.textRendering(TextRendering.LINUX);
+
+    Script.run("""
+        size 400 200 scale 2
+        frame
+        focus #diff-unified
+        key F7
+        frame
+        key F7
+        frame
+        snap modified
+        key F7
+        frame
+        snap deleted
+        """, app, out);
+    assertRowAtTop(out.resolve("modified.tree.txt"), "#old-line-5 ");
+    assertRowAtTop(out.resolve("deleted.tree.txt"), "#old-line-12 ");
+  }
+
+  private static String numbered(String prefix, int count) {
+    StringBuilder lines = new StringBuilder();
+    for (int i = 0; i < count; i++) {
+      lines.append(prefix).append(i).append('\n');
+    }
+    return lines.toString();
+  }
+
+  private static void assertRowAtTop(Path treeFile, String key) throws IOException {
+    String tree = Files.readString(treeFile);
+    String row = tree.lines().filter(l -> l.contains(key)).findFirst().orElse(null);
+    assertNotNull(row, key + "in view: " + tree);
+    float top = Float.parseFloat(row.trim().split(" ")[2].split(",")[1]);
+    assertTrue(top >= 0 && top < 40, key + "at the top: " + tree);
+  }
+
+  @Test
   void unifiedSplitsLongRemovedRunIntoChunksInOrder() throws IOException {
     StringBuilder removed = new StringBuilder();
     for (int i = 1; i <= 350; i++) {
