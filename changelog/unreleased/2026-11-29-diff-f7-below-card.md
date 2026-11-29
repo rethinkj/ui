@@ -1,0 +1,1 @@
+- In `DiffView.unified`, F7 and Shift+F7 now show a change's removed lines at the top even when a card taller than the view sits on the line above them. `App.scrollToBlock` scrolls a multi-line field to one of its blocks.

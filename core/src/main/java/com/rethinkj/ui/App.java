@@ -3684,6 +3684,37 @@ public final class App<S> {
   }
 
   /**
+   * Scrolls a multi-line field of the last frame's {@link #tree} so that the top of a {@link
+   * El#blocks block} is at the top of the view, or as far as the end allows, and its left edge at
+   * the left, as {@link #scrollTo} does: to the first block of the field equal to {@code block}. The offset is taken when the
+   * scroll applies, after what was asked before it, such as a caret's jump, and blocks not built
+   * yet count at their estimated height; as the blocks above it are measured, the field keeps the
+   * block at the top. A field without such a block does not scroll.
+   */
+  public void scrollToBlock(El field, El.Block block) {
+    Objects.requireNonNull(block, "block");
+    Object id = animator.identity(field);
+    enqueue(() -> {
+      settle();
+      El el = id == null ? null : animator.element(id);
+      // Again once laid out there: the blocks it brought into view may measure other heights, as
+      // one below that grows the end the first offset was clamped to.
+      for (int pass = 0; pass < 2 && el != null && el.text() != null; pass++) {
+        double y = el.text().blockToOffset(block);
+        if (Double.isNaN(y) || !el.scrollTo(0, y)) {
+          break;
+        }
+        scrolled = true;
+        if (pass == 0) {
+          settle();
+        }
+      }
+      rowGoals.remove(id);
+      return false;
+    });
+  }
+
+  /**
    * Scrolls a virtual list ({@link El#rows}) of the last frame's {@link #tree} so that the row
    * with this index is at the top of its content box, or as far as the end of the list allows: to
    * an offset of {@code row * rowHeight}. The next {@link #frame} shows it and builds the rows it
