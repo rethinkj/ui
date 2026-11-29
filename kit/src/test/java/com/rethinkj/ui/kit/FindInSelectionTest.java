@@ -143,12 +143,22 @@ class FindInSelectionTest {
 
     Doc fourth = new Doc();
     app = app(fourth);
-    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey Delete\nkey F3\nkey Delete");
+    run(
+        app,
+        FIND_IN_THE_FIRST_TWO_LINES
+            + "\nkey ArrowDown\nkey Delete\nkey F3\nkey C control\nkey Delete");
     assertEquals("a\nc", fourth.text);
     run(app, "key Z control");
-    assertEquals("a\nb\n", fourth.scope(), "a key of the bar's between them");
+    assertEquals("a\nb\n", fourth.scope(), "keys that keep the field's step between them");
     run(app, "key Delete\nkey Z control\nkey Z control shift\nkey Delete\nkey Z control");
     assertEquals("a\n\n", fourth.scope(), "a Delete after a redo, a step of its own");
+
+    Doc fifth = new Doc();
+    app = app(fifth);
+    run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey ArrowRight shift");
+    run(app, "key Delete shift\nkey Delete\nkey Z control");
+    assertEquals("a\n\nc", fifth.text);
+    assertEquals("a\n\n", fifth.scope(), "a Delete after a cut, a step of its own");
   }
 
   @Test

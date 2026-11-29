@@ -116,7 +116,8 @@ public final class Find {
     // that inserts one's text there puts the scope's part of it back in.
     final ArrayDeque<Deleted> scopeHead = new ArrayDeque<>();
     final ArrayDeque<Deleted> scopeTail = new ArrayDeque<>();
-    // The Delete and Backspace keys the field groups into its last undo step, Delete on at the same
+    // The deletions by Delete and Backspace that the field groups into its last undo step, Delete
+    // on at the same
     // offset and Backspace on up to where the last one began: where the last one was (-1 for none),
     // what they took and how much of it from the scope, and the edge's list it heads once they
     // reach an edge.
@@ -368,15 +369,22 @@ public final class Find {
       if (fieldKey(state, k)) {
         return true;
       }
+      int other = k.modifiers() & ~Key.SHIFT;
       switch (k.name()) {
-        case "Delete", "Backspace" -> state.deleteKey = true;
-        case "Control", "Shift", "Alt", "Meta" -> {
-          // these go on with the field's undo step
-        }
-        default -> { // as End where the caret is, which ends it
-          state.runAt = -1;
+        case "Delete" -> state.deleteKey = k.modifiers() == 0 || k.modifiers() == Key.CONTROL;
+        case "Backspace" -> state.deleteKey = other == 0 || other == Key.CONTROL;
+        case "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+            "Home",
+            "End",
+            "PageUp",
+            "PageDown" -> {
+          state.runAt = -1; // moving ends the field's undo step, also End where the caret is
           state.deleteKey = false;
         }
+        default -> state.deleteKey = false;
       }
       return false;
     });
@@ -454,6 +462,7 @@ public final class Find {
   }
 
   private static void open(State state, Mode mode) {
+    state.runAt = -1; // the focus leaves the field, which ends its undo step
     El field = state.field;
     if (field == null) {
       return;
@@ -798,10 +807,10 @@ public final class Find {
       if (put.isEmpty() && edits.size() == 1 && base != null) { // base is the text it applies to
         String gone = base.substring(at, cut);
         int in = Math.max(0, Math.min(cut, to) - Math.max(at, from));
-        if (at == runAt) {
+        if (deleteKey && at == runAt) {
           state.runText += gone;
           state.runIn += in;
-        } else if (cut == runAt) {
+        } else if (deleteKey && cut == runAt) {
           state.runText = gone + state.runText;
           state.runIn += in;
         } else {
