@@ -29,6 +29,12 @@ final class GridFind {
   // the build its query changes in however slow the machine; a larger one in time-budgeted slices.
   static final int WHOLE_CELLS = 4096;
 
+  // The rows onRows told last, whose runs each build ends again for rows a scan skipped since.
+  static final int TOLD = 8;
+  // shortcut: a page of fewer rows inside a run counts once one of the same request arrives at a
+  // run's end; the grid does not know the app's pages, so lower it when apps fetch smaller ones.
+  static final int PAGE = 8;
+
   private GridFind() {}
 
   /** What a scan and its cached match positions belong to. */
@@ -64,9 +70,9 @@ final class GridFind {
   /**
    * The rows a scan left out as not loaded, as runs from a row to one before another, in order and
    * apart, so that a grid of millions of rows not loaded holds a few ints. A run also ends where
-   * the rows a build had built began and ended ({@link #split}): the app fetches the rows it is
-   * shown, and a page that arrives there after the view moved on loads the end of a run, which
-   * each build looks at.
+   * the rows that onRows told and the rows in view begin and end, and every {@link #PAGE} rows
+   * between ({@link #split}): the app fetches those, and a page of them that arrives after the view
+   * moved on loads the end of a run, which each build looks at.
    */
   static final class Skips {
     // Beyond it, the view splits no runs, and a new row joins the last run across the loaded rows
@@ -756,24 +762,58 @@ final class GridFind {
   }
 
   /**
-   * Ends runs where the rows built begin and end, which onRows asks the app for: in the runs a pass
-   * keeps for the rows it went past, else in those it walks.
+   * The handler of {@link DataGrid.Options#loading} that also holds the rows it is told, for find
+   * to end runs at ({@link #split}).
+   */
+  static El.RowsHandler onRows(Build b) {
+    DataGrid.Find f = b.o.find;
+    El.RowsHandler onRows = b.o.onRows;
+    if (f == null || onRows == null) {
+      return onRows;
+    }
+    return (first, last) -> {
+      System.arraycopy(f.told, 0, f.told, 2, f.told.length - 2); // the oldest drops out
+      f.told[0] = first;
+      f.told[1] = last + 1;
+      f.tolds = Math.min(f.tolds + 1, TOLD);
+      onRows.accept(first, last);
+    };
+  }
+
+  /**
+   * Ends runs in the rows onRows told and, for an app that fetches those, the rows in view, which a
+   * page the app fetched for them then loads the end of.
    */
   private static void split(DataGrid.Find f, Build b) {
-    if (b.sel == null || b.sel.firstRowInView() < 0) {
-      return;
+    for (int i = 0; i < 2 * f.tolds; i += 2) {
+      split(f, f.told[i], f.told[i + 1]);
     }
-    int[] bounds = {
-      Math.max(b.sel.firstRowInView() - El.OVERSCAN, 0), b.sel.lastRowInView() + El.OVERSCAN + 1
-    };
-    for (int row : bounds) {
+    Selection sel = b.sel;
+    if (sel != null && sel.firstRowInView() >= 0) {
+      split(
+          f,
+          Math.max(sel.firstRowInView() - El.OVERSCAN, 0),
+          sel.lastRowInView() + El.OVERSCAN + 1);
+    }
+  }
+
+  /**
+   * Ends runs at {@code from}, {@code to} and every {@link #PAGE} rows between, so that a page of
+   * at least as many rows holds the end of one: in the runs a pass keeps for the rows it went past,
+   * else in those it walks.
+   */
+  private static void split(DataGrid.Find f, int from, int to) {
+    for (int row = from; ; row = Math.min(row + PAGE, to)) {
       (f.kept != null && row < f.recheckRow ? f.kept : f.skips).split(row);
+      if (row == to) {
+        return;
+      }
     }
   }
 
   /**
    * Whether a row the scan left out as not loaded is loaded now. It looks at the first and the last
-   * row of each run ({@link #split} ends runs where the rows built begin and end), not at every
+   * row of each run ({@link #split} ends runs where the rows told begin and end), not at every
    * row it left out; the pass that follows does.
    */
   private static boolean arrived(DataGrid.Find f, Build b) {
