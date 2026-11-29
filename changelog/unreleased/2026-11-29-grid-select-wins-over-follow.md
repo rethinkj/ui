@@ -1,0 +1,1 @@
+- In a `DataGrid` with row keys, a `Selection.select`, `extend`, `toggle`, `selectAll` or `clear` that the app calls between two builds now wins over following the rows, also where it leaves the selection as it was: after removing the cursor's row, `select(row, column)` keeps the cursor on the row that took its place instead of moving it to a neighbor.
