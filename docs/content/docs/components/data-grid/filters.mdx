@@ -18,7 +18,7 @@ Javadoc: [`DataGrid.Filter`](/api/com/rethinkj/ui/kit/DataGrid.Filter.html).
 
 Store `List<DataGrid.Filter>` in your app state.
 
-Call `DataGrid.filterBar(columns, filters, onFilter)` to render a row of removable filter badges with a **Clear all** button above the grid (returns `null` when no filters are active).
+Call `DataGrid.filterBar(columns, filters, onFilter)` to render a row of removable filter badges with a **Clear all** button above the grid (returns `null` when no filters are active). It takes at most two lines; more filters scroll inside it, so that the grid keeps its rows in a short window, and a badge wider than the bar ends in an ellipsis.
 
 <Shot src="kit/filter-{theme}-set" alt="A grid with filters set: funnels in the accent and a bar of badges above" />
 

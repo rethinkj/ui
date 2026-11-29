@@ -723,8 +723,16 @@ public final class Markdown {
   /** The widest natural and longest-word text widths of a table's columns. */
   private record TableWidths(float[] natural, float[] min) {}
 
-  /** What table widths were measured for: the scale, and whether cells showed their images. */
-  private record Measured(float scale, boolean images) {}
+  /** How the window shaped the text: at its scale, falling back to the system's fonts or not. */
+  private record Shaped(float scale, boolean systemFonts) {}
+
+  private static Shaped shaped() {
+    WindowState window = WindowState.CURRENT.get();
+    return new Shaped(window.scale(), window.systemFonts());
+  }
+
+  /** What table widths were measured for: the shaping, and whether cells showed their images. */
+  private record Measured(Shaped shaped, boolean images) {}
 
   /** No code block replaced: the default of {@link Options#codeBlocks}. */
   private static final Function<MarkdownDocument.CodeBlock, El> KEPT_CODE_BLOCKS = block -> null;
@@ -749,8 +757,8 @@ public final class Markdown {
     final MarkdownDocument document;
     // By the prose text color they were built for, then by the block or inline list they came from.
     final Map<Integer, Map<Object, Piece>> pieces = new HashMap<>();
-    // The widths of lists' markers, by the window's scale they were measured at.
-    final Map<Float, Map<Object, Float>> columns = new HashMap<>();
+    // The widths of lists' markers, by how the window shaped the text they were measured for.
+    final Map<Shaped, Map<Object, Float>> columns = new HashMap<>();
     // The natural and longest-word column widths of tables, by what they were measured for.
     final Map<Measured, Map<MarkdownDocument.Table, TableWidths>> tables = new HashMap<>();
     // Open state of an image-only heading's context menu, per Heading instance.
@@ -2039,11 +2047,14 @@ public final class Markdown {
     return out;
   }
 
-  /** How wide the markers of a list are, measured once per scale: see {@link #measureMarkers}. */
+  /**
+   * How wide the markers of a list are, measured once per scale and use of the system's fonts: see
+   * {@link #measureMarkers}.
+   */
   private static float markerColumn(Context c, MarkdownDocument.ListBlock list) {
     return c.prepared
         .columns
-        .computeIfAbsent(WindowState.CURRENT.get().scale(), s -> new IdentityHashMap<>())
+        .computeIfAbsent(shaped(), s -> new IdentityHashMap<>())
         .computeIfAbsent(list, l -> measureMarkers(c, list));
   }
 
@@ -2121,8 +2132,8 @@ public final class Markdown {
   }
 
   /**
-   * The natural and widest-word column widths of a table's text, measured once per scale and
-   * whether the view shows images, whose cells it does not measure.
+   * The natural and widest-word column widths of a table's text, measured once per scale, use of
+   * the system's fonts, and whether the view shows images, whose cells it does not measure.
    */
   private static TableWidths tableWidths(
       Context c,
@@ -2133,8 +2144,7 @@ public final class Markdown {
     return c.prepared
         .tables
         .computeIfAbsent(
-            new Measured(WindowState.CURRENT.get().scale(), c.options.images != null),
-            m -> new IdentityHashMap<>())
+            new Measured(shaped(), c.options.images != null), m -> new IdentityHashMap<>())
         .computeIfAbsent(table, t -> measureTable(cells, table.aligns().size(), head, body));
   }
 
@@ -2219,7 +2229,7 @@ public final class Markdown {
       totalBasis += basis[j];
       totalMin += min[j];
     }
-    // Whole pixels: at a fractional scale, a fraction of overflow rounds away and does not scroll.
+    // Whole pixels: a table that fits its area before layout rounds then fits it after, too.
     totalMin = (float) Math.ceil(totalMin);
     El grid = col()
         .role("table")
@@ -2266,10 +2276,10 @@ public final class Markdown {
       }
       grid.child(line);
     }
-    // Room for the bar below only while the table scrolls, that is while the area is narrower
-    // than totalMin: then the two parts of totalMin no longer share a line, and the row gap
-    // between the two lines is the room.
-    El room = row().wrap().child(col().w(totalMin - 1)).child(col().w(1));
+    // Room for the bar below only while the table scrolls, that is while it overflows the area
+    // by more than the 1/64 px a scroll area lets pass: then the two parts no longer share a
+    // line, and the row gap between the two lines is the room.
+    El room = row().wrap().child(col().w(totalMin - 1)).child(col().w(1 - 1 / 64f));
     room.style().rowGap =
         Len.px(theme.scrollbars().thickness() + theme.scrollbars().margin());
     return col().scrollBoth().scrollbars(theme.scrollbars()).child(grid).child(room);

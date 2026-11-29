@@ -4386,7 +4386,7 @@ public final class App<S> {
     long start = System.nanoTime();
     scopeIndexes.clear(); // the view's rows may say something else now
     El built = WindowState.CURRENT.with(
-        new WindowState(active, maximized, scale), () -> view.apply(state));
+        new WindowState(active, maximized, scale, systemFonts), () -> view.apply(state));
     buildNanos += System.nanoTime() - start;
     El.fix(built);
     shown = applyLooks(built, ids);

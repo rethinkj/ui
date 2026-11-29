@@ -51,6 +51,7 @@ public final class Badge {
     private boolean toolbar;
     private Runnable onPress;
     private Runnable onRemove;
+    private boolean fit;
 
     private Options() {}
 
@@ -86,6 +87,12 @@ public final class Badge {
     /** Puts a cross after the text that runs {@code onRemove}, as for a filter. */
     public Options onRemove(Runnable onRemove) {
       this.onRemove = onRemove;
+      return this;
+    }
+
+    /** Narrower than its text where the line is, the text ending in an ellipsis. */
+    Options fit() {
+      this.fit = true;
       return this;
     }
   }
@@ -131,8 +138,13 @@ public final class Badge {
       badge.child(Icon.Picture.color(
           Icon.icon(options.icon, Icon.Variant.MUTED, b.text().size()), ink));
     }
-    badge.child(
-        El.text(text).font(b.text().font().get()).fontSize(b.text().size()).color(ink));
+    El label =
+        El.text(text).font(b.text().font().get()).fontSize(b.text().size()).color(ink);
+    if (options.fit) {
+      badge.shrink(1).minSize(0, 0);
+      label.ellipsis().minSize(0, 0);
+    }
+    badge.child(label);
     if (options.onRemove != null) {
       float cross = height - 2 * theme.space().xs();
       badge.child(el().key("remove")
