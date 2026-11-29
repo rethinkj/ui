@@ -3137,25 +3137,28 @@ public final class DataGrid {
       content.child(el().key("find-room").h(findStrip).shrink(0));
     }
     content.child(body);
-    float bands = header.style().height.pixelsOrZero() + findStrip;
-    if (options.totals != null) {
-      El footer = footer(b);
+    El footer = options.totals == null ? null : footer(b);
+    if (footer != null) {
       content.child(footer);
-      bands += footer.style().height.pixelsOrZero();
     }
     if (options.fit != null) {
       fitting(b, content);
     }
     content.style().minWidth = Len.percent(1); // the rows reach across a grid wider than them
-    content.style().minHeight = Len.px(bands); // the rows shrink to fit, the bands do not
     // Header and rows scroll sideways together in the grid; the rows scroll up and down alone.
-    El grid = col()
+    El grid = (footer == null ? row() : col())
         .role("grid")
         .scrollBoth()
         .scrollbars(theme.scrollbars())
         .fill(g.row())
-        .child(content.grow(1).basis(0)); // grows to fill: an area does not shrink its children
-    if (options.totals != null) {
+        .child(content);
+    if (footer != null) {
+      // In a column the content grows to fill, as an area does not shrink its children, and is
+      // at least as tall as its header and footer: the rows shrink to fit.
+      float bands = header.style().height.pixelsOrZero()
+          + findStrip
+          + footer.style().height.pixelsOrZero();
+      content.grow(1).basis(0).style().minHeight = Len.px(bands);
       grid.child(footerRoom(b));
     }
     if (b.rows == 0 && options.empty != null) {
