@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -217,11 +218,10 @@ class GridViewsTest {
     assertEquals(List.of("search-idx"), tooltips(app.tree().dump()));
   }
 
+  private static final Pattern TOOLTIP = Pattern.compile("role=tooltip label=\"([^\"]*)\"");
+
   private static List<String> tooltips(String dump) {
-    return dump.lines()
-        .filter(line -> line.contains("role=tooltip"))
-        .map(line -> line.replaceAll(".*role=tooltip label=\"([^\"]*)\".*", "$1"))
-        .toList();
+    return TOOLTIP.matcher(dump).results().map(match -> match.group(1)).toList();
   }
 
   private static El findIn(El root, String key) {
