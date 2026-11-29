@@ -2968,13 +2968,9 @@ public final class DataGrid {
       this.room = bars.strip();
     }
 
-    /**
-     * The content's width: the columns and the strip for the rows' bar on the right, in whole
-     * pixels, so that nothing in it reaches past it once layout rounds, and whether the grid
-     * scrolls sideways is decided where its footer's room is.
-     */
+    /** The content's width: the columns and the strip for the rows' bar on the right. */
     float contentWidth() {
-      return (float) Math.ceil(xs[columns.size()] + room);
+      return xs[columns.size()] + room;
     }
 
     float fixedWidth() {
@@ -3097,7 +3093,6 @@ public final class DataGrid {
     El body = col()
         .key("rows")
         .grow(1)
-        .basis(0) // no part of the content's least height
         .rows(b.rows, g.rowHeight(), (i, from, to) -> dataRow(b, i, from, to))
         .scrollbars(theme.scrollbars());
     b.body = body;
@@ -3142,20 +3137,24 @@ public final class DataGrid {
       content.child(el().key("find-room").h(findStrip).shrink(0));
     }
     content.child(body);
+    float bands = header.style().height.pixelsOrZero() + findStrip;
     if (options.totals != null) {
-      content.child(footer(b));
+      El footer = footer(b);
+      content.child(footer);
+      bands += footer.style().height.pixelsOrZero();
     }
     if (options.fit != null) {
       fitting(b, content);
     }
     content.style().minWidth = Len.percent(1); // the rows reach across a grid wider than them
+    content.style().minHeight = Len.px(bands); // the rows shrink to fit, the bands do not
     // Header and rows scroll sideways together in the grid; the rows scroll up and down alone.
     El grid = col()
         .role("grid")
         .scrollBoth()
         .scrollbars(theme.scrollbars())
         .fill(g.row())
-        .child(content.grow(1).basis(0)); // at least as tall as its bands: the rows shrink
+        .child(content.grow(1));
     if (options.totals != null) {
       grid.child(footerRoom(b));
     }
