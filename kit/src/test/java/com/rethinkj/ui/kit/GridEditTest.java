@@ -499,6 +499,16 @@ class GridEditTest {
     assertEquals(0, ledger.selection.row(), "the cursor stays");
   }
 
+  @Test
+  void anEmptyChoiceIsTheEmptyTextNotNull() throws IOException {
+    Ledger ledger = new Ledger(T, 40);
+    ledger.choices = List.of("", "paid", "pending"); // a column that is not nullable
+    App<Ledger> app = start(ledger);
+    run(app, "press #cell-0-5\nframe\nkey Enter\nframe\nadvance 1\nframe");
+    run(app, "press #item-0\nframe");
+    assertEquals(List.of("commit 0,5 "), ledger.log, "the empty text, not null");
+  }
+
   /** More choices than a menu shows at once: the editor is a field that filters them. */
   @Test
   void aLongEnumerationFiltersItsChoicesAsTyped() throws IOException {

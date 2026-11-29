@@ -1,0 +1,1 @@
+- An empty choice (`""`) of a `DataGrid` column with `choices(list)` hands on the empty string when chosen or pasted, not `NULL`.

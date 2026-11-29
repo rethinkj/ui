@@ -136,9 +136,18 @@ final class GridEdit {
     };
   }
 
-  /** The value an editor's text stands for: in a column that is not text, empty is NULL. */
+  /**
+   * The value an editor's text stands for: in a column that is not text, empty is NULL, unless
+   * the empty text is one of the column's choices, which are literal values. An empty field in an
+   * {@link DataType#ENUM} column without choices still stands for NULL.
+   */
   static String normalize(Column c, String text) {
-    return text != null && text.isEmpty() && !textLike(c) ? null : text;
+    return text != null
+            && text.isEmpty()
+            && !textLike(c)
+            && !c.editing().choices().contains(text)
+        ? null
+        : text;
   }
 
   /** What is wrong with a value for its column's type, or null when it fits. */
