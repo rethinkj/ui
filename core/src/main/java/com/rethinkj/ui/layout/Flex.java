@@ -115,6 +115,19 @@ public final class Flex {
     } else {
       node.el.place(node.x, node.y, node.width, node.height);
     }
+    if (node.style.overflowX == Style.Overflow.SCROLL
+        || node.style.overflowY == Style.Overflow.SCROLL) {
+      float right = 0;
+      float bottom = 0;
+      for (Node child : node.children) {
+        if (child.style.display != Style.Display.NONE && !child.el.isExiting()) {
+          right = Math.max(right, child.x + child.width + child.margin.right());
+          bottom = Math.max(bottom, child.y + child.height + child.margin.bottom());
+        }
+      }
+      node.el.placeOverflow(
+          right + p.right() + b.right() - w, bottom + p.bottom() + b.bottom() - h);
+    }
     for (Node child : node.children) {
       place(child, x, y, round);
     }
