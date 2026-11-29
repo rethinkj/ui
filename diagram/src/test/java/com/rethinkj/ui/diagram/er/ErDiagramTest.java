@@ -232,6 +232,34 @@ class ErDiagramTest {
   }
 
   @Test
+  void escapePutsATableBackWhereItWasWhenTheDragStarted() throws IOException {
+    App<Board> app = app();
+    Board board = app.state();
+    Script.run("""
+        size 900 500
+        frame
+        down #shop.order at top+8
+        frame
+        key ArrowRight shift
+        frame
+        """, app, out);
+    ErDiagram.Pin nudged = board.pins.get("shop.order");
+    assertNotNull(nudged, "a nudge before the drag starts is told");
+
+    Script.run("""
+        move 300,220
+        frame
+        key Escape
+        frame
+        up 300,220
+        frame
+        """, app, out);
+    assertNull(board.diagram.viewport().dragging());
+    assertEquals(nudged, board.diagram.pins().get("shop.order"), "back where the nudge put it");
+    assertEquals(board.diagram.pins(), board.pins);
+  }
+
+  @Test
   void showsKeysOnlyAndFiltersByName() throws IOException {
     App<Board> app = app();
     Board board = app.state();
