@@ -23,7 +23,9 @@ import java.util.function.Supplier;
  * needs no state: the app's clock carries the delay ({@link El#whenHoveredFor}, {@link
  * El#whenFocusVisibleFor}), and an idle window wakes for it without drawing frames meanwhile. Where
  * there is no room below, it shows above, and where it would cover the element, beside it. Where
- * the pointer rests on an element with a tooltip inside another, only the inner one shows.
+ * the pointer rests on an element with a tooltip inside another, only the inner one shows; the
+ * whole text of a cut label ({@link #whenShortened}) counts as one only in the rows of a virtual
+ * list, which are laid out before their looks.
  *
  * <p>It lies on the popup surface with the control border, the medium radius and the shadow of a
  * card, its text in the small type, wrapping where it would be wider than {@link
@@ -202,6 +204,9 @@ public final class Tooltip {
    */
   private static boolean showsInside(El el) {
     for (El child : el.children()) {
+      if (child.opacity() == 0) {
+        continue; // the view hides it, and what it holds
+      }
       for (El overlay : child.overlays()) {
         boolean tip = KEY.equals(overlay.key()) || WHOLE.equals(overlay.key()) && shortened(child);
         if (tip && overlay.opacity() > 0) { // the view may hide one it attached itself
