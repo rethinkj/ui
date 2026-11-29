@@ -330,7 +330,7 @@ public final class Tree {
     int offset; // added to the number of rows it counts, so that the drag's rows count as before
     boolean ended; // a drag ended since the last build
     int scrolls; // the steps it scrolled along near an edge, for its reveal
-    float scrollTo; // where the last of them scrolled to, in the content
+    float scrollTo; // where the last of them scrolled to, in the rows
     boolean along; // it scrolled along during this drag
     int edge; // the edge the pointer waits near: -1 the top, 1 the bottom, 0 neither
     double edgeSince; // since when, on the app's clock, or since it last scrolled
@@ -748,7 +748,7 @@ public final class Tree {
       g.along = true;
       shift = edge < 0 ? -Math.min(by, scrollY) : Math.min(by, end - scrollY);
       // A pixel the reveal shows at the top or the bottom: as far as the aim below expects.
-      g.scrollTo = (float) (scrollY + shift + (edge < 0 ? 0 : view - 1));
+      g.scrollTo = (float) (scrollY + shift + (edge < 0 ? 0 : view - 1) - top); // in the rows
     }
     // Where the node would go once the rows have moved, which the next frame shows.
     Aim<N> aim =
@@ -1088,7 +1088,9 @@ public final class Tree {
         - tree.border(Side.BOTTOM)
         - tree.padding(Side.BOTTOM);
     int page = Math.max(1, (int) (rowsHigh / height)); // 1 also for a NaN padding
-    int inView = rows.nodeFrom((int) Math.ceil(tree.scrollY() / height), 1);
+    double rowsTop = tree.border(Side.TOP) + tree.padding(Side.TOP);
+    int first = (int) Math.max(0, Math.ceil((tree.scrollY() - rowsTop) / height));
+    int inView = rows.nodeFrom(first, 1);
     int next = switch (k.name()) {
       case "ArrowUp" -> from < 0 ? inView : rows.nodeFrom(from - 1, -1);
       case "ArrowDown" -> from < 0 ? inView : rows.nodeFrom(from + 1, 1);
