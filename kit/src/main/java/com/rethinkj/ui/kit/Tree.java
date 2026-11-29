@@ -732,22 +732,23 @@ public final class Tree {
     // Near the top or the bottom the tree scrolls along, by the time the pointer waits there.
     double scrollY = tree.scrollY();
     double y = d.y() - scrollY;
-    double end = Math.max(0, top + rows.count * height + bottom - tree.height()); // the farthest
-    float near = Math.min(height, tree.height() / 2);
-    int edge = y < near && scrollY > 0 ? -1 : y > tree.height() - near && scrollY < end ? 1 : 0;
+    float view = tree.height() - tree.coverY(); // what the bars along its bottom leave in view
+    double end = Math.max(0, top + rows.count * height + bottom - view); // the farthest
+    float near = Math.min(height, view / 2);
+    int edge = y < near && scrollY > 0 ? -1 : y > view - near && scrollY < end ? 1 : 0;
     double shift = 0; // how far the rows move under the pointer with this step
     boolean waited = d.time() > g.edgeSince; // false without a clock, whose time is NaN
     if (edge == 0 || edge != g.edge || !waited) {
       g.edge = edge;
       g.edgeSince = d.time();
     } else {
-      double by = Math.min(tree.height(), (d.time() - g.edgeSince) * ALONG * height);
+      double by = Math.min(view, (d.time() - g.edgeSince) * ALONG * height);
       g.edgeSince = d.time();
       g.scrolls++;
       g.along = true;
       shift = edge < 0 ? -Math.min(by, scrollY) : Math.min(by, end - scrollY);
       // A pixel the reveal shows at the top or the bottom: as far as the aim below expects.
-      g.scrollTo = (float) (scrollY + shift + (edge < 0 ? 0 : tree.height() - 1));
+      g.scrollTo = (float) (scrollY + shift + (edge < 0 ? 0 : view - 1));
     }
     // Where the node would go once the rows have moved, which the next frame shows.
     Aim<N> aim =
@@ -1079,7 +1080,14 @@ public final class Tree {
     int from = rows.selected;
     N node = from < 0 ? null : rows.node(from);
     boolean open = node != null && !model.isLeaf(node) && isOpen.test(node);
-    int page = Math.max(1, (int) (tree.height() / height));
+    // A page is the rows wholly in view: above the bars along its bottom, inside its padding.
+    float rowsHigh = tree.height()
+        - tree.coverY()
+        - tree.border(Side.TOP)
+        - tree.padding(Side.TOP)
+        - tree.border(Side.BOTTOM)
+        - tree.padding(Side.BOTTOM);
+    int page = Math.max(1, (int) (rowsHigh / height)); // 1 also for a NaN padding
     int inView = rows.nodeFrom((int) Math.ceil(tree.scrollY() / height), 1);
     int next = switch (k.name()) {
       case "ArrowUp" -> from < 0 ? inView : rows.nodeFrom(from - 1, -1);

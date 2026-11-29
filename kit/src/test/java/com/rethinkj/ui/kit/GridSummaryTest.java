@@ -88,6 +88,18 @@ class GridSummaryTest {
     assertNull(
         DataGrid.summary(huge, List.of(new Range(0, 0, 999_999, Range.ALL)), 1_000_000, 100_000));
     assertEquals(0, reads.get());
+
+    // Rows that are not loaded are skipped without asking their cells, which have no value yet.
+    List<Column> paged = List.of(new Column("total", 80, DataType.DECIMAL, r -> {
+      if (r >= 200) {
+        throw new IllegalStateException("row " + r + " is not loaded");
+      }
+      return "1.5";
+    }));
+    Summary loaded = DataGrid.summary(
+        paged, List.of(new Range(0, 0, 999, Range.ALL)), 1000, 10_000, r -> r < 200);
+    assertEquals(200, loaded.count());
+    assertEquals(new BigDecimal("300.0"), loaded.sum());
   }
 
   @Test

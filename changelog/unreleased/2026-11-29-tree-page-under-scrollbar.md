@@ -1,0 +1,1 @@
+- Fixed: Page Up and Page Down in a `Tree` move the selection by the rows wholly in view. Before, a page also counted the part a horizontal scrollbar covers, the tree's own or one of a scroll area around it, and the tree's border and padding, so it could move one row too far.
