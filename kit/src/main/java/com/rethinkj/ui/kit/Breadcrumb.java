@@ -147,15 +147,13 @@ public final class Breadcrumb {
     }
 
     /** What the width of a crumb's text depends on. */
-    private record Shaped(Font font, float size, String text, float scale) {}
+    private record Shaped(Font font, float size, String text, float scale, boolean systemFonts) {}
 
     private static Shaped key(Theme theme, Crumb crumb, boolean current) {
       Theme.TextStyle style = style(theme, current);
+      WindowState window = WindowState.CURRENT.get();
       return new Shaped(
-          style.font().get(),
-          style.size(),
-          crumb.text(),
-          WindowState.CURRENT.get().scale());
+          style.font().get(), style.size(), crumb.text(), window.scale(), window.systemFonts());
     }
 
     /** Closes the menus of the chevrons this build does not show, so none opens by itself. */
