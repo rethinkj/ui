@@ -1,0 +1,1 @@
+- A grid's find now counts a page that arrives in the middle of the rows it skipped as not loaded, in a grid shorter than one row or taller than two pages too, instead of keeping its `+` until another page arrives.
