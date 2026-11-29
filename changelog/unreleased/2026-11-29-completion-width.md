@@ -1,0 +1,1 @@
+- `Completion` sizes its list for its border and for a kind's limit of half a row, so the widest of its first rows no longer comes out short with its detail or kind cut to an ellipsis while the list is under its cap.

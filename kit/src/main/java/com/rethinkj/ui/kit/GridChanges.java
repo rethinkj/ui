@@ -134,6 +134,7 @@ public final class GridChanges {
   private Rows rows;
   // The values changed, by row key (a new row's below 0) and column: a String or NULL.
   private final Map<Long, Map<Integer, Object>> edits = new HashMap<>();
+  private int edited; // the keys of edits of the app's rows, 0 or more: only put() changes them
   private final Set<Long> deleted = new HashSet<>();
   private final Map<Long, Map<Integer, String>> errors = new HashMap<>();
   private final List<New> added = new ArrayList<>(); // after their anchors; equal ones in order
@@ -366,8 +367,13 @@ public final class GridChanges {
     return deleted.size() + updated + added.size();
   }
 
+  /**
+   * Whether there is nothing to write ({@link #count()} is 0), answered without counting the
+   * changes: cheap enough to ask per row.
+   */
   public boolean isEmpty() {
-    return count() == 0;
+    // With nothing deleted, any edit of an app's row is an update; a new row's edits go with it.
+    return deleted.isEmpty() && added.isEmpty() && edited == 0;
   }
 
   /**
@@ -537,6 +543,7 @@ public final class GridChanges {
    */
   public void clear() {
     edits.clear();
+    edited = 0;
     deleted.clear();
     errors.clear();
     added.clear();
@@ -576,10 +583,17 @@ public final class GridChanges {
         values.remove(column);
         if (values.isEmpty()) {
           edits.remove(key);
+          edited -= key >= 0 ? 1 : 0;
         }
       }
     } else {
-      edits.computeIfAbsent(key, k -> new HashMap<>()).put(column, value);
+      Map<Integer, Object> values = edits.get(key);
+      if (values == null) {
+        values = new HashMap<>();
+        edits.put(key, values);
+        edited += key >= 0 ? 1 : 0;
+      }
+      values.put(column, value);
     }
   }
 

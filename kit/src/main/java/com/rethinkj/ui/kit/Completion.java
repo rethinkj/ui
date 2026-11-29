@@ -621,25 +621,29 @@ public final class Completion {
   }
 
   /**
-   * The list's width with its padding: what its first rows need, at least a field's width and at
-   * most twice that.
+   * The list's width with its padding and border: what its first rows need, at least a field's
+   * width and at most twice that.
    */
   private static float width(Theme theme, List<Entry> entries) {
     float texts = 0;
+    float kinds = 0;
     for (int i = 0; i < Math.min(entries.size(), ROWS); i++) {
       Entry entry = entries.get(i);
       float detail = entry.detail() == null || entry.detail().isEmpty()
           ? 0
           : TextSizing.natural(detail(entry)) + theme.space().s();
-      float kind = entry.kind() == null
-          ? 0
-          : TextSizing.natural(kind(entry)) + theme.space().m() + theme.space().l();
-      texts = Math.max(texts, TextSizing.natural(text(theme, entry)) + detail + kind);
+      float kind = entry.kind() == null ? 0 : TextSizing.natural(kind(entry));
+      kinds = Math.max(kinds, kind);
+      float trailing =
+          entry.kind() == null ? 0 : kind + theme.space().m() + theme.space().l();
+      texts = Math.max(texts, TextSizing.natural(text(theme, entry)) + detail + trailing);
     }
     float m = theme.space().m();
-    // The row's padding, its icon and the gap after it, around the texts; the list's padding.
-    float need = (float)
-        Math.ceil(3 * m + theme.size().icon() + texts + 2 * theme.space().s());
+    // The row's padding, its icon and the gap after it, around the texts; a kind gets at most half
+    // of the row within its padding.
+    float row = Math.max(3 * m + theme.size().icon() + texts, 2 * m + 2 * kinds);
+    // The list's padding and border, which its width includes.
+    float need = (float) Math.ceil(row + 2 * (theme.space().s() + theme.size().stroke()));
     return Math.clamp(need, theme.size().field(), 2 * theme.size().field());
   }
 
