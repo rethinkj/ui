@@ -1739,7 +1739,8 @@ public final class El {
    * @param key what the rectangle shows, compared with {@link Object#equals}; null, the default,
    *     keeps nothing in view
    * @param x the left of the rectangle in the content's coordinates, logical pixels from the left
-   *     of the area's border box at an offset of 0
+   *     of the area's border box at an offset of 0; in a {@link #rows virtual list}, from the left
+   *     of its rows, as {@code y} from the top of its first row, inside its border and padding
    */
   public El reveal(Object key, float x, float y, float width, float height) {
     this.revealKey = key;
@@ -6486,11 +6487,13 @@ public final class El {
    * clear of the bars over the area's ends.
    */
   void revealArea() {
+    float left = rows == null ? 0 : rowsLeft();
+    float top = rows == null ? 0 : rowsTop();
     double dx = style.overflowX == Style.Overflow.SCROLL
-        ? ScrollState.nearest(revealX - scrollX, revealWidth, width - coverX)
+        ? ScrollState.nearest(left + revealX - scrollX, revealWidth, width - coverX)
         : 0;
     double dy = style.overflowY == Style.Overflow.SCROLL
-        ? ScrollState.nearest(revealY - scrollY, revealHeight, height - coverY)
+        ? ScrollState.nearest(top + revealY - scrollY, revealHeight, height - coverY)
         : 0;
     scrollTo(scrollX + dx, scrollY + dy);
   }
