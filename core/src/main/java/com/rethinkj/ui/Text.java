@@ -1385,10 +1385,17 @@ public final class Text implements Measure {
    * in the paragraph: what lies after it, an ellipsis, has the text's.
    */
   private Para shape(String text, Spans spans, int offset, int limit) {
-    return shape(text, spans, offset, limit, List.of());
+    return shape(text, spans, offset, limit, List.of(), 0);
   }
 
-  private Para shape(String text, Spans spans, int offset, int limit, List<MeasuredHint> segHints) {
+  /** Like {@link #shape(String, Spans, int, int)}, starting {@code tabOrigin} after a tab stop. */
+  private Para shape(
+      String text,
+      Spans spans,
+      int offset,
+      int limit,
+      List<MeasuredHint> segHints,
+      float tabOrigin) {
     boolean tabbed = multiline && text.indexOf('\t') >= 0;
     String shaped = tabbed ? text.replace('\t', ' ') : text;
     GlyphRun run;
@@ -1417,19 +1424,19 @@ public final class Text implements Measure {
         tabs[n++] = i;
       }
       int[] trimmed = Arrays.copyOf(tabs, n);
-      if (lineHints == null && roomGaps == null) {
-        run = run.tabbed(trimmed, tabStop);
-      } else {
-        float[] leading = new float[n];
-        float[] trailing = new float[n];
+      float[] leading = null;
+      float[] trailing = null;
+      if (lineHints != null || roomGaps != null) {
+        leading = new float[n];
+        trailing = new float[n];
         for (int i = 0; i < n; i++) {
           leading[i] = (lineHints == null ? 0 : lineHints.afterGap(trimmed[i]))
               + (roomGaps == null ? 0 : roomGaps.afterGap(trimmed[i]));
           trailing[i] = (lineHints == null ? 0 : lineHints.beforeGap(trimmed[i] + 1))
               + (roomGaps == null ? 0 : roomGaps.beforeGap(trimmed[i] + 1));
         }
-        run = run.tabbed(trimmed, tabStop, leading, trailing);
       }
+      run = run.tabbed(trimmed, tabStop, tabOrigin, leading, trailing);
     }
     int[] colors = null;
     if (spans != null && spans.has(Spans.COLOR)) {
@@ -1811,8 +1818,19 @@ public final class Text implements Measure {
       if (kept == null || kept.length != n) {
         kept = new float[n];
         double grid = font().wholePixels() ? 1 : 4;
+        double x = 0;
         for (int i = 0; i < n; i++) {
-          kept[i] = (float) (Math.round((bounds[i + 1] - bounds[i]) * advance * grid) / grid);
+          double end = x; // a tab advances to the next stop, from the start of the line
+          for (int c = bounds[i], tab; c < bounds[i + 1]; c = tab + 1) {
+            tab = text.indexOf('\t', c, bounds[i + 1]);
+            if (tab < 0) {
+              end += (bounds[i + 1] - c) * advance;
+              break;
+            }
+            end = (Math.floor((end + (tab - c) * advance) / tabStop) + 1) * tabStop;
+          }
+          kept[i] = (float) (Math.round((end - x) * grid) / grid);
+          x += kept[i];
         }
         shownLines.chunkWidths(lineIndex, spans, kept);
       }
@@ -1837,10 +1855,7 @@ public final class Text implements Measure {
       List<MeasuredHint> segHints = hasHints
           ? segmentHints(lineStart + from, lineStart + to, i == 0, i == parts.length - 1)
           : List.<MeasuredHint>of();
-      // shortcut: tab stops in a chunked line are relative to the chunk's start rather than the
-      // line's; pass the chunk's x modulo tabStop to GlyphRun#tabbed if long tabbed lines need
-      // exact stops.
-      p = shape(sub, spans, from, sub.length(), segHints);
+      p = shape(sub, spans, from, sub.length(), segHints, (float) (xs[i] % tabStop));
       parts[i] = p;
       shownLines.shapedCharacters += sub.length();
       float actual = p.run.width();
@@ -1850,6 +1865,12 @@ public final class Text implements Measure {
         widths[i] = actual;
         for (int j = i + 1; j < xs.length; j++) {
           xs[j] += delta;
+        }
+        // The tabs of chunks shaped after this one now start elsewhere between two stops.
+        for (int j = i + 1; j < parts.length && delta % tabStop != 0; j++) {
+          if (parts[j] != null && parts[j].text.indexOf('\t') >= 0) {
+            parts[j] = null;
+          }
         }
         shownLines.measured(lineIndex, (float) xs[parts.length]);
       }
@@ -3124,7 +3145,7 @@ public final class Text implements Measure {
     List<MeasuredHint> segHints =
         hasHints() ? segmentHints(lineStart, lineEnd, true, true) : List.<MeasuredHint>of();
     lines.shapedCharacters += text.length();
-    return shape(text, spans, 0, text.length(), segHints);
+    return shape(text, spans, 0, text.length(), segHints, 0);
   }
 
   /**

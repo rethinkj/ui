@@ -8160,9 +8160,10 @@ public final class App<S> {
           took = true;
         }
       }
-      for (Object id : under) {
+      int restedAt = rested.size();
+      for (Object id : under.reversed()) { // innermost first, as in applyLooks
         if (Animator.isBelow(id, listId) && restLook(Animator.find(row, rowId, id), id)) {
-          rested.add(id);
+          rested.add(restedAt, id);
           took = true;
         }
       }
@@ -8598,9 +8599,10 @@ public final class App<S> {
       }
     }
     List<Object> rested = new ArrayList<>();
-    for (Object id : hoveredIds) {
+    // Innermost first, so that a look sees the overlays the elements inside it attached.
+    for (Object id : hoveredIds.reversed()) {
       if (restLook(Animator.find(tree, id), id)) {
-        rested.add(id);
+        rested.addFirst(id);
       }
     }
     openFieldMenu(tree);

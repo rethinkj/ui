@@ -7,6 +7,7 @@ import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.render.Pixels;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.ref.Cleaner;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -26,9 +27,11 @@ import java.util.Map;
  * is bounded in entries and in bytes (counting real bytes across both kinds of pages). Beyond the
  * number of entries, the least recently used ones are forgotten, and their texels are reused once
  * nothing in their page is left. When a glyph fits into no page of its kind and another page would
- * exceed the bytes, the page of that kind used least recently is emptied for it. Neither touches a
- * glyph used since the last {@link #nextFrame}: the current frame may need more than the bounds,
- * and then the atlas grows beyond them.
+ * exceed the bytes, the page of that kind used least recently is emptied for it; if there is none
+ * to empty, pages of the other kind are {@linkplain Page#isDropped dropped}, those used least
+ * recently first, until the new page fits. None of this touches a glyph used since the last {@link
+ * #nextFrame}: the current frame may need more than the bounds, and then the atlas grows beyond
+ * them.
  *
  * <p>Each page records the region that changed since it was last {@link Page#takeChanged taken},
  * so that a renderer uploads only that.
@@ -82,9 +85,13 @@ public final class Atlas {
    */
   public static final class Page {
 
+    // Frees a page's texels once the page is unreachable; a dropped page frees them at once.
+    private static final Cleaner CLEANER = Cleaner.create();
+
     private final int size;
     private final int bytesPerTexel;
-    private final MemorySegment pixels;
+    private MemorySegment pixels;
+    private Cleaner.Cleanable free;
     private final List<int[]> shelves = new ArrayList<>(); // y, height, next free x
     private int bottom; // where the next shelf starts
     private int live; // entries whose texels lie here
@@ -97,8 +104,14 @@ public final class Atlas {
     private Page(int size, int bytesPerTexel) {
       this.size = size;
       this.bytesPerTexel = bytesPerTexel;
-      pixels = Arena.ofAuto().allocate((long) size * size * bytesPerTexel);
+      allocate();
       clearChanged();
+    }
+
+    private void allocate() {
+      Arena arena = Arena.ofShared();
+      pixels = arena.allocate((long) size * size * bytesPerTexel);
+      free = CLEANER.register(this, arena::close);
     }
 
     public int size() {
@@ -110,7 +123,21 @@ public final class Atlas {
       return bytesPerTexel;
     }
 
-    /** The texels, read-only, {@code size * size * bytesPerTexel} bytes. */
+    /**
+     * Whether the atlas gave up this page's memory to make room for a page of the other kind: it
+     * holds no texels, no slot refers to it, and {@link #pixels} is empty, until the atlas takes the
+     * page up again for new glyphs of its kind. The page keeps its place, so that the indices of
+     * the pages after it stay what slots already handed out say.
+     */
+    public boolean isDropped() {
+      return pixels.byteSize() == 0;
+    }
+
+    /**
+     * The texels, read-only, {@code size * size * bytesPerTexel} bytes, none when dropped. The
+     * segment is valid until the page is dropped or its atlas is no longer reachable; read it while
+     * holding the page.
+     */
     public MemorySegment pixels() {
       return pixels.asReadOnly();
     }
@@ -228,6 +255,22 @@ public final class Atlas {
       changedTop = Math.min(changedTop, y);
       changedRight = Math.max(changedRight, x + width + 1);
       changedBottom = Math.max(changedBottom, y + height + 1);
+    }
+
+    /** Frees the texels; {@link #takeUp} takes the page up again. */
+    private void drop() {
+      shelves.clear();
+      bottom = 0;
+      live = 0;
+      pixels = MemorySegment.NULL;
+      free.clean();
+      clearChanged();
+    }
+
+    /** Allocates the texels of a dropped page again and empties it. */
+    private void takeUp() {
+      allocate();
+      reset();
     }
 
     /** Empties the page: all texels 0, which the next upload has to take whole. */
@@ -405,9 +448,16 @@ public final class Atlas {
     return entries.size();
   }
 
-  /** The bytes the pages take, across both coverage and color pages. */
+  /** The bytes the pages take, across both coverage and color pages; a dropped page takes none. */
   public long bytes() {
-    return (pages.size() + 4L * colorPages.size()) * pageSize * pageSize;
+    long bytes = 0;
+    for (Page page : pages) {
+      bytes += page.pixels.byteSize();
+    }
+    for (Page page : colorPages) {
+      bytes += page.pixels.byteSize();
+    }
+    return bytes;
   }
 
   private Slot store(Font.Bitmap bitmap) {
@@ -424,6 +474,9 @@ public final class Atlas {
     int[] at = null;
     for (int i = 0; i < list.size() && at == null; i++) {
       Page page = list.get(i);
+      if (page.isDropped()) {
+        continue;
+      }
       if (page.live == 0 && !page.shelves.isEmpty()) {
         page.reset(); // everything in it was forgotten
       }
@@ -435,10 +488,16 @@ public final class Atlas {
       long pageBytes = (long) pageSize * pageSize * bytesPerTexel;
       index = bytes() + pageBytes <= maxBytes ? -1 : leastRecentlyUsedPage(list);
       if (index < 0) {
-        index = list.size();
-        list.add(new Page(pageSize, bytesPerTexel));
+        int other;
+        while (bytes() + pageBytes > maxBytes
+            && (other = leastRecentlyUsedPage(pages(!color))) >= 0) {
+          forget(!color, other);
+          pages(!color).get(other).drop();
+        }
+        index = add(list, bytesPerTexel);
       } else {
-        evict(color, index);
+        forget(color, index);
+        list.get(index).reset();
       }
       at = list.get(index).place(width, height);
       if (at == null) {
@@ -454,21 +513,38 @@ public final class Atlas {
         index, at[0], at[1], bitmap.width(), bitmap.height(), bitmap.left(), bitmap.top(), color);
   }
 
-  /** The page of {@code list} used longest ago and not in this frame, or -1 if every page is in use. */
+  /** A new page in {@code list}, in the place of a dropped one if there is one; its index. */
+  private int add(List<Page> list, int bytesPerTexel) {
+    for (int i = 0; i < list.size(); i++) {
+      Page page = list.get(i);
+      if (page.isDropped()) {
+        page.takeUp();
+        return i;
+      }
+    }
+    list.add(new Page(pageSize, bytesPerTexel));
+    return list.size() - 1;
+  }
+
+  /**
+   * The page of {@code list} used longest ago and not in this frame, or -1 if every page is in use
+   * or dropped.
+   */
   private int leastRecentlyUsedPage(List<Page> list) {
     int oldest = -1;
     for (int i = 0; i < list.size(); i++) {
-      if (list.get(i).used < frame && (oldest < 0 || list.get(i).used < list.get(oldest).used)) {
+      if (!list.get(i).isDropped()
+          && list.get(i).used < frame
+          && (oldest < 0 || list.get(i).used < list.get(oldest).used)) {
         oldest = i;
       }
     }
     return oldest;
   }
 
-  /** Forgets every glyph of a page and empties it. */
-  private void evict(boolean color, int index) {
+  /** Forgets every glyph of a page. */
+  private void forget(boolean color, int index) {
     entries.values().removeIf(entry -> entry.slot.color() == color && entry.slot.page() == index);
-    pages(color).get(index).reset();
   }
 
   /** Forgets the least recently used glyphs beyond the bound, as far as this frame allows. */

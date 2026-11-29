@@ -47,6 +47,8 @@ Example headless script:
 
 In `nullable()` columns, `NULL` appears as muted placeholder text; typing enters a string, and **Ctrl+0** sets `NULL`. Invalid values keep the editor open with an error message below it.
 
+With `GridChanges`, a new row's cell that no edit gave a value (`hasValue` is `false`) shows `options().noValueText(text)` in place of `NULL`, such as `DEFAULT` for a column the database fills. Its editor starts from that text: Enter alone leaves the cell without a value, while `NULL` (**Ctrl+0**) and an empty string both count as a change.
+
 <Shot src="kit/edit-{theme}-choices" alt="A cell with a menu of its column's choices" />
 
 ## Custom editing without `GridChanges`

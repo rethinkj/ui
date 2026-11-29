@@ -625,6 +625,34 @@ class GridEditTest {
   }
 
   @Test
+  void aNewRowsCellWithoutAValueShowsItsTextAndItsEditorCountsNullAsAChange() throws IOException {
+    Ledger ledger = new Ledger(T, 40);
+    ledger.more = o -> o.noValueText("DEFAULT");
+    App<Ledger> app = start(ledger);
+    run(app, "press #cell-1-3\nframe\nkey Insert\nframe"); // a new row at 2
+    assertEquals("DEFAULT", shown(app, "cell-2-3"));
+    run(app, "key F2\nframe");
+    assertTrue(line(app, "field").contains("value=\"DEFAULT\""), line(app, "field"));
+    run(app, "key Enter\nframe");
+    assertFalse(ledger.changes.hasValue(2, 3), "nothing typed: still no value");
+    run(app, "key ArrowUp\nkey F2\nkey 0 control\nframe");
+    assertTrue(line(app, "field").contains("value=\"NULL\""), line(app, "field"));
+    run(app, "key Enter\nframe");
+    assertEquals("commit 2,3 null", ledger.log.getLast());
+    assertTrue(ledger.changes.hasValue(2, 3));
+    assertEquals("NULL", shown(app, "cell-2-3"));
+  }
+
+  /** The text a cell shows. */
+  private static String shown(App<?> app, String key) {
+    return CellEditorTest.find(app, key).children().stream()
+        .filter(e -> e.text() != null)
+        .map(e -> e.text().string())
+        .findFirst()
+        .orElse(null);
+  }
+
+  @Test
   void deleteClearsTheSelectionAndControlZeroSetsItNullInOneChange() throws IOException {
     Ledger ledger = new Ledger(T, 40);
     App<Ledger> app = start(ledger);
