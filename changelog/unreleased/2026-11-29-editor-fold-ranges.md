@@ -1,0 +1,1 @@
+- Added: `CodeEditor.State.foldRanges(List<El.Fold>)` supplies extra foldable line ranges beyond bracket pairs, such as multi-line SQL statements or indentation blocks.

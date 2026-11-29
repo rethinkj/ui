@@ -525,6 +525,7 @@ public final class CodeEditor {
     private long editsToRevision = -1;
     private TextEdits edits;
     private List<El.BracketFold> ranges = List.of();
+    private List<El.Fold> extraFolds = List.of();
     // Code vision: the rows of the last build's value and entries, rebuilt when either changes.
     private String visionOf;
     private List<Vision> visionFor;
@@ -1112,6 +1113,16 @@ public final class CodeEditor {
       this.folds = sorted(Objects.requireNonNull(folds, "folds").stream()
           .map(f -> new Folded(f, -1, -1))
           .toList());
+      return this;
+    }
+
+    /**
+     * Supplies additional foldable line ranges beyond bracket pairs, such as multi-line SQL
+     * statements or indentation blocks. A range whose first line already has a bracket fold is
+     * skipped; pass an empty list for none.
+     */
+    public State foldRanges(List<El.Fold> foldRanges) {
+      this.extraFolds = List.copyOf(Objects.requireNonNull(foldRanges, "foldRanges"));
       return this;
     }
 
@@ -1942,10 +1953,10 @@ public final class CodeEditor {
     if (highlighter != null) {
       editor.highlight(highlighter, highlighter);
     }
-    state.updateFolds(
-        value,
-        editor,
-        state.diff ? new El.BracketFolds(List.of(), 0, true) : editor.bracketFolds());
+    El.BracketFolds found = state.diff
+        ? new El.BracketFolds(List.of(), 0, true)
+        : mergeFoldRanges(editor.bracketFolds(), state.extraFolds);
+    state.updateFolds(value, editor, found);
     state.updateBaseDiff();
     editor.folds(state.folds(), state::ask, fold -> foldMark(theme));
     State.Marks marks = state.marksOf(value);
@@ -3806,6 +3817,24 @@ public final class CodeEditor {
    *
    * @param value the editor's string, which the pairs' positions are in
    */
+  static El.BracketFolds mergeFoldRanges(El.BracketFolds bracketFolds, List<El.Fold> extra) {
+    if (extra.isEmpty()) {
+      return bracketFolds;
+    }
+    Map<Integer, El.BracketFold> byFirst = new HashMap<>();
+    for (El.BracketFold pair : bracketFolds.folds()) {
+      byFirst.put(pair.lines().first(), pair);
+    }
+    for (El.Fold fold : extra) {
+      if (fold.last() > fold.first()) {
+        byFirst.putIfAbsent(fold.first(), new El.BracketFold(fold, -1, -1));
+      }
+    }
+    List<El.BracketFold> merged = new ArrayList<>(byFirst.values());
+    merged.sort(java.util.Comparator.comparingInt(f -> f.lines().first()));
+    return new El.BracketFolds(merged, bracketFolds.scannedLines(), bracketFolds.complete());
+  }
+
   static List<Folded> reconcileFolds(List<Folded> folds, El.BracketFolds found, String value) {
     Map<Integer, El.BracketFold> byOpen = new HashMap<>();
     for (El.BracketFold pair : found.folds()) {
