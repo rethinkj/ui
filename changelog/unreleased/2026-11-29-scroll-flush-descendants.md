@@ -1,0 +1,1 @@
+- Fixed: A scroll area whose children fit before layout rounds to whole pixels no longer shows a bar because their own children, as wide or as tall as they are, round one pixel past its end.

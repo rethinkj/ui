@@ -814,7 +814,7 @@ class DataGridTest {
   @Test
   void footerKeepsRoomForTheBarBelowItOnlyWhileTheGridScrollsSideways() throws IOException {
     Orders orders = Orders.typed(T, 2);
-    orders.more = o -> o.footer(column -> new DataGrid.Total(null, "1"));
+    orders.more = o -> o.footer(column -> new DataGrid.Total(null, "1")).empty(col());
     App<Orders> app = start(orders);
     float strip = T.scrollbars().strip();
     // The content is as wide as the columns and the strip for the rows' bar on the right.
@@ -830,6 +830,12 @@ class DataGridTest {
       assertEquals(T.grid().rowHeight() + T.size().stroke(), footer.height(), "as the header");
       float below = y(app, grid) + grid.height() - y(app, footer) - footer.height();
       assertEquals(scrolls ? strip : 0, below, "room below the footer at " + width);
+      orders.count = 0;
+      app.invalidate();
+      app.frame();
+      El empty = find(app, "empty");
+      assertEquals(y(app, find(app, "footer")), y(app, empty) + empty.height(), "empty view");
+      orders.count = 1_000_000;
     }
     // In a grid too short for its header and footer, the room stays below the footer.
     Script.run("size 560 60\nframe", app, out);

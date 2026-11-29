@@ -3168,15 +3168,18 @@ public final class DataGrid {
       // taller than the room, as in a short grid under rows of filters.
       El middle = col().center().child(options.empty);
       middle.style().minHeight = Len.percent(1);
-      El empty =
-          col().key("empty").scroll().scrollbars(theme.scrollbars()).fixedX().child(middle);
-      Style s = empty.style();
+      El empty = col().key("empty").scroll().scrollbars(theme.scrollbars()).child(middle);
+      El pane = empty;
+      if (footer != null) { // above the footer and the room below it, where that shows
+        pane = col().child(empty.grow(1)).child(barRoom(b));
+      }
+      Style s = pane.fixedX().style();
       s.position = Style.Position.ABSOLUTE;
       s.left = Len.px(0);
       s.right = Len.px(0);
       s.top = Len.px(g.rowHeight() + theme.size().stroke());
-      s.bottom = Len.px(options.totals == null ? 0 : footerHeight(b));
-      grid.child(empty);
+      s.bottom = Len.px(footer == null ? 0 : footer.style().height.pixelsOrZero());
+      grid.child(pane);
     }
     b.grid = grid;
     if (options.commands != null) {
@@ -3251,22 +3254,15 @@ public final class DataGrid {
    * than the 1/64 px a scroll area lets pass, and the row gap between the two lines is the strip.
    */
   private static El footerRoom(Build b) {
-    float width = b.contentWidth();
-    El room = row()
-        .key("footer-room")
-        .wrap()
-        .shrink(0)
-        .fill(b.g.header())
-        .fixedX()
-        .child(col().w(width - 1))
-        .child(col().w(1 - 1 / 64f));
-    room.style().rowGap = Len.px(b.room);
-    return room;
+    return barRoom(b).key("footer-room").fill(b.g.header()).fixedX();
   }
 
-  /** The footer's height with the strip below it: the empty view stays above both, either way. */
-  private static float footerHeight(Build b) {
-    return b.g.rowHeight() + b.theme.size().stroke() + b.room;
+  /** As tall as the strip while the grid scrolls sideways, else 0, in a box as wide as the grid. */
+  private static El barRoom(Build b) {
+    float width = b.contentWidth();
+    El room = row().wrap().shrink(0).child(col().w(width - 1)).child(col().w(1 - 1 / 64f));
+    room.style().rowGap = Len.px(b.room);
+    return room;
   }
 
   /**
