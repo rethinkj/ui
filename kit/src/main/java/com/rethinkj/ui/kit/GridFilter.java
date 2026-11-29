@@ -528,7 +528,7 @@ final class GridFilter {
     float strip = Math.max(ring, theme.scrollbars().strip());
     float line = theme.size().control();
     // At most BAR_LINES lines, then it scrolls, so that many filters leave the grid its height.
-    // The padding keeps the rings and the bar clear of the clip.
+    // The padding keeps the rings clear of the clip and the bar beside the badges.
     El bar = row()
         .key("filters")
         .role("list")
@@ -548,7 +548,8 @@ final class GridFilter {
           ? columns.get(f.column()).title()
           : texts.column(f.column() + 1);
       bar.child(Badge.badge(
-              f.describe(title), Badge.options().toolbar().icon(Symbol.FILTER).onRemove(() -> {
+              f.describe(title),
+              Badge.options().toolbar().fit().icon(Symbol.FILTER).onRemove(() -> {
                 List<Filter> left = new ArrayList<>(filters);
                 left.remove(f);
                 onFilter.accept(List.copyOf(left));
@@ -560,8 +561,8 @@ final class GridFilter {
           .key("clear-filters"));
     }
     // A scroll area gives way to nothing in a column; this row keeps its height but not its width.
-    // Its margin takes back the padding and leaves the bar and the rings within its hit area.
-    El fit = row().margin(-ring, -strip, -ring, -ring).child(bar);
+    // Its margin takes back the padding of the rings, but not the bar's, which stays in its box.
+    El fit = row().margin(-ring, 0, -ring, -ring).child(bar);
     fit.style().minWidth = Len.px(0);
     return fit;
   }

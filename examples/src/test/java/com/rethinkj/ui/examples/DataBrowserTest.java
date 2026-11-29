@@ -161,6 +161,8 @@ class DataBrowserTest {
       filters.add(new Filter(column, new NullCheck(false)));
       filters.add(new Filter(column, new TextMatch(Kind.CONTAINS, "")));
     }
+    String wide = "a".repeat(80); // a badge wider than the bar, its text shortened
+    filters.set(9, new Filter(5, new TextMatch(Kind.CONTAINS, wide)));
     browser.filters(filters);
     Script.run("size 480 320\nframe\nframe", app, out);
     String dump = app.tree().dump();
@@ -169,15 +171,15 @@ class DataBrowserTest {
     assertTrue(rows >= 2 * row, "rows clear of the scrollbar: " + dump);
     assertTrue(line(dump, "#filters ").contains(" thumb-y "), "the filters scroll: " + dump);
 
-    // The thumb drags, and the last badge, scrolled into view, removes its filter.
+    // The thumb drags, and the last badge, scrolled into view, removes its filter by its cross.
     Script.run("""
         size 480 320
         down #filters at right-5,top+6
         move #filters at right-5,bottom-2
         up #filters at right-5,bottom-2
         frame
-        press label="Remove product contains "
-        frame""", app, out);
+        press label="Remove product contains %s"
+        frame""".formatted(wide), app, out);
     assertEquals(filters.subList(0, 9), browser.filters);
   }
 
