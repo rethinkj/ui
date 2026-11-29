@@ -4277,8 +4277,11 @@ public final class Text implements Measure {
     return out;
   }
 
-  /** Whether characters the fonts lack come from the system's fonts. */
-  boolean systemFonts() {
+  /**
+   * Whether characters the fonts lack come from the system's fonts: what {@link
+   * #systemFonts(boolean)} last set, as {@link App} does for the text it lays out.
+   */
+  public boolean systemFonts() {
     return systemFonts;
   }
 
