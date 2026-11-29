@@ -144,7 +144,7 @@ public final class GridChanges {
   private int[] places = new int[0];
   private New[] shown = new New[0];
   private int count;
-  int revision; // counts the changes of what the rows hold, for the grid's find
+  private int revision;
 
   /** A new row: its key, and the key of the row it follows, {@link #TOP} for the first. */
   private record New(long id, long anchor) {}
@@ -368,6 +368,18 @@ public final class GridChanges {
 
   public boolean isEmpty() {
     return count() == 0;
+  }
+
+  /**
+   * A number that changes with every change of the values the rows show through this object: an
+   * edit, an insert, a delete, an undo, a redo, {@link #clear} and {@link #rows(Rows)}. An app keeps
+   * it beside what it derives from the rows, such as a selection's {@link DataGrid#summary}, and
+   * derives it again when the number differs. It does not see the app's own values change behind
+   * {@link Rows}: the app tells it with {@link #rows(Rows)}. Marking a cell as failed ({@link
+   * #error(int, int, String)}) changes a status, not a value, and leaves it as it is.
+   */
+  public int revision() {
+    return revision;
   }
 
   public boolean canUndo() {
