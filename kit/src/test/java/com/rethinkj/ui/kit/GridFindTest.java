@@ -205,6 +205,58 @@ class GridFindTest {
   }
 
   @Test
+  void countsRowsSkippedAsNotLoadedOnceTheyLoad() throws IOException {
+    DataGrid.Selection selection = new DataGrid.Selection(DataGrid.Mode.CELLS);
+    DataGrid.Find find = new DataGrid.Find();
+    int[] arrived = {0}; // 0: the first page of 200 rows, 1: and the third, 2: all
+    App<?>[] holder = new App<?>[1];
+    App<Void> app = new App<>(null, ignored -> {
+      List<DataGrid.Column> columns = List.of(new DataGrid.Column(
+          "name", 120, DataGrid.DataType.TEXT, row -> row == 405 ? "x" : "row " + row));
+      DataGrid.Options options = DataGrid.options()
+          .select(selection)
+          .loading(
+              row -> row < 200 || arrived[0] == 1 && row / 200 == 2 || arrived[0] == 2,
+              (first, last) -> {})
+          .find(holder[0], find);
+      return col()
+          .wFull()
+          .hFull()
+          .child(dataGrid(columns, 1000, options).key("names").grow(1));
+    });
+    holder[0] = app;
+    app.textRendering(TextRendering.LINUX);
+    Script.run("""
+        size 560 220 scale 2
+        frame
+        scroll #rows row 400
+        frame
+        focus #names
+        key F control
+        frame
+        advance 0.25
+        frame
+        type "x"
+        frame""", app, out);
+    assertEquals("0+ results", count(app.tree().dump()));
+
+    // The page arrives after the view went back to the top, the row count stays.
+    Script.run("scroll #rows row 0\nframe", app, out);
+    arrived[0] = 1;
+    app.invalidate();
+    Script.run("frame", app, out);
+    assertEquals("1+ results", count(app.tree().dump()), "rows 600 to 999 are still not loaded");
+    Script.run("key Enter\nframe", app, out);
+    assertEquals(405, selection.row());
+    assertEquals("1 of 1+", count(app.tree().dump()));
+
+    arrived[0] = 2;
+    app.invalidate();
+    Script.run("frame", app, out);
+    assertEquals("1 of 1", count(app.tree().dump()));
+  }
+
+  @Test
   void millionRowsSearchAndSteppingStayResponsiveInSlices() throws IOException {
     final int million = 1_000_000;
     final int needleRow = 999_995;
