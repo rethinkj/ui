@@ -1303,6 +1303,19 @@ class TreeTest {
   }
 
   @Test
+  void aNodeOpenedAtTheBottomShowsItsChildrenWholeInsideTheTreesOwnPadding() throws IOException {
+    Folders folders = new Folders(8); // music the 13th row, below the 300 the tree is high
+    folders.padding = 12;
+    folders.selected = "music";
+    App<Folders> app = new App<>(folders, Folders::view);
+    run(app, "frame\nfocus #tree\nkey ArrowRight\nframe");
+    assertEquals(List.of("open music"), folders.log);
+    El tree = find(app, "tree");
+    El child = find(app, "row-c.mp3");
+    assertEquals(tree.height(), child.y() + child.height(), 0.01, "its bottom at the tree's");
+  }
+
+  @Test
   void aNodeGoesNeitherIntoItselfNorIntoItsDescendantsNorWhereTheAppSaysNo() throws IOException {
     Folders folders = new Folders(0);
     folders.allows = move -> !move.target().equals("music");

@@ -257,6 +257,61 @@ class GridFindTest {
   }
 
   @Test
+  void countsAPageThatArrivesOffViewInAGridShorterThanARow() throws IOException {
+    // Rows 200 to 999 wait; the view scrolls to row 400, then back, before 400 to 599 arrive.
+    IntPredicate[] loaded = {row -> row < 200};
+    App<Void> app = lateRows(560, 80, 405, loaded);
+    Script.run("scroll #rows row 400\nframe\nscroll #rows row 0\nframe", app, out);
+    loaded[0] = row -> row < 200 || row >= 400 && row < 600;
+    app.invalidate();
+    Script.run("frame", app, out);
+    assertEquals("1+ results", count(app.tree().dump()));
+  }
+
+  @Test
+  void countsAPageThatArrivesInsideTheRowsBuilt() throws IOException {
+    // Rows 8 to 31 wait, then the page of rows 18 and 19 arrives first, after nine scrolls.
+    IntPredicate[] loaded = {row -> row < 8 || row >= 32};
+    App<Void> app = lateRows(560, 840, 19, loaded);
+    for (int row = 100; row <= 900; row += 100) {
+      Script.run("scroll #rows row " + row + "\nframe", app, out);
+    }
+    loaded[0] = row -> row < 8 || row >= 18 && row < 20 || row >= 32;
+    app.invalidate();
+    Script.run("frame", app, out);
+    assertEquals("1+ results", count(app.tree().dump()));
+  }
+
+  /** A grid of 1000 rows, of which {@code match} alone holds "x", searched for it while some wait. */
+  private App<Void> lateRows(int width, int height, int match, IntPredicate[] loaded)
+      throws IOException {
+    DataGrid.Selection selection = new DataGrid.Selection(DataGrid.Mode.CELLS);
+    DataGrid.Find find = new DataGrid.Find();
+    App<?>[] holder = new App<?>[1];
+    App<Void> app = new App<>(null, ignored -> {
+      List<DataGrid.Column> columns = List.of(new DataGrid.Column(
+          "name", 120, DataGrid.DataType.TEXT, row -> row == match ? "x" : "row " + row));
+      DataGrid.Options options = DataGrid.options()
+          .select(selection)
+          .loading(row -> loaded[0].test(row), (first, last) -> {})
+          .find(holder[0], find);
+      return col()
+          .wFull()
+          .hFull()
+          .child(dataGrid(columns, 1000, options).key("names").grow(1));
+    });
+    holder[0] = app;
+    app.textRendering(TextRendering.LINUX);
+    Script.run(
+        "size " + width + " " + height + " scale 2\nframe\nfocus #names\nkey F control\n"
+            + "frame\nadvance 0.25\nframe\ntype \"x\"\nframe",
+        app,
+        out);
+    assertEquals("0+ results", count(app.tree().dump()));
+    return app;
+  }
+
+  @Test
   void millionRowsSearchAndSteppingStayResponsiveInSlices() throws IOException {
     final int million = 1_000_000;
     final int needleRow = 999_995;

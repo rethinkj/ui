@@ -887,6 +887,45 @@ class TextAreaTest {
   }
 
   @Test
+  void aNewLineHeightKeepsTheTopLine() {
+    float[] lineHeight = {1};
+    App<Model> app = focused("line\n".repeat(60), f -> f.lineHeight(lineHeight[0]));
+    app.select(field(app), 39 * 5, 39 * 5);
+    app.frame();
+    assertEquals(35 * 14, field(app).scrollY(), 0.01, "lines 36 to 40 in view, the caret last");
+    lineHeight[0] = 1.6f;
+    app.invalidate();
+    app.frame();
+    double row = field(app).text().lineHeight() / field(app).text().scale();
+    assertEquals(22, row, "a field of five lines, each taller");
+    assertEquals(35 * row, field(app).scrollY(), 0.01, "still lines 36 to 40");
+    assertEquals(39, caretLine(app));
+
+    // A field of a fixed height shows fewer of the taller lines: the caret's row stays in view.
+    lineHeight[0] = 1;
+    app = focused("line\n".repeat(60), f -> f.lineHeight(lineHeight[0]).h(78));
+    app.select(field(app), 39 * 5, 39 * 5);
+    app.frame();
+    assertEquals(35 * 14, field(app).scrollY(), 0.01);
+    lineHeight[0] = 1.6f;
+    app.invalidate();
+    app.frame();
+    assertEquals(40 * 22 - 70, field(app).scrollY(), 0.01, "the caret's row at the bottom");
+
+    // A view at the end stays there: 61 lines, the last one empty.
+    lineHeight[0] = 1;
+    app.invalidate();
+    app.frame();
+    app.wheel(50, 50, 0, 2000);
+    app.frame();
+    assertEquals(61 * 14 - 70, field(app).scrollY(), 0.01);
+    lineHeight[0] = 1.6f;
+    app.invalidate();
+    app.frame();
+    assertEquals(61 * 22 - 70, field(app).scrollY(), 0.01, "at the end, the caret out of view");
+  }
+
+  @Test
   void aJumpInALongWrappedTextShowsTheCaretsRowAfterTheRowsAboveAreMeasured() {
     // Words of 13 characters, one to a row of 24: each line takes more rows than its length tells.
     String line = "abcdefghijkl ".repeat(8) + "\n";

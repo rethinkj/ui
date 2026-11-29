@@ -1,5 +1,6 @@
 package com.rethinkj.ui.text;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -10,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.Examples;
 import com.rethinkj.ui.text.TextRendering.Hinting;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Rasterizing and the atlas. Skipped without FreeType and HarfBuzz. */
@@ -226,6 +228,32 @@ class AtlasTest {
     assertEquals(32L * 32, atlas.bytes());
     assertEquals(face, atlas.glyph(emoji, 16, LIGHT, grin, 0), "back where it was");
     assertEquals(5L * 32 * 32, atlas.bytes(), "over the bytes rather than dropping the H in use");
+  }
+
+  @Test
+  void removingADroppedPageMovesThePagesAfterItDown() {
+    TextLibraries.assumeLoaded();
+    Font emoji = Examples.emoji();
+    int o = glyph("o");
+    // Room for one color page (4 * 32x32) and one coverage page; an o at 40 pixels fills a page.
+    Atlas atlas = new Atlas(32, 5L * 32 * 32, 100);
+    atlas.nextFrame();
+    atlas.glyph(Font.sans(), 40, LIGHT, o, 0);
+    atlas.nextFrame();
+    Atlas.Slot second = atlas.glyph(Font.sans(), 40, LIGHT, o, 1);
+    assertEquals(1, second.page());
+    atlas.nextFrame();
+    atlas.glyph(emoji, 16, LIGHT, emoji.shape("😀", 16, 1).glyph(0), 0);
+    assertTrue(atlas.pages().getFirst().isDropped(), "the page used least recently");
+
+    assertArrayEquals(new int[] {-1, 0}, atlas.removeDropped(false));
+    assertArrayEquals(new int[0], atlas.removeDropped(true), "no color page dropped");
+    assertEquals(1, atlas.pages().size());
+    atlas.nextFrame();
+    Atlas.Slot moved = atlas.glyph(Font.sans(), 40, LIGHT, o, 1);
+    assertEquals(0, moved.page(), "down by one, with its slot");
+    assertEquals(List.of(second.x(), second.y()), List.of(moved.x(), moved.y()));
+    assertEquals(2, atlas.size(), "kept, not rasterized again");
   }
 
   private static int glyph(String character) {

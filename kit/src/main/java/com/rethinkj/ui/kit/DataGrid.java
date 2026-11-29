@@ -719,7 +719,10 @@ public final class DataGrid {
       return with(new Editing(editing.rows(), true, editing.choices(), editing.editor()));
     }
 
-    /** This column choosing its values from {@code choices}, as a {@link DataType#ENUM} does. */
+    /**
+     * This column choosing its values from {@code choices}, as a {@link DataType#ENUM} does; an
+     * empty choice taken in the editor is the empty text, not NULL.
+     */
     public Column choices(List<String> choices) {
       return with(new Editing(editing.rows(), editing.nullable(), choices, editing.editor()));
     }
@@ -2181,6 +2184,9 @@ public final class DataGrid {
     int recheckRun; // during that pass, the index of the run in skips it is at
     int recheckRow; // and the next cell it checks
     int recheckCol;
+    int[] told =
+        new int[2 * GridFind.TOLD]; // the rows onRows told, newest first, first and past last
+    int tolds; // the ranges in told
     // The last build and its elements, for handlers and public methods.
     Build build;
     App<?> app;
@@ -3106,7 +3112,7 @@ public final class DataGrid {
       body.revealRow(reveal);
     }
     if (options.onRows != null) {
-      body.onRowsBuilt(options.onRows);
+      body.onRowsBuilt(GridFind.onRows(b));
     }
     if (options.onRowsInView != null) {
       body.onRowsInView(options.onRowsInView);
@@ -3535,7 +3541,7 @@ public final class DataGrid {
     if (!due || b.rowCount == 0) {
       return; // headers alone are no reason to fit
     }
-    El.RowsHandler onRows = b.o.onRows;
+    El.RowsHandler onRows = GridFind.onRows(b);
     if (onRows != null) {
       b.body.onRowsBuilt((first, last) -> {
         fit.first = first; // the fit waits for these rows now, not for those it saw

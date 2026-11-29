@@ -84,7 +84,7 @@ Prefer theme tokens (`theme.surface().panel()`, `theme.text().muted()`) over raw
 
 ## Scrollbars
 
-`scrollbars(look)` adds overlay scrollbars whenever content overflows. Dragging the thumb scrolls smoothly; clicking the track scrolls by one page without moving keyboard focus. Pass `theme.scrollbars()` or a custom [`Scrollbars`](/api/com/rethinkj/ui/Scrollbars.html):
+`scrollbars(look)` adds overlay scrollbars whenever content overflows. Whether children overflow is decided before layout rounds them to whole pixels: they scroll when they reach past the end by more than 1/64 px, even if rounding hides it, and not by a pixel that only rounding adds. Dragging the thumb scrolls smoothly; clicking the track scrolls by one page without moving keyboard focus. Pass `theme.scrollbars()` or a custom [`Scrollbars`](/api/com/rethinkj/ui/Scrollbars.html):
 
 | Field | Description |
 | --- | --- |
