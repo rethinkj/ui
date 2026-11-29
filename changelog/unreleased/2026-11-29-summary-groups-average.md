@@ -1,0 +1,1 @@
+- `DataGrid.summaryGroups` shows the average to two digits past the values' largest scale (`Avg 2.33`, not `Avg 2.3333333333333333`) and a value longer than 20 characters to 6 significant digits (`Sum 1E+41`), with the whole value in a tooltip; `Summary.average()` keeps its precision.
