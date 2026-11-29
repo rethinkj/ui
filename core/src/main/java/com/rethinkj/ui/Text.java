@@ -3792,10 +3792,11 @@ public final class Text implements Measure {
   }
 
   /**
-   * Appends up to four thin border rectangles around {@link #outlineFrom}..{@link #outlineTo} in
+   * Appends thin border rectangles around {@link #outlineFrom}..{@link #outlineTo} in
    * {@link #outlineColor}: horizontally from the smallest start column of the range's laid-out
    * non-blank rows to after its widest, and vertically from its first visible line's top to its
-   * last visible line's bottom.
+   * last visible line's bottom, stepping in around text outside the range on its first and last
+   * lines.
    */
   private void addOutlineMarks(List<Row> placed, Lines lines, float thick, List<Mark> out) {
     int a = Math.clamp(outlineFrom, 0, lines.length());
@@ -3805,6 +3806,17 @@ public final class Text implements Measure {
     }
     int firstLine = lines.line(a);
     int lastLine = lines.line(b - 1);
+    // A first or last line whose part of the range is blank, beside other text, is left out.
+    if (firstLine < lastLine
+        && isOutlineBlank(a, lines.end(firstLine))
+        && !isOutlineBlank(lines.start(firstLine), a)) {
+      a = lines.start(++firstLine);
+    }
+    if (firstLine < lastLine
+        && isOutlineBlank(lines.start(lastLine), b)
+        && !isOutlineBlank(b, lines.end(lastLine))) {
+      b = lines.start(lastLine--);
+    }
     int vFirst = lines.visibleAtOrAfter(firstLine);
     int vLast = lines.visibleAtOrBefore(lastLine);
     if (vFirst < 0 || vLast < 0 || vFirst > vLast) {
@@ -3866,12 +3878,10 @@ public final class Text implements Measure {
         : extents.keySet();
     for (int line : measured) {
       Lines.Extent extent = extents.get(line);
-      if (extent != null
-          && line >= vFirst
+      if (line >= vFirst
           && line <= vLast
           && !lines.isHidden(line)
-          && extent.from() == outlinePartFrom(lines, line, firstLine, a)
-          && extent.to() == outlinePartTo(lines, line, lastLine, b)) {
+          && isOutlinePart(extent, lines, line, firstLine, lastLine, a, b)) {
         minX = Math.min(minX, extent.left());
         maxX = Math.max(maxX, extent.right());
       }
@@ -3886,28 +3896,133 @@ public final class Text implements Measure {
     if (x1 <= 0 || x0 >= placedWidth || y1 <= y0) {
       return;
     }
-    float visX0 = Math.max(x0, 0);
-    float visX1 = Math.min(x1, placedWidth);
-    if (visX1 > visX0) {
-      if (y0 + thick > 0 && y0 < placedHeight) {
-        out.add(new Mark(new Box(visX0, y0, visX1 - visX0, thick), outlineColor));
-      }
-      if (y1 > 0 && y1 - thick < placedHeight) {
-        out.add(new Mark(new Box(visX0, y1 - thick, visX1 - visX0, thick), outlineColor));
+    // Where the block's first line starts after other text, or its last line ends before other
+    // text, the outline steps in around that text: bands of {top, bottom, left, right}.
+    float firstLeft = x0;
+    float lastRight = x1;
+    Lines.Extent first = extents.get(firstLine);
+    if (vFirst == firstLine
+        && vFirst < vLast
+        && isOutlinePart(first, lines, firstLine, firstLine, lastLine, a, b)
+        && !isOutlineBlank(lines.start(firstLine), a)) {
+      firstLeft = Math.max(x0, Math.round(first.left() - viewX) - thick);
+    }
+    Lines.Extent last = extents.get(lastLine);
+    if (vLast == lastLine
+        && vFirst < vLast
+        && isOutlinePart(last, lines, lastLine, firstLine, lastLine, a, b)
+        && !isOutlineBlank(b, lines.end(lastLine))) {
+      lastRight = Math.min(x1, Math.round(last.right() - viewX) + thick);
+    }
+    float midTop = firstLeft > x0 ? Math.round(lines.lineTop(firstLine, lh) + lh - viewY) : y0;
+    float midBottom = lastRight < x1 ? Math.round(lines.lineTop(lastLine, lh) - viewY) : y1;
+    List<float[]> bands = new ArrayList<>(3);
+    if (midTop > y0) {
+      bands.add(new float[] {y0, midTop, firstLeft, x1});
+    }
+    if (midBottom > midTop) {
+      bands.add(new float[] {midTop, midBottom, x0, x1});
+    }
+    if (y1 > midBottom) {
+      bands.add(new float[] {midBottom, y1, x0, lastRight});
+    }
+    // Bands that do not overlap, a first line starting right of where the last ends, get a ring
+    // each.
+    int ring = 0;
+    for (int i = 1; i <= bands.size(); i++) {
+      if (i == bands.size()
+          || bands.get(i)[2] >= bands.get(i - 1)[3]
+          || bands.get(i)[3] <= bands.get(i - 1)[2]) {
+        addRing(bands.subList(ring, i), thick, out);
+        ring = i;
       }
     }
-    double innerTop = Math.max(y0 + thick, 0.0);
-    double innerBottom = Math.min(y1 - thick, placedHeight);
-    if (innerBottom > innerTop) {
-      float iy = (float) innerTop;
-      float ih = (float) (innerBottom - innerTop);
-      if (x0 + thick > 0 && x0 < placedWidth) {
-        out.add(new Mark(new Box(x0, iy, thick, ih), outlineColor));
-      }
-      if (x1 > 0 && x1 - thick < placedWidth) {
-        out.add(new Mark(new Box(x1 - thick, iy, thick, ih), outlineColor));
+  }
+
+  /**
+   * Appends the thin border rectangles around the bands, each {top, bottom, left, right}, stacked
+   * from top to bottom and overlapping horizontally: one per edge of the shape they make, on its
+   * inner side, without two covering the same pixel; horizontal ones from top to bottom, then
+   * vertical ones from left to right.
+   */
+  private void addRing(List<float[]> bands, float thick, List<Mark> out) {
+    // The corners clockwise: down the right side, then up the left.
+    List<float[]> corners = new ArrayList<>();
+    for (float[] band : bands) {
+      corners.add(new float[] {band[3], band[0]});
+      corners.add(new float[] {band[3], band[1]});
+    }
+    for (float[] band : bands.reversed()) {
+      corners.add(new float[] {band[2], band[1]});
+      corners.add(new float[] {band[2], band[0]});
+    }
+    for (int i = 0; i < corners.size() && corners.size() > 4; ) {
+      float[] prev = corners.get(Math.floorMod(i - 1, corners.size()));
+      float[] at = corners.get(i);
+      float[] next = corners.get((i + 1) % corners.size());
+      if (prev[0] == at[0] && at[0] == next[0] || prev[1] == at[1] && at[1] == next[1]) {
+        corners.remove(i);
+        i = Math.max(i - 1, 0);
+      } else {
+        i++;
       }
     }
+    // A convex corner belongs to its horizontal edge, a concave one to its vertical edge.
+    int n = corners.size();
+    List<Mark> horizontal = new ArrayList<>();
+    List<Mark> vertical = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+      float[] p = corners.get(i);
+      float[] q = corners.get((i + 1) % n);
+      float pIn = isConvex(corners.get((i + n - 1) % n), p, q) ? 0 : thick;
+      float qIn = isConvex(p, q, corners.get((i + 2) % n)) ? 0 : thick;
+      if (p[1] == q[1]) {
+        boolean rightward = q[0] > p[0];
+        float from = Math.max(rightward ? p[0] - pIn : q[0] - qIn, 0);
+        float to = Math.min(rightward ? q[0] + qIn : p[0] + pIn, placedWidth);
+        float y = rightward ? p[1] : p[1] - thick;
+        if (to > from && y + thick > 0 && y < placedHeight) {
+          horizontal.add(new Mark(new Box(from, y, to - from, thick), outlineColor));
+        }
+      } else {
+        boolean downward = q[1] > p[1];
+        float from = Math.max(downward ? p[1] + thick - pIn : q[1] + thick - qIn, 0);
+        float to = Math.min(downward ? q[1] - thick + qIn : p[1] - thick + pIn, placedHeight);
+        float x = downward ? p[0] - thick : p[0];
+        if (to > from && x + thick > 0 && x < placedWidth) {
+          vertical.add(new Mark(new Box(x, from, thick, to - from), outlineColor));
+        }
+      }
+    }
+    horizontal.sort(Comparator.comparingDouble((Mark m) -> m.box().y())
+        .thenComparingDouble(m -> m.box().x()));
+    vertical.sort(Comparator.comparingDouble((Mark m) -> m.box().x())
+        .thenComparingDouble(m -> m.box().y()));
+    out.addAll(horizontal);
+    out.addAll(vertical);
+  }
+
+  /** Whether the turn from {@code a} through {@code b} to {@code c} goes clockwise on screen. */
+  private static boolean isConvex(float[] a, float[] b, float[] c) {
+    return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0;
+  }
+
+  /** Whether {@code extent} is what was measured of the outline's part of {@code line}. */
+  private static boolean isOutlinePart(
+      Lines.Extent extent, Lines lines, int line, int firstLine, int lastLine, int from, int to) {
+    return extent != null
+        && extent.from() == outlinePartFrom(lines, line, firstLine, from)
+        && extent.to() == outlinePartTo(lines, line, lastLine, to);
+  }
+
+  /** Whether characters {@code from} to {@code to} of the shown string are all blank. */
+  private boolean isOutlineBlank(int from, int to) {
+    for (int i = from; i < to; i++) {
+      if (!isOutlineBlank(shown.charAt(i))) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /** Where the outline's part of {@code line} starts in it. */

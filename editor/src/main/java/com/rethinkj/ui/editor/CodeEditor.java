@@ -853,7 +853,9 @@ public final class CodeEditor {
     /**
      * Whether the {@link #block marked block} also draws a thin outline around its text in the code
      * area, in the accent's edge color, from the smallest start column of its lines to after its
-     * widest line; off unless set.
+     * widest line; off unless set. Where the block's first line starts after other text, or its
+     * last line ends before other text, the outline steps around that text, so it encloses only
+     * the block.
      */
     public State blockOutline(boolean on) {
       blockOutline = on;
