@@ -1,0 +1,1 @@
+- `GridChanges.revision()` tells an app that the values its grid's rows show have changed (an edit, insert, delete, undo, redo or `clear()`), so it can keep something it derives from them, such as a selection's `DataGrid.summary`, between builds.

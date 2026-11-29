@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -70,6 +71,7 @@ class GridChangesTest {
     String[] values = {null, "x", "y", ""};
     for (int step = 0; step < 60; step++) {
       List<Row> before = List.copyOf(rows);
+      int revision = changes.revision();
       int n = rows.size();
       int what = random.nextInt(10);
       String did;
@@ -123,6 +125,7 @@ class GridChangesTest {
       } else if (what < 9) {
         changes.undo();
         if (!undo.isEmpty()) {
+          assertNotEquals(revision, changes.revision(), "undo");
           redo.add(List.copyOf(rows));
           rows = new ArrayList<>(undo.removeLast());
         }
@@ -132,6 +135,7 @@ class GridChangesTest {
       } else {
         changes.redo();
         if (!redo.isEmpty()) {
+          assertNotEquals(revision, changes.revision(), "redo");
           undo.add(List.copyOf(rows));
           rows = new ArrayList<>(redo.removeLast());
         }
@@ -140,11 +144,15 @@ class GridChangesTest {
         continue;
       }
       if (!same(before, rows)) {
+        assertNotEquals(revision, changes.revision(), did);
         undo.add(before);
         redo.clear();
       }
       compare(changes, rows, did);
     }
+    int revision = changes.revision();
+    changes.clear();
+    assertNotEquals(revision, changes.revision(), "clear");
   }
 
   /** The same rows: new ones are told apart by their places only. */
