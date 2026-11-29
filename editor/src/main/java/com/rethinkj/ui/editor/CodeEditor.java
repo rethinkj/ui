@@ -3798,17 +3798,19 @@ public final class CodeEditor {
    * Moves the brackets of {@code folds} across {@code edits}: each
    * bracket moves with the text around it, and a fold whose bracket was deleted or replaced goes.
    * A fold of {@link State#foldRanges} moves with the start of its first line from {@code before}
-   * to {@code after}. Folds not found yet stay as they are.
+   * to {@code after}, and goes with that line. Folds not found yet stay as they are.
    */
   static List<Folded> shiftFolds(TextEdits edits, List<Folded> folds, String before, String after) {
     List<Folded> out = new ArrayList<>(folds.size());
     for (Folded f : folds) {
       if (f.open() == NO_BRACKETS) { // its lines move with the start of its first line
-        int start = edits.mapPoint(lineStart(before, f.lines().first()));
+        int start = edits.mapLineStart(lineStart(before, f.lines().first()));
         if (start >= 0) {
           int shift = lineOf(after, start) - f.lines().first();
-          out.add(
-              new Folded(new El.Fold(f.lines().first() + shift, f.lines().last() + shift), -1, -1));
+          out.add(new Folded(
+              new El.Fold(f.lines().first() + shift, f.lines().last() + shift),
+              NO_BRACKETS,
+              NO_BRACKETS));
         }
         continue;
       }

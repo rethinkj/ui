@@ -3670,12 +3670,17 @@ public final class DataGrid {
       }
       if (icon == null || !icon.alone()) {
         String shown = value == null ? nullText(b, i, c) : oneLine(value);
-        if (!treeColumn && icon == null && detail == null && !seen.add(shown)) {
+        boolean badge = b.o.nullBadge && value == null;
+        // A badge's text is told apart from the same plain text by a character no cell shows.
+        if (!treeColumn
+            && icon == null
+            && detail == null
+            && !seen.add(badge ? "\n" + shown : shown)) {
           continue; // a text alone that was measured
         }
-        // A NULL badge adds its padding on both sides.
-        width += width(style, shown, shaping)
-            + (b.o.nullBadge && value == null ? 2 * theme.space().s() : 0);
+        width += badge
+            ? width(theme.badge().text(), shown, shaping) + 2 * theme.space().s()
+            : width(style, shown, shaping);
         parts++;
       }
       if (detail != null) {
