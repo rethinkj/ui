@@ -2175,7 +2175,12 @@ public final class DataGrid {
     boolean scheduled;
     El bar; // the bar of the last build, which holds the focus while one types in it
     int revealMoves = -1; // the selection's moves when find selected a match, whose column shows
-    boolean skipped; // the scan left out rows that were not loaded
+    GridFind.Skips skips = new GridFind.Skips(); // the rows the scan left out as not loaded
+    boolean recheck; // a build saw one of them loaded: a pass scans those that are
+    GridFind.Skips kept; // during that pass, the rows it found still not loaded
+    int recheckRun; // during that pass, the index of the run in skips it is at
+    int recheckRow; // and the next cell it checks
+    int recheckCol;
     // The last build and its elements, for handlers and public methods.
     Build build;
     App<?> app;
@@ -2674,7 +2679,7 @@ public final class DataGrid {
      * a grid of at most 4096 cells is counted at once, unless matching a long cell runs past the
      * budget.
      * Rows that are not loaded ({@link #loading}) are skipped and never asked for; the count then
-     * ends in {@code +}. The count and the order of the matches are those of the last search:
+     * ends in {@code +} until they arrive, when find scans them without starting over. The count and the order of the matches are those of the last search:
      * changes through {@link #changes} search again, and after the app changes cells otherwise,
      * {@link Find#refresh} does. Needs {@link #select}.
      */
