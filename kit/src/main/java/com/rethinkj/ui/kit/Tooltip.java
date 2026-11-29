@@ -203,7 +203,8 @@ public final class Tooltip {
   private static boolean showsInside(El el) {
     for (El child : el.children()) {
       for (El overlay : child.overlays()) {
-        if (KEY.equals(overlay.key()) || WHOLE.equals(overlay.key()) && shortened(child)) {
+        boolean tip = KEY.equals(overlay.key()) || WHOLE.equals(overlay.key()) && shortened(child);
+        if (tip && overlay.opacity() > 0) { // the view may hide one it attached itself
           return true;
         }
       }
