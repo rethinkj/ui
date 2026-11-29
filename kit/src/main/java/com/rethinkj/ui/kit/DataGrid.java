@@ -1539,6 +1539,7 @@ public final class DataGrid {
     }
 
     public void clear() {
+      keptAt = null; // the app's word wins over following the rows, also where nothing changes
       row = column = anchorRow = anchorColumn = -1;
       ranges.clear();
     }
@@ -1680,21 +1681,25 @@ public final class DataGrid {
 
     /** Selects this cell alone, or its row in {@link Mode#ROWS}, with cursor and anchor on it. */
     public void select(int row, int column) {
+      keptAt = null;
       select(row, column, false);
     }
 
     /** Moves the cursor here and replaces the last range by the one from the anchor to it. */
     public void extend(int row, int column) {
+      keptAt = null;
       extend(row, column, !ranges.isEmpty() && ranges.getLast().wholeRows());
     }
 
     /** Adds this cell, or row, with cursor and anchor on it; removes it where it is selected. */
     public void toggle(int row, int column) {
+      keptAt = null;
       toggle(row, column, false);
     }
 
     /** Selects every row, with the anchor at the first cell; the cursor stays. */
     public void selectAll(int rowCount) {
+      keptAt = null;
       ranges.clear();
       if (rowCount > 0) {
         ranges.add(new Range(0, 0, rowCount - 1, Range.ALL));
@@ -1833,7 +1838,8 @@ public final class DataGrid {
      * the first row in view, and when the selection is as the last build left it but the rows it
      * was on have moved, as when the app sorted, filtered, inserted or removed rows, puts cursor,
      * anchor and ranges on the same rows without revealing the cursor. A selection that changed
-     * meanwhile is taken as it is, for the rows as they are now.
+     * meanwhile, or that the app set, also to what it was, is taken as it is, for the rows as they
+     * are now.
      *
      * @param count the app's rows
      * @param rows the rows shown, with the row to append
@@ -4250,7 +4256,10 @@ public final class DataGrid {
   static void change(Build b, Runnable change) {
     Selection sel = b.sel;
     List<Object> before = sel.snapshot();
+    List<Object> kept = sel.keptAt;
     change.run();
+    sel.keptAt =
+        kept; // the grid's own moves follow the rows where they left the selection as it was
     if (!before.equals(sel.snapshot())) {
       sel.moves++;
       sel.edgeColumn = -1;
