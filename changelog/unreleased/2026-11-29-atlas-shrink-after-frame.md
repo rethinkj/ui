@@ -1,0 +1,1 @@
+- The glyph atlas gives back the pages a frame needed beyond its byte budget once later frames no longer use them, instead of keeping them, and with them their native and GPU memory, for good.

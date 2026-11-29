@@ -5,12 +5,13 @@ el 0,0 520x300
       text "0 rows" 81,25 41x16
       el 130,33 361x0
     el 13,53 494x30
-      el #filters role=list label="Filters" 25,53 175x22
-        el role=listitem label="customer contains zoe" 25,53 175x22
-          text label="filter" "\u{E609}" 33,58 12x12
-          text "customer contains zoe" 47,57 131x15
-          el #remove role=button label="Remove customer contains zoe" 180,55 18x18
-            text label="dismiss" "\u{F367}" 183,58 12x12
+      el 21,49 189x30
+        el #filters role=list label="Filters" 21,49 189x30
+          el role=listitem label="customer contains zoe" 25,53 175x22
+            text label="filter" "\u{E609}" 33,58 12x12
+            text "customer contains zoe" 47,57 131x15
+            el #remove role=button label="Remove customer contains zoe" 180,55 18x18
+              text label="dismiss" "\u{F367}" 183,58 12x12
     el #orders role=grid label="Orders" 13,83 494x204
       el #content 13,83 494x204
         el #header 13,83 494x25

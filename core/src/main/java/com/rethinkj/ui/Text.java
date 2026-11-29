@@ -1051,8 +1051,13 @@ public final class Text implements Measure {
     }
   }
 
-  /** For {@link App}: whether characters the fonts lack come from the system's fonts. */
-  void systemFonts(boolean on) {
+  /**
+   * Sets whether characters the fonts lack come from the system's fonts ({@link
+   * Font#withSystemFonts}). {@link App} sets it from {@link App#systemFonts()} for the text it lays
+   * out; a component that measures text while it is built sets it from {@link WindowState#CURRENT},
+   * so that it gets the width layout will.
+   */
+  public void systemFonts(boolean on) {
     if (on != systemFonts) {
       systemFonts = on;
       invalidate();
@@ -2569,6 +2574,19 @@ public final class Text implements Measure {
     return new CaretPos(fromGlyphs(best), HintStop.DEFAULT);
   }
 
+  /** The start of the row of a multi-line field at a height, as a position of the shown string. */
+  int rowStartAt(float y) {
+    Lines lines = shownLines();
+    if (lines.hasBlocks()) {
+      int slot = lines.slotAt(y, lineHeight);
+      return inBlockBand(lines, slot, y)
+          ? blockClickPosition(lines, slot)
+          : lines.start(slot) + para(slot).rowStart(rowInLine(lines, slot, y));
+    }
+    int[] at = rowAt(y);
+    return at[0] < 0 ? 0 : lines.start(at[0]) + para(at[0]).rowStart(at[1]);
+  }
+
   /**
    * The start of the grapheme of the shown string under a point: the last one that starts left of
    * it, the first one left of the line.
@@ -3355,6 +3373,20 @@ public final class Text implements Measure {
       py = top + (line - whole) * (next - top);
     }
     return py / scale;
+  }
+
+  /**
+   * For {@link App#scrollToBlock}: the vertical scroll offset in logical pixels of the top of the
+   * first block equal to {@code block}, as last laid out, or NaN when no block shown is equal.
+   */
+  double blockToOffset(El.Block block) {
+    Lines ls = shownLines();
+    for (int i = 0; i < ls.activeBlockCount(); i++) {
+      if (ls.activeBlock(i).equals(block)) {
+        return ls.blockTop(i, lineHeight) / scale;
+      }
+    }
+    return Double.NaN;
   }
 
   /** The vertical scroll of a multi-line field in physical pixels; 0 for other text. */
@@ -4259,8 +4291,11 @@ public final class Text implements Measure {
     return out;
   }
 
-  /** Whether characters the fonts lack come from the system's fonts. */
-  boolean systemFonts() {
+  /**
+   * Whether characters the fonts lack come from the system's fonts: what {@link
+   * #systemFonts(boolean)} last set, as {@link App} does for the text it lays out.
+   */
+  public boolean systemFonts() {
     return systemFonts;
   }
 

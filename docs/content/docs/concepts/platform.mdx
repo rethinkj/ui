@@ -38,7 +38,7 @@ Save `window.placement()` before closing and pass it to `options.placement(...)`
 
 In a frameless window, mark your custom title bar elements with `El.windowPart(part)` so dragging, edge resizing, double-click maximize, and Windows 11 snap layouts work natively. The kit's [TitleBar](/docs/components/title-bar) does this automatically.
 
-Inside your view, read `WindowState.CURRENT.get()` to check `active()` and `maximized()` (for example, to show a Restore icon or dim an inactive title bar). You can also read `scale()` to measure text at the window's layout scale (call `text.scale(scale)` before `measure`). Window parts continue to work even when a modal dialog is open.
+Inside your view, read `WindowState.CURRENT.get()` to check `active()` and `maximized()` (for example, to show a Restore icon or dim an inactive title bar). You can also read `scale()` and `systemFonts()` to measure text as the window shapes it (call `text.scale(scale)` and `text.systemFonts(on)` before `measure`). Window parts continue to work even when a modal dialog is open.
 
 | [`WindowPart`](/api/com/rethinkj/ui/WindowPart.html) | Behavior |
 | --- | --- |

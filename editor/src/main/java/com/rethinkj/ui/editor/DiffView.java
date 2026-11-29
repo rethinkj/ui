@@ -159,6 +159,8 @@ public final class DiffView {
 
     // The widest old line of each split removed run, by its first old line, for unified blocks.
     private final Map<Integer, String> widestRemoved = new HashMap<>();
+    // The first block of each change's removed lines in unified, by the change's first old line.
+    private final Map<Integer, El.Block> firstRemoved = new HashMap<>();
 
     // Line action for unified removed rows, and its active drag-selection preview.
     private LineAction lineAction;
@@ -378,9 +380,10 @@ public final class DiffView {
       } else if (hunk.newStart() == 0) {
         y = 0; // the removed lines come first
       } else {
-        // One line height below the top of line newStart - 1, whatever blocks follow it; below
-        // line 0 the offsets step by whole line heights.
-        y = text.lineToOffset(hunk.newStart() - 1.0) + text.lineToOffset(0) - text.lineToOffset(-1);
+        // The removed lines' first block, below any block of line newStart - 1 such as a card,
+        // whose height the field may measure only after the caret's jump.
+        app.scrollToBlock(field, firstRemoved.get(hunk.oldStart()));
+        return;
       }
       app.scrollTo(field, 0, Math.max(0, y));
     }
@@ -831,6 +834,12 @@ public final class DiffView {
       }
     }
     setDiffMarkup(state.newEditor, state.newDisplayed, newDiffMarks);
+    state.firstRemoved.clear();
+    deletedMap.forEach((block, chunk) -> {
+      if (chunk.from() == chunk.runFrom()) {
+        state.firstRemoved.put(chunk.runFrom(), block);
+      }
+    });
 
     int markerSlots = unifiedMarkerSlots(state.newDisplayed, newMarks, newDiffMarks, unifiedOld);
     state.newEditor.minMarkerSlots(markerSlots);

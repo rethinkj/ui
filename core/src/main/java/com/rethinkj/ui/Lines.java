@@ -175,7 +175,10 @@ final class Lines {
   /** For tests: how many cells the gutter of the fields that showed these lines built. */
   int gutterCells;
 
-  /** For tests: how many times the highlighter was asked about a line of this text. */
+  /**
+   * How many times the highlighter was asked about a line of this text: for tests, and for the app
+   * to tell whether a build for bracket lookups read on.
+   */
   int highlighted;
 
   private Lines(int[] starts, int count, int length) {

@@ -1,0 +1,1 @@
+- `DataGrid`: Delete clears a cell of a column without NULL to the empty text when the column offers an empty choice, instead of leaving it unchanged.
