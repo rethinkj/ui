@@ -136,7 +136,11 @@ final class GridEdit {
     };
   }
 
-  /** The value an editor's text stands for: in a column that is not text, empty is NULL. */
+  /**
+   * The value an editor's or a pasted field's text stands for: in a column that is not text, empty
+   * is NULL, in an {@link DataType#ENUM} column too. A choice taken from an enumeration's list is
+   * not normalized: an empty choice stays the empty text.
+   */
   static String normalize(Column c, String text) {
     return text != null && text.isEmpty() && !textLike(c) ? null : text;
   }
@@ -280,7 +284,10 @@ final class GridEdit {
     int column = sel.edit.column;
     Column c = b.columns.get(column);
     CellEditMode mode = sel.edit.mode; // the app's handler may close the editor
-    String value = normalize(c, sel.edit.draft);
+    // A choice is a literal value, an empty one too; the field of a long one is not the draft.
+    boolean chosen =
+        mode instanceof CellEditMode.ChoiceMenu || mode instanceof CellEditMode.ChoiceSearch;
+    String value = chosen ? sel.edit.draft : normalize(c, sel.edit.draft);
     // Nothing changed: nothing to check.
     boolean same = sel.edit.noValue || !sel.edit.blank && Objects.equals(value, sel.edit.original);
     String error = same ? null : mode.check(c, value);
