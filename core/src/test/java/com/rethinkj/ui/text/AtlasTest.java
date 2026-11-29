@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -248,7 +247,7 @@ class AtlasTest {
     assertTrue(atlas.pages().getFirst().isDropped(), "the page used least recently");
 
     assertArrayEquals(new int[] {-1, 0}, atlas.removeDropped(false));
-    assertNull(atlas.removeDropped(true), "no color page dropped");
+    assertArrayEquals(new int[0], atlas.removeDropped(true), "no color page dropped");
     assertEquals(1, atlas.pages().size());
     atlas.nextFrame();
     Atlas.Slot moved = atlas.glyph(Font.sans(), 40, LIGHT, o, 1);

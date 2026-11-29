@@ -358,7 +358,7 @@ public final class Atlas {
    * it is built, and moves its own glyphs with the result.
    *
    * @param color the color pages rather than the coverage pages
-   * @return for each page of the list before, its index now, or -1 for a dropped page; null if no
+   * @return for each page of the list before, its index now, or -1 for a dropped page; empty if no
    *     page was dropped
    */
   public int[] removeDropped(boolean color) {
@@ -369,7 +369,7 @@ public final class Atlas {
       moved[i] = list.get(i).isDropped() ? -1 : kept++;
     }
     if (kept == list.size()) {
-      return null;
+      return new int[0];
     }
     list.removeIf(Page::isDropped);
     for (Entry entry : entries.values()) { // no entry lies in a dropped page

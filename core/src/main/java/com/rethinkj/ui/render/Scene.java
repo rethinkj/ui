@@ -787,7 +787,7 @@ public final class Scene {
 
   /** Moves the glyphs of a kind to the pages {@link Atlas#removeDropped} moved theirs to. */
   private void movePages(int kind, int[] moved) {
-    for (int i = 0; moved != null && i < count; i++) {
+    for (int i = 0; moved.length > 0 && i < count; i++) {
       if (getInt(i, KIND) == kind) {
         data.set(ValueLayout.JAVA_INT, (long) i * STRIDE + PAGE, moved[getInt(i, PAGE)]);
       }
