@@ -1080,7 +1080,14 @@ public final class Tree {
     int from = rows.selected;
     N node = from < 0 ? null : rows.node(from);
     boolean open = node != null && !model.isLeaf(node) && isOpen.test(node);
-    int page = Math.max(1, (int) (tree.height() / height));
+    // A page is the rows wholly in view: above the bars along its bottom, inside its padding.
+    float rowsHigh = tree.height()
+        - tree.coverY()
+        - tree.border(Side.TOP)
+        - tree.padding(Side.TOP)
+        - tree.border(Side.BOTTOM)
+        - tree.padding(Side.BOTTOM);
+    int page = Math.max(1, (int) (rowsHigh / height)); // 1 also for a NaN padding
     int inView = rows.nodeFrom((int) Math.ceil(tree.scrollY() / height), 1);
     int next = switch (k.name()) {
       case "ArrowUp" -> from < 0 ? inView : rows.nodeFrom(from - 1, -1);
