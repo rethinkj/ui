@@ -107,6 +107,7 @@ When a backend commit fails, mark the rejected cells with `changes.error(change,
 | --- | --- |
 | `count()`, `isEmpty()` | Number of pending row changes |
 | `canUndo()`, `canRedo()`, `undo()`, `redo()` | Undo/redo history state and actions |
+| `forgetHistory()` | Drop the undo/redo history but keep the pending changes and their errors, as when rows keyed by index are reloaded and an index now holds another row |
 | `changes()`, `changes(table, columns)` | List of pending changes (as text or typed values via [GridTable](/docs/components/data-grid/typed)) |
 | `set(row, column, value)`, `set(cells)` | Programmatically stage cell edits as one undo step |
 | `rows(rows)` | Update underlying `Rows` after sorting or filtering while preserving keyed changes |
