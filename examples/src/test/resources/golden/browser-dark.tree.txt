@@ -39,7 +39,7 @@ el 0,0 900x520
           text label="save" "\u{EA43}" 773,45 16x16
           text "Commit (4)" 793,45 69x16
       el 9,73 882x30
-        el 25,73 174x22
+        el 21,69 188x30
           el #filters role=list label="Filters" 21,69 188x30
             el role=listitem label="status in paid, shipped" 25,73 174x22
               text label="filter" "\u{E609}" 33,78 12x12

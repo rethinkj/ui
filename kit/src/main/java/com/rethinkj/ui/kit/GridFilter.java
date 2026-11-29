@@ -528,7 +528,7 @@ final class GridFilter {
     float strip = Math.max(ring, theme.scrollbars().strip());
     float line = theme.size().control();
     // At most BAR_LINES lines, then it scrolls, so that many filters leave the grid its height.
-    // The padding, taken back by the margin, keeps the rings and the bar clear of the clip.
+    // The padding keeps the rings and the bar clear of the clip.
     El bar = row()
         .key("filters")
         .role("list")
@@ -542,8 +542,7 @@ final class GridFilter {
         .maxSize(
             Float.POSITIVE_INFINITY,
             BAR_LINES * line + (BAR_LINES - 1) * theme.space().xs() + 2 * ring)
-        .padding(ring, strip, ring, ring)
-        .margin(-ring, -strip, -ring, -ring);
+        .padding(ring, strip, ring, ring);
     for (Filter f : filters) {
       String title = f.column() < columns.size()
           ? columns.get(f.column()).title()
@@ -561,7 +560,8 @@ final class GridFilter {
           .key("clear-filters"));
     }
     // A scroll area gives way to nothing in a column; this row keeps its height but not its width.
-    El fit = row().child(bar);
+    // Its margin takes back the padding and leaves the bar and the rings within its hit area.
+    El fit = row().margin(-ring, -strip, -ring, -ring).child(bar);
     fit.style().minWidth = Len.px(0);
     return fit;
   }

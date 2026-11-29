@@ -168,6 +168,17 @@ class DataBrowserTest {
     float row = browser.theme().grid().rowHeight();
     assertTrue(rows >= 2 * row, "rows clear of the scrollbar: " + dump);
     assertTrue(line(dump, "#filters ").contains(" thumb-y "), "the filters scroll: " + dump);
+
+    // The thumb drags, and the last badge, scrolled into view, removes its filter.
+    Script.run("""
+        size 480 320
+        down #filters at right-5,top+6
+        move #filters at right-5,bottom-2
+        up #filters at right-5,bottom-2
+        frame
+        press label="Remove product contains "
+        frame""", app, out);
+    assertEquals(filters.subList(0, 9), browser.filters);
   }
 
   @Test

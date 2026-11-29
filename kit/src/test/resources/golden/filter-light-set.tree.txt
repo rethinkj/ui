@@ -1,5 +1,5 @@
 el 0,0 640x260
-  el 8,8 624x24
+  el 4,4 638x32
     el #filters role=list label="Filters" 4,4 523x32
       el role=listitem label="status in paid, pending, shipped" 8,9 228x22
         text label="filter" "\u{E609}" 16,14 12x12
