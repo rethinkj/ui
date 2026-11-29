@@ -527,11 +527,18 @@ class CompletionTest {
     String[] columns = {"columns not read"};
     App<Query> app = app();
     app.state().completion.documentation("doc", entry -> Markdown.parse(columns[0]));
-    Script.run(
-        "size 640 220\nframe\npress #query\ntype \"SELECT c\"\nkey Space control\nframe\n"
-            + "advance 0.6\nframe\nawait\nframe\nsnap s",
-        app,
-        out);
+    Script.run("""
+        size 640 220
+        frame
+        press #query
+        type "SELECT c"
+        key Space control
+        frame
+        advance 0.6
+        frame
+        await
+        frame
+        snap s""", app, out);
     String tree = java.nio.file.Files.readString(out.resolve("s.tree.txt"));
     assertTrue(tree.contains("columns not read"), tree);
 
