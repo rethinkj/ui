@@ -16,6 +16,7 @@ import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.TextEdit;
 import com.rethinkj.ui.Work;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -111,10 +112,20 @@ public final class Find {
     // The revision of the field's text that the scope's offsets are in, and that text.
     long scopeRevision;
     String scopeBase;
-    // Text deleted from the scope's start and end, which an insertion there puts back, as undo
-    // does.
-    String scopeHead = "";
-    String scopeTail = "";
+    // The field's undo steps that deleted at the scope's start and end, the latest first: an undo
+    // that inserts one's text there puts the scope's part of it back in.
+    final ArrayDeque<Deleted> scopeHead = new ArrayDeque<>();
+    final ArrayDeque<Deleted> scopeTail = new ArrayDeque<>();
+    // The deletions by Delete and Backspace that the field groups into its last undo step, Delete
+    // on at the same
+    // offset and Backspace on up to where the last one began: where the last one was (-1 for none),
+    // what they took and how much of it from the scope, and the edge's list it heads once they
+    // reach an edge.
+    int runAt = -1;
+    String runText = "";
+    int runIn;
+    ArrayDeque<Deleted> runEdge;
+    boolean deleteKey; // the last key the field had was Delete or Backspace
     // The field's editing state when it has none of its own, whose edits move the scope along.
     final FieldState fieldState = new FieldState();
     int caret;
@@ -341,6 +352,9 @@ public final class Find {
       field.onSelect((caret, anchor) -> {
         state.caret = caret;
         state.anchor = anchor;
+        if (caret != anchor || caret != state.runAt) {
+          state.runAt = -1; // the caret moved, which ends the field's undo step
+        }
         if (ownSelect != null) {
           ownSelect.select(caret, anchor);
         }
@@ -351,7 +365,29 @@ public final class Find {
       state.jump = null;
       state.jumpText = null;
     }
-    field.onKeyFirst(k -> fieldKey(state, k));
+    field.onKeyFirst(k -> {
+      if (fieldKey(state, k)) {
+        return true;
+      }
+      int other = k.modifiers() & ~Key.SHIFT;
+      switch (k.name()) {
+        case "Delete" -> state.deleteKey = k.modifiers() == 0 || k.modifiers() == Key.CONTROL;
+        case "Backspace" -> state.deleteKey = other == 0 || other == Key.CONTROL;
+        case "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+            "Home",
+            "End",
+            "PageUp",
+            "PageDown" -> {
+          state.runAt = -1; // moving ends the field's undo step, also End where the caret is
+          state.deleteKey = false;
+        }
+        default -> state.deleteKey = false;
+      }
+      return false;
+    });
     Pattern pattern = state.open && state.mode != Mode.LINE ? state.pattern() : null;
     if (pattern != null) {
       search(app, state, pattern, text);
@@ -426,6 +462,7 @@ public final class Find {
   }
 
   private static void open(State state, Mode mode) {
+    state.runAt = -1; // the focus leaves the field, which ends its undo step
     El field = state.field;
     if (field == null) {
       return;
@@ -470,11 +507,11 @@ public final class Find {
         if (s < e && !oneLine) { // the lines a search in the selection keeps to
           state.scopeFrom = s;
           state.scopeTo = e;
-          state.scopeHead = state.scopeTail = "";
+          forgetDeleted(state);
         } else if (!wasOpen) {
           state.scopeFrom = state.scopeTo = 0;
           state.inSelection = false;
-          state.scopeHead = state.scopeTail = "";
+          forgetDeleted(state);
         }
       }
     }
@@ -744,37 +781,76 @@ public final class Find {
     }
     for (TextEdit edit : edits) {
       int at = edit.from();
+      int cut = edit.to();
       int from = state.scopeFrom;
       int to = state.scopeTo;
       String put = edit.text();
-      if (at == edit.to() && at == to) { // inserted at the end: in if it puts back the tail
-        String tail = state.scopeTail;
-        int back = put.startsWith(tail) ? tail.length() : tail.startsWith(put) ? put.length() : 0;
-        state.scopeTail = tail.substring(back);
-        state.scopeTo += back;
+      int runAt = state.runAt;
+      boolean deleteKey = state.deleteKey;
+      state.runAt = -1;
+      state.deleteKey = false;
+      Deleted tail = state.scopeTail.peek();
+      if (at == cut && at == to) { // inserted at the end: in if it undoes a deletion there
+        if (tail != null && put.equals(tail.text())) {
+          state.scopeTail.pop();
+          state.scopeTo += tail.in();
+        }
         continue;
       }
-      if (at == edit.to() && at == from && !state.scopeHead.isEmpty()) { // and at the start
-        String head = state.scopeHead;
-        int back = put.endsWith(head) ? head.length() : head.endsWith(put) ? put.length() : 0;
-        if (back > 0) {
-          state.scopeHead = head.substring(0, head.length() - back);
-          state.scopeFrom = at + put.length() - back;
-          state.scopeTo += put.length();
-          continue;
-        }
+      Deleted head = state.scopeHead.peek();
+      if (at == cut && at == from && head != null && put.equals(head.text())) { // and at the start
+        state.scopeHead.pop();
+        state.scopeFrom = at + put.length() - head.in();
+        state.scopeTo += put.length();
+        continue;
       }
       if (put.isEmpty() && edits.size() == 1 && base != null) { // base is the text it applies to
-        int cut = edit.to();
-        if (at >= from && at < to && cut >= to) {
-          state.scopeTail = base.substring(at, to) + (cut == to ? state.scopeTail : "");
-        } else if (at <= from && cut > from && cut < to) {
-          state.scopeHead = (at == from ? state.scopeHead : "") + base.substring(from, cut);
+        String gone = base.substring(at, cut);
+        int in = Math.max(0, Math.min(cut, to) - Math.max(at, from));
+        if (deleteKey && at == runAt) {
+          state.runText += gone;
+          state.runIn += in;
+        } else if (deleteKey && cut == runAt) {
+          state.runText = gone + state.runText;
+          state.runIn += in;
+        } else {
+          state.runText = gone;
+          state.runIn = in;
+          state.runEdge = null;
         }
+        ArrayDeque<Deleted> edge = at <= to && cut >= to
+            ? state.scopeTail
+            : at <= from && cut >= from ? state.scopeHead : null;
+        Deleted step = new Deleted(state.runText, state.runIn);
+        if (edge != null && edge != state.runEdge) {
+          state.runEdge = edge;
+          edge.push(step);
+          if (edge.size() > 100) { // as many steps as the field's undo history keeps
+            edge.removeLast();
+          }
+        } else if (state.runEdge != null) {
+          state.runEdge.pop();
+          state.runEdge.push(step);
+        }
+        state.runAt = deleteKey ? at : -1;
       }
-      state.scopeFrom = follow(state.scopeFrom, edit, true, text);
+      state.scopeFrom = follow(from, edit, true, text);
       state.scopeTo = follow(to, edit, false, text);
     }
+  }
+
+  /**
+   * An undo step of the field that deleted {@code text} at an edge of the scope, of which {@code in}
+   * characters were the scope's: its start at the scope's end, its end at the scope's start.
+   */
+  private record Deleted(String text, int in) {}
+
+  /** Forgets the text deleted at the scope's edges and the run of deletions in it. */
+  private static void forgetDeleted(State state) {
+    state.scopeHead.clear();
+    state.scopeTail.clear();
+    state.runAt = -1;
+    state.runEdge = null;
   }
 
   /**

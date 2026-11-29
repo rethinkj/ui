@@ -1,0 +1,1 @@
+- Fixed: with "Find in selection" on, undoing deletions at the start or end of the lines searched in could leave part of the restored text outside them: characters deleted one by one with Delete or Backspace until they reached that edge, or several deletions there undone one after another. Each undo now puts back what its step took from those lines.
