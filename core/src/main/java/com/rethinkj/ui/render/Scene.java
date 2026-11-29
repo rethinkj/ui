@@ -735,7 +735,8 @@ public final class Scene {
    * Builds the scene of {@code root} in place of what this scene held, in the buffers it already
    * has, with its atlas and {@link TextRendering}. Once those buffers are large enough, refilling
    * the scene for each frame allocates no native memory. This starts a {@link Atlas#nextFrame
-   * frame} of the atlas, takes the pages it dropped out of it ({@link Atlas#removeDropped}), and
+   * frame} of the atlas, drops the pages beyond its bytes that the frame did not use ({@link
+   * Atlas#shrink}), takes the pages it dropped out of it ({@link Atlas#removeDropped}), and
    * overwrites what {@link #data()}, {@link #clips()} and {@link #images()} returned before; {@link
    * #imageMemory()} stays as set.
    *
@@ -780,6 +781,7 @@ public final class Scene {
       }
       add(overlay, 0, 0, 1, 0, Float.NaN, 0, false, null);
     }
+    atlas.shrink();
     movePages(GLYPH, atlas.removeDropped(false));
     movePages(COLOR_GLYPH, atlas.removeDropped(true));
     return this;

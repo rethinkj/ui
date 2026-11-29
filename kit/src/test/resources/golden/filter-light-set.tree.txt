@@ -1,17 +1,18 @@
 el 0,0 640x260
-  el #filters role=list label="Filters" 8,8 624x24
-    el role=listitem label="status in paid, pending, shipped" 8,9 228x22
-      text label="filter" "\u{E609}" 16,14 12x12
-      text "status in paid, pending, shipped" 30,13 184x15
-      el #remove role=button label="Remove status in paid, pending, shipped" 216,11 18x18
-        text label="dismiss" "\u{F367}" 219,14 12x12
-    el role=listitem label="customer contains lovelace" 238,9 201x22
-      text label="filter" "\u{E609}" 246,14 12x12
-      text "customer contains lovelace" 260,13 157x15
-      el #remove role=button label="Remove customer contains lovelace" 419,11 18x18
-        text label="dismiss" "\u{F367}" 422,14 12x12
-    el #clear-filters role=button label="Clear all" 441,8 76x24
-      text "Clear all" 454,12 50x16
+  el 4,4 628x32
+    el #filters role=list label="Filters" 4,4 523x32
+      el role=listitem label="status in paid, pending, shipped" 8,9 228x22
+        text label="filter" "\u{E609}" 16,14 12x12
+        text "status in paid, pending, shipped" 30,13 184x15
+        el #remove role=button label="Remove status in paid, pending, shipped" 216,11 18x18
+          text label="dismiss" "\u{F367}" 219,14 12x12
+      el role=listitem label="customer contains lovelace" 238,9 201x22
+        text label="filter" "\u{E609}" 246,14 12x12
+        text "customer contains lovelace" 260,13 157x15
+        el #remove role=button label="Remove customer contains lovelace" 419,11 18x18
+          text label="dismiss" "\u{F367}" 422,14 12x12
+      el #clear-filters role=button label="Clear all" 441,8 76x24
+        text "Clear all" 454,12 50x16
   el #ledger role=grid label="Ledger" 8,36 624x216 thumb-x 10,244 469.51x6 focused
     el #content 8,36 824x216
       el #header 8,36 824x25

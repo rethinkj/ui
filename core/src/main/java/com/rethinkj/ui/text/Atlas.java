@@ -31,8 +31,9 @@ import java.util.Map;
  * to empty, pages of the other kind are {@linkplain Page#isDropped dropped}, those used least
  * recently first, until the new page fits. None of this touches a glyph used since the last {@link
  * #nextFrame}: the current frame may need more than the bounds, and then the atlas grows beyond
- * them. {@link #removeDropped} then takes the dropped pages out of the lists, so that a renderer
- * needs no more layers than the pages that hold texels.
+ * them, until {@link #shrink} drops the pages a later frame no longer uses. {@link #removeDropped}
+ * then takes the dropped pages out of the lists, so that a renderer needs no more layers than the
+ * pages that hold texels.
  *
  * <p>Each page records the region that changed since it was last {@link Page#takeChanged taken},
  * so that a renderer uploads only that.
@@ -350,6 +351,27 @@ public final class Atlas {
   public void nextFrame() {
     frame++;
     Font.nextFrame();
+  }
+
+  /**
+   * While the pages take more than the bytes, {@linkplain Page#isDropped drops} those this frame
+   * has not used, those used least recently first, so that the pages a frame needed beyond the
+   * bytes go with the first frame that no longer uses them. A scene calls this once it is built,
+   * before {@link #removeDropped}.
+   */
+  public void shrink() {
+    while (bytes() > maxBytes) {
+      int coverage = leastRecentlyUsedPage(pages);
+      int color = leastRecentlyUsedPage(colorPages);
+      if (coverage < 0 && color < 0) {
+        return;
+      }
+      boolean dropColor =
+          coverage < 0 || color >= 0 && colorPages.get(color).used < pages.get(coverage).used;
+      int index = dropColor ? color : coverage;
+      forget(dropColor, index);
+      pages(dropColor).get(index).drop();
+    }
   }
 
   /**

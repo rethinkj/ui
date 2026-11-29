@@ -13,29 +13,34 @@ final class TextSizing {
   private TextSizing() {}
 
   /**
-   * The width a text element takes on one line, in logical pixels, shaped at the scale of the
-   * window that shows the view being built. Only for a build: elsewhere the scale is 1.
+   * The width a text element takes on one line, in logical pixels, shaped as the window that shows
+   * the view being built shapes it: at its scale, falling back to the system's fonts if it does.
+   * Only for a build: elsewhere the scale is 1, without the system's fonts.
    */
   static float natural(El text) {
-    if (text.text() != null) {
-      text.text().scale(WindowState.CURRENT.get().scale());
-    }
+    shapeAsShown(text);
     return measured(text);
   }
 
   /**
    * The narrowest width a wrapping text element takes without breaking a word (its widest word), in
-   * logical pixels at the scale of the window that shows the view being built.
+   * logical pixels, shaped as the window that shows the view being built shapes it.
    */
   static float minimum(El text) {
-    if (text.text() != null) {
-      text.text().scale(WindowState.CURRENT.get().scale());
-    }
+    shapeAsShown(text);
     return text.text() == null
         ? 0
         : text.text()
             .measure(Float.NaN, Float.NaN, Measure.MIN_CONTENT, Measure.MAX_CONTENT)
             .width();
+  }
+
+  private static void shapeAsShown(El text) {
+    if (text.text() != null) {
+      WindowState window = WindowState.CURRENT.get();
+      text.text().scale(window.scale());
+      text.text().systemFonts(window.systemFonts());
+    }
   }
 
   /** The width a text element takes on one line, in logical pixels at its current scale. */

@@ -4388,7 +4388,7 @@ public final class App<S> {
     El built = Windows.CURRENT.with(
         windows,
         () -> WindowState.CURRENT.with(
-            new WindowState(active, maximized, scale), () -> view.apply(state)));
+            new WindowState(active, maximized, scale, systemFonts), () -> view.apply(state)));
     buildNanos += System.nanoTime() - start;
     El.fix(built);
     shown = applyLooks(built, ids);

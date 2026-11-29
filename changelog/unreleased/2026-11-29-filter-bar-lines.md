@@ -1,0 +1,1 @@
+- Fixed: `DataGrid.filterBar` takes at most two lines and scrolls beyond them, so that many filters no longer squeeze the grid below it in a short window. A filter badge wider than the bar is shortened with an ellipsis, keeping its remove button in reach.
