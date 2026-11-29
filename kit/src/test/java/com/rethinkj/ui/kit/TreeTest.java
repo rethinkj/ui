@@ -1379,6 +1379,20 @@ class TreeTest {
     assertEquals("a.txt AFTER f013.txt", folders.log.getLast());
   }
 
+  @Test
+  void aPageMovesByTheRowsWhollyInViewAboveTheBarOfAnAreaAroundAndInsideThePadding()
+      throws IOException {
+    Folders folders = new Folders(100);
+    folders.wide = true;
+    folders.padding = 4;
+    App<Folders> app = new App<>(folders, Folders::area);
+    run(app, "frame\nfocus #tree\nkey Home\nframe\nkey PageDown\nframe");
+    assertEquals(10, find(app, "tree").coverY(), "the area's bar covers the tree's bottom");
+    // The tree is 300 high: 8 of padding and 10 under the bar leave 282, 11 rows of 24 whole.
+    // Without either, 12 would fit, and the page would end on f008.txt, half under the bar.
+    assertEquals("f007.txt", folders.selected, "11 rows down from docs");
+  }
+
   /** A chain of twelve open folders, n1 holding n2 down to the leaf n12, and the root other. */
   private static final class Chain implements Tree.Model<String> {
     final Tree.Dragging dragging = new Tree.Dragging();
