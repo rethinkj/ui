@@ -553,6 +553,16 @@ public final class GridChanges {
     layout();
   }
 
+  /**
+   * Forgets the history of undo and redo but keeps the changes and their errors: when the keys
+   * the history holds name other rows now, as an index does after the app loaded other rows at
+   * it. The values shown stay, and so does {@link #revision()}.
+   */
+  public void forgetHistory() {
+    undo.clear();
+    redo.clear();
+  }
+
   // Inside
 
   private void apply(List<Op> step) {
