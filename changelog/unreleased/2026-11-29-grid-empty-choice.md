@@ -1,1 +1,1 @@
-- An empty choice (`""`) of a `DataGrid` column with `choices(list)` hands on the empty string when chosen or pasted, not `NULL`.
+- Choosing an empty choice (`""`) of a `DataGrid` column with `choices(list)` in the cell editor now hands on the empty string, not `NULL`.

@@ -721,7 +721,7 @@ public final class DataGrid {
 
     /**
      * This column choosing its values from {@code choices}, as a {@link DataType#ENUM} does; an
-     * empty choice is the empty text, not NULL.
+     * empty choice taken in the editor is the empty text, not NULL.
      */
     public Column choices(List<String> choices) {
       return with(new Editing(editing.rows(), editing.nullable(), choices, editing.editor()));

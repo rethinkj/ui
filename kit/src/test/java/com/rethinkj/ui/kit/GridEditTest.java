@@ -507,6 +507,13 @@ class GridEditTest {
     run(app, "press #cell-0-5\nframe\nkey Enter\nframe\nadvance 1\nframe");
     run(app, "press #item-0\nframe");
     assertEquals(List.of("commit 0,5 "), ledger.log, "the empty text, not null");
+
+    Ledger longer = new Ledger(T, 40); // and in the field that filters a long one
+    longer.choices = List.of("", "a", "b", "c", "d", "e", "f", "g", "h", "i");
+    app = start(longer);
+    run(app, "press #cell-0-5\nframe\nkey Enter\nframe\nadvance 1\nframe");
+    run(app, "press #option-0\nframe");
+    assertEquals(List.of("commit 0,5 "), longer.log, app.tree().dump());
   }
 
   /** More choices than a menu shows at once: the editor is a field that filters them. */
