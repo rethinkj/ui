@@ -128,7 +128,6 @@ public final class AgentChat {
     final boolean fromUser;
     int revision;
     String time;
-    final Button.Copied copied = new Button.Copied();
     final String userText;
     final List<ToolCall> tools = new ArrayList<>();
     String markdownSource = "";
@@ -176,6 +175,7 @@ public final class AgentChat {
     boolean pinned;
     final List<Message> messages = new ArrayList<>();
     final ScrollState scroll = new ScrollState().followEnd();
+    final Button.Copied copied = new Button.Copied(); // the messages' copy confirmation
     final RowHeights heights = new RowHeights(
         index -> 96, index -> messages.get(index).id, index -> messages.get(index).revision);
     final List<String> attachments = new ArrayList<>();
@@ -826,7 +826,7 @@ public final class AgentChat {
     if (message.fromUser) {
       return Chat.user(
           message.userText,
-          Chat.options().copy(clipboard).copied(message.copied).time(message.time));
+          Chat.options().copy(clipboard).copied(current.copied).time(message.time));
     }
     List<El> parts = new ArrayList<>();
     for (ToolCall tool : message.tools) {
@@ -842,7 +842,7 @@ public final class AgentChat {
           message.document,
           Markdown.options()
               .copy(clipboard)
-              .copied(message.copied)
+              .copied(current.copied)
               .languages(AgentChat::highlighter)
               .virtual()));
     }
@@ -851,7 +851,7 @@ public final class AgentChat {
     }
     Chat.Options options = Chat.options().time(message.time);
     if (!message.working && !message.markdownSource.isEmpty()) {
-      options.copy(clipboard, message.markdownSource).copied(message.copied);
+      options.copy(clipboard, message.markdownSource).copied(current.copied);
     }
     return Chat.agent(options, parts.toArray(El[]::new));
   }
@@ -863,7 +863,9 @@ public final class AgentChat {
             current.messages.size(),
             index -> state.renderMessage(current, index),
             current.scroll,
-            current.heights)
+            current.heights,
+            null,
+            current.copied)
         .key("transcript-" + current.id)
         .grow(1);
     El composer = Chat.composer(

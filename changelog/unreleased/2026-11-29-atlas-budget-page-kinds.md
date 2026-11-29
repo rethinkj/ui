@@ -1,0 +1,1 @@
+- The glyph atlas stays within its byte budget when an app that filled it with one kind of glyph starts drawing the other: an idle page of the other kind is dropped instead of adding a page beyond the budget, such as a 4 MiB color page for the first emoji.

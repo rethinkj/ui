@@ -26,7 +26,7 @@ Javadoc: [`Chat`](/api/com/rethinkj/ui/kit/Chat.html), [`Chat.Options`](/api/com
 | `step(icon, title, state, open, onToggle, details…)` | Value describing one tool call step inside a `Chat.toolGroup` |
 | `toolGroup(title, meta, open, onToggle, latest, steps…)` | Quiet collapsible group of `Chat.Step` rows along a vertical track line, folding into a summary row or showing the last `latest` steps behind a toggle |
 | `working()` / `working(text)` | Quiet status row with a spinner and `Texts.working()` (or custom text) for the bottom of an active message |
-| `transcript(count, message, scroll, heights)` / `transcript(count, message, scroll, heights, onLoadOlder)` | Virtual scrollable transcript centered up to `Theme.Prose.measure()` that follows the newest message, shows a floating jump button while scrolled up, and optionally requests older messages at the top |
+| `transcript(count, message, scroll, heights)` / `transcript(count, message, scroll, heights, onLoadOlder)` / `transcript(count, message, scroll, heights, onLoadOlder, copied)` | Virtual scrollable transcript centered up to `Theme.Prose.measure()` that follows the newest message, shows a floating jump button while scrolled up, optionally requests older messages at the top, and ends the messages' copy confirmation in `copied` on time also while the copied message is scrolled out of view |
 | `composer(text, onChange, onSend)` / `composer(text, onChange, onSend, options)` | Composer card with a growing multi-line field and an action bar below it |
 
 ## Options
@@ -38,7 +38,7 @@ Configure message footers and Markdown rendering with `Chat.options()`:
 | `time(text)` | Muted timestamp shown in tabular figures under the message |
 | `copy(clipboard)` | Adds a quiet copy button that writes the message text (or `Markdown.text(document)`) to `clipboard`; no copy button is shown on composed `user(options, parts…)` or `agent(options, parts…)` messages without explicit text |
 | `copy(clipboard, text)` | Adds a quiet copy button that writes explicit `text` to `clipboard` (for composed `user(options, parts…)` and `agent(options, parts…)` messages, or when copying source text other than the rendered plain text) |
-| `copied(Button.Copied)` | Enables brief check-mark and tooltip confirmation on the copy button (and on code blocks in `agent(document, options)` when `markdown(...)` is omitted); keep one `Button.Copied` per message |
+| `copied(Button.Copied)` | Enables brief check-mark and tooltip confirmation on the copy button (and on code blocks in `agent(document, options)` when `markdown(...)` is omitted); keep one `Button.Copied` per message, or in a `transcript` one for all its messages that you also pass to the transcript |
 | `actions(El…)` | Adds extra quiet actions (such as ghost icon buttons) to the message footer |
 | `markdown(Markdown.Options)` | Forwards custom `Markdown.Options` to `Markdown.fragment` in `agent(document, options)` |
 
