@@ -491,7 +491,7 @@ final class GridFind {
     List<Integer> layout =
         b.o.full == null ? List.of() : Arrays.stream(b.o.full).boxed().toList();
     int edits = b.sel == null ? 0 : b.sel.edit.edits;
-    int revision = b.o.changes == null ? 0 : b.o.changes.revision;
+    int revision = b.o.changes == null ? 0 : b.o.changes.revision();
     boolean editing = b.sel != null && b.sel.isEditing();
     return new Scope(
         query,
