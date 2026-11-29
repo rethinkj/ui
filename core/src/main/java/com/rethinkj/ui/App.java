@@ -450,6 +450,22 @@ public final class App<S> {
   }
 
   /**
+   * The pointer, which has not moved, is at this position over the window now, in logical pixels,
+   * as after a change of the scale. From the next {@link #frame} on, the topmost element there is
+   * {@link #hovered}; unlike {@link #pointerMove(float, float)}, this starts no drag, selects no
+   * text and begins no {@link El#onHoverFor} stay. While the pointer is outside the window, it does
+   * nothing.
+   */
+  public void pointerAt(float x, float y) {
+    enqueue(() -> {
+      if (hover.in()) {
+        hover.move(x, y, hover.modifiers());
+      }
+      return false;
+    });
+  }
+
+  /**
    * The pointer moved to this position over the window, in logical pixels. From the next {@link
    * #frame} on, the topmost element there that takes input is {@link #hovered}, and with it its
    * ancestors for {@link El#whenHovered}. Presses do not move the pointer. While the button is

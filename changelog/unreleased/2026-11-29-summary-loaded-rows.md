@@ -1,0 +1,1 @@
+- `DataGrid.summary` takes the grid's `loaded` predicate as an optional fifth argument and skips rows that are not loaded yet without reading their cells, so a column's `cell` no longer has to guard against them.

@@ -363,6 +363,7 @@ class IconTest {
     El checked = Theme.CURRENT.with(T, () -> Button.toggleIcon(tinted, "Search", true, on -> {}));
     assertEquals(T.accent().edge(), labelled(checked, "search_svg").vectorColor());
 
+    TextLibraries.assumeLoaded(); // a combo box measures its text
     El combo = Theme.CURRENT.with(
         T,
         () -> ComboBox.items(
