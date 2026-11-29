@@ -3654,7 +3654,8 @@ public final class El {
     return this;
   }
 
-  FieldState fieldState() {
+  /** The state {@link #fieldState(FieldState)} gave this field, or null. */
+  public FieldState fieldState() {
     return field == null ? null : field.fieldState;
   }
 

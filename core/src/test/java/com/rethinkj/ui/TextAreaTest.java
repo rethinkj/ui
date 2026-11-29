@@ -501,6 +501,24 @@ class TextAreaTest {
         "glyphs laid out under the caret");
   }
 
+  @Test
+  void tabsOfALongLineStopOnTheLinesGridInEveryChunk() {
+    String line = "\tabcde fgh".repeat(500); // chunks start after a space, between two stops
+    GlyphRun whole = Font.mono()
+        .shape(line.replace('\t', ' '), 14, 1, new String[0])
+        .tabbed(
+            java.util.stream.IntStream.range(0, 500).map(i -> 10 * i).toArray(),
+            4 * Font.mono().shape(" ", 14, 1, new String[0]).width());
+    App<Model> app = focused(line);
+    for (int at :
+        new int[] {4001, 2501, 4991}) { // after a tab in later chunks, shaped out of order
+      app.select(field(app), at, at);
+      app.frame();
+      Text text = field(app).text();
+      assertEquals(whole.pen(at), text.caret().x() + text.scroll(), 0.01, "x of " + at);
+    }
+  }
+
   /** Words of 1 to 4 letters and some of 25 to 80, with spaces and line feeds between them. */
   private static String randomWords(java.util.Random random, int words) {
     StringBuilder text = new StringBuilder();
