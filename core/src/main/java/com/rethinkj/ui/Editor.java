@@ -109,10 +109,12 @@ final class Editor {
   private boolean reveal;
   // A multi-line field's scroll after a reveal that left lines in view waiting for highlighting,
   // NaN for none: while the view stays there, the caret stays in view as catch-up reshapes them,
-  // and below what covers the top if App.select asked for that reveal.
+  // below what covers the top if App.select asked for that reveal, and by the same end of a
+  // selection taller than the view.
   private double heldX = Double.NaN;
   private double heldY;
   private boolean heldAsked;
+  private boolean heldByLast;
   // App.select asked: a multi-line field scrolls the selection into view also without the focus.
   private boolean asked;
   // A shown position whose line the next frame keeps in the middle while it measures rows.
@@ -1965,7 +1967,8 @@ final class Editor {
     float scale = t.scale();
     int shownCaret = composition.isEmpty() ? caret : start() + compositionCursor;
     float caretWidth = caretWidth(scale);
-    if (!reveal && el.scrollX() == heldX && el.scrollY() == heldY) { // not scrolled away since
+    boolean held = !reveal && el.scrollX() == heldX && el.scrollY() == heldY; // not scrolled since
+    if (held) {
       reveal = focused || heldAsked;
       asked |= heldAsked;
     }
@@ -2000,7 +2003,7 @@ final class Editor {
     if (revealed) {
       reveal = false;
       centered = -1; // the caret wins
-      byLast = scrollToCaret(t, shownCaret, covered, caretWidth, null);
+      byLast = scrollToCaret(t, shownCaret, covered, caretWidth, held ? heldByLast : null);
     }
     boolean atRight = el.scrollX() > 0 && !el.canScroll(true, 1);
     // Sent to its end, or at it past 0 (a field opens at 0, which may be its estimated end) unless
@@ -2070,6 +2073,7 @@ final class Editor {
       heldX = el.scrollX();
       heldY = el.scrollY();
       heldAsked = byApp;
+      heldByLast = byLast;
     }
   }
 
