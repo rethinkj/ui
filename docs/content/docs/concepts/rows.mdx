@@ -24,7 +24,7 @@ description: Render lists of up to a million rows efficiently using virtual scro
 | Helper | Description |
 | --- | --- |
 | `revealRow(index)` | Scrolls to keep `index` visible whenever it changes |
-| `reveal(key, x, y, w, h)` | Scrolls to keep a rectangle visible whenever `key` changes |
+| `reveal(key, x, y, w, h)` | Scrolls to keep a rectangle visible whenever `key` changes; `x` and `y` count from the rows' top left, inside the list's border and padding |
 | `onRowsBuilt((first, last) -> …)` | Notifies you which row indices were built (useful for lazy data loading) |
 | `onRowsInView((first, last) -> …)` | Notifies you when the first or last row fully in view changes (useful for a status line like "Rows 201–223") |
 | `scrollState(ScrollState)` | Preserves scroll position across view switches; couple two areas with `ScrollState.scrollWith`, or stay at the bottom with `ScrollState.followEnd()` |

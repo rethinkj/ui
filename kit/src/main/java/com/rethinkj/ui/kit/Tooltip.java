@@ -22,7 +22,11 @@ import java.util.function.Supplier;
  * came between ({@link El#whenHoveredFor}). It
  * needs no state: the app's clock carries the delay ({@link El#whenHoveredFor}, {@link
  * El#whenFocusVisibleFor}), and an idle window wakes for it without drawing frames meanwhile. Where
- * there is no room below, it shows above, and where it would cover the element, beside it.
+ * there is no room below, it shows above, and where it would cover the element, beside it. Where
+ * the pointer rests on an element with a tooltip inside another, only the inner one shows; the
+ * whole text of a cut label ({@link #whenShortened}) counts as one only in the rows of a virtual
+ * list, which are laid out before their looks. One around a virtual list does not give way yet to
+ * one in its rows.
  *
  * <p>It lies on the popup surface with the control border, the medium radius and the shadow of a
  * card, its text in the small type, wrapping where it would be wider than {@link
@@ -184,7 +188,8 @@ public final class Tooltip {
   }
 
   private static void show(El anchor, Supplier<El> panel) {
-    if (anchor.overlays().stream().noneMatch(o -> KEY.equals(o.key()))) { // one for both looks
+    // One for both looks, and none over the tooltip of an element inside, whose look came first.
+    if (anchor.overlays().stream().noneMatch(o -> KEY.equals(o.key())) && !showsInside(anchor)) {
       El shown = panel.get();
       if (shown != null) {
         // A tooltip the view gives stands in place of the one with the anchor's whole text.
@@ -192,6 +197,34 @@ public final class Tooltip {
         anchor.overlay(shown);
       }
     }
+  }
+
+  /**
+   * Whether an element inside {@code el} shows a tooltip; a cut text's whole one only where
+   * layout has already run, as in the rows of a virtual list.
+   */
+  private static boolean showsInside(El el) {
+    for (El child : el.children()) {
+      if (child.opacity() == 0) {
+        continue; // the view hides it, and what it holds
+      }
+      for (El overlay : child.overlays()) {
+        boolean tip = KEY.equals(overlay.key()) || WHOLE.equals(overlay.key()) && shortened(child);
+        if (tip && overlay.opacity() > 0) { // the view may hide one it attached itself
+          return true;
+        }
+      }
+      if (showsInside(child)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Whether a text of {@code el}, or of an element inside it, ends in an ellipsis. */
+  private static boolean shortened(El el) {
+    return el.text() != null && el.text().shortened()
+        || el.children().stream().anyMatch(Tooltip::shortened);
   }
 
   private static final String KEY = "tooltip";
