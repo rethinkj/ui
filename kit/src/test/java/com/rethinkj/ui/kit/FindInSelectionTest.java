@@ -2,6 +2,7 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
@@ -159,6 +160,30 @@ class FindInSelectionTest {
     run(app, "key Delete shift\nkey Delete\nkey Z control");
     assertEquals("a\n\nc", fifth.text);
     assertEquals("a\n\n", fifth.scope(), "a Delete after a cut, a step of its own");
+  }
+
+  @Test
+  void anUndoOfDeletingAllItsLinesPutsThemBack() throws IOException {
+    String[] deletions = {
+      "key ArrowDown shift\nkey ArrowDown shift\nkey Delete",
+      "key Delete\nkey Delete\nkey Delete\nkey Delete",
+      "key ArrowDown\nkey ArrowDown\nkey Backspace\nkey Backspace\nkey Backspace\nkey Backspace",
+      "key ArrowUp\nkey ArrowDown shift\nkey ArrowDown shift\nkey ArrowDown shift\nkey Delete",
+      "key ArrowLeft\nkey Delete\nkey Delete\nkey Delete\nkey Delete\nkey Delete"
+    };
+    for (String deletion : deletions) {
+      Doc doc = new Doc();
+      doc.text = "a\nb\nc\nd";
+      App<Doc> app = app(doc);
+      run(app, "focus #notes\nkey ArrowDown\n" + FIND_IN_THE_FIRST_TWO_LINES);
+      assertEquals("b\nc\n", doc.scope());
+      run(app, "key ArrowDown\n" + deletion);
+      assertEquals("", doc.scope(), deletion);
+      run(app, "key Z control");
+      assertEquals("a\nb\nc\nd", doc.text, deletion);
+      assertEquals("b\nc\n", doc.scope(), deletion);
+      assertTrue(doc.find.inSelection(), deletion);
+    }
   }
 
   @Test
