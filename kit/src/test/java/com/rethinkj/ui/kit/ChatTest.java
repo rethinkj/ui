@@ -757,6 +757,52 @@ class ChatTest {
   }
 
   @Test
+  void copyConfirmationEndsWhileItsMessageIsScrolledOut() throws IOException {
+    Clipboard clipboard = Clipboard.inMemory();
+    Button.Copied copied = new Button.Copied();
+    ScrollState scroll = new ScrollState();
+    RowHeights heights = new RowHeights(index -> 64, index -> index);
+    App<Object> app = new App<>(
+            new Object(),
+            state -> col()
+                .wFull()
+                .hFull()
+                .child(Chat.transcript(
+                        40,
+                        index -> Chat.user(
+                            "Message " + index,
+                            index == 0
+                                ? Chat.options().copy(clipboard).copied(copied)
+                                : Chat.options()),
+                        scroll,
+                        heights,
+                        null,
+                        copied)
+                    .grow(1)))
+        .provide(Theme.CURRENT, state -> Theme.DARK);
+    app.textRendering(TextRendering.LINUX);
+    Script.run("""
+        size 640 240 scale 2
+        frame
+        scroll role=log row 0
+        frame
+        press role=button label="Copy message"
+        frame""", app, out);
+    assertTrue(app.tree().dump().contains("\"Copied\""), app.tree().dump());
+
+    // Out of view for longer than the confirmation, the message comes back with its copy icon.
+    Script.run("""
+        scroll role=log row 39
+        frame
+        advance 5
+        frame
+        scroll role=log row 0
+        frame""", app, out);
+    assertTrue(app.tree().dump().contains("label=\"Copy message\""), app.tree().dump());
+    assertFalse(app.tree().dump().contains("\"Copied\""), app.tree().dump());
+  }
+
+  @Test
   void transcriptSelectionIncludesUserMessagesAndPagingScrollsAfterClick() throws IOException {
     List<TranscriptMessage> messages = new ArrayList<>();
     for (int i = 0; i < 16; i++) {
