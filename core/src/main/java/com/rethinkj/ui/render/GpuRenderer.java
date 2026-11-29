@@ -1043,11 +1043,15 @@ public final class GpuRenderer implements AutoCloseable {
    * region of {@link Atlas.Page#takeChanged}, which is the whole page after the atlas emptied it,
    * and nothing at all for a page that did not change. A page that the layer does not hold yet is
    * written whole, once: what the layer held before belongs to another page or to nothing, and
-   * what the page held before its changed region is not known.
+   * what the page held before its changed region is not known. A dropped page is left out: no
+   * glyph lies in it, and the atlas empties it whole when it takes it up again.
    */
   private void writePages(List<Atlas.Page> pages, Texture target, Atlas.Page[] resident) {
     for (int i = 0; i < pages.size(); i++) {
       Atlas.Page page = pages.get(i);
+      if (page.isDropped()) {
+        continue;
+      }
       Atlas.Region region = page.takeChanged();
       if (resident[i] != page) {
         region = new Atlas.Region(0, 0, page.size(), page.size());
