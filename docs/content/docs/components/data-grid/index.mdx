@@ -66,7 +66,7 @@ A cell combines all applicable parts into one tooltip, one line each, in this or
 
 ## Custom cell views
 
-`column.view(row -> el)` shows any element in place of a loaded row's text and icon — such as a [Badge](/docs/components/badge), a [Progress](/docs/components/progress) bar beside a value, or a [Checkbox](/docs/components/checkbox). Returning `null` falls back to the cell's text as usual. The column's `cell` function still supplies the text, so copying, sorting, filtering, editing, column fitting, and tree dumps behave as for a text cell. A view that may be cut short says its whole value with `.cellTooltip(...)`.
+`column.view(row -> el)` shows any element in place of a loaded row's text and icon — such as a [Badge](/docs/components/badge), a [Progress](/docs/components/progress) bar beside a value, or a [Checkbox](/docs/components/checkbox). Returning `null` falls back to the cell's text as usual. The column's `cell` function still supplies the text, so copying, sorting, filtering, editing, column fitting, and tree dumps behave as for a text cell. A view that may be cut short says its whole value with `.cellTooltip(...)`. With the pointer on a control in the view that has a tooltip of its own, only the control's tooltip shows, not the cell's.
 
 Views align left or right with the column. To center a control such as a checkbox, wrap it in `row().grow(1).center()`.
 

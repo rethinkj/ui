@@ -56,6 +56,7 @@ class GridViewsTest {
     final List<String> log = new ArrayList<>();
     boolean editable;
     int serviceWidth = 180;
+    boolean tooltips; // the active column's cells and checkboxes get tooltips
     App<Fixture> app;
 
     Fixture(Mode mode) {
@@ -84,25 +85,34 @@ class GridViewsTest {
                               Button.options().size(Button.Size.SMALL).tone(Button.Tone.DANGER))
                           .key("delete-" + row))),
           new Column("status", 104, Align.LEFT, false, row -> STATUSES[row])
-              .view(row -> switch (STATUSES[row]) {
-                case "PK" -> Badge.badge(Badge.Kind.ACCENT, "PK");
-                case "ACTIVE" -> Badge.badge(Badge.Kind.SUCCESS, "ACTIVE");
-                case "DEGRADED" -> Badge.badge(Badge.Kind.WARNING, "DEGRADED");
-                case "FAILED" -> Badge.badge(Badge.Kind.DANGER, "FAILED");
-                default -> null; // falls back to plain text
-              }),
+              .view(row -> tooltips
+                  ? Button.button(Button.Variant.GHOST, "Restart " + SERVICES[row], () -> {})
+                      .key("restart-" + row)
+                      .w(56)
+                  : switch (STATUSES[row]) {
+                    case "PK" -> Badge.badge(Badge.Kind.ACCENT, "PK");
+                    case "ACTIVE" -> Badge.badge(Badge.Kind.SUCCESS, "ACTIVE");
+                    case "DEGRADED" -> Badge.badge(Badge.Kind.WARNING, "DEGRADED");
+                    case "FAILED" -> Badge.badge(Badge.Kind.DANGER, "FAILED");
+                    default -> null; // falls back to plain text
+                  })
+              .cellTooltip(row -> tooltips ? "Since today" : null),
           new Column("load", 132, Align.RIGHT, true, row -> Math.round(LOADS[row] * 100) + " %")
               .view(row -> loadView(theme, LOADS[row])),
           new Column("active", 72, Align.LEFT, false, row -> String.valueOf(enabled[row]))
-              .view(row -> row()
-                  .grow(1)
-                  .center()
-                  .child(Checkbox.checkbox(enabled[row], () -> {
-                        enabled[row] = !enabled[row];
-                        log.add("toggle " + row + " " + enabled[row]);
-                      })
-                      .key("check-" + row)
-                      .label("Active " + SERVICES[row]))));
+              .view(row -> {
+                El check = Checkbox.checkbox(enabled[row], () -> {
+                      enabled[row] = !enabled[row];
+                      log.add("toggle " + row + " " + enabled[row]);
+                    })
+                    .key("check-" + row)
+                    .label("Active " + SERVICES[row]);
+                if (tooltips) {
+                  Tooltip.tooltip(check, "Switch " + SERVICES[row]);
+                }
+                return row().grow(1).center().child(check);
+              })
+              .cellTooltip(row -> tooltips ? "Checked " + SERVICES[row] : null));
       if (editable) {
         columns = columns.stream().map(Column::editable).toList();
       }
@@ -216,6 +226,19 @@ class GridViewsTest {
     assertEquals(List.of("Copy search-idx"), tooltips(app.tree().dump()));
     run(app, "move 0,0\nframe\nmove #cell-2-0 at left+8\nframe\nadvance 1\nframe");
     assertEquals(List.of("search-idx"), tooltips(app.tree().dump()));
+  }
+
+  @Test
+  void onAControlInAViewOnlyItsTooltipShowsAndBesideItTheCells() throws IOException {
+    Fixture fixture = new Fixture(Mode.ROWS);
+    fixture.tooltips = true;
+    App<Fixture> app = fixture.app();
+    run(app, "frame\nmove #check-2\nframe\nadvance 1\nframe");
+    assertEquals(List.of("Switch search-idx"), tooltips(app.tree().dump()));
+    run(app, "move 0,0\nframe\nmove #cell-2-3 at left+4\nframe\nadvance 1\nframe");
+    assertEquals(List.of("Checked search-idx"), tooltips(app.tree().dump()));
+    run(app, "move 0,0\nframe\nmove #restart-2\nframe\nadvance 1\nframe");
+    assertEquals(List.of("Restart search-idx"), tooltips(app.tree().dump()));
   }
 
   private static final Pattern TOOLTIP = Pattern.compile("role=tooltip label=\"([^\"]*)\"");
