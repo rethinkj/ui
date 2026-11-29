@@ -30,7 +30,7 @@ Example headless script:
 
 ## Documentation panel
 
-Call `state.completion.documentation(name, provider)` to show Markdown documentation for the highlighted entry beside the list. The provider runs on a background thread (`App.background`) after the theme's tooltip delay; moving the highlight or closing the list cancels pending work and hides the panel. Returning `null` shows nothing, and passing a `null` provider disables the panel.
+Call `state.completion.documentation(name, provider)` to show Markdown documentation for the highlighted entry beside the list. The provider runs on a background thread (`App.background`) after the theme's tooltip delay; moving the highlight or closing the list cancels pending work and hides the panel. Returning `null` shows nothing, and passing a `null` provider disables the panel. When what the provider reads changes, as when the data it describes arrives, `state.completion.refreshDocumentation()` looks the highlighted entry up again after the same delay, and the panel keeps its document until the provider answers, while a failed lookup hides it.
 
 <Shot src="examples/docs/completion-documentation/shown-{theme}" alt="A SQL editor with the completion popup open and the documentation panel for the highlighted orders table beside it" />
 

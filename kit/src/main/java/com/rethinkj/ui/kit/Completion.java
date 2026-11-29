@@ -201,6 +201,7 @@ public final class Completion {
     private Work docWork;
     private MarkdownDocument doc;
     private int docEpoch;
+    private boolean docStale; // the entry's document is to be looked up again
 
     public boolean isOpen() {
       return open;
@@ -241,6 +242,26 @@ public final class Completion {
         doc = null;
         docEpoch++;
       }
+      docStale = false;
+    }
+
+    /**
+     * Looks up the highlighted entry's {@link #documentation} again, as when what the provider
+     * reads has changed since: cancels pending work and asks the provider again after {@link
+     * Theme.Motion#tooltipDelay} from the next build, with the list open and the highlight where
+     * it is. The document shown stays until the provider answers; a failure hides it, as on a
+     * first lookup. Does nothing while the list is closed.
+     */
+    public State refreshDocumentation() {
+      if (docEntry != null) {
+        if (docWork != null) {
+          docWork.cancel();
+          docWork = null;
+        }
+        docEpoch++;
+        docStale = true;
+      }
+      return this;
     }
 
     /**
@@ -542,11 +563,14 @@ public final class Completion {
       state.clearDocumentation();
       return;
     }
-    if (highlighted.equals(state.docEntry)) {
+    if (!highlighted.equals(state.docEntry)) {
+      state.clearDocumentation();
+      state.docEntry = highlighted;
+    } else if (state.docStale) {
+      state.docStale = false; // its document shows until the provider answers
+    } else {
       return;
     }
-    state.clearDocumentation();
-    state.docEntry = highlighted;
     int epoch = state.docEpoch;
     app.after(theme.motion().tooltipDelay(), () -> {
       if (!state.open || state.docEpoch != epoch || state.docProvider == null) {
