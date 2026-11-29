@@ -163,7 +163,10 @@ public final class Tooltip {
    * highlight without giving it the focus, as a menu's item.
    */
   static El whole(Theme theme, String text) {
-    return panel(theme, text(theme, text), text, options()).key(WHOLE).whenShortened();
+    return panel(theme, text(theme, text), text, options())
+        .key(WHOLE)
+        .whenShortened()
+        .givesWayInside();
   }
 
   private static El tooltip(Theme theme, El anchor, Supplier<El> panel) {
@@ -193,7 +196,7 @@ public final class Tooltip {
       if (shown != null) {
         // A tooltip the view gives stands in place of the one with the anchor's whole text.
         anchor.overlays().stream().filter(o -> WHOLE.equals(o.key())).forEach(o -> o.opacity(0));
-        anchor.overlay(shown);
+        anchor.overlay(shown.givesWayInside()); // of nested tooltips, the inner one shows
       }
     }
   }
@@ -297,8 +300,7 @@ public final class Tooltip {
         .border(theme.size().stroke(), theme.border().control())
         .shadow(theme.elevation().card())
         .motion(theme.motion().fade())
-        .side(options.side, options.align, theme.space().s())
-        .givesWayInside(); // of nested tooltips, the inner one shows
+        .side(options.side, options.align, theme.space().s());
     if (options.kind != null) {
       panel.child(Icon.icon(
               Callout.symbol(options.kind), Icon.Variant.MUTED, theme.size().icon())
