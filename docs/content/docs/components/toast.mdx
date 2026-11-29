@@ -50,7 +50,7 @@ Keep a `Toasts` instance in your app state, add notifications from any handler o
 | `Handle.close()` | Removes the toast immediately, whether visible or queued |
 | `view()` / `view(above)` | Returns the bottom-center overlay, or `null` when nothing is visible |
 
-Each toast in the stack has a close button, closes on **Escape** while focused inside it, keeps keyboard focus where it was, and pauses its auto-dismiss timer while the pointer hovers over it.
+Each toast in the stack has a close button, closes on **Escape** while focused inside it, keeps keyboard focus where it was, and pauses its auto-dismiss timer while the pointer hovers over it. A message longer than two lines ends in an ellipsis and shows whole in a tooltip, on hover and while the keyboard focus is inside the toast.
 
 ## In a tree dump
 

@@ -106,9 +106,10 @@ public final class Find {
     boolean wholeWord;
     boolean regex;
     boolean inSelection;
-    // The selection of several lines the bar opened with, which a search in the selection takes.
-    int scopeFrom;
-    int scopeTo;
+    // The selection of several lines the bar opened with, which a search in the selection takes: -1
+    // for none, and empty once all its lines are deleted, where an undo can put them back.
+    int scopeFrom = -1;
+    int scopeTo = -1;
     // The revision of the field's text that the scope's offsets are in, and that text.
     long scopeRevision;
     String scopeBase;
@@ -123,6 +124,7 @@ public final class Find {
     // reach an edge.
     int runAt = -1;
     String runText = "";
+    int runBefore;
     int runIn;
     ArrayDeque<Deleted> runEdge;
     boolean deleteKey; // the last key the field had was Delete or Backspace
@@ -483,7 +485,7 @@ public final class Find {
     int origin = scope ? (s < e ? s : 0) : s;
     if (mode != Mode.LINE) {
       if (scope) {
-        state.scopeFrom = state.scopeTo = 0;
+        state.scopeFrom = state.scopeTo = -1;
         state.inSelection = false;
       } else {
         int feed = text.indexOf('\n', s);
@@ -509,7 +511,7 @@ public final class Find {
           state.scopeTo = e;
           forgetDeleted(state);
         } else if (!wasOpen) {
-          state.scopeFrom = state.scopeTo = 0;
+          state.scopeFrom = state.scopeTo = -1;
           state.inSelection = false;
           forgetDeleted(state);
         }
@@ -759,7 +761,8 @@ public final class Find {
    * Moves the lines a search in the selection keeps to along with the field's edits since the last
    * build, the bar's replacements among them: text above moves them, and so do whole lines typed or
    * put back in front of them; other text in them, also at their start, grows them, and text typed
-   * right at their end stays out, unless it is text deleted there that an undo puts back. A
+   * right at their end stays out, unless it is text deleted there that an undo puts back, also all
+   * of their lines. A
    * change the field does not know, as one the app made to an edit or a string it set, goes by where
    * the texts differ.
    */
@@ -772,7 +775,7 @@ public final class Find {
       return;
     }
     state.scopeRevision = revision;
-    if (state.scopeTo <= state.scopeFrom) {
+    if (state.scopeTo < 0) {
       return;
     }
     List<TextEdit> edits = edited.editsSince(since, text);
@@ -790,39 +793,50 @@ public final class Find {
       state.runAt = -1;
       state.deleteKey = false;
       Deleted tail = state.scopeTail.peek();
-      if (at == cut && at == to) { // inserted at the end: in if it undoes a deletion there
-        if (tail != null && put.equals(tail.text())) {
-          state.scopeTail.pop();
-          state.scopeTo += tail.in();
+      if (at == cut && at == to && tail != null && put.equals(tail.text())) { // undone at the end
+        state.scopeTail.pop();
+        if (from == to) { // all its lines, which the step deleted with the text around them
+          state.scopeFrom = at + tail.before();
         }
+        state.scopeTo = at + tail.before() + tail.in();
         continue;
       }
       Deleted head = state.scopeHead.peek();
       if (at == cut && at == from && head != null && put.equals(head.text())) { // and at the start
         state.scopeHead.pop();
-        state.scopeFrom = at + put.length() - head.in();
+        state.scopeFrom = at + head.before();
         state.scopeTo += put.length();
+        continue;
+      }
+      if (at == cut && at == to) { // other text inserted at the end stays out
         continue;
       }
       if (put.isEmpty() && edits.size() == 1 && base != null) { // base is the text it applies to
         String gone = base.substring(at, cut);
         int in = Math.max(0, Math.min(cut, to) - Math.max(at, from));
+        int before = Math.max(0, Math.min(cut, from) - at);
         if (deleteKey && at == runAt) {
           state.runText += gone;
+          state.runBefore += before;
           state.runIn += in;
         } else if (deleteKey && cut == runAt) {
           state.runText = gone + state.runText;
+          state.runBefore += before;
           state.runIn += in;
         } else {
           state.runText = gone;
+          state.runBefore = before;
           state.runIn = in;
           state.runEdge = null;
         }
         ArrayDeque<Deleted> edge = at <= to && cut >= to
             ? state.scopeTail
             : at <= from && cut >= from ? state.scopeHead : null;
-        Deleted step = new Deleted(state.runText, state.runIn);
+        Deleted step = new Deleted(state.runText, state.runBefore, state.runIn);
         if (edge != null && edge != state.runEdge) {
+          if (state.runEdge != null) { // the run took all of the scope: its step moves to the end
+            state.runEdge.pop();
+          }
           state.runEdge = edge;
           edge.push(step);
           if (edge.size() > 100) { // as many steps as the field's undo history keeps
@@ -841,9 +855,9 @@ public final class Find {
 
   /**
    * An undo step of the field that deleted {@code text} at an edge of the scope, of which {@code in}
-   * characters were the scope's: its start at the scope's end, its end at the scope's start.
+   * characters after the first {@code before} were the scope's.
    */
-  private record Deleted(String text, int in) {}
+  private record Deleted(String text, int before, int in) {}
 
   /** Forgets the text deleted at the scope's edges and the run of deletions in it. */
   private static void forgetDeleted(State state) {

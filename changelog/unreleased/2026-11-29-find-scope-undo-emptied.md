@@ -1,0 +1,1 @@
+- Fixed: with "Find in selection" on, deleting all of the lines searched in and undoing that put the text back but searched the whole field from then on. The undo now puts those lines back as the lines searched in, and nothing around them.

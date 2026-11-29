@@ -362,6 +362,7 @@ public final class TabGroups<T> {
   private Consumer<Group<T>> onAdd;
   private BiFunction<Group<T>, T, List<Menu.Item>> tabMenu;
   private Function<Object, T> accept;
+  private Windows windows = Windows.NONE;
   private boolean splits;
 
   private enum Zone {
@@ -577,6 +578,10 @@ public final class TabGroups<T> {
    */
   public El tabs(Frame<T> frame, Function<T, Tabs.Tab> tab, Function<T, El> content) {
     Objects.requireNonNull(frame, "frame");
+    Windows current = Windows.CURRENT.get();
+    if (current != Windows.NONE) {
+      windows = current; // for raiseFrame, also after drags that are not our own
+    }
     if (!dragging.isActive() && (externalDrag == null || !hasGroup(zoneGroup))) {
       clearZone();
     }
@@ -1011,7 +1016,6 @@ public final class TabGroups<T> {
       return;
     }
     Group<T> from = groupOf(tab);
-    Windows.Handle hint = from != null ? from.frame.window : null;
     int at = Math.clamp(slot, 0, group.tabs.size());
     if (from != null) {
       int fromIndex = indexOf(from, tab);
@@ -1024,7 +1028,7 @@ public final class TabGroups<T> {
       add(group, at, tab);
     }
     focusGroup(group);
-    raiseFrame(group.frame, hint);
+    raiseFrame(group.frame);
   }
 
   private void overExternalZone(Group<T> group, El panel, Theme theme, Drop d) {
@@ -1071,7 +1075,6 @@ public final class TabGroups<T> {
     if (picked == null) {
       return;
     }
-    Windows.Handle hint = from != null ? from.frame.window : null;
     if (from != null) {
       int fromIndex = indexOf(from, tab);
       if (fromIndex < 0) {
@@ -1091,7 +1094,7 @@ public final class TabGroups<T> {
         focusGroup(group);
       }
     }
-    raiseFrame(group.frame, hint);
+    raiseFrame(group.frame);
   }
 
   private void overZone(Group<T> group, El layer, Theme theme, Drop d) {
@@ -1142,27 +1145,12 @@ public final class TabGroups<T> {
   }
 
   private void raiseFrame(Frame<T> frame) {
-    raiseFrame(frame, null);
-  }
-
-  private void raiseFrame(Frame<T> frame, Windows.Handle hint) {
     if (frame.window != null) {
       frame.window.raise();
     } else if (frame == main) {
-      Windows.Handle known = hint != null ? hint : dragging.window;
-      if (known == null) {
-        for (Frame<T> other : frames) {
-          if (other.window != null) {
-            known = other.window;
-            break;
-          }
-        }
-      }
-      if (known != null) {
-        List<Windows.Handle> all = known.app().windows().all();
-        if (!all.isEmpty()) {
-          all.getFirst().raise();
-        }
+      List<Windows.Handle> all = windows.all(); // the main frame shows in the runner's first window
+      if (!all.isEmpty()) {
+        all.getFirst().raise();
       }
     }
   }

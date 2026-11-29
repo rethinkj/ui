@@ -384,6 +384,60 @@ class HighlightTest {
   }
 
   @Test
+  void aCaretAJumpShowedStaysInViewWhenCatchUpWidensItsLine() {
+    // Bold monospace makes the last line wider than its plain sans shape, past the field's edge.
+    Highlighter bold = (line, state, out) -> {
+      out.font(0, line.length(), Font.monoBold());
+      return null;
+    };
+    String text = "x\n".repeat(Lines.HIGHLIGHT_BUDGET * 2) + "i".repeat(30);
+    for (boolean scrollAway : new boolean[] {false, true}) {
+      App<Model> app = area(text, f -> f.font(Font.sans()).highlight(1, bold));
+      key(app, "End", Key.CONTROL);
+      Text t = field(app).text();
+      assertTrue(t.highlightPending(), "the jump shaped the last line plain");
+      assertEquals(0, t.scroll(), "its plain shape fits");
+      if (scrollAway) {
+        app.wheel(50, 30, 0, -40);
+      }
+      for (int frames = 0; app.nextChange() == app.time(); frames++) {
+        app.frame();
+        assertTrue(frames < 100, "catching up finishes");
+      }
+      if (scrollAway) {
+        assertEquals(0, t.scroll(), "a view the user scrolled stays where they put it");
+      } else {
+        float caret = field(app).editor().caretOffset();
+        assertTrue(t.scroll() > 0, "scrolled right to the caret");
+        assertTrue(caret > 0 && caret < t.contentWidth(), "the caret is in view at " + caret);
+      }
+    }
+  }
+
+  @Test
+  void aMatchTheAppSelectedStaysBelowTheCoverWhenCatchUpRewrapsItsLine() {
+    // Sans makes the match's long line take fewer rows than its plain monospace shape.
+    Highlighter sans = (line, state, out) -> {
+      out.font(0, line.length(), Font.sans());
+      return null;
+    };
+    String text = "x\n".repeat(Lines.HIGHLIGHT_BUDGET * 2) + "iiii ".repeat(40) + "match\n"
+        + "x\n".repeat(40);
+    App<Model> app = area(text, f -> f.wrapText().coveredTop(29).highlight(1, sans));
+    int start = text.indexOf("match");
+    app.select(field(app), start + 5, start);
+    app.frame();
+    Text t = field(app).text();
+    assertTrue(t.highlightPending(), "the jump shaped the last line plain");
+    for (int frames = 0; app.nextChange() == app.time(); frames++) {
+      app.frame();
+      assertTrue(frames < 100, "catching up finishes");
+    }
+    double top = t.caretTop(start) - t.scrollY();
+    assertTrue(top >= 25 && top + 18 <= 90, "the match's row below the cover: " + top);
+  }
+
+  @Test
   void bracketsStayCorrectWhileStatesAreMissingOrBudgetRunsOut() {
     int count = Lines.HIGHLIGHT_BUDGET * 2 + 100;
     String text = numbered(count) + "\nf(')')";

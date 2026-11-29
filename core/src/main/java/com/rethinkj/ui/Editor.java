@@ -107,6 +107,15 @@ final class Editor {
   // view; the x Up and Down keep, in physical pixels, NaN until they move; whether Tab moves the
   // focus after Escape, or after Control+M until the next Control+M.
   private boolean reveal;
+  // A multi-line field's scroll after a reveal that left lines in view waiting for highlighting,
+  // NaN for none: while the view stays there, the caret stays in view as catch-up reshapes them,
+  // below what covers the top if App.select asked for that reveal, and by the end it showed of a
+  // selection taller than the room, null for one that fit.
+  private double heldX = Double.NaN;
+  private double heldY;
+  private boolean heldAsked;
+  private Boolean heldByLast;
+  private boolean overflowed; // whether the last scrollToCaret met a selection taller than the room
   // App.select asked: a multi-line field scrolls the selection into view also without the focus.
   private boolean asked;
   // A shown position whose line the next frame keeps in the middle while it measures rows.
@@ -1959,6 +1968,12 @@ final class Editor {
     float scale = t.scale();
     int shownCaret = composition.isEmpty() ? caret : start() + compositionCursor;
     float caretWidth = caretWidth(scale);
+    boolean held = !reveal && el.scrollX() == heldX && el.scrollY() == heldY; // not scrolled since
+    if (held) {
+      reveal = focused || heldAsked;
+      asked |= heldAsked;
+    }
+    heldX = Double.NaN;
     el.measureScroll();
     if (returning) { // not where the field this identity had before scrolled to
       returning = false;
@@ -1979,6 +1994,7 @@ final class Editor {
     }
     topShown = -1;
     boolean revealed = (focused || asked) && reveal;
+    boolean byApp = revealed && asked;
     // The app's selection, such as a find bar's match, comes into view below what covers the top.
     double covered = asked ? el.coveredContent() * scale : 0;
     asked = false;
@@ -1988,7 +2004,7 @@ final class Editor {
     if (revealed) {
       reveal = false;
       centered = -1; // the caret wins
-      byLast = scrollToCaret(t, shownCaret, covered, caretWidth, null);
+      byLast = scrollToCaret(t, shownCaret, covered, caretWidth, held ? heldByLast : null);
     }
     boolean atRight = el.scrollX() > 0 && !el.canScroll(true, 1);
     // Sent to its end, or at it past 0 (a field opens at 0, which may be its estimated end) unless
@@ -2054,6 +2070,12 @@ final class Editor {
       }
       moved = t.layOut();
     }
+    if (revealed && t.highlightPending()) {
+      heldX = el.scrollX();
+      heldY = el.scrollY();
+      heldAsked = byApp;
+      heldByLast = overflowed ? byLast : null;
+    }
   }
 
   /** Scrolls to {@code past} logical pixels below the top of the row {@link #topShown} starts. */
@@ -2096,7 +2118,8 @@ final class Editor {
     float lineHeight = t.lineHeight();
     covered = Math.clamp(t.contentHeight() - lineHeight, 0, covered); // a row stays in view
     boolean placed = false;
-    if (byLast != null && top + lineHeight - upper > t.contentHeight() - covered) {
+    overflowed = top + lineHeight - upper > t.contentHeight() - covered;
+    if (byLast != null && overflowed) {
       placed = byLast;
       sy = placed ? top + lineHeight - t.contentHeight() : upper - covered;
     } else if (upper - covered < sy) {
