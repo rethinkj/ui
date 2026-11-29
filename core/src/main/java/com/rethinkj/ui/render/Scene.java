@@ -711,7 +711,7 @@ public final class Scene {
   /**
    * The scene of a tree, with its glyphs in {@code atlas}, rasterized as {@code rendering} says.
    * This starts a {@link Atlas#nextFrame frame} of the atlas, so the glyphs of an older scene of
-   * the same atlas may be gone.
+   * the same atlas may be gone or lie in other pages: draw only the newest scene of an atlas.
    *
    * @param ring the element with the ring, or null for none
    * @param ringColor the color of the ring as 0xAARRGGBB, unless the element sets its own ({@link
@@ -735,8 +735,9 @@ public final class Scene {
    * Builds the scene of {@code root} in place of what this scene held, in the buffers it already
    * has, with its atlas and {@link TextRendering}. Once those buffers are large enough, refilling
    * the scene for each frame allocates no native memory. This starts a {@link Atlas#nextFrame
-   * frame} of the atlas and overwrites what {@link #data()}, {@link #clips()} and {@link
-   * #images()} returned before; {@link #imageMemory()} stays as set.
+   * frame} of the atlas, takes the pages it dropped out of it ({@link Atlas#removeDropped}), and
+   * overwrites what {@link #data()}, {@link #clips()} and {@link #images()} returned before; {@link
+   * #imageMemory()} stays as set.
    *
    * @param ring the element with the focus ring, or null for none
    * @param ringColor the color of the ring as 0xAARRGGBB, unless the element sets its own ({@link
@@ -779,7 +780,18 @@ public final class Scene {
       }
       add(overlay, 0, 0, 1, 0, Float.NaN, 0, false, null);
     }
+    movePages(GLYPH, atlas.removeDropped(false));
+    movePages(COLOR_GLYPH, atlas.removeDropped(true));
     return this;
+  }
+
+  /** Moves the glyphs of a kind to the pages {@link Atlas#removeDropped} moved theirs to. */
+  private void movePages(int kind, int[] moved) {
+    for (int i = 0; moved.length > 0 && i < count; i++) {
+      if (getInt(i, KIND) == kind) {
+        data.set(ValueLayout.JAVA_INT, (long) i * STRIDE + PAGE, moved[getInt(i, PAGE)]);
+      }
+    }
   }
 
   /**
@@ -2507,6 +2519,11 @@ public final class Scene {
   /** The color atlas pages that color glyphs refer to by their {@link #PAGE}; see {@link Atlas.Page}. */
   public List<Atlas.Page> colorPages() {
     return atlas.colorPages();
+  }
+
+  /** How many bytes the atlas's pages may take; see {@link Atlas#maxBytes}. */
+  long atlasBytes() {
+    return atlas.maxBytes();
   }
 
   /** The index of the instance's entry in the clip table, 0 when it is not clipped. */
