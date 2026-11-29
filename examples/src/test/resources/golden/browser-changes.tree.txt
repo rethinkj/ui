@@ -40,7 +40,7 @@ el 0,0 900x520
           text "Commit (4)" 814,45 69x16
       el role=separator 9,73 882x1
       el #orders role=grid label="Orders" 9,74 882x408 thumb-x 11,474 469.9x6 focused
-        el #content 9,74 1648x408
+        el #content 9,74 1648x398
           el #header 9,74 1648x25
             el #column-1 role=columnheader label="customer" 189,74 139x24 pos=2/12
               text label="text_case_title" "\u{ECEC}" 193,78 16x16
@@ -747,7 +747,7 @@ el 0,0 900x520
               el #cell-17-0 role=gridcell 69,507 119x23 pos=1/12
                 text "999984" 141,511 43x16
               el 188,507 1x23
-          el #footer role=row 9,447 1648x35
+          el #footer role=row 9,447 1648x25
             el #total-1 role=gridcell label="customer" 189,448 139x24 pos=2/12
             el 328,448 1x24
             el #total-2 role=gridcell label="email" 329,448 277x24 pos=3/12
@@ -778,6 +778,9 @@ el 0,0 900x520
               text "COUNT" 86,453 43x15
               text "1000000" 133,452 51x16
             el 188,448 1x24
+        el #footer-room 9,472 882x10
+          el 9,472 882x0
+          el 9,482 1x0
       el 9,482 882x29
         text #status "1,000,000 of 1,000,000 orders · order 999997 selected · 4 changes" 25,489 408x16
         el 445,497 430x0

@@ -21,7 +21,7 @@ el 0,0 560x300
             text label="number_symbol" "\u{F57C}" 125,17 16x16
             text "id" 145,17 11x16
           el 160,13 1x24
-        el #rows 13,38 534x185 rows 0-10/1000 thumb-y 539,40 6x24
+        el #rows 13,38 534x195 rows 0-11/1000 thumb-y 539,40 6x24
           el #row-0 role=row 13,38 534x24 pos=1/1000
             el #cell-0-1 role=gridcell 161,38 119x23 pos=2/4
               text "Ada" 165,42 24x16
@@ -198,21 +198,40 @@ el 0,0 560x300
             el #cell-10-0 role=gridcell 51,278 109x23 pos=1/4
               text "1010" 127,282 29x16
             el 160,278 1x23
-        el #footer role=row 13,223 534x35
-          el #total-1 role=gridcell label="customer" 161,224 119x24 pos=2/4
-          el 280,224 1x24
-          el #total-2 role=gridcell label="amount" 281,224 139x24 pos=3/4
-            text "SUM" 319,229 28x15
-            text "249995.00" 351,228 65x16
-          el 420,224 1x24
-          el #total-3 role=gridcell label="status" 421,224 99x24 pos=4/4
-          el 520,224 1x24
-          el #footer-numbers 13,224 37x24
-          el 50,224 1x24
-          el #total-0 role=gridcell label="id" 51,224 109x24 pos=1/4
-            text "COUNT" 79,229 44x15
-            text "1000" 127,228 29x16
-          el 160,224 1x24
+          el #row-11 role=row 13,302 534x24 pos=12/1000
+            el #cell-11-1 role=gridcell 161,302 119x23 pos=2/4
+              text "Emeka" 165,306 41x16
+            el 280,302 1x23
+            el #cell-11-2 role=gridcell 281,302 139x23 pos=3/4
+              text "407.43" 373,306 43x16
+            el 420,302 1x23
+            el #cell-11-3 role=gridcell 421,302 99x23 pos=4/4
+              text "refunded" 425,306 56x16
+            el 520,302 1x23
+            el #number-11 role=rowheader 13,302 37x23
+              text "12" 32,306 14x16
+            el 50,302 1x23
+            el #cell-11-0 role=gridcell 51,302 109x23 pos=1/4
+              text "1011" 127,306 29x16
+            el 160,302 1x23
+        el #footer role=row 13,233 534x25
+          el #total-1 role=gridcell label="customer" 161,234 119x24 pos=2/4
+          el 280,234 1x24
+          el #total-2 role=gridcell label="amount" 281,234 139x24 pos=3/4
+            text "SUM" 319,239 28x15
+            text "249995.00" 351,238 65x16
+          el 420,234 1x24
+          el #total-3 role=gridcell label="status" 421,234 99x24 pos=4/4
+          el 520,234 1x24
+          el #footer-numbers 13,234 37x24
+          el 50,234 1x24
+          el #total-0 role=gridcell label="id" 51,234 109x24 pos=1/4
+            text "COUNT" 79,239 44x15
+            text "1000" 127,238 29x16
+          el 160,234 1x24
+      el #footer-room 13,258 534x0
+        el 13,258 517x0
+        el 530,258 1x0
     el role=status label="Status bar" 13,258 534x29
       el 21,261 66x24
         el label="1000 rows" 21,261 66x24

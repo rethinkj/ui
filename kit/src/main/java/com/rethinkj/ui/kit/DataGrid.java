@@ -3139,13 +3139,17 @@ public final class DataGrid {
       fitting(b, content);
     }
     content.style().minWidth = Len.percent(1); // the rows reach across a grid wider than them
+    content.style().minHeight = Len.px(0); // as tall as the grid, not as all its rows
     // Header and rows scroll sideways together in the grid; the rows scroll up and down alone.
-    El grid = row()
+    El grid = col()
         .role("grid")
         .scrollBoth()
         .scrollbars(theme.scrollbars())
         .fill(g.row())
-        .child(content);
+        .child(content.grow(1).basis(0));
+    if (options.totals != null) {
+      grid.child(footerRoom(b));
+    }
     if (b.rows == 0 && options.empty != null) {
       // Over the empty body and pinned sideways to the visible grid, so wider columns do not
       // push the view off-center while the header still scrolls above it. It scrolls where it is
@@ -3222,15 +3226,33 @@ public final class DataGrid {
 
   private static El footer(Build b) {
     List<El> pinned = new ArrayList<>();
-    // Below its values the strip of the grid's bar along the bottom, which would lie over them.
     El footer = band(b, "footer", true, "footer-numbers", c -> footerCell(b, c), null, pinned)
-        .role("row")
-        .h(footerHeight(b))
-        .padding(0, 0, b.room, b.fixedWidth());
+        .role("row");
     pinned.forEach(footer::child);
     return footer;
   }
 
+  /**
+   * Below the footer the strip of the grid's bar along the bottom, which would lie over the
+   * totals, only while the grid scrolls sideways, as a Markdown table keeps room for its bar: the
+   * two parts of the content's width no longer share a line once they overflow the grid by more
+   * than the 1/64 px a scroll area lets pass, and the row gap between the two lines is the strip.
+   */
+  private static El footerRoom(Build b) {
+    float width = b.xs[b.columns.size()] + b.room; // the content's
+    El room = row()
+        .key("footer-room")
+        .wrap()
+        .shrink(0)
+        .fill(b.g.header())
+        .fixedX()
+        .child(col().w(width - 1))
+        .child(col().w(1 - 1 / 64f));
+    room.style().rowGap = Len.px(b.room);
+    return room;
+  }
+
+  /** The footer's height with the strip below it: the empty view stays above both, either way. */
   private static float footerHeight(Build b) {
     return b.g.rowHeight() + b.theme.size().stroke() + b.room;
   }

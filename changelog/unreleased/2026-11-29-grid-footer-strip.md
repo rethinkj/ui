@@ -1,0 +1,1 @@
+- Changed: A `DataGrid` footer keeps room below its totals for the horizontal scrollbar only while the grid scrolls sideways. A grid whose columns fit no longer loses a strip as tall as the bar under its footer.

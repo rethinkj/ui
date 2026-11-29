@@ -811,6 +811,28 @@ class DataGridTest {
     assertEquals(x(app, find(app, "column-2")), x(app, find(app, "total-2")));
   }
 
+  @Test
+  void footerKeepsRoomForTheBarBelowItOnlyWhileTheGridScrollsSideways() throws IOException {
+    Orders orders = Orders.typed(T, 2);
+    orders.more = o -> o.footer(column -> new DataGrid.Total(null, "1"));
+    App<Orders> app = start(orders);
+    float strip = T.scrollbars().strip();
+    // The content is as wide as the columns and the strip for the rows' bar on the right.
+    float fits = find(app, "orders").width() - orders.widths[0] - strip;
+    for (float width : new float[] {fits, fits + 1}) {
+      orders.widths[1] = width;
+      app.invalidate();
+      app.frame();
+      boolean scrolls = width > fits;
+      El grid = find(app, "orders");
+      assertEquals(scrolls, grid.horizontalBar() != null, "bar at " + width);
+      El footer = find(app, "footer");
+      assertEquals(T.grid().rowHeight() + T.size().stroke(), footer.height(), "as the header");
+      float below = y(app, grid) + grid.height() - y(app, footer) - footer.height();
+      assertEquals(scrolls ? strip : 0, below, "room below the footer at " + width);
+    }
+  }
+
   private static Theme theme(String name) {
     return name.equals("dark") ? Theme.DARK : Theme.LIGHT;
   }
