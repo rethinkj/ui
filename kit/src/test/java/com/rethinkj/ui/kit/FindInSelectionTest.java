@@ -106,7 +106,7 @@ class FindInSelectionTest {
     doc.text = "a\nb\nb\nz";
     App<Doc> app = app(doc);
     run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey End\nkey Delete\nkey Delete");
-    run(app, "key ArrowLeft\nkey ArrowRight\nkey Delete\nkey Delete\nkey Delete");
+    run(app, "key End\nkey Delete\nkey Delete\nkey Delete");
     assertEquals("az", doc.text);
     run(app, "key Z control");
     assertEquals("a\nb\nz", doc.text);
@@ -118,10 +118,11 @@ class FindInSelectionTest {
     other.text = "a\nbc\nz";
     app = app(other);
     run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey ArrowDown\nkey Backspace");
-    run(app, "key Home\nkey Delete\nkey Delete");
-    assertEquals("a\nz", other.text);
+    run(app, "key Home\nkey Delete\nkey Delete\nkey Delete");
+    assertEquals("a\n", other.text);
     assertEquals("a\n", other.scope(), "deleted after a line feed deleted at its end");
     run(app, "key Z control");
+    assertEquals("a\nbcz", other.text);
     assertEquals("a\nbc", other.scope(), "bc put back");
     run(app, "key Z control");
     assertEquals("a\nbc\n", other.scope(), "and then the line feed");

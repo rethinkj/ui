@@ -115,9 +115,12 @@ public final class Find {
     // does.
     String scopeHead = "";
     String scopeTail = "";
-    // How much of the tail's start and the head's end a run of deletions took from inside the scope
-    // before it reached the edge: an undo of a step of their own puts it back there instead.
+    // How much of the tail's start and the head's end the last undo step took (step), and how much
+    // of that a run of deletions took inside the scope before it reached the edge (run), which an
+    // undo puts back there instead where the field kept it a step of its own.
+    int tailStep;
     int tailRun;
+    int headStep;
     int headRun;
     // The text the last deletions inside the scope took at deletionAt, which the field groups into
     // one undo step: Delete on at the same offset, Backspace on up to where the last one began.
@@ -481,11 +484,11 @@ public final class Find {
         if (s < e && !oneLine) { // the lines a search in the selection keeps to
           state.scopeFrom = s;
           state.scopeTo = e;
-          state.scopeHead = state.scopeTail = state.deletion = "";
+          forgetDeleted(state);
         } else if (!wasOpen) {
           state.scopeFrom = state.scopeTo = 0;
           state.inSelection = false;
-          state.scopeHead = state.scopeTail = state.deletion = "";
+          forgetDeleted(state);
         }
       }
     }
@@ -510,6 +513,9 @@ public final class Find {
 
   /** The keys of the field or scope the bar belongs to; whether one was the bar's. */
   private static boolean fieldKey(State state, Key k) {
+    if (!k.name().equals("Delete") && !k.name().equals("Backspace")) {
+      state.deletion = ""; // as a key that ends the field's undo step, such as End where it is
+    }
     int mods = k.modifiers();
     switch (k.name()) {
       case "F" -> {
@@ -762,28 +768,28 @@ public final class Find {
       state.deletion = "";
       if (at == edit.to() && at == to) { // inserted at the end: in if it puts back the tail
         String tail = state.scopeTail;
-        int back = put.startsWith(tail) ? tail.length() : tail.startsWith(put) ? put.length() : 0;
+        int back = tailBack(put, tail, state.tailStep);
         if (back == 0 && state.tailRun > 0) { // the run's own undo step: only the edge's part
           tail = tail.substring(state.tailRun);
-          back = put.startsWith(tail) ? tail.length() : tail.startsWith(put) ? put.length() : 0;
+          back = tailBack(put, tail, state.tailStep - state.tailRun);
         }
         if (back > 0) {
           state.scopeTail = tail.substring(back);
-          state.tailRun = 0;
+          state.tailStep = state.tailRun = 0;
         }
         state.scopeTo += back;
         continue;
       }
       if (at == edit.to() && at == from && !state.scopeHead.isEmpty()) { // and at the start
         String head = state.scopeHead;
-        int back = put.endsWith(head) ? head.length() : head.endsWith(put) ? put.length() : 0;
+        int back = headBack(put, head, state.headStep);
         if (back == 0 && state.headRun > 0) {
           head = head.substring(0, head.length() - state.headRun);
-          back = put.endsWith(head) ? head.length() : head.endsWith(put) ? put.length() : 0;
+          back = headBack(put, head, state.headStep - state.headRun);
         }
         if (back > 0) {
           state.scopeHead = head.substring(0, head.length() - back);
-          state.headRun = 0;
+          state.headStep = state.headRun = 0;
           state.scopeFrom = at + put.length() - back;
           state.scopeTo += put.length();
           continue;
@@ -796,9 +802,11 @@ public final class Find {
         if (at >= from && at < to && cut >= to) {
           state.scopeTail = before + base.substring(at, to) + (cut == to ? state.scopeTail : "");
           state.tailRun = before.length();
+          state.tailStep = before.length() + to - at;
         } else if (at <= from && cut > from && cut < to) {
           state.scopeHead = (at == from ? state.scopeHead : "") + base.substring(from, cut) + after;
           state.headRun = after.length();
+          state.headStep = cut - from + after.length();
         } else if (at > from && cut < to) {
           state.deletion = before + base.substring(at, cut) + after;
           state.deletionAt = at;
@@ -807,6 +815,38 @@ public final class Find {
       state.scopeFrom = follow(state.scopeFrom, edit, true, text);
       state.scopeTo = follow(to, edit, false, text);
     }
+  }
+
+  /**
+   * How much of {@code put}, inserted where {@code tail} was deleted at the scope's end, goes back
+   * into the scope: all of the tail, all of {@code put} if it starts the tail, or the start of the
+   * tail the last undo step took ({@code step}), with text from after the scope behind it.
+   */
+  private static int tailBack(String put, String tail, int step) {
+    if (put.startsWith(tail)) {
+      return tail.length();
+    }
+    if (tail.startsWith(put)) {
+      return put.length();
+    }
+    return step > 0 && put.startsWith(tail.substring(0, step)) ? step : 0;
+  }
+
+  /** {@link #tailBack} at the scope's start: how much of the end of {@code put} goes back in. */
+  private static int headBack(String put, String head, int step) {
+    if (put.endsWith(head)) {
+      return head.length();
+    }
+    if (head.endsWith(put)) {
+      return put.length();
+    }
+    return step > 0 && put.endsWith(head.substring(head.length() - step)) ? step : 0;
+  }
+
+  /** Forgets the text deleted at the scope's edges and the run of deletions in it. */
+  private static void forgetDeleted(State state) {
+    state.scopeHead = state.scopeTail = state.deletion = "";
+    state.tailStep = state.tailRun = state.headStep = state.headRun = 0;
   }
 
   /**
