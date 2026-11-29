@@ -36,7 +36,7 @@ Call `DataGrid.summary(columns, ranges, rowCount, limit)` from `onSelect`:
 - Inspects only `DataType.INTEGER` and `DataType.DECIMAL` columns, reading each selected cell once through `column.cell()` and parsing with `Format.DECIMAL`; `NULL` and non-numeric text are skipped.
 - When no numeric values are found, `count` is `0` and `sum`, `average`, `minimum`, and `maximum` are `null`.
 
-Pass the result to `DataGrid.summaryGroups(summary)` to build `StatusBar` groups (`Count`, `Sum`, `Avg`, `Min`, `Max` in the active `Texts`, using plain decimal notation). Returns an empty list for `null` or a count of `0`.
+Pass the result to `DataGrid.summaryGroups(summary)` to build `StatusBar` groups (`Count`, `Sum`, `Avg`, `Min`, `Max` in the active `Texts`, using plain decimal notation). Returns an empty list for `null` or a count of `0`. The average is shown rounded to two digits past the values' largest scale (`Avg 2.33` for 1, 2 and 4), while `summary.average()` keeps the precision it was computed to. A value longer than 20 characters is shown to 6 significant digits, such as `Sum 1E+41`. A rounded value has the whole one in a tooltip.
 
 ## In a tree dump
 
