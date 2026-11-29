@@ -196,14 +196,28 @@ public final class Tooltip {
     }
   }
 
-  /** Whether an element inside {@code el} shows a tooltip. */
+  /**
+   * Whether an element inside {@code el} shows a tooltip; a cut text's whole one only where
+   * layout has already run, as in the rows of a virtual list.
+   */
   private static boolean showsInside(El el) {
     for (El child : el.children()) {
-      if (child.overlays().stream().anyMatch(o -> KEY.equals(o.key())) || showsInside(child)) {
+      for (El overlay : child.overlays()) {
+        if (KEY.equals(overlay.key()) || WHOLE.equals(overlay.key()) && shortened(child)) {
+          return true;
+        }
+      }
+      if (showsInside(child)) {
         return true;
       }
     }
     return false;
+  }
+
+  /** Whether a text of {@code el}, or of an element inside it, ends in an ellipsis. */
+  private static boolean shortened(El el) {
+    return el.text() != null && el.text().shortened()
+        || el.children().stream().anyMatch(Tooltip::shortened);
   }
 
   private static final String KEY = "tooltip";
