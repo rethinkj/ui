@@ -1539,6 +1539,7 @@ public final class DataGrid {
     }
 
     public void clear() {
+      keptAt = null; // the app's word wins over following the rows, also where nothing changes
       row = column = anchorRow = anchorColumn = -1;
       ranges.clear();
     }
@@ -1680,21 +1681,25 @@ public final class DataGrid {
 
     /** Selects this cell alone, or its row in {@link Mode#ROWS}, with cursor and anchor on it. */
     public void select(int row, int column) {
+      keptAt = null;
       select(row, column, false);
     }
 
     /** Moves the cursor here and replaces the last range by the one from the anchor to it. */
     public void extend(int row, int column) {
+      keptAt = null;
       extend(row, column, !ranges.isEmpty() && ranges.getLast().wholeRows());
     }
 
     /** Adds this cell, or row, with cursor and anchor on it; removes it where it is selected. */
     public void toggle(int row, int column) {
+      keptAt = null;
       toggle(row, column, false);
     }
 
     /** Selects every row, with the anchor at the first cell; the cursor stays. */
     public void selectAll(int rowCount) {
+      keptAt = null;
       ranges.clear();
       if (rowCount > 0) {
         ranges.add(new Range(0, 0, rowCount - 1, Range.ALL));
@@ -1833,7 +1838,8 @@ public final class DataGrid {
      * the first row in view, and when the selection is as the last build left it but the rows it
      * was on have moved, as when the app sorted, filtered, inserted or removed rows, puts cursor,
      * anchor and ranges on the same rows without revealing the cursor. A selection that changed
-     * meanwhile is taken as it is, for the rows as they are now.
+     * meanwhile, or that the app set, also to what it was, is taken as it is, for the rows as they
+     * are now.
      *
      * @param count the app's rows
      * @param rows the rows shown, with the row to append
@@ -2169,7 +2175,12 @@ public final class DataGrid {
     boolean scheduled;
     El bar; // the bar of the last build, which holds the focus while one types in it
     int revealMoves = -1; // the selection's moves when find selected a match, whose column shows
-    boolean skipped; // the scan left out rows that were not loaded
+    GridFind.Skips skips = new GridFind.Skips(); // the rows the scan left out as not loaded
+    boolean recheck; // a build saw one of them loaded: a pass scans those that are
+    GridFind.Skips kept; // during that pass, the rows it found still not loaded
+    int recheckRun; // during that pass, the index of the run in skips it is at
+    int recheckRow; // and the next cell it checks
+    int recheckCol;
     // The last build and its elements, for handlers and public methods.
     Build build;
     App<?> app;
@@ -2264,6 +2275,7 @@ public final class DataGrid {
     int frozen;
     Clipboard clipboard;
     String nullText = "";
+    String noValueText = "NULL";
     long copyLimit = 100_000;
     ObjLongConsumer<Copy> onLargeCopy;
     Menu.State menu;
@@ -2414,6 +2426,17 @@ public final class DataGrid {
     /** What a copied NULL is; "" unless set, as spreadsheets read an empty cell. */
     public Options nullText(String text) {
       this.nullText = Objects.requireNonNull(text, "text");
+      return this;
+    }
+
+    /**
+     * What a new row's cell without a value shows ({@link GridChanges#hasValue}), muted as NULL
+     * is: "NULL" unless set, such as "DEFAULT" where the database gives the column its default.
+     * An editor over such a cell begins with that text and hands nothing on while it holds it, and
+     * NULL and an empty text are both a change there. Needs {@link #changes}.
+     */
+    public Options noValueText(String text) {
+      this.noValueText = Objects.requireNonNull(text, "text");
       return this;
     }
 
@@ -2668,7 +2691,7 @@ public final class DataGrid {
      * a grid of at most 4096 cells is counted at once, unless matching a long cell runs past the
      * budget.
      * Rows that are not loaded ({@link #loading}) are skipped and never asked for; the count then
-     * ends in {@code +}. The count and the order of the matches are those of the last search:
+     * ends in {@code +} until they arrive, when find scans them without starting over. The count and the order of the matches are those of the last search:
      * changes through {@link #changes} search again, and after the app changes cells otherwise,
      * {@link Find#refresh} does. Needs {@link #select}.
      */
@@ -3486,6 +3509,16 @@ public final class DataGrid {
     return b.o.full == null ? c : b.o.full[c];
   }
 
+  /** Whether a cell is a new row's without a value ({@link GridChanges#hasValue}). */
+  static boolean noValue(Build b, int row, int c) {
+    return b.o.changes != null && !b.o.changes.hasValue(row, full(b, c));
+  }
+
+  /** What a cell whose text is null shows: NULL, or {@link Options#noValueText}. */
+  static String nullText(Build b, int row, int c) {
+    return noValue(b, row, c) ? b.o.noValueText : "NULL";
+  }
+
   /**
    * Adds what fits the columns while a fit is due: an empty element whose size handler runs in
    * the frame that builds it, after layout, when the rows that exist are known. It is keyed by
@@ -3607,7 +3640,7 @@ public final class DataGrid {
         parts++;
       }
       if (icon == null || !icon.alone()) {
-        String shown = value == null ? "NULL" : oneLine(value);
+        String shown = value == null ? nullText(b, i, c) : oneLine(value);
         if (!treeColumn && icon == null && detail == null && !seen.add(shown)) {
           continue; // a text alone that was measured
         }
@@ -3988,14 +4021,15 @@ public final class DataGrid {
       box.child(text(theme, false, Text.ELLIPSIS, theme.text().muted()));
     } else if (!append && !pending) {
       if (view != null) {
-        box.label(value == null ? "NULL" : value); // what the view stands for, in a dump
+        // What the view stands for, in a dump.
+        box.label(value == null ? nullText(b, i, c) : value);
         if (findMatches != null) {
           box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
         }
         shieldControls(view, sel);
         box.child(view);
       } else {
-        String shown = value == null ? "NULL" : oneLine(value);
+        String shown = value == null ? nullText(b, i, c) : oneLine(value);
         El more = null;
         if (detail != null) {
           more =
@@ -4041,7 +4075,8 @@ public final class DataGrid {
                     .fill(theme.text().muted()));
           }
         } else {
-          box.label(value == null ? "NULL" : value); // what the icon stands for, in a dump
+          // What the icon stands for, in a dump.
+          box.label(value == null ? nullText(b, i, c) : value);
           if (findMatches != null) {
             box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
           }
@@ -4098,12 +4133,13 @@ public final class DataGrid {
     // What is wrong first, then what the icon says, then what the column says once it is due.
     String own = lines(error, told);
     IntFunction<String> tooltips = loaded && !append && !pending ? column.cellTooltip() : null;
-    if (view == null && (value != null || alone || detail != null)
+    boolean unset = value == null && noValue(b, i, c); // the app's text, which may be cut too
+    if (view == null && (value != null || unset || alone || detail != null)
         || own != null
         || tooltips != null) {
       // The icon's own tooltip, else the text an icon alone stands for, and the whole text where
       // the column cuts it short, with the detail where that or the detail is cut.
-      String whole = value == null ? "NULL" : value;
+      String whole = value == null ? nullText(b, i, c) : value;
       String named = detail == null ? whole : whole + " " + detail;
       boolean hidden = detail != null && detailWidth == 0;
       El shownText = valueText;
@@ -4112,7 +4148,7 @@ public final class DataGrid {
           return null;
         }
         boolean shortened =
-            shownText != null && value != null && shownText.text().shortened();
+            shownText != null && (value != null || unset) && shownText.text().shortened();
         String cut = shortened || hidden ? named : null;
         String said = lines(own, tooltips == null ? null : tooltips.apply(i));
         return said == null ? (alone && cut == null ? whole : cut) : lines(said, cut);
@@ -4250,7 +4286,10 @@ public final class DataGrid {
   static void change(Build b, Runnable change) {
     Selection sel = b.sel;
     List<Object> before = sel.snapshot();
+    List<Object> kept = sel.keptAt;
     change.run();
+    sel.keptAt =
+        kept; // the grid's own moves follow the rows where they left the selection as it was
     if (!before.equals(sel.snapshot())) {
       sel.moves++;
       sel.edgeColumn = -1;

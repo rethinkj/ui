@@ -50,6 +50,7 @@ final class GridFind {
     int curRow;
     int curCol;
     long remaining;
+    boolean skipped; // it passed rows that were not loaded
 
     Jump(Scope scope, int direction, int curRow, int curCol, long remaining) {
       this.scope = scope;
@@ -57,6 +58,70 @@ final class GridFind {
       this.curRow = curRow;
       this.curCol = curCol;
       this.remaining = remaining;
+    }
+  }
+
+  /**
+   * The rows a scan left out as not loaded, as runs from a row to one before another, in order and
+   * apart, so that a grid of millions of rows not loaded holds a few ints. A run also ends where
+   * the rows a build had built began and ended ({@link #split}): the app fetches the rows it is
+   * shown, and a page that arrives there after the view moved on loads the end of a run, which
+   * each build looks at.
+   */
+  static final class Skips {
+    // Beyond it, the view splits no runs, and a new row joins the last run across the loaded rows
+    // between, which a pass scans again: what each build looks at stays bounded.
+    static final int MAX_RUNS = 1024;
+    int[] runs = new int[0]; // from, to (exclusive), for each run
+    int size; // the ints in use
+
+    /** Adds a row after all the rows it holds, to the last run unless {@code apart}. */
+    void add(int row, boolean apart) {
+      if (size > 0 && (!apart && runs[size - 1] == row || size >= 2 * MAX_RUNS)) {
+        runs[size - 1] = row + 1;
+        return;
+      }
+      room(2);
+      runs[size++] = row;
+      runs[size++] = row + 1;
+    }
+
+    /** Ends the run that holds {@code row} before it, if it starts before it. */
+    void split(int row) {
+      int i = runAt(row);
+      if (i < 0 || runs[i] == row || size >= 2 * MAX_RUNS) {
+        return;
+      }
+      room(2);
+      System.arraycopy(runs, i + 1, runs, i + 3, size - i - 1);
+      runs[i + 1] = row;
+      runs[i + 2] = row;
+      size += 2;
+    }
+
+    /** The index in {@link #runs} of the run that holds {@code row}, or -1. */
+    private int runAt(int row) {
+      int low = 0;
+      int high = size / 2;
+      while (low < high) {
+        int mid = (low + high) >>> 1;
+        if (runs[2 * mid + 1] <= row) {
+          low = mid + 1;
+        } else {
+          high = mid;
+        }
+      }
+      return low < size / 2 && runs[2 * low] <= row ? 2 * low : -1;
+    }
+
+    private void room(int ints) {
+      if (size + ints > runs.length) {
+        runs = Arrays.copyOf(runs, Math.max(8, runs.length * 2));
+      }
+    }
+
+    boolean isEmpty() {
+      return size == 0;
     }
   }
 
@@ -95,11 +160,20 @@ final class GridFind {
     if (f.jump != null && !now.equals(f.jump.scope)) {
       f.jump = null; // its rows are gone: another F3 starts again
     }
+    long deadline = Search.deadline(Find.SYNC_MILLIS);
     if (f.open && !now.equals(f.scope)) {
       startScan(f, b, now);
-      stepScan(f, b, Search.deadline(Find.SYNC_MILLIS));
+      stepScan(f, b, deadline);
+    } else if (f.open) {
+      split(f, b);
+      if (f.kept == null && !f.recheck) {
+        f.recheck = arrived(f, b);
+      }
     }
-    if (f.jump != null || f.open && !f.complete) {
+    if (f.open && f.recheck) {
+      stepRecheck(f, b, deadline);
+    }
+    if (f.jump != null || f.open && (!f.complete || f.recheck)) {
       schedule(f);
     }
   }
@@ -271,7 +345,7 @@ final class GridFind {
 
     Scope now = scopeOf(b, query);
     // The scan's matches lead the way, unless it left out rows that were not loaded then.
-    boolean trusted = now.equals(f.scope) && !f.skipped;
+    boolean trusted = now.equals(f.scope) && f.skips.isEmpty();
     long remaining = (long) rowCount * cols;
     int startRow = fromRow;
     int startCol = fromCol;
@@ -513,7 +587,9 @@ final class GridFind {
     f.complete = b.rowCount == 0 || b.columns.isEmpty();
     f.scanRow = 0;
     f.scanCol = 0;
-    f.skipped = false;
+    f.skips = new Skips();
+    f.recheck = false;
+    f.kept = null;
   }
 
   static boolean stepScan(DataGrid.Find f, Build b, long deadline) {
@@ -538,7 +614,9 @@ final class GridFind {
       int r = f.scanRow;
       boolean unloaded = loaded != null && !loaded.test(r);
       if (unloaded || b.pending(r)) {
-        f.skipped |= unloaded; // the count leaves them out: it says so with a +
+        if (unloaded) { // the count leaves it out, says so with a +, and scans it once it loads
+          f.skips.add(r, false);
+        }
         f.scanRow++;
         f.scanCol = 0;
         checked++;
@@ -612,7 +690,7 @@ final class GridFind {
       int c = j.curCol;
       boolean unloaded = loaded != null && !loaded.test(r);
       if (unloaded || b.pending(r)) {
-        f.skipped |= unloaded; // what the scan's matches say leaves these out
+        j.skipped |= unloaded;
         if (j.direction > 0) {
           j.remaining -= cols - c;
           j.curRow = r + 1 < rowCount ? r + 1 : 0;
@@ -665,13 +743,166 @@ final class GridFind {
       }
     }
     f.jump = null;
-    if (f.scope != null && f.scope.query().equals(query) && f.matchCount == 0 && !f.skipped) {
+    if (f.scope != null && f.scope.query().equals(query) && f.matchCount == 0 && !j.skipped) {
       // Every cell in the grid was checked with no match: no need to rescan for the count.
       f.complete = true;
       f.scanRow = rowCount;
       f.scanCol = 0;
+      f.skips = new Skips();
+      f.recheck = false;
+      f.kept = null;
     }
     return true;
+  }
+
+  /**
+   * Ends runs where the rows built begin and end, which onRows asks the app for: in the runs a pass
+   * keeps for the rows it went past, else in those it walks.
+   */
+  private static void split(DataGrid.Find f, Build b) {
+    if (b.sel == null || b.sel.firstRowInView() < 0) {
+      return;
+    }
+    int[] bounds = {
+      Math.max(b.sel.firstRowInView() - El.OVERSCAN, 0), b.sel.lastRowInView() + El.OVERSCAN + 1
+    };
+    for (int row : bounds) {
+      (f.kept != null && row < f.recheckRow ? f.kept : f.skips).split(row);
+    }
+  }
+
+  /**
+   * Whether a row the scan left out as not loaded is loaded now. It looks at the first and the last
+   * row of each run ({@link #split} ends runs where the rows built begin and end), not at every
+   * row it left out; the pass that follows does.
+   */
+  private static boolean arrived(DataGrid.Find f, Build b) {
+    Skips skips = f.skips;
+    if (skips.isEmpty() || f.stopped) { // past the limit, a late row may still lead the list
+      return false;
+    }
+    IntPredicate loaded = b.o.loaded;
+    if (loaded == null) {
+      return true;
+    }
+    for (int i = 0; i < skips.size; i += 2) {
+      if (loaded.test(skips.runs[i]) || loaded.test(skips.runs[i + 1] - 1)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Scans the rows the scan left out that are loaded now, once it is complete, and adds their
+   * matches in order; keeps those still not loaded, in the runs they were in, for a later pass.
+   */
+  static boolean stepRecheck(DataGrid.Find f, Build b, long deadline) {
+    if (!f.complete || f.pattern == null) {
+      return true; // the scan goes first; then this
+    }
+    if (f.stopped) { // the count ends in + anyway
+      f.recheck = false;
+      f.kept = null;
+      return true;
+    }
+    Skips skips = f.skips;
+    if (f.kept == null) {
+      f.kept = new Skips();
+      f.recheckRun = 0;
+      f.recheckRow = skips.isEmpty() ? 0 : skips.runs[0];
+      f.recheckCol = 0;
+    }
+    List<Column> columns = b.columns;
+    int cols = columns.size();
+    IntPredicate loaded = b.o.loaded;
+    int checked = 0;
+    while (f.recheckRun < skips.size) {
+      if (f.recheckRow >= skips.runs[f.recheckRun + 1]) {
+        f.recheckRun += 2;
+        if (f.recheckRun < skips.size) {
+          f.recheckRow = skips.runs[f.recheckRun];
+        }
+        continue;
+      }
+      if ((checked & 63) == 0 && System.nanoTime() - deadline > 0) {
+        return false;
+      }
+      int r = f.recheckRow;
+      int c = f.recheckCol;
+      checked++;
+      // At each cell, as the app may drop a page between slices; its matches found stay.
+      boolean unloaded = loaded != null && !loaded.test(r);
+      if (unloaded || b.pending(r)) { // as in the scan
+        if (unloaded) {
+          f.kept.add(r, r == skips.runs[f.recheckRun]);
+        }
+        f.recheckRow++;
+        f.recheckCol = 0;
+        continue;
+      }
+      String raw = columns.get(c).cell().apply(r);
+      boolean hit = false;
+      try {
+        hit = raw != null
+            && !raw.isEmpty()
+            && Search.hasMatch(f.pattern, DataGrid.oneLine(raw), deadline);
+      } catch (Search.Stopped _) {
+        if (checked > 1) {
+          return false; // this cell again in the next slice
+        }
+        f.stopped = true;
+        f.recheck = false;
+        f.kept = null;
+        return true;
+      }
+      if (++f.recheckCol == cols) {
+        f.recheckCol = 0;
+        f.recheckRow++;
+      }
+      if (hit) {
+        insert(f, r, c);
+      }
+    }
+    f.skips = f.kept;
+    f.kept = null;
+    f.recheck = arrived(f, b); // rows that came while the pass was under way
+    return !f.recheck;
+  }
+
+  /**
+   * Adds a match in its place among the scan's, unless it is there; a full list drops its last, or
+   * this one when it comes after it.
+   */
+  private static void insert(DataGrid.Find f, int row, int col) {
+    int at = firstAtOrAfter(f, row, col);
+    if (at < f.matchCount && f.matchRows[at] == row && f.matchCols[at] == col) {
+      return;
+    }
+    boolean full = f.matchCount == Find.LIMIT;
+    if (full) {
+      f.more = true;
+      // The list holds every match before where the scan stopped: it stops at the one left out.
+      int lostRow = at == Find.LIMIT ? row : f.matchRows[Find.LIMIT - 1];
+      int lostCol = at == Find.LIMIT ? col : f.matchCols[Find.LIMIT - 1];
+      if (compareCell(lostRow, lostCol, f.scanRow, f.scanCol) < 0) {
+        f.scanRow = lostRow;
+        f.scanCol = lostCol;
+      }
+      if (at == Find.LIMIT) {
+        return;
+      }
+    } else if (f.matchCount == f.matchRows.length) {
+      int next = Math.clamp(f.matchRows.length * 2L, 16, Find.LIMIT);
+      f.matchRows = Arrays.copyOf(f.matchRows, next);
+      f.matchCols = Arrays.copyOf(f.matchCols, next);
+    }
+    int tail = (full ? Find.LIMIT - 1 : f.matchCount) - at; // a full list drops its last
+    System.arraycopy(f.matchRows, at, f.matchRows, at + 1, tail);
+    System.arraycopy(f.matchCols, at, f.matchCols, at + 1, tail);
+    f.matchRows[at] = row;
+    f.matchCols[at] = col;
+    f.matchCount += full ? 0 : 1;
   }
 
   /**
@@ -699,8 +930,10 @@ final class GridFind {
         stepJump(f, b, compile(f, f.texts), deadline);
       } else if (f.open && !f.complete) {
         stepScan(f, b, deadline);
+      } else if (f.open && f.recheck) {
+        stepRecheck(f, b, deadline);
       }
-      if (f.jump != null || f.open && !f.complete) {
+      if (f.jump != null || f.open && (!f.complete || f.recheck)) {
         schedule(f);
       }
     });
@@ -761,7 +994,7 @@ final class GridFind {
         !f.complete,
         f.stopped,
         f.matchCount,
-        !f.more && !f.stopped && !f.skipped,
+        !f.more && !f.stopped && f.skips.isEmpty(),
         current);
   }
 
