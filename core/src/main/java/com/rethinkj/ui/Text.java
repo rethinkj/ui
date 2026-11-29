@@ -2569,6 +2569,19 @@ public final class Text implements Measure {
     return new CaretPos(fromGlyphs(best), HintStop.DEFAULT);
   }
 
+  /** The start of the row of a multi-line field at a height, as a position of the shown string. */
+  int rowStartAt(float y) {
+    Lines lines = shownLines();
+    if (lines.hasBlocks()) {
+      int slot = lines.slotAt(y, lineHeight);
+      return inBlockBand(lines, slot, y)
+          ? blockClickPosition(lines, slot)
+          : lines.start(slot) + para(slot).rowStart(rowInLine(lines, slot, y));
+    }
+    int[] at = rowAt(y);
+    return at[0] < 0 ? 0 : lines.start(at[0]) + para(at[0]).rowStart(at[1]);
+  }
+
   /**
    * The start of the grapheme of the shown string under a point: the last one that starts left of
    * it, the first one left of the line.
