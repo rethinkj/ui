@@ -686,6 +686,11 @@ public final class DataBrowser {
     options.onLargeCopy((copy, limit) -> state.toast = String.format(
         Locale.ROOT, "%,d cells are too many to copy at once: at most %,d", copy.cells(), limit));
     El grid = dataGrid(columns, state.changes.rowCount(), options);
+    // The grid's build moves the cursor with its rows without onSelect: off a deleted order, or
+    // out of a grid left empty, where a deleted order is no longer selected either.
+    if (state.selection.row() >= 0 || state.removed.contains(state.selected)) {
+      state.selected();
+    }
     // Built anew with the grid, so that edits, undo and hidden columns show at once.
     DataGrid.Summary summary = DataGrid.summary(
         state.layout.shown(columns),
