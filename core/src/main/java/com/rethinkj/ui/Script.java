@@ -775,8 +775,7 @@ public final class Script {
    */
   private record Found(El el, float left, float top, float x, float y) {}
 
-  /** A target's point in logical pixels of the window it was found in. */
-  /** A point in logical pixels of {@code win}, and where it is on the screen. */
+  /** A target's point in logical pixels of the window it was found in, and on the screen. */
   private record Aim(Win win, float x, float y, float sx, float sy) {
     Aim(Win win, float x, float y) {
       this(win, x, y, win.x + x * win.scale, win.y + y * win.scale);
