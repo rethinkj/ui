@@ -20,6 +20,7 @@ import com.rethinkj.ui.Text;
 import com.rethinkj.ui.WindowState;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Comparator;
@@ -4769,8 +4770,11 @@ public final class DataGrid {
   /**
    * Status bar groups for a selection {@link Summary}: Count, Sum, Avg, Min and Max in the current
    * {@link Texts} and plain decimal notation ({@link BigDecimal#toPlainString}), built with {@link
-   * StatusBar#group} and {@link StatusBar#text}. Returns an empty list for null or a summary whose
-   * count is 0.
+   * StatusBar#group} and {@link StatusBar#text}. The average is shown rounded half up to two digits
+   * past the sum's scale, the largest of the values'. A value longer than 20 characters, a long's
+   * with its sign, is shown to 6 significant digits, in scientific notation where it needs one,
+   * such as {@code 1E+41}. A value shown rounded has the whole one in a tooltip. Returns an empty
+   * list for null or a summary whose count is 0.
    */
   public static List<El> summaryGroups(Summary summary) {
     if (summary == null || summary.count() <= 0) {
@@ -4778,24 +4782,44 @@ public final class DataGrid {
     }
     Texts texts = Texts.CURRENT.get();
     List<El> groups = new ArrayList<>(5);
-    groups.add(summaryGroup(texts.count(), String.valueOf(summary.count())));
+    BigDecimal count = BigDecimal.valueOf(summary.count());
+    groups.add(summaryGroup(texts.count(), count, count));
     if (summary.sum() != null) {
-      groups.add(summaryGroup(texts.sum(), summary.sum().toPlainString()));
+      groups.add(summaryGroup(texts.sum(), summary.sum(), summary.sum()));
     }
     if (summary.average() != null) {
-      groups.add(summaryGroup(texts.average(), summary.average().toPlainString()));
+      BigDecimal average = summary.average();
+      // The sum of values of differing scales has the largest; a negative one is a whole number.
+      int scale = (summary.sum() == null ? 0 : Math.max(summary.sum().scale(), 0)) + 2;
+      BigDecimal shown =
+          average.scale() > scale ? average.setScale(scale, RoundingMode.HALF_UP) : average;
+      groups.add(summaryGroup(texts.average(), average, shown));
     }
     if (summary.minimum() != null) {
-      groups.add(summaryGroup(texts.minimum(), summary.minimum().toPlainString()));
+      groups.add(summaryGroup(texts.minimum(), summary.minimum(), summary.minimum()));
     }
     if (summary.maximum() != null) {
-      groups.add(summaryGroup(texts.maximum(), summary.maximum().toPlainString()));
+      groups.add(summaryGroup(texts.maximum(), summary.maximum(), summary.maximum()));
     }
     return List.copyOf(groups);
   }
 
-  private static El summaryGroup(String name, String value) {
-    return StatusBar.group(name, StatusBar.text(name + " " + value));
+  /** The longest value a summary group writes in plain notation, and the digits of a longer. */
+  private static final int SUMMARY_LENGTH = 20;
+
+  private static final int SUMMARY_DIGITS = 6;
+
+  private static El summaryGroup(String name, BigDecimal whole, BigDecimal shown) {
+    String plain = shown.toPlainString();
+    String text = plain.length() <= SUMMARY_LENGTH
+        ? plain
+        : shown.round(new MathContext(SUMMARY_DIGITS)).stripTrailingZeros().toString();
+    El part = StatusBar.text(name + " " + text);
+    String all = whole.toPlainString();
+    if (!all.equals(text)) {
+      Tooltip.tooltip(part, name + " " + all);
+    }
+    return StatusBar.group(name, part);
   }
 
   private static void field(StringBuilder out, boolean first, String value) {

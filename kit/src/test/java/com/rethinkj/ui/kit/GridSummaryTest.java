@@ -111,5 +111,29 @@ class GridSummaryTest {
     assertEquals(
         List.of("Anzahl 2", "Summe 1175.00", "Mittel 587.50", "Min 100.00", "Max 1075.00"),
         german.stream().map(g -> g.children().getFirst().label()).toList());
+
+    // The average is shown to two digits past the values' scale, a long value shorter.
+    String[] small = {"1", "2", "4"};
+    Summary thirds = DataGrid.summary(
+        List.of(new Column("n", 80, DataType.INTEGER, r -> small[r])),
+        List.of(new Range(0, 0, 2, 0)),
+        3,
+        100);
+    assertEquals(
+        List.of("Count 3", "Sum 7", "Avg 2.33", "Min 1", "Max 4"),
+        DataGrid.summaryGroups(thirds).stream()
+            .map(g -> g.children().getFirst().label())
+            .toList());
+    String[] large = {"9e40", "1e40"};
+    Summary huge = DataGrid.summary(
+        List.of(new Column("n", 80, DataType.DECIMAL, r -> large[r])),
+        List.of(new Range(0, 0, 1, 0)),
+        2,
+        100);
+    assertEquals(
+        List.of("Count 2", "Sum 1E+41", "Avg 5E+40", "Min 1E+40", "Max 9E+40"),
+        DataGrid.summaryGroups(huge).stream()
+            .map(g -> g.children().getFirst().label())
+            .toList());
   }
 }
