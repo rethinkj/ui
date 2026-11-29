@@ -2275,6 +2275,7 @@ public final class DataGrid {
     int frozen;
     Clipboard clipboard;
     String nullText = "";
+    String noValueText = "NULL";
     long copyLimit = 100_000;
     ObjLongConsumer<Copy> onLargeCopy;
     Menu.State menu;
@@ -2425,6 +2426,17 @@ public final class DataGrid {
     /** What a copied NULL is; "" unless set, as spreadsheets read an empty cell. */
     public Options nullText(String text) {
       this.nullText = Objects.requireNonNull(text, "text");
+      return this;
+    }
+
+    /**
+     * What a new row's cell without a value shows ({@link GridChanges#hasValue}), muted as NULL
+     * is: "NULL" unless set, such as "DEFAULT" where the database gives the column its default.
+     * An editor over such a cell begins with that text and hands nothing on while it holds it, and
+     * NULL and an empty text are both a change there. Needs {@link #changes}.
+     */
+    public Options noValueText(String text) {
+      this.noValueText = Objects.requireNonNull(text, "text");
       return this;
     }
 
@@ -3497,6 +3509,16 @@ public final class DataGrid {
     return b.o.full == null ? c : b.o.full[c];
   }
 
+  /** Whether a cell is a new row's without a value ({@link GridChanges#hasValue}). */
+  static boolean noValue(Build b, int row, int c) {
+    return b.o.changes != null && !b.o.changes.hasValue(row, full(b, c));
+  }
+
+  /** What a cell whose text is null shows: NULL, or {@link Options#noValueText}. */
+  static String nullText(Build b, int row, int c) {
+    return noValue(b, row, c) ? b.o.noValueText : "NULL";
+  }
+
   /**
    * Adds what fits the columns while a fit is due: an empty element whose size handler runs in
    * the frame that builds it, after layout, when the rows that exist are known. It is keyed by
@@ -3618,7 +3640,7 @@ public final class DataGrid {
         parts++;
       }
       if (icon == null || !icon.alone()) {
-        String shown = value == null ? "NULL" : oneLine(value);
+        String shown = value == null ? nullText(b, i, c) : oneLine(value);
         if (!treeColumn && icon == null && detail == null && !seen.add(shown)) {
           continue; // a text alone that was measured
         }
@@ -3999,14 +4021,15 @@ public final class DataGrid {
       box.child(text(theme, false, Text.ELLIPSIS, theme.text().muted()));
     } else if (!append && !pending) {
       if (view != null) {
-        box.label(value == null ? "NULL" : value); // what the view stands for, in a dump
+        // What the view stands for, in a dump.
+        box.label(value == null ? nullText(b, i, c) : value);
         if (findMatches != null) {
           box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
         }
         shieldControls(view, sel);
         box.child(view);
       } else {
-        String shown = value == null ? "NULL" : oneLine(value);
+        String shown = value == null ? nullText(b, i, c) : oneLine(value);
         El more = null;
         if (detail != null) {
           more =
@@ -4052,7 +4075,8 @@ public final class DataGrid {
                     .fill(theme.text().muted()));
           }
         } else {
-          box.label(value == null ? "NULL" : value); // what the icon stands for, in a dump
+          // What the icon stands for, in a dump.
+          box.label(value == null ? nullText(b, i, c) : value);
           if (findMatches != null) {
             box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
           }
@@ -4109,12 +4133,13 @@ public final class DataGrid {
     // What is wrong first, then what the icon says, then what the column says once it is due.
     String own = lines(error, told);
     IntFunction<String> tooltips = loaded && !append && !pending ? column.cellTooltip() : null;
-    if (view == null && (value != null || alone || detail != null)
+    boolean unset = value == null && noValue(b, i, c); // the app's text, which may be cut too
+    if (view == null && (value != null || unset || alone || detail != null)
         || own != null
         || tooltips != null) {
       // The icon's own tooltip, else the text an icon alone stands for, and the whole text where
       // the column cuts it short, with the detail where that or the detail is cut.
-      String whole = value == null ? "NULL" : value;
+      String whole = value == null ? nullText(b, i, c) : value;
       String named = detail == null ? whole : whole + " " + detail;
       boolean hidden = detail != null && detailWidth == 0;
       El shownText = valueText;
@@ -4123,7 +4148,7 @@ public final class DataGrid {
           return null;
         }
         boolean shortened =
-            shownText != null && value != null && shownText.text().shortened();
+            shownText != null && (value != null || unset) && shownText.text().shortened();
         String cut = shortened || hidden ? named : null;
         String said = lines(own, tooltips == null ? null : tooltips.apply(i));
         return said == null ? (alone && cut == null ? whole : cut) : lines(said, cut);

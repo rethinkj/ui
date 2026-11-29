@@ -151,7 +151,8 @@ public final class Chat {
     /**
      * State for the copy button's brief confirmation check mark and tooltip (and for code blocks
      * in {@link #agent(MarkdownDocument, Options)} when {@link #markdown} is omitted); null for no
-     * confirmation.
+     * confirmation. In a {@link #transcript}, the messages share one and pass it to {@link
+     * #transcript(int, IntFunction, ScrollState, RowHeights, Runnable, Button.Copied)} too.
      */
     public Options copied(Button.Copied copied) {
       this.copied = copied;
@@ -659,6 +660,29 @@ public final class Chat {
       ScrollState scroll,
       RowHeights heights,
       Runnable onLoadOlder) {
+    return transcript(count, message, scroll, heights, onLoadOlder, null);
+  }
+
+  /**
+   * A virtual chat transcript like {@link #transcript(int, IntFunction, ScrollState, RowHeights,
+   * Runnable)} that also ends the copy confirmation of {@code copied} on time while the copied
+   * message is scrolled out of view, so that it does not show again when the message comes back.
+   * Pass the same {@link Button.Copied} to the messages' {@link Options#copied}.
+   *
+   * @param count number of messages
+   * @param message builds the message element for an index, such as {@link #user} or {@link #agent}
+   * @param scroll scroll state owned by the app
+   * @param heights row heights owned by the app, as for the transcript with {@code onLoadOlder}
+   * @param onLoadOlder runs when row {@code 0} is built, or {@code null} for none
+   * @param copied the copy confirmation state the messages share, or {@code null} for none
+   */
+  public static El transcript(
+      int count,
+      IntFunction<El> message,
+      ScrollState scroll,
+      RowHeights heights,
+      Runnable onLoadOlder,
+      Button.Copied copied) {
     Objects.requireNonNull(message, "message");
     Objects.requireNonNull(scroll, "scroll");
     Objects.requireNonNull(heights, "heights");
@@ -687,6 +711,11 @@ public final class Chat {
           onLoadOlder.run();
         }
       });
+    }
+    if (copied != null) {
+      // Overlays in the rows of a list keep their time only while their row exists: the
+      // confirmation of a message's copy button ends by one on the list.
+      list.overlay(Button.ending(theme, copied));
     }
     El root = col().minSize(0, 0).selectionScope().child(list);
     if (!scroll.atEnd()) {
