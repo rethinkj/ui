@@ -1,0 +1,1 @@
+- `Completion.State.refreshDocumentation()` looks up the highlighted entry's documentation again, as when the data it describes arrived after the first lookup; the panel keeps its document until the provider answers, while a failed lookup hides it.
