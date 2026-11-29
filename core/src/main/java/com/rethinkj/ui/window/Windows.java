@@ -1,6 +1,7 @@
 package com.rethinkj.ui.window;
 
 import com.rethinkj.ui.App;
+import com.rethinkj.ui.Context;
 import java.util.List;
 
 /**
@@ -59,6 +60,13 @@ public interface Windows {
       return null;
     }
   };
+
+  /**
+   * The windows of the runner that runs the view being built, as its app's {@link App#windows};
+   * {@link #NONE} outside of a view. A component that has no app at hand reads it while it is
+   * built and keeps it for its handlers, as the kit's tab groups do to raise their main window.
+   */
+  Context<Windows> CURRENT = new Context<>(NONE);
 
   /**
    * Opens a window that runs {@code app}, and shows it. Call it on the app's thread, from a

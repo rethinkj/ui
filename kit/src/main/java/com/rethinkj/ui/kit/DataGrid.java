@@ -18,6 +18,7 @@ import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.WindowState;
+import com.rethinkj.ui.text.Font;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
@@ -2941,7 +2942,7 @@ public final class DataGrid {
     final boolean[] focused = {false}; // the grid has the focus, as its focus look found
     El grid;
     El body;
-    El probe; // a header's title, whose text tells the window's scale after layout
+    El probe; // a header's title, whose text tells how the window shapes text after layout
     List<Column> all; // all the columns, also those a layout hides
 
     Build(Theme theme, List<Column> columns, int rowCount, Options o) {
@@ -3572,14 +3573,14 @@ public final class DataGrid {
     if (!any) {
       return; // the first page is on its way
     }
-    float scale = scale(b);
+    Shaping shaping = shaping(b);
     for (int c = 0; c < b.columns.size(); c++) {
       int full = full(b, c);
       float width = b.columns.get(c).width();
       Float then = fit.hidden.remove(full);
       boolean due = fit.pending ? !fit.byHand.contains(full) : then != null && then == width;
       if (due) {
-        float fitted = fit(b, c, rows[0], rows[1], scale);
+        float fitted = fit(b, c, rows[0], rows[1], shaping);
         if (fitted != width) {
           b.o.onResize.resize(c, fitted);
         }
@@ -3597,30 +3598,30 @@ public final class DataGrid {
 
   /**
    * The width that shows the column's header and the cells of its rows that exist whole: their
-   * icons, title, type, sort mark, funnel, text and details, at the window's scale.
+   * icons, title, type, sort mark, funnel, text and details, shaped as the window shapes them.
    */
   static float fit(Build b, int c) {
     int[] rows = existing(b);
-    return fit(b, c, rows[0], rows[1], scale(b));
+    return fit(b, c, rows[0], rows[1], shaping(b));
   }
 
   /** Gives every shown column the width {@link #fit} gives it, in one handler. */
   static void fitAll(Build b) {
     int[] rows = existing(b);
-    float scale = scale(b);
+    Shaping shaping = shaping(b);
     for (int c = 0; c < b.columns.size(); c++) {
-      float fitted = fit(b, c, rows[0], rows[1], scale);
+      float fitted = fit(b, c, rows[0], rows[1], shaping);
       if (fitted != b.columns.get(c).width()) {
         b.o.onResize.resize(c, fitted);
       }
     }
   }
 
-  /** {@link #fit} for the loaded rows from {@code first} to {@code last}, measured at a scale. */
-  private static float fit(Build b, int c, int first, int last, float scale) {
+  /** {@link #fit} for the loaded rows from {@code first} to {@code last}, shaped so. */
+  private static float fit(Build b, int c, int first, int last, Shaping shaping) {
     Theme theme = b.theme;
     Column column = b.columns.get(c);
-    float widest = headerWidth(b, c, scale);
+    float widest = headerWidth(b, c, shaping);
     Theme.TextStyle style = column.mono() ? theme.type().mono() : theme.type().body();
     java.util.Set<String> seen = new java.util.HashSet<>(); // cells repeat: shape each once
     // Once the rounded width reaches maxColumn, no row can widen the column.
@@ -3650,11 +3651,11 @@ public final class DataGrid {
         if (!treeColumn && icon == null && detail == null && !seen.add(shown)) {
           continue; // a text alone that was measured
         }
-        width += width(style, shown, scale);
+        width += width(style, shown, shaping);
         parts++;
       }
       if (detail != null) {
-        width += width(style, oneLine(detail), scale);
+        width += width(style, oneLine(detail), shaping);
         parts++;
       }
       widest = Math.max(widest, width + Math.max(parts - 1, 0) * theme.space().s());
@@ -3677,31 +3678,47 @@ public final class DataGrid {
     return new int[] {Math.max(0, top - 3), Math.min(b.rows - 1, bottom + 3)};
   }
 
-  /** The window's scale, which the header's text was shaped for; 1 before layout. */
-  private static float scale(Build b) {
-    return b.probe == null || b.probe.text() == null ? 1 : b.probe.text().scale();
+  /** How text is shaped: at a scale, falling back to the system's fonts or not. */
+  private record Shaping(float scale, boolean systemFonts) {
+    static Shaping of(WindowState window) {
+      return new Shaping(window.scale(), window.systemFonts());
+    }
   }
 
-  /** The width of a text on one line in a style, in logical pixels, shaped at a scale. */
-  private static float width(Theme.TextStyle style, String text, float scale) {
-    return style.font().get().shape(text, style.size(), scale).width() / scale;
+  /**
+   * How the window shaped the header's text, which a handler cannot learn from {@link
+   * WindowState#CURRENT}; at a scale of 1 without the system's fonts before layout.
+   */
+  private static Shaping shaping(Build b) {
+    Text probe = b.probe == null ? null : b.probe.text();
+    return probe == null ? new Shaping(1, false) : new Shaping(probe.scale(), probe.systemFonts());
   }
 
-  /** The width of a header cell's content when nothing is cut short, shaped at a scale. */
-  private static float headerWidth(Build b, int c, float scale) {
+  /** The width of a text on one line in a style, in logical pixels, shaped so. */
+  private static float width(Theme.TextStyle style, String text, Shaping shaping) {
+    Font font = style.font().get();
+    float scale = shaping.scale();
+    return (shaping.systemFonts() ? font.withSystemFonts() : font)
+            .shape(text, style.size(), scale)
+            .width()
+        / scale;
+  }
+
+  /** The width of a header cell's content when nothing is cut short, shaped so. */
+  private static float headerWidth(Build b, int c, Shaping shaping) {
     Theme theme = b.theme;
     Column column = b.columns.get(c);
-    float width = width(theme.type().strong(), column.title(), scale);
+    float width = width(theme.type().strong(), column.title(), shaping);
     if (column.icon() != null) {
       width += theme.size().icon() + theme.space().s();
     }
     if (column.typeName() != null) {
-      width += theme.space().s() + width(theme.type().body(), column.typeName(), scale);
+      width += theme.space().s() + width(theme.type().body(), column.typeName(), shaping);
     }
     if (b.o.sort.stream().anyMatch(k -> k.column() == c)) {
       width += b.g.mark() + theme.space().xs();
       if (b.o.sort.size() > 1) {
-        width += theme.space().xs() + width(theme.type().body(), "9", scale);
+        width += theme.space().xs() + width(theme.type().body(), "9", shaping);
       }
     }
     if (b.filtering(c) && GridFilter.set(b, c)) {
@@ -3722,8 +3739,8 @@ public final class DataGrid {
         b.columns.get(c).width() - theme.size().stroke() - 2 * theme.space().s();
     float whole = natural(Label.label(Label.Variant.MUTED, type));
     // The header's other parts: headerWidth less the type as it measured it.
-    float scale = WindowState.CURRENT.get().scale();
-    float left = room - (headerWidth(b, c, scale) - width(theme.type().body(), type, scale));
+    Shaping shaping = Shaping.of(WindowState.CURRENT.get());
+    float left = room - (headerWidth(b, c, shaping) - width(theme.type().body(), type, shaping));
     if (left >= whole) {
       return true;
     }
@@ -4992,13 +5009,13 @@ public final class DataGrid {
   }
 
   /**
-   * The width of the row numbers: the widest number in the mono type, with the padding, at the
-   * window's scale.
+   * The width of the row numbers: the widest number in the mono type, with the padding, shaped as
+   * the window shapes it.
    */
   private static float numbersWidth(Theme theme, int rowCount) {
     Theme.TextStyle mono = theme.type().mono();
     String widest = "0".repeat(String.valueOf(Math.max(rowCount, 1)).length());
-    float text = width(mono, widest, WindowState.CURRENT.get().scale());
+    float text = width(mono, widest, Shaping.of(WindowState.CURRENT.get()));
     return (float) Math.ceil(text) + 2 * theme.space().s() + theme.size().stroke();
   }
 }

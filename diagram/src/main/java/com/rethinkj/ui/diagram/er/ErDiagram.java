@@ -699,8 +699,10 @@ public final class ErDiagram {
       float gap = theme.space().xs() * zoom;
       float room = node.width() * zoom - 2 * theme.size().stroke() - 2 * pad - size - gap;
       String full = schema + " · " + texts.tables(frameSizes.get(schema));
-      float scale = WindowState.CURRENT.get().scale();
-      String title = font.shape(full, size, scale).width() / scale <= room ? full : schema;
+      WindowState window = WindowState.CURRENT.get();
+      float scale = window.scale();
+      Font shaper = window.systemFonts() ? font.withSystemFonts() : font; // as the title shows
+      String title = shaper.shape(full, size, scale).width() / scale <= room ? full : schema;
       return col()
           .wFull()
           .hFull()
