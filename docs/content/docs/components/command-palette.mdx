@@ -18,7 +18,7 @@ Javadoc: [`CommandPalette`](/api/com/rethinkj/ui/kit/CommandPalette.html), [`Com
 
 - Store one `CommandPalette.State` in your app state.
 - `CommandPalette.commands(menus)` automatically turns `Menu.Item` lists (including menu bar menus) into searchable commands (`Query: Run`, `File: Export › CSV`) with their icons, shortcuts, and handlers. Add custom commands with `FilterList.entry(text, onChoose)`.
-- `CommandPalette.Source(prefix, placeholder, entries)` adds a prefixed search mode (e.g., `@` for tables). Prefixes cannot be empty or `>`.
+- `CommandPalette.Source(prefix, placeholder, entries)` adds a prefixed search mode (e.g., `@` for tables). Prefixes cannot be empty or `>`. Call `.everywhere(heading)` on a source to also search it for non-blank text without a prefix — its matches follow the commands under that heading (entries with their own group keep it), while blank text and `>` still list commands alone and the source's prefix still lists that source alone.
 - `CommandPalette.keys(paletteState)` binds **Ctrl+Shift+P** and **F1** to open the palette. Call `state.palette.open("@")` to open directly into a source (for example on Ctrl+P).
 - When the search box is empty, the 5 most recently used commands appear under **Recently used**.
 - Set `entry.key(...)` to keep highlight tracking stable across list updates, `entry.keepsOpen(true)` for entries that load more results without closing, and `state.palette.onClose(...)` to clean up when dismissed.

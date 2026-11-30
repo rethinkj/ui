@@ -781,8 +781,8 @@ final class Overlays {
         .overlay(CommandPalette.palette(
             state.palette,
             CommandPalette.commands(menus),
-            List.of(
-                new CommandPalette.Source("@", "to open a table", FilterList.Entries.of(tables)))));
+            List.of(new CommandPalette.Source("@", "to open a table", FilterList.Entries.of(tables))
+                .everywhere("Tables"))));
     // docs:end command-palette
     return root;
   }

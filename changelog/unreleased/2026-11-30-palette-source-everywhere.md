@@ -1,0 +1,1 @@
+- Added: `CommandPalette.Source.everywhere(heading)` lets a palette source also answer non-blank text without a prefix, listing its matching entries in a group after the matching commands (works with `Entries.of`, `Entries.inOrder`, `Entries.by`, and `Entries.background`; blank text, `>`, and the source's own prefix behave as before).

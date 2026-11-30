@@ -264,6 +264,12 @@ public final class FilterList {
 
   record Found(Function<String, List<Entry>> find, App<?> app, String name) implements Entries {}
 
+  /** One section of a {@link Joined} list, with a default group for its ungrouped entries. */
+  record Part(Entries entries, String group) {}
+
+  /** Several sources shown one after another for the same text, each in its own section. */
+  record Joined(List<Part> parts) implements Entries {}
+
   /**
    * What a list keeps between builds: the text typed, the highlighted row and what was filtered
    * for it. The app keeps one in its state for {@link #filterList}.
@@ -281,6 +287,7 @@ public final class FilterList {
     // What was filtered: of which list, in which order, for which text, the entries matched.
     List<Entry> source;
     boolean inOrder;
+    String defaultGroup;
     String filtered;
     int[] matched; // the indexes of the entries the text matched, ascending
     String[] lowered; // the source's texts, as a query without capitals is compared with them
@@ -294,6 +301,8 @@ public final class FilterList {
     String asked;
     List<Entry> answer = List.of();
     String failure;
+    // Sub-states of a Joined list, one per part.
+    List<State> parts;
 
     Consumer<Entry> onHighlight; // told of an entry the keys or the pointer highlight
 
@@ -340,12 +349,19 @@ public final class FilterList {
     /** Drops what was cached or asked for the source before. */
     void clearSource() {
       cancel();
+      if (parts != null) {
+        for (State part : parts) {
+          part.release();
+        }
+        parts = null;
+      }
       app = null;
       workName = null;
       answer = List.of();
       failure = null;
       source = null;
       inOrder = false;
+      defaultGroup = null;
       filtered = null;
       matched = null;
       lowered = null;
@@ -359,6 +375,11 @@ public final class FilterList {
         work = null;
       }
       asked = null;
+      if (parts != null) {
+        for (State part : parts) {
+          part.cancel();
+        }
+      }
     }
   }
 
@@ -434,7 +455,8 @@ public final class FilterList {
       String[] groups,
       String query,
       boolean loading,
-      String failure) {
+      String failure,
+      Shown[] parts) { // a joined list's parts, one after another, else null
 
     int count() {
       return rows.length;
@@ -457,6 +479,42 @@ public final class FilterList {
       return -1;
     }
 
+    /** The row here of the entry at {@code row} of {@code before}, in the same part, or -1. */
+    int rowOf(Shown before, int row) {
+      Entry e = before.entry(row);
+      if (parts == null || before.parts == null || before.parts.length != parts.length) {
+        return rowOf(e);
+      }
+      int part = before.partOf(row);
+      int at = parts[part].rowOf(e);
+      return at < 0 ? -1 : start(part) + at;
+    }
+
+    /** Whether a row's entries were those of a text before, and {@code now} has others instead. */
+    boolean replacedAt(Shown now, int row) {
+      if (parts == null || now.parts == null || now.parts.length != parts.length) {
+        return loading;
+      }
+      Shown part = parts[partOf(row)];
+      return part.loading() && part.entries() != now.parts[partOf(row)].entries();
+    }
+
+    private int partOf(int row) {
+      int part = 0;
+      for (int end = parts[0].count(); row >= end && part < parts.length - 1; ) {
+        end += parts[++part].count();
+      }
+      return part;
+    }
+
+    private int start(int part) {
+      int start = 0;
+      for (int p = 0; p < part; p++) {
+        start += parts[p].count();
+      }
+      return start;
+    }
+
     /** Whether a row is an entry that can be chosen. */
     boolean choosable(int row) {
       Entry e = row >= 0 && row < rows.length ? entry(row) : null;
@@ -470,27 +528,27 @@ public final class FilterList {
   }
 
   /** Whether the state's cached filter or background work belongs to {@code entries}. */
-  private static boolean sameSource(State s, Entries entries) {
+  private static boolean sameSource(State s, Entries entries, String defaultGroup) {
     return switch (entries) {
-      case Fixed f -> s.source == f.all() && s.inOrder == f.inOrder();
-      case Found f when f.app() == null -> s.source == null && s.app == null;
-      case Found f -> s.app == f.app() && Objects.equals(s.workName, f.name());
+      case Fixed f ->
+        s.parts == null
+            && s.source == f.all()
+            && s.inOrder == f.inOrder()
+            && Objects.equals(s.defaultGroup, defaultGroup);
+      case Found f when f.app() == null -> s.parts == null && s.source == null && s.app == null;
+      case Found f -> s.parts == null && s.app == f.app() && Objects.equals(s.workName, f.name());
+      case Joined j -> s.parts != null && s.parts.size() == j.parts().size();
     };
   }
 
   /** The rows to show for the state's text, filtering or asking where it has to. */
   static Shown shown(State s, Entries entries) {
     Shown before = s.shown;
-    boolean changed = !sameSource(s, entries);
+    boolean changed = !sameSource(s, entries, null);
     if (changed) {
       s.clearSource();
     }
-    Shown shown = switch (entries) {
-      case Fixed f -> filter(s, f.all(), f.inOrder());
-      case Found f
-      when f.app() == null -> rows(f.find().apply(s.query), null, s.query, false, null);
-      case Found f -> ask(s, f);
-    };
+    Shown shown = compute(s, entries, null);
     s.shown = shown;
     if (s.want == State.KEEP
         && before != null
@@ -498,8 +556,9 @@ public final class FilterList {
       // Other entries under the same highlight: the entry again by what it is, not by its row,
       // where it was picked; the best of the entries before, or one highlighted while the list
       // was loading, gives way to the best of these.
-      boolean kept = s.picked && !before.loading() && before.choosable(s.highlight);
-      s.highlight = kept ? shown.rowOf(before.entry(s.highlight)) : -1;
+      boolean kept =
+          s.picked && before.choosable(s.highlight) && !before.replacedAt(shown, s.highlight);
+      s.highlight = kept ? shown.rowOf(before, s.highlight) : -1;
       if (!shown.choosable(s.highlight) && !(s.none && !kept)) {
         s.want = State.BEST;
       }
@@ -525,7 +584,97 @@ public final class FilterList {
     return shown;
   }
 
-  private static Shown ask(State s, Found f) {
+  private static Shown compute(State s, Entries entries, String defaultGroup) {
+    return switch (entries) {
+      case Fixed f -> filter(s, f.all(), f.inOrder(), defaultGroup);
+      case Found f
+      when f.app() == null ->
+        rows(f.find().apply(s.query), null, s.query, false, null, defaultGroup);
+      case Found f -> ask(s, f, defaultGroup);
+      case Joined j -> join(s, j);
+    };
+  }
+
+  private static Shown join(State s, Joined j) {
+    List<Part> parts = j.parts();
+    int count = parts.size();
+    boolean fresh = s.parts == null;
+    if (fresh) {
+      s.parts = new ArrayList<>(count);
+      for (int i = 0; i < count; i++) {
+        s.parts.add(new State());
+      }
+    }
+    boolean sameAll = !fresh && s.shown != null;
+    boolean sameEntries = !fresh && s.shown != null;
+    Shown[] subs = new Shown[count];
+    int totalRows = 0;
+    int totalGroups = 0;
+    int totalEntries = 0;
+    boolean loading = false;
+    String failure = null;
+    for (int i = 0; i < count; i++) {
+      State sub = s.parts.get(i);
+      Part part = parts.get(i);
+      Shown subBefore = sub.shown;
+      if (!sameSource(sub, part.entries(), part.group())) {
+        sub.clearSource();
+        sub.shown = null;
+      }
+      sub.query = s.query;
+      Shown subShown = compute(sub, part.entries(), part.group());
+      sub.shown = subShown;
+      subs[i] = subShown;
+      if (subShown != subBefore) {
+        sameAll = false;
+      }
+      // An app's finder may fill the same list anew: its entries are never the ones before.
+      if (subBefore == null
+          || subShown.entries() != subBefore.entries()
+          || part.entries() instanceof Found f && f.app() == null) {
+        sameEntries = false;
+      }
+      totalRows += subShown.rows().length;
+      totalGroups += subShown.groups().length;
+      totalEntries += subShown.entries().size();
+      loading |= subShown.loading();
+      if (failure == null && subShown.failure() != null) {
+        failure = subShown.failure();
+      }
+    }
+    if (sameAll) {
+      return s.shown;
+    }
+    if (loading) {
+      failure = null; // "Loading…" until every part is done
+    }
+    List<Entry> allEntries;
+    if (sameEntries && s.shown.entries().size() == totalEntries) {
+      allEntries = s.shown.entries();
+    } else {
+      List<Entry> combined = new ArrayList<>(totalEntries);
+      for (Shown sub : subs) {
+        combined.addAll(sub.entries());
+      }
+      allEntries = combined;
+    }
+    int[] rows = new int[totalRows];
+    String[] groups = new String[totalGroups];
+    int rowAt = 0;
+    int groupOffset = 0;
+    int entryOffset = 0;
+    for (Shown sub : subs) {
+      for (int r : sub.rows()) {
+        rows[rowAt++] = r >= 0 ? r + entryOffset : r - groupOffset;
+      }
+      System.arraycopy(sub.groups(), 0, groups, groupOffset, sub.groups().length);
+      groupOffset += sub.groups().length;
+      entryOffset += sub.entries().size();
+    }
+    return new Shown(allEntries, rows, groups, s.query, loading, failure, subs);
+  }
+
+  private static Shown ask(State s, Found f, String defaultGroup) {
     String query = s.query;
     s.app = f.app();
     s.workName = f.name();
@@ -550,12 +699,27 @@ public final class FilterList {
                 s.work = null;
               });
     }
-    return rows(s.answer, null, query, s.work != null, s.failure);
+    boolean loading = s.work != null;
+    if (s.shown != null
+        && s.shown.entries() == s.answer
+        && query.equals(s.shown.query())
+        && s.shown.loading() == loading
+        && Objects.equals(s.shown.failure(), s.failure)
+        && Objects.equals(s.defaultGroup, defaultGroup)) {
+      return s.shown;
+    }
+    s.defaultGroup = defaultGroup;
+    return rows(s.answer, null, query, loading, s.failure, defaultGroup);
   }
 
   /** The entries in their order, with a heading before each group. */
   private static Shown rows(
-      List<Entry> entries, int[] order, String query, boolean loading, String failure) {
+      List<Entry> entries,
+      int[] order,
+      String query,
+      boolean loading,
+      String failure,
+      String defaultGroup) {
     Map<String, Integer> groups = new HashMap<>();
     List<String> names = new ArrayList<>();
     int n = order == null ? entries.size() : order.length;
@@ -565,6 +729,9 @@ public final class FilterList {
     for (int i = 0; i < n; i++) {
       int at = order == null ? i : order[i];
       String group = entries.get(at).group();
+      if (group == null) {
+        group = defaultGroup;
+      }
       if (group != null && !group.equals(last)) {
         Integer g = groups.get(group);
         if (g == null) {
@@ -584,23 +751,33 @@ public final class FilterList {
       rows[count++] = at;
     }
     return new Shown(
-        entries, Arrays.copyOf(rows, count), names.toArray(String[]::new), query, loading, failure);
+        entries,
+        Arrays.copyOf(rows, count),
+        names.toArray(String[]::new),
+        query,
+        loading,
+        failure,
+        null);
   }
 
   /**
    * The entries that match the state's text, best first within their groups, the groups in the
    * order of their first entries; all of them, in their order, while it is empty.
    */
-  private static Shown filter(State s, List<Entry> all, boolean inOrder) {
+  private static Shown filter(State s, List<Entry> all, boolean inOrder, String defaultGroup) {
     String query = s.query;
-    if (all == s.source && query.equals(s.filtered) && s.shown != null) {
+    if (all == s.source
+        && inOrder == s.inOrder
+        && Objects.equals(defaultGroup, s.defaultGroup)
+        && query.equals(s.filtered)
+        && s.shown != null) {
       return s.shown;
     }
     if (all.size() >= 1 << INDEX_BITS) {
       throw new IllegalArgumentException(
           "A list holds fewer than " + (1 << INDEX_BITS) + " entries, not " + all.size());
     }
-    if (all != s.source) {
+    if (all != s.source || !Objects.equals(defaultGroup, s.defaultGroup)) {
       // What the list's texts are compared as, and the index of each entry's group from 1, in
       // the order of the groups' first entries: kept while the list is the same.
       s.lowered = new String[all.size()];
@@ -609,8 +786,9 @@ public final class FilterList {
       for (int i = 0; i < s.lowered.length; i++) {
         Entry e = all.get(i);
         s.lowered[i] = Fuzzy.lowered(e.text());
-        if (e.group() != null) {
-          s.groupOf[i] = groups.computeIfAbsent(e.group(), g -> groups.size() + 1);
+        String group = e.group() != null ? e.group() : defaultGroup;
+        if (group != null) {
+          s.groupOf[i] = groups.computeIfAbsent(group, g -> groups.size() + 1);
         }
       }
       s.grouped = !groups.isEmpty();
@@ -663,9 +841,10 @@ public final class FilterList {
     }
     s.source = all;
     s.inOrder = inOrder;
+    s.defaultGroup = defaultGroup;
     s.filtered = query;
     s.matched = m.isEmpty() ? null : Arrays.copyOf(matched, count);
-    return rows(all, order, query, false, null);
+    return rows(all, order, query, false, null, defaultGroup);
   }
 
   /** Entries filtered at once on the app's thread; from this many, in parts on others too. */

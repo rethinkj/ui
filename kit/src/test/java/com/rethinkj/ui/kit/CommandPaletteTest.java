@@ -13,7 +13,10 @@ import com.rethinkj.ui.Script;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -240,12 +243,221 @@ class CommandPaletteTest {
     assertEquals(2, l.closes);
   }
 
+  @Test
+  void aSourceMarkedEverywhereFollowsCommandsForTypedTextOnly() throws IOException {
+    CommandPalette.State palette = new CommandPalette.State();
+    String[] chosen = {null};
+    List<FilterList.Entry> commands = List.of(
+        FilterList.entry("File: Open", () -> chosen[0] = "cmd:open"),
+        FilterList.entry("File: Export", () -> chosen[0] = "cmd:export"),
+        FilterList.entry("View: Refresh", () -> chosen[0] = "cmd:refresh"));
+    List<FilterList.Entry> tables = List.of(
+        FilterList.entry("orders", () -> chosen[0] = "table:orders"),
+        FilterList.entry("payments", () -> chosen[0] = "table:payments"),
+        FilterList.entry("order_archive", () -> chosen[0] = "table:archive").group("Archive"));
+    List<FilterList.Entry> prefixOnly =
+        List.of(FilterList.entry("open_line", () -> chosen[0] = "line:open"));
+    List<CommandPalette.Source> sources = List.of(
+        new CommandPalette.Source("@", "to open a table", FilterList.Entries.of(tables))
+            .everywhere("Tables"),
+        new CommandPalette.Source(
+                "#",
+                "to run a saved query",
+                FilterList.Entries.by(text ->
+                    List.of(FilterList.entry("query_" + text, () -> chosen[0] = "q:" + text))))
+            .everywhere("Queries"),
+        new CommandPalette.Source(
+                "$",
+                "to run a script",
+                FilterList.Entries.by(text ->
+                    List.of(FilterList.entry("query_" + text, () -> chosen[0] = "s:" + text))))
+            .everywhere("Scripts"),
+        new CommandPalette.Source(":", "to go to a line", FilterList.Entries.of(prefixOnly)));
+    App<CommandPalette.State> mixed =
+        new App<>(palette, p -> col().overlay(CommandPalette.palette(p, commands, sources)));
+
+    // Blank text lists commands alone without headings or sources.
+    palette.open();
+    String tree = run(mixed, "size 560 400");
+    assertEquals(List.of("File: Open", "File: Export", "View: Refresh"), rows(tree));
+
+    // Whitespace-only text still lists commands alone.
+    tree = run(mixed, "type \"  \"");
+    assertEquals(List.of("File: Open", "File: Export", "View: Refresh"), rows(tree));
+
+    // Typed text without a prefix shows matching commands, then everywhere sources in order,
+    // keeping an entry's own group and skipping sources not marked everywhere.
+    palette.open("o");
+    mixed.invalidate();
+    tree = run(mixed, "");
+    assertEquals(
+        List.of(
+            "[Commands]",
+            "File: Open",
+            "File: Export",
+            "[Tables]",
+            "orders",
+            "[Archive]",
+            "order_archive",
+            "[Queries]",
+            "query_o",
+            "[Scripts]",
+            "query_o"),
+        rows(tree));
+
+    // Choosing a source entry runs it and does not remember it as a recent command.
+    run(mixed, "press role=option label=\"orders\"");
+    assertEquals("table:orders", chosen[0]);
+    assertFalse(palette.isOpen());
+    assertTrue(palette.recent().isEmpty(), "a source entry is not remembered as a command");
+
+    // The same entry in two sources: the highlight stays in the one the keys moved it to.
+    palette.open("o");
+    mixed.invalidate();
+    run(mixed, "key End\nframe\nkey Enter");
+    assertEquals("s:o", chosen[0]);
+
+    // Choosing a command remembers it; mixed mode then keeps Recently used / Other commands.
+    palette.open("o");
+    mixed.invalidate();
+    run(mixed, "key Enter");
+    assertEquals("cmd:open", chosen[0]);
+    assertEquals(List.of("File: Open"), palette.recent());
+
+    palette.open("o");
+    mixed.invalidate();
+    tree = run(mixed, "");
+    assertEquals(
+        List.of(
+            "[Recently used]",
+            "File: Open",
+            "[Other commands]",
+            "File: Export",
+            "[Tables]",
+            "orders",
+            "[Archive]",
+            "order_archive",
+            "[Queries]",
+            "query_o",
+            "[Scripts]",
+            "query_o"),
+        rows(tree));
+
+    // '>' lists commands alone, and a source's own prefix lists that source alone as before.
+    palette.open(">o");
+    mixed.invalidate();
+    tree = run(mixed, "");
+    assertEquals(
+        List.of("[Recently used]", "File: Open", "[Other commands]", "File: Export"), rows(tree));
+
+    palette.open("@o");
+    mixed.invalidate();
+    tree = run(mixed, "");
+    assertEquals(List.of("orders", "[Archive]", "order_archive"), rows(tree));
+  }
+
+  /** A background source for mixed-mode tests: answers "two" immediately, blocks otherwise. */
+  static final class MixedFinder {
+    final CommandPalette.State palette = new CommandPalette.State();
+    final CountDownLatch first = new CountDownLatch(1);
+    final CountDownLatch last = new CountDownLatch(1);
+    final CountDownLatch release = new CountDownLatch(1);
+    final CountDownLatch interrupted = new CountDownLatch(1);
+    final CountDownLatch answer = new CountDownLatch(1);
+    App<MixedFinder> app;
+
+    List<FilterList.Entry> find(String text) {
+      if (!text.equals("two")) {
+        (text.equals("one") ? first : last).countDown();
+        try {
+          (text.equals("one") ? answer : release).await();
+        } catch (InterruptedException _) {
+          interrupted.countDown();
+        }
+      }
+      return List.of(FilterList.entry("remote_" + text, () -> {}));
+    }
+  }
+
+  @Test
+  void aBackgroundSourceMarkedEverywhereLoadsAfterCommandsAndCancelsOnClose() throws Exception {
+    MixedFinder f = new MixedFinder();
+    List<FilterList.Entry> commands = List.of(
+        FilterList.entry("Action one", () -> {}),
+        FilterList.entry("Another one", () -> {}),
+        FilterList.entry("Action two", () -> {}));
+    f.app = new App<>(
+        f,
+        x -> col()
+            .overlay(CommandPalette.palette(
+                x.palette,
+                commands,
+                List.of(
+                    new CommandPalette.Source(
+                            "#",
+                            "to ask the server",
+                            FilterList.Entries.background(x.app, "ask", x::find))
+                        .everywhere("Server"),
+                    // a source that answers anew on every build, with nothing
+                    new CommandPalette.Source(
+                            "!", "to find nothing", FilterList.Entries.by(_ -> new ArrayList<>()))
+                        .everywhere("Nothing")))));
+    try {
+      f.palette.open("one");
+      String tree = run(f.app, "size 560 400");
+      assertTrue(f.first.await(5, TimeUnit.SECONDS));
+      assertEquals(List.of("[Commands]", "Action one", "Another one"), rows(tree));
+      assertTrue(tree.contains("\"Loading…\""), tree);
+
+      // A command picked while the source loads stays highlighted once it answers.
+      run(f.app, "key ArrowDown");
+      f.answer.countDown();
+      tree = run(f.app, "await");
+      assertEquals(
+          List.of("[Commands]", "Action one", "Another one", "[Server]", "remote_one"), rows(tree));
+      assertTrue(line(tree, "label=\"Another one\"").contains("selected"), tree);
+
+      tree = run(f.app, "key A control\nclipboard \"two\"\nkey V control\nframe\nawait");
+      assertEquals(List.of("[Commands]", "Action two", "[Server]", "remote_two"), rows(tree));
+      assertFalse(tree.contains("Loading"), tree);
+
+      run(f.app, "key A control\nclipboard \"closed\"\nkey V control");
+      assertTrue(f.last.await(5, TimeUnit.SECONDS));
+      // A result picked while the source looks for the next text stays picked until it answers.
+      tree = run(f.app, "key End");
+      assertTrue(line(tree, "label=\"remote_two\"").contains("selected"), tree);
+      tree = run(f.app, "key Escape\nframe\nawait");
+      assertFalse(f.palette.isOpen(), tree);
+      assertTrue(f.interrupted.await(5, TimeUnit.SECONDS), "the waiting search was interrupted");
+    } finally {
+      f.palette.close();
+      f.answer.countDown();
+      f.release.countDown();
+    }
+  }
+
   @ParameterizedTest(name = "{0} at {1}x")
   @CsvSource({"dark, 2", "light, 2"})
   void itLooksLikeAMenu(String theme, int scale) throws IOException {
     Studio.assertScript("palette", theme, scale, 720, 400, out, "commands");
     String typed = Studio.tree(out, "palette", theme, scale, "typed");
     assertTrue(ComboBoxTest.options(typed).getFirst().startsWith("File: Export"), typed);
+  }
+
+  private String run(App<?> target, String steps) throws IOException {
+    Script.run(steps + "\nframe\nadvance 0.25\nframe\nsnap s", target, out);
+    return Files.readString(out.resolve("s.tree.txt"));
+  }
+
+  private static List<String> rows(String tree) {
+    return tree.lines()
+        .filter(l -> l.contains("role=group label=\"") || l.contains("role=option label=\""))
+        .map(l -> {
+          int start = l.indexOf("label=\"") + 7;
+          String label = l.substring(start, l.indexOf('"', start));
+          return l.contains("role=group") ? "[" + label + "]" : label;
+        })
+        .toList();
   }
 
   private static String line(String tree, String part) {

@@ -25,7 +25,10 @@ import java.util.function.Predicate;
  * <p>Other kinds of things are found by a prefix, as {@code @} for a symbol in an editor: the app
  * gives {@link Source}s, each with its prefix, what it finds and where its entries come from, also
  * on another thread ({@link FilterList.Entries}). A text without a prefix, or after {@code >},
- * finds commands.
+ * finds commands. A source marked with {@link Source#everywhere} also answers a non-blank text
+ * without a prefix: its matching entries follow the commands under the heading given to {@code
+ * everywhere} (entries that have a group of their own keep it), while blank text and text after
+ * {@code >} still list commands alone and the source's own prefix still lists that source alone.
  *
  * <pre>{@code
  * List<Menu.Item> menus = state.menus();
@@ -65,19 +68,38 @@ public final class CommandPalette {
   private CommandPalette() {}
 
   /**
-   * A kind of thing the palette finds after a prefix.
+   * A kind of thing the palette finds after a prefix, and optionally also for a non-blank text
+   * without a prefix ({@link #everywhere}).
    *
    * @param prefix what the text starts with, such as {@code "@"}
    * @param what what it finds, for the field's placeholder: {@code "to open a table"}
    * @param entries the entries for the text after the prefix
+   * @param group the heading these entries show under when found without a prefix, or null to
+   *     answer after {@code prefix} only
    */
-  public record Source(String prefix, String what, FilterList.Entries entries) {
+  public record Source(String prefix, String what, FilterList.Entries entries, String group) {
     public Source {
       if (prefix.isEmpty() || prefix.equals(">")) {
         throw new IllegalArgumentException(
             "A source needs a prefix of its own, not \"" + prefix + "\": commands have none, or >");
       }
       Objects.requireNonNull(entries, "entries");
+      if (group != null && group.isBlank()) {
+        throw new IllegalArgumentException("A source's heading cannot be blank");
+      }
+    }
+
+    /** A source found after its prefix only. */
+    public Source(String prefix, String what, FilterList.Entries entries) {
+      this(prefix, what, entries, null);
+    }
+
+    /**
+     * This source also answering a non-blank text without a prefix, its entries listed after the
+     * matching commands under {@code heading} (entries that have a group of their own keep it).
+     */
+    public Source everywhere(String heading) {
+      return new Source(prefix, what, entries, Objects.requireNonNull(heading, "heading"));
     }
   }
 
@@ -332,15 +354,15 @@ public final class CommandPalette {
     Stage stage = state.stage;
     Source source = stage == null ? source(state.text, sources) : null;
     boolean ofCommands = stage == null && source == null;
+    List<FilterList.Entry> commandEntries =
+        ofCommands ? ranked(texts, commands, state.recent) : List.of();
     FilterList.Entries entries = stage != null
         ? stage.entries() == null ? null : FilterList.Entries.of(stage.entries())
-        : source != null
-            ? source.entries()
-            : FilterList.Entries.inOrder(ranked(texts, commands, state.recent));
+        : source != null ? source.entries() : mixed(texts, state.text, commandEntries, sources);
     state.list.onHighlight = stage == null ? null : stage.onHighlight();
     state.list.query = stage != null ? state.text : query(state.text, sources);
     Consumer<FilterList.Entry> choose = e -> {
-      if (ofCommands) {
+      if (ofCommands && containsSame(commandEntries, e)) {
         state.remember(id(e));
       }
       if (e.keepsOpen()) {
@@ -396,6 +418,38 @@ public final class CommandPalette {
           .keepFocus());
     }
     return panel;
+  }
+
+  /**
+   * The commands alone when nothing is typed or after {@code >}, else joined with every source
+   * marked {@link Source#everywhere} in their order, each under its heading.
+   */
+  private static FilterList.Entries mixed(
+      Texts texts, String text, List<FilterList.Entry> commands, List<Source> sources) {
+    FilterList.Entries own = FilterList.Entries.inOrder(commands);
+    if (text.isBlank() || text.startsWith(">")) {
+      return own;
+    }
+    List<FilterList.Part> parts = null;
+    for (Source s : sources) {
+      if (s.group() != null) {
+        if (parts == null) {
+          parts = new ArrayList<>();
+          parts.add(new FilterList.Part(own, texts.commands()));
+        }
+        parts.add(new FilterList.Part(s.entries(), s.group()));
+      }
+    }
+    return parts == null ? own : new FilterList.Joined(parts);
+  }
+
+  private static boolean containsSame(List<FilterList.Entry> entries, FilterList.Entry target) {
+    for (FilterList.Entry e : entries) {
+      if (e == target) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
