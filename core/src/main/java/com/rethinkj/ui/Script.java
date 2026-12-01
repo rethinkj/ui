@@ -10,8 +10,10 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,6 +49,7 @@ import java.util.regex.Pattern;
  * press #name clicks 2               # a double press, which selects a word in a field
  * press #name shift                  # with Shift held, which extends a field's selection
  * press #row-3 right                 # the secondary button, which opens a context menu
+ * press #cell-1-1 in #right          # the #cell-1-1 inside the element keyed right
  * move #row-3 at top+2               # 2 pixels below the top edge of #row-3, centered across
  * compose "ni"                       # an input method's composition in the focused field
  * clipboard "SELECT 1"               # puts text on the app's clipboard
@@ -99,8 +102,14 @@ public final class Script {
       "a position x,y in logical pixels such as 90,60, or a selector of #key, role=<role>,"
           + " label=\"<text>\", text=\"<string>\" and states as a .tree.txt writes them (selected,"
           + " checked=false, expanded, level=2, value=\"<text>\") such as role=switch"
-          + " label=\"Lights\", and after a selector `at` with an edge or two for a point near"
+          + " label=\"Lights\", narrowed to elements inside another with `in <selector>` such as"
+          + " `#cell-1-1 in #right`, and after a selector `at` with an edge or two for a point near"
           + " them instead of the center, such as `at top+2` or `at right-4,bottom-2`";
+  /** How to write a selector narrowed to the elements inside another. */
+  private static final String IN =
+      "Write `<selector> in <selector>` to limit a selector to elements inside another, for"
+          + " example `#cell-1-1 in #right` or `#cell-1-1 in #right in role=dialog`, with a"
+          + " selector on both sides of `in`.";
   /** How to write the point that {@code at} names. */
   private static final String AT =
       "Write `at` and an edge after a selector, with a distance in logical pixels: `at top+2` is 2"
@@ -1627,49 +1636,33 @@ public final class Script {
       target = at < 0 ? target : target.subList(0, at);
       String text = String.join(" ", target);
       Matcher position = POSITION.matcher(text);
-      if (edges != null && (target.isEmpty() || position.matches())) {
+      if (edges != null && (edges.isEmpty() || target.isEmpty() || position.matches())) {
         throw fail(AT);
       }
       if (position.matches()) {
         float x = Float.parseFloat(position.group(1));
         return new float[] {x, Float.parseFloat(position.group(2))};
       }
+      int in = target.indexOf("in");
       List<Predicate<El>> tests = new ArrayList<>();
       List<Predicate<El>> stateTests = new ArrayList<>();
       List<String> others = new ArrayList<>(); // the words that are not states
-      for (String word : target) {
-        if (STATE.matcher(word).matches()) {
-          String state = " " + word.replace("=true", "") + " ";
-          stateTests.add(el -> states(el).contains(state));
-          continue;
-        }
-        if (word.length() > 7 && word.startsWith("value=\"") && word.endsWith("\"")) {
-          String value = unescape(word.substring(7, word.length() - 1));
-          stateTests.add(el -> value.equals(el.value()));
-          continue;
-        }
-        others.add(word);
-        if (word.length() > 1 && word.startsWith("#")) {
-          String key = word.substring(1);
-          tests.add(el -> key.equals(el.key()));
-        } else if (word.length() > 5 && word.startsWith("role=")) {
-          String role = word.substring(5);
-          tests.add(el -> role.equals(el.role()));
-        } else if (word.length() > 7 && word.startsWith("label=\"") && word.endsWith("\"")) {
-          String label = unescape(word.substring(7, word.length() - 1));
-          tests.add(el -> label.equals(el.label()));
-        } else if (word.length() > 6 && word.startsWith("text=\"") && word.endsWith("\"")) {
-          String string = unescape(word.substring(6, word.length() - 1));
-          tests.add(el -> el.text() != null && string.equals(el.text().string()));
-        } else {
-          throw fail(word + " is not a target. A target is " + TARGET + ".");
-        }
-      }
-      List<Predicate<El>> rest = List.copyOf(tests);
-      tests.addAll(stateTests);
       List<Found> all = new ArrayList<>();
       List<Found> clipped = new ArrayList<>();
       walk(root, false, all, clipped);
+      if (in == 0) {
+        throw fail(IN);
+      }
+      if (in > 0) {
+        Set<El> inside = inside(target.subList(in + 1, target.size()), root, all);
+        tests.add(inside::contains);
+        parse(target.subList(0, in), tests, stateTests, others);
+        others.addAll(target.subList(in, target.size())); // the scope is no state either
+      } else {
+        parse(target, tests, stateTests, others);
+      }
+      List<Predicate<El>> rest = List.copyOf(tests);
+      tests.addAll(stateTests);
       Predicate<Found> matching = found -> tests.stream().allMatch(t -> t.test(found.el));
       List<Found> matches = all.stream().filter(matching).toList();
       if (matches.size() == 1) {
@@ -1774,8 +1767,75 @@ public final class Script {
         TreeDumper.describe(rows.append("    "), found.el, found.left, found.top);
       }
       throw fail(matches.size() + " elements match " + text + ":\n" + rows
-          + "  Add #key, role=, label= or a state to the selector until it matches one, or press"
-          + " a position x,y inside one of these rectangles.");
+          + "  Add #key, role=, label=, a state or `in <selector>` to the selector until it matches"
+          + " one, or press a position x,y inside one of these rectangles.");
+    }
+
+    /**
+     * The elements strictly inside those of the tree and its overlays that {@code scope} matches,
+     * which may be narrowed by an {@code in} of its own. Whether those take input is left to the
+     * target, so that its errors say why not.
+     */
+    Set<El> inside(List<String> scope, El root, List<Found> all) {
+      int in = scope.indexOf("in");
+      List<Predicate<El>> tests = new ArrayList<>();
+      if (in >= 0) {
+        tests.add(inside(scope.subList(in + 1, scope.size()), root, all)::contains);
+      }
+      List<String> words = in < 0 ? scope : scope.subList(0, in);
+      if (words.isEmpty()) {
+        throw fail(IN);
+      }
+      parse(words, tests, tests, new ArrayList<>());
+      Set<El> every = Collections.newSetFromMap(new IdentityHashMap<>());
+      descendants(root, every);
+      root.shownOverlays().forEach(overlay -> descendants(overlay, every));
+      Set<El> inside = Collections.newSetFromMap(new IdentityHashMap<>());
+      every.stream()
+          .filter(el -> tests.stream().allMatch(t -> t.test(el)))
+          .forEach(el -> el.children().forEach(child -> descendants(child, inside)));
+      if (inside.isEmpty()) {
+        throw fail("No element of the last frame matches " + String.join(" ", scope)
+            + ", or none has elements inside, so nothing lies in it. The .tree.txt of a snap"
+            + " shows every element with what lies inside it." + lists(all));
+      }
+      return inside;
+    }
+
+    /** Adds the tests of a selector's words: states to {@code stateTests}, the rest to {@code tests}. */
+    void parse(
+        List<String> words,
+        List<Predicate<El>> tests,
+        List<Predicate<El>> stateTests,
+        List<String> others) {
+      for (String word : words) {
+        if (STATE.matcher(word).matches()) {
+          String state = " " + word.replace("=true", "") + " ";
+          stateTests.add(el -> states(el).contains(state));
+          continue;
+        }
+        if (word.length() > 7 && word.startsWith("value=\"") && word.endsWith("\"")) {
+          String value = unescape(word.substring(7, word.length() - 1));
+          stateTests.add(el -> value.equals(el.value()));
+          continue;
+        }
+        others.add(word);
+        if (word.length() > 1 && word.startsWith("#")) {
+          String key = word.substring(1);
+          tests.add(el -> key.equals(el.key()));
+        } else if (word.length() > 5 && word.startsWith("role=")) {
+          String role = word.substring(5);
+          tests.add(el -> role.equals(el.role()));
+        } else if (word.length() > 7 && word.startsWith("label=\"") && word.endsWith("\"")) {
+          String label = unescape(word.substring(7, word.length() - 1));
+          tests.add(el -> label.equals(el.label()));
+        } else if (word.length() > 6 && word.startsWith("text=\"") && word.endsWith("\"")) {
+          String string = unescape(word.substring(6, word.length() - 1));
+          tests.add(el -> el.text() != null && string.equals(el.text().string()));
+        } else {
+          throw fail(word + " is not a target. A target is " + TARGET + ".");
+        }
+      }
     }
 
     /** The point that {@code at <edges>} names, from the edges of the element's rectangle. */
@@ -1809,6 +1869,14 @@ public final class Script {
             + " of the part that shows, or bring it into view first.");
       }
       return point;
+    }
+  }
+
+  /** Adds {@code el} and everything inside it to {@code into}. */
+  private static void descendants(El el, Set<El> into) {
+    into.add(el);
+    for (El child : el.children()) {
+      descendants(child, into);
     }
   }
 

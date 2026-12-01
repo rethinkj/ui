@@ -507,8 +507,8 @@ class ScriptTest {
           2 elements match role=button:
             el #ok role=button 0,0 50x20
             el #cancel role=button 50,0 50x20
-          Add #key, role=, label= or a state to the selector until it matches one, or press a\
-         position x,y inside one of these rectangles.""", failure("size 100 20\nframe\npress role=button\n", app));
+          Add #key, role=, label=, a state or `in <selector>` to the selector until it matches\
+         one, or press a position x,y inside one of these rectangles.""", failure("size 100 20\nframe\npress role=button\n", app));
   }
 
   @Test
@@ -530,6 +530,74 @@ class ScriptTest {
     Script.run("size 200 100\nframe\npress role=button label=\"Cancel\"\nframe\n", app, out);
     assertEquals(List.of("dialog"), pressed);
     assertFailure("size 200 100\nframe\npress label=\"Save\"\n", "lies below a modal overlay", app);
+  }
+
+  @Test
+  void aSelectorCanBeLimitedToElementsInsideAnother() throws IOException {
+    List<String> pressed = new ArrayList<>();
+    App<Object> app = new App<>(
+        new Object(),
+        s -> row()
+            .key("panel")
+            .children(
+                col()
+                    .key("left")
+                    .role("grid")
+                    .label("Left")
+                    .children(el().key("x")
+                        .label("left")
+                        .focusable()
+                        .size(50, 20)
+                        .onPress(() -> pressed.add("left"))),
+                col()
+                    .key("right")
+                    .role("grid")
+                    .label("Right")
+                    .children(
+                        el().key("x")
+                            .label("right")
+                            .focusable()
+                            .size(50, 20)
+                            .onPress(() -> pressed.add("right")),
+                        el().key("signin")
+                            .label("Sign in")
+                            .size(50, 20)
+                            .onPress(() -> pressed.add("sign-in")))));
+    assertFailure("size 100 40\nframe\npress #x\n", "2 elements match #x:", app);
+    Script.run("""
+        size 100 40
+        frame
+        press #x in #right
+        press #x in role=grid label="Left"
+        press #x in #right in #panel
+        press #x in #right at left+2
+        press label="Sign in" in role=grid
+        focus #x in #right
+        frame
+        """, app, out);
+    assertEquals(List.of("right", "left", "right", "right", "sign-in"), pressed);
+    assertEquals("right", app.focused().label());
+
+    String start = "size 100 40\nframe\n";
+    assertFailure(
+        start + "press #x in #missing\n",
+        "No element of the last frame matches #missing, or none has elements inside",
+        app);
+    assertFailure(
+        start + "press #missing in #right\n",
+        "No element of the last frame matches #missing in #right. It has",
+        app);
+    assertFailure(
+        start + "press #right in #right\n",
+        "No element of the last frame matches #right in #right.",
+        app);
+    assertFailure(start + "press in #right\n", "Write `<selector> in <selector>`", app);
+    assertFailure(start + "press #x in\n", "Write `<selector> in <selector>`", app);
+    assertFailure(
+        start + "press disabled in #right\n",
+        "2 elements of the last frame match in #right, but none has the states of disabled in"
+            + " #right",
+        app);
   }
 
   @Test
@@ -587,9 +655,10 @@ class ScriptTest {
             + " #canvas 0 -48 control`. A target is a position x,y in logical pixels such as 90,60, or a selector"
             + " of #key, role=<role>, label=\"<text>\", text=\"<string>\" and states as a"
             + " .tree.txt writes them (selected, checked=false, expanded, level=2,"
-            + " value=\"<text>\") such as role=switch label=\"Lights\", and after a selector"
-            + " `at` with an edge or two for a point near them instead of the center, such as `at"
-            + " top+2` or `at right-4,bottom-2`.",
+            + " value=\"<text>\") such as role=switch label=\"Lights\", narrowed to elements"
+            + " inside another with `in <selector>` such as `#cell-1-1 in #right`, and after a"
+            + " selector `at` with an edge or two for a point near them instead of the center,"
+            + " such as `at top+2` or `at right-4,bottom-2`.",
         failure("wheel #list 40\n"));
     assertFailure(
         "size 200 120\nframe\npress name=Lights\n",
@@ -642,8 +711,9 @@ class ScriptTest {
             + " position x,y in logical pixels such as 90,60, or a selector of #key, role=<role>,"
             + " label=\"<text>\", text=\"<string>\" and states as a .tree.txt writes them"
             + " (selected, checked=false, expanded, level=2, value=\"<text>\") such as"
-            + " role=switch label=\"Lights\", and after a selector `at` with an edge or two for a"
-            + " point near them instead of the center, such as `at top+2` or"
+            + " role=switch label=\"Lights\", narrowed to elements inside another with `in"
+            + " <selector>` such as `#cell-1-1 in #right`, and after a selector `at` with an edge"
+            + " or two for a point near them instead of the center, such as `at top+2` or"
             + " `at right-4,bottom-2`.",
         failure("size 200 120\nframe\npress #switch clicks two\n"));
     assertFailure("size 200 120\nframe\nup #switch shift\n", "shift is not a target");

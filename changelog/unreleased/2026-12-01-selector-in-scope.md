@@ -1,0 +1,1 @@
+- Script targets can be limited to the elements inside another with `in <selector>`, as in `press #cell-1-1 in #right`, so components that repeat keys, such as two `DataGrid`s, stay reachable by selector. It chains (`#cell-1-1 in #right in role=dialog`) and works with every step that takes a target and with `at`.

@@ -15,6 +15,7 @@ Commands like `press`, `move`, `wheel`, `drop`, `focus`, and `scroll` take a **t
 | `label="<text>"` | Element with this label (escape quotes and backslashes as `\"` and `\\`). |
 | `text="<string>"` | Text element showing this exact string. |
 | State filter | `selected`, `current`, `checked`, `checked=false`, `checked=mixed`, `expanded`, `expanded=false`, `disabled`, `readonly`, `password`, `revealed`, `invalid`, `busy`, `grabbed`, `modified`, `level=<n>`, `pos=<n>/<size>`, `sort=ascending`, `sort=descending`, `value="<text>"`. |
+| `<selector> in <selector>` | Limit a selector to elements strictly inside what the second selector matches; chainable (for example, `#cell-1-1 in #right` or `#cell-1-1 in #right in role=dialog`). |
 | `in <window> <target>` | Target inside another window (for pointer commands and `drop`). For `focus` and `scroll`, call `window <name>` first. |
 | `screen <x>,<y>` | Physical screen coordinates, hitting whichever window is at that point (for pointer commands and `drop`). |
 | `<selector> at <edge>` | A point near an edge of the element instead of its center, such as `at top+2` or `at right-4,bottom-2` (see [A point near an edge](#a-point-near-an-edge)). |
@@ -33,6 +34,16 @@ Commands act on the center of the element's visible area (or the middle of the f
 **Animations and visibility:** Elements that are fading out (`exiting`) or at opacity `0` cannot be matched. Because most kit components fade in from opacity `0`, advance the clock before interacting with a newly opened element: run `advance 1` and `frame` first.
 
 **Modal overlays:** While a modal dialog is open, selectors only search inside the dialog and overlays above it, so a `Cancel` button in the dialog will not collide with a `Cancel` button behind it.
+
+**Inside another element:** When two components share child keys (such as two data grids with `#cell-1-1`), narrow a selector with `in <selector>`. Only strict descendants of what the scope selector matches are searched, and `in` can be chained. When combining with a leading window or a trailing `at`, write the window first and `at` last:
+
+```text
+press #cell-1-1 in #right
+press #cell-1-1 in role=grid label="Statement log"
+press #cell-1-1 in #right in role=dialog
+move #row-7 in #right at left+20,bottom-2
+press in "Second" #cell-1-1 in #right
+```
 
 ## A point near an edge
 
