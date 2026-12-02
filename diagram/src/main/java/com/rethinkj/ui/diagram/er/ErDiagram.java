@@ -117,9 +117,9 @@ public final class ErDiagram {
   /**
    * What a diagram shows apart from its schemas: the viewport, the modes, the filter, the selection
    * and where each table lies. The app keeps one per diagram and may change it, as the diagram does
-   * on input. Tables are named by their keys, {@code schema.table}, or the table's name alone in a
-   * schema without a name. A part that contains a {@code .} or starts with {@code "} is written in
-   * double quotes, with any {@code "} inside doubled, as in {@code a."b.c"}.
+   * on input. Tables are named by their keys, as {@link ErDiagram#key(String, String)} gives them:
+   * {@code schema.table}, or the table's name alone in a schema without a name, with a part that
+   * contains a {@code .} or starts with {@code "} in double quotes.
    */
   public static final class State {
 
@@ -296,7 +296,13 @@ public final class ErDiagram {
         || table.foreignKeys().stream().anyMatch(f -> f.columns().contains(column.name()));
   }
 
-  private static String key(String schema, String table) {
+  /**
+   * The key that names a table in {@link State} and in a tree dump: {@code schema.table}, or the
+   * table's name alone where the schema's name is empty. A part that contains a {@code .} or starts
+   * with {@code "} is written in double quotes, with any {@code "} inside doubled, so {@code key("a",
+   * "b.c")} is {@code a."b.c"}.
+   */
+  public static String key(String schema, String table) {
     return schema.isEmpty() ? quote(table) : quote(schema) + "." + quote(table);
   }
 

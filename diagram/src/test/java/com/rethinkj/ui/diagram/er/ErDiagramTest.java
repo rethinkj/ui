@@ -527,8 +527,11 @@ class ErDiagramTest {
                 new Table("\"q\"", List.of(id()), List.of()))),
         new Schema("x", List.of(new Table("y", List.of(id()), List.of()))));
     ErDiagram.State state = new ErDiagram.State();
-    String aBc = "a.\"b.c\"";
-    String abC = "\"a.b\".c";
+    String aBc = ErDiagram.key("a", "b.c");
+    String abC = ErDiagram.key("a.b", "c");
+    assertEquals("a.\"b.c\"", aBc);
+    assertEquals("\"a.b\".c", abC);
+    assertEquals("\"\"\"q\"\"\"", ErDiagram.key("", "\"q\""));
     state.select(aBc);
     state.mode(abC, ErDiagram.Mode.COLLAPSED);
     state.pins(Map.of(aBc, new ErDiagram.Pin(20, 40), "\"x.y\"", new ErDiagram.Pin(500, 40)));
