@@ -1,0 +1,1 @@
+- `Windows.open` without `position` or `placement` opens the new window centered on the frontmost open, visible window of the runner instead of where the system puts it, with its title bar inside the work area (Windows, X11 and scripts; Wayland still places windows itself).

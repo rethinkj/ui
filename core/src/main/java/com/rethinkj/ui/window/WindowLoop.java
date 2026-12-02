@@ -390,7 +390,7 @@ public final class WindowLoop {
       if (of(app) != null) {
         throw new IllegalArgumentException("The app runs in a window already");
       }
-      Window window = Window.open(title, width, height, options);
+      Window window = openWindow(title, width, height, options);
       Presenter presenter;
       try {
         presenter = presenters().apply(window);
@@ -408,6 +408,19 @@ public final class WindowLoop {
         start(entry);
       }
       return entry;
+    }
+
+    private Window openWindow(String title, float width, float height, Window.Options options) {
+      if (!options.isPositioned()) {
+        Entry on = frontmostVisible();
+        if (on != null && Window.knowsPositions()) {
+          float scale = on.screenScale();
+          int x = on.x() + Math.round((on.width() - width) * scale / 2f);
+          int y = on.y() + Math.round((on.height() - height) * scale / 2f);
+          return Window.open(title, width, height, options, true, x, y);
+        }
+      }
+      return Window.open(title, width, height, options);
     }
 
     @Override
@@ -996,6 +1009,15 @@ public final class WindowLoop {
       }
     }
     return first;
+  }
+
+  private Entry frontmostVisible() {
+    for (Entry entry : front) {
+      if (entry.isOpen() && !entry.isHidden() && !entry.window.isMinimized()) {
+        return entry;
+      }
+    }
+    return null;
   }
 
   private void toFront(Entry e) {

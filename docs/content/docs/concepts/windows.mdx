@@ -18,7 +18,7 @@ Call `app.windows().open(title, width, height, options, newApp)` from any handle
 ```java snippet="tab-groups"
 ```
 
-It returns a [`Windows.Handle`](/api/com/rethinkj/ui/window/Windows.Handle.html) with `close()`, `raise()`, `hide()`, `show()`, `isHidden()`, `moveTo(x, y)`, `onCloseRequest(handler)`, `onClosed(handler)`, `onShown(handler)`, `isOpen()`, and window position/scale getters. Use `windows.all()` to list all open windows or `windows.of(app)` to find a specific app's handle. Code that builds a view without its app at hand, such as a component, reads the runner's windows from `Windows.CURRENT.get()` and keeps them for its handlers.
+It returns a [`Windows.Handle`](/api/com/rethinkj/ui/window/Windows.Handle.html) with `close()`, `raise()`, `hide()`, `show()`, `isHidden()`, `moveTo(x, y)`, `onCloseRequest(handler)`, `onClosed(handler)`, `onShown(handler)`, `isOpen()`, and window position/scale getters. Without `position` or `placement` in `options`, the new window opens centered on the runner's frontmost open, visible window and stays reachable inside its display's work area (on Windows and X11; Wayland leaves placement to the compositor). Use `windows.all()` to list all open windows or `windows.of(app)` to find a specific app's handle. Code that builds a view without its app at hand, such as a component, reads the runner's windows from `Windows.CURRENT.get()` and keeps them for its handlers.
 
 ## Handling window close
 

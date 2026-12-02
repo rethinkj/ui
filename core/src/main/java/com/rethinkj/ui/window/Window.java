@@ -168,8 +168,9 @@ public final class Window implements AutoCloseable {
 
     /**
      * Where the content's top left corner opens on the screen, in the units of {@link
-     * Window#moveTo}; where the system puts it unless set. Wayland ignores it: there the
-     * compositor places every window.
+     * Window#moveTo}. Unless set, {@link Window#open} leaves the place to the system, and {@link
+     * Windows#open} centers the window on the runner's frontmost open, visible window, keeping its
+     * title bar inside the work area ({@link Window#keepReachable}). Wayland ignores it: there the compositor places every window.
      */
     public Options position(int x, int y) {
       positioned = true;
@@ -481,7 +482,7 @@ public final class Window implements AutoCloseable {
   private boolean textSoon;
   private int lastType; // of the event translated before, whose text a key down's text follows
 
-  private Window(MemorySegment sdl, Options options) {
+  private Window(MemorySegment sdl, Options options, boolean positioned, int x, int y) {
     this.sdl = sdl;
     this.id = Sdl.getWindowID(sdl);
     this.frameless = options.frameless;
@@ -490,9 +491,9 @@ public final class Window implements AutoCloseable {
     this.minHeight = options.minHeight;
     this.resizeMargin = options.resizeMargin;
     this.icon = options.icon;
-    this.positioned = options.positioned;
-    this.x = options.x;
-    this.y = options.y;
+    this.positioned = positioned;
+    this.x = x;
+    this.y = y;
     this.underPointer = options.underPointer;
     this.placement = options.placement;
   }
@@ -520,6 +521,16 @@ public final class Window implements AutoCloseable {
    *     there is no display, or if another thread uses windows
    */
   public static Window open(String title, float width, float height, Options options) {
+    Objects.requireNonNull(options, "options");
+    return open(title, width, height, options, options.positioned, options.x, options.y);
+  }
+
+  /**
+   * Like {@link #open(String, float, float, Options)}, with a position of the loop's own (such as
+   * centered on another window) without changing the caller's {@code options}.
+   */
+  static Window open(
+      String title, float width, float height, Options options, boolean positioned, int x, int y) {
     Objects.requireNonNull(title, "title");
     Objects.requireNonNull(options, "options");
     if (options.placement != null) {
@@ -559,7 +570,7 @@ public final class Window implements AutoCloseable {
       stopIfUnused();
       throw new IllegalStateException("SDL_CreateWindow failed: " + error);
     }
-    Window window = new Window(sdl, options);
+    Window window = new Window(sdl, options, positioned, x, y);
     window.title = title;
     windows.put(window.id, window);
     try {

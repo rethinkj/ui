@@ -15,7 +15,7 @@ description: Configure frameless windows, save window placement, set icons, task
 | `frameless()` | Removes the OS title bar so you can draw your own (e.g., with [TitleBar](/docs/components/title-bar)) |
 | `minimumSize(w, h)`, `fixedSize()` | Sets minimum resize bounds or disables resizing |
 | `icon(WindowIcon)` | Sets the window and taskbar icon |
-| `position(x, y)` | Sets the initial window position |
+| `position(x, y)` | Sets the initial window position (otherwise `Window.open` leaves placement to the system and `Windows.open` centers on the frontmost visible window; ignored on Wayland) |
 | `placement(placement)` | Restores saved position, size, and maximized state (see [below](#open-where-the-user-left-it)) |
 | `underPointer()` | Suppresses focus activation and opening animation (combine with `position(x, y)` to place a tear-off window under the cursor) |
 

@@ -312,6 +312,36 @@ class WindowsScriptTest {
   }
 
   @Test
+  void aWindowWithoutAPositionOpensCenteredOnTheFrontmostVisibleWindow() throws IOException {
+    App<Board> app = board();
+    Script.run("size 300 100 scale 2 at 100,200\nframe", app, out);
+
+    // Main is at (100, 200), 600x200 physical px -> center (400, 300).
+    // Child is 100x60 logical (200x120 physical) -> centered top-left (300, 240).
+    Window.Options options = Window.options();
+    Windows.Handle first =
+        app.windows().open("First", 100, 60, options, new App<>(new Object(), s -> el()));
+    assertFalse(options.isPositioned(), "caller options are not mutated");
+    assertEquals(300, first.x());
+    assertEquals(240, first.y());
+
+    // First is now frontmost; move it so its center differs from main, then hide it so main wins.
+    first.moveTo(500, 400);
+    first.hide();
+    Windows.Handle second =
+        app.windows().open("Second", 100, 60, Window.options(), new App<>(new Object(), s -> el()));
+    assertEquals(300, second.x(), "hidden front window is skipped");
+    assertEquals(240, second.y());
+
+    // Showing First brings it to the front; the next window centers on First (500..700, 400..520).
+    first.show();
+    Windows.Handle third =
+        app.windows().open("Third", 60, 40, Window.options(), new App<>(new Object(), s -> el()));
+    assertEquals(500 + Math.round((100 - 60) * 2 / 2f), third.x());
+    assertEquals(400 + Math.round((60 - 40) * 2 / 2f), third.y());
+  }
+
+  @Test
   void stepsNameTheWindowsThereAre() {
     Script.Failure failure =
         assertThrows(Script.Failure.class, () -> Script.run("""

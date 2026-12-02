@@ -1412,6 +1412,15 @@ public final class Script {
       }
     }
 
+    private Win frontmostVisible() {
+      for (Win w : front) {
+        if (w.open && !w.hidden) {
+          return w;
+        }
+      }
+      return null;
+    }
+
     @Override
     public Handle open(
         String title,
@@ -1434,11 +1443,15 @@ public final class Script {
       app.notifications(notifier);
       app.trays(traysOf(w));
       w.resize(width, height, first.scale);
-      int n = wins.size();
       if (options.isPositioned()) {
         w.moveTo(options.x(), options.y());
       } else {
-        w.moveTo(first.x + 32 * n, first.y + 32 * n);
+        Win on = frontmostVisible();
+        if (on != null) {
+          w.moveTo(
+              on.x + Math.round((on.width * on.scale - width * w.scale) / 2f),
+              on.y + Math.round((on.height * on.scale - height * w.scale) / 2f));
+        }
       }
       w.fresh = true;
       wins.add(w);

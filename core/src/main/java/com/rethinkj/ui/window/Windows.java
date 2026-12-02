@@ -73,6 +73,12 @@ public interface Windows {
    * handler or between frames; the window's first frame comes in the same pass of the runner. The
    * runner gives {@code app} its clipboard, its fonts and this object, as to its first app.
    *
+   * <p>Unless {@code options} sets a position ({@link Window.Options#position}, {@link
+   * Window.Options#placement}), the window opens centered
+   * on the runner's frontmost open, visible window, with its title bar inside the work area
+   * ({@link Window#keepReachable}). Wayland ignores window positions and leaves placement to the
+   * compositor.
+   *
    * @param width the width of the content in logical pixels
    * @param height its height
    * @param options how it opens, as for {@link Window#open}: frameless, icon, minimum size, and
