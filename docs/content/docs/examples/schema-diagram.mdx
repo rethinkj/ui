@@ -28,7 +28,7 @@ mvn -q -pl examples -am compile exec:exec -Dexample=SchemaDiagram
 
 ## How it works
 
-The view keeps an `ErDiagram.State` and a map of pinned table positions in the app state and passes the schemas to [`ErDiagram.erDiagram`](/docs/components/er-diagram):
+The view keeps an `ErDiagram.State` along with the pinned table positions and modes in the app state and passes the schemas to [`ErDiagram.erDiagram`](/docs/components/er-diagram):
 
 ```java snippet="er-diagram"
 ```

@@ -26,7 +26,7 @@ The schemas are plain records that your app fills from its catalog, without JDBC
 | `Column` | `name`, `type`, `nullable`, `primaryKey`, `unique`, `defaultValue` | `getColumns`, `getPrimaryKeys`, `getIndexInfo` |
 | `ForeignKey` | `name`, `columns`, `schema` (null for the same), `table`, `referencedColumns`, `onDelete` | `getImportedKeys` |
 
-`erDiagram(state, schemas, onPins, actions...)` takes your own actions for the end of the bar, such as an export. `ErDiagram.png(state, schemas)` returns the whole diagram as PNG bytes without a selection, as [`Canvas.png`](/docs/components/canvas#saving-as-an-image) does; give it your theme with `Theme.CURRENT.with(...)`.
+`erDiagram(state, schemas, onLayout, actions...)` takes your own actions for the end of the bar, such as an export. `ErDiagram.png(state, schemas)` returns the whole diagram as PNG bytes without a selection, as [`Canvas.png`](/docs/components/canvas#saving-as-an-image) does; give it your theme with `Theme.CURRENT.with(...)`.
 
 ## Tables and edges
 
@@ -42,7 +42,7 @@ A press on a table selects it, and a press on empty space clears the selection. 
 
 ## Modes, filter and levels of detail
 
-The bar switches all tables between **All columns**, **Keys only**, with a row `+n columns` that shows a table's other columns, and **Collapsed**. The chevron and Enter switch a single table; `state.mode(key, mode)` sets one from the app. The filter shows only the tables whose names contain its text. A change that hides a table pans to the first match where that lies outside the view; clearing or widening the filter keeps the view, and a filter without match says so on the canvas.
+The bar switches all tables between **All columns**, **Keys only**, with a row `+n columns` that shows a table's other columns, and **Collapsed**. The chevron and Enter switch a single table; `state.mode(key, mode)` sets one from the app, `state.mode()` and `state.modes()` read the mode of all tables and those that have one of their own, and `state.modes(all, modes)` restores both at once. The filter shows only the tables whose names contain its text. A change that hides a table pans to the first match where that lies outside the view; clearing or widening the filter keeps the view, and a filter without match says so on the canvas.
 
 Zoomed out below `ErStyle.skeleton`, 60 % by default, rows are bars, keys in the warning color; below `ErStyle.names`, 50 %, a table shows only its name. Zoomed out further than `ErStyle.readable`, 75 %, table names and frame titles keep the text size they have there, and a name shrinks only to fit its table:
 
@@ -54,7 +54,7 @@ Zoomed out below `ErStyle.skeleton`, 60 % by default, rows are bars, keys in the
 
 ## Arrange and pins
 
-Tables that the user has not moved are placed by [`LayeredLayout`](/docs/components/canvas#arrange), each schema on its own: at first, when a table comes, goes or changes its height, as with its mode or its columns, and with **Arrange**; the filter does not move them. **Arrange all** unpins every table first; both fit the view to the tables. Dragging a table, or Shift and an arrow key, moves and pins it. Pins are plain positions in your state: `onPins` is told all of them when a drag ends, after a Shift+arrow step, or on **Arrange all** (and nothing when Escape cancels a drag), and `state.pins(pins)` gives them back, as after a restart. A build drops the pins and the selection of tables that the schemas no longer hold, so give the pins back with the schemas they belong to.
+Tables that the user has not moved are placed by [`LayeredLayout`](/docs/components/canvas#arrange), each schema on its own: at first, when a table comes, goes or changes its height, as with its mode or its columns, and with **Arrange**; the filter does not move them. **Arrange all** unpins every table first; both fit the view to the tables. Dragging a table, or Shift and an arrow key, moves and pins it. Pins and modes are plain values in your state: `onLayout` runs when a drag ends, after a Shift+arrow step, on **Arrange all**, or when the user changes a table's or all tables' mode (and not when Escape cancels a drag), so your app can read `state.pins()`, `state.mode()` and `state.modes()`. `state.pins(pins)` and `state.modes(all, modes)` give them back, as after a restart. A build drops the pins, own modes and selection of tables that the schemas no longer hold, so give them back with the schemas they belong to.
 
 ## Keyboard
 

@@ -38,7 +38,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.IntUnaryOperator;
 
 /**
@@ -47,7 +46,7 @@ import java.util.function.IntUnaryOperator;
  * records from its catalog and keeps a {@link State}:
  *
  * <pre>{@code
- * erDiagram(state.diagram, state.schemas, state::savePins).grow(1);
+ * erDiagram(state.diagram, state.schemas, state::saveLayout).grow(1);
  * }</pre>
  *
  * <p>Each table is a card: a header with its name and a chevron that switches its mode, and a row for
@@ -77,8 +76,10 @@ import java.util.function.IntUnaryOperator;
  * <p>Tables that are not pinned are placed by {@link LayeredLayout}, each schema on its own: at
  * first, when a table comes, goes or changes its height, as with its mode or its columns, and with
  * the action Arrange; the filter does not move them. Arrange all unpins every table first; both
- * fit the view to the tables. Pins are plain positions: the app gives them with {@link
- * State#pins(Map)} and is told each change.
+ * fit the view to the tables. The app keeps the pins and the tables' modes as plain values: it
+ * gives them back with {@link State#pins(Map)} and {@link State#modes(Mode, Map)}, and {@code
+ * onLayout} runs on each change so the app can read {@link State#pins()}, {@link State#mode()} and
+ * {@link State#modes()}.
  *
  * <p>In a tree dump the canvas is {@code role=graphics-document} labeled {@link
  * DiagramTexts#erDiagram}, each table {@code role=graphics-object} with its key, {@code
@@ -176,6 +177,34 @@ public final class ErDiagram {
       } else {
         modes.put(table, mode);
       }
+    }
+
+    /**
+     * The tables that have a mode of their own, by their keys. Modes of tables that are gone are
+     * dropped at the next build.
+     */
+    public Map<String, Mode> modes() {
+      return new LinkedHashMap<>(modes);
+    }
+
+    /**
+     * Sets the mode of all tables and replaces the modes of the tables that have one of their own,
+     * as the app kept them.
+     */
+    public void modes(Mode all, Map<String, Mode> modes) {
+      Objects.requireNonNull(all, "all");
+      Objects.requireNonNull(modes, "modes");
+      Map<String, Mode> own = new HashMap<>();
+      modes.forEach((table, mode) -> {
+        Objects.requireNonNull(table, "table");
+        Objects.requireNonNull(mode, "mode");
+        if (mode != all) {
+          own.put(table, mode);
+        }
+      });
+      this.mode = all;
+      this.modes.clear();
+      this.modes.putAll(own);
     }
 
     /** The text that the names of the tables shown contain, ignoring case; empty for all. */
@@ -397,24 +426,26 @@ public final class ErDiagram {
    *
    * @param state what it shows, from the app's state
    * @param schemas the schemas with their tables, each table with a key of its own
-   * @param onPins told all pins when a drag of a table ends (nothing when Escape cancels it), after
-   *     each Shift+arrow step, and on Arrange all, as {@link State#pins()} gives them; null for
-   *     none
+   * @param onLayout run when a drag of a table ends (not when Escape cancels it), after each
+   *     Shift+arrow step, on Arrange all, and whenever the user changes a table's or all tables'
+   *     mode, so the app can read {@link State#pins()}, {@link State#mode()} and {@link
+   *     State#modes()}; null for none
    * @param actions the app's own actions at the end of the bar, such as an export
    * @throws IllegalArgumentException if two tables have the same key
    */
-  public static El erDiagram(
-      State state, List<Schema> schemas, Consumer<Map<String, Pin>> onPins, El... actions) {
+  public static El erDiagram(State state, List<Schema> schemas, Runnable onLayout, El... actions) {
     Theme theme = Theme.CURRENT.get();
     DiagramTexts texts = DiagramTexts.CURRENT.get();
     ErStyle style = ErStyle.CURRENT.get();
     Map<String, Shown> tables = model(schemas, state, style);
     state.places.keySet().retainAll(tables.keySet());
+    state.modes.keySet().retainAll(tables.keySet());
     if (state.selected != null && !tables.containsKey(state.selected)) {
       state.select(null);
     }
     arrange(state, tables, style);
-    Diagram diagram = new Diagram(state, tables, state.selected, style);
+    Runnable told = onLayout == null ? () -> {} : onLayout;
+    Diagram diagram = new Diagram(state, tables, state.selected, style, told);
     String filter = normalize(state.filter);
     if (!filter.equals(state.shownFilter) || (!filter.isEmpty() && diagram.nodes.isEmpty())) {
       // A change that hides a table shows the first one left; any other, or a filter without
@@ -426,7 +457,6 @@ public final class ErDiagram {
     }
     state.shownFilter = filter;
     state.shown = diagram.shown.keySet();
-    Consumer<Map<String, Pin>> told = onPins == null ? pins -> {} : onPins;
 
     El bar = row()
         .wrap()
@@ -438,17 +468,23 @@ public final class ErDiagram {
         .child(Segmented.segmented(
             List.of(texts.allColumns(), texts.keysOnly(), texts.collapsed()),
             state.mode.ordinal(),
-            index -> state.mode(Mode.values()[index])))
+            index -> {
+              // As with Arrange all, Escape could still take back the pin onLayout would save.
+              if (state.viewport.dragging() == null) {
+                state.mode(Mode.values()[index]);
+                told.run();
+              }
+            }))
         .child(el().grow(1))
         .child(Button.button(Button.Variant.GHOST, texts.fit(), state.viewport::fit))
         .child(Button.button(Button.Variant.GHOST, texts.arrange(), state::arrange))
         .child(Button.button(Button.Variant.GHOST, texts.arrangeAll(), () -> {
           if (state.viewport.dragging() != null) {
-            // Escape would put the dragged table back without telling onPins.
+            // Escape would put the dragged table back without telling onLayout.
             return;
           }
           state.arrangeAll();
-          told.accept(state.pins());
+          told.run();
         }));
     for (El action : actions) {
       bar.child(action.shrink(0));
@@ -462,12 +498,12 @@ public final class ErDiagram {
             node -> {
               state.places.put(node.key(), new Place(node.x(), node.y(), node.pinned()));
               if (state.viewport.dragging() == null) {
-                told.accept(state.pins());
+                told.run();
               }
             })
         .label(texts.erDiagram())
         .onPress(() -> state.select(null))
-        .onKeyFirst(key -> key(diagram, key, told))
+        .onKeyFirst(key -> key(diagram, key))
         .onText(typed -> follow(diagram, typed));
     String stripped = state.filter.strip();
     if (!stripped.isEmpty() && diagram.nodes.isEmpty()) {
@@ -511,7 +547,7 @@ public final class ErDiagram {
     state.width = live.width;
     Map<String, Shown> tables = model(schemas, state, style);
     arrange(state, tables, style);
-    Diagram diagram = new Diagram(state, tables, null, style);
+    Diagram diagram = new Diagram(state, tables, null, style, () -> {});
     return Canvas.png(
         diagram.frames,
         diagram.nodes,
@@ -525,6 +561,7 @@ public final class ErDiagram {
     final State state;
     final Map<String, Shown> tables;
     final ErStyle style;
+    final Runnable onLayout;
     final Theme theme = Theme.CURRENT.get();
     final DiagramTexts texts = DiagramTexts.CURRENT.get();
     final Map<String, Shown> shown = new LinkedHashMap<>();
@@ -539,10 +576,12 @@ public final class ErDiagram {
     // The schema of each frame, by its key.
     final Map<String, String> frameSchemas = new HashMap<>();
 
-    Diagram(State state, Map<String, Shown> tables, String selected, ErStyle style) {
+    Diagram(
+        State state, Map<String, Shown> tables, String selected, ErStyle style, Runnable onLayout) {
       this.state = state;
       this.tables = tables;
       this.style = style;
+      this.onLayout = onLayout;
       String filter = normalize(state.filter);
       for (Shown table : tables.values()) {
         if (table.table.name().toLowerCase(Locale.ROOT).contains(filter)) {
@@ -770,7 +809,7 @@ public final class ErDiagram {
         El more = row().h(style.row() * zoom).shrink(0).padding(0, theme.space().s() * zoom);
         if (!skeleton) {
           more.role("button")
-              .onPress(() -> switchMode(state, table.key, Mode.ALL))
+              .onPress(() -> switchMode(state, table.key, Mode.ALL, onLayout))
               .child(text(texts.moreColumns(table.hidden))
                   .font(theme.type().small().font().get())
                   .fontSize(theme.type().small().size() * zoom)
@@ -826,7 +865,7 @@ public final class ErDiagram {
           .color(tone.applyAsInt(theme.text().muted()))
           .role("button")
           .label(next)
-          .onPress(() -> switchMode(state, table.key, next(table))));
+          .onPress(() -> switchMode(state, table.key, next(table), onLayout)));
     }
 
     private El columnRow(Shown table, Column column, float zoom, IntUnaryOperator tone) {
@@ -953,9 +992,10 @@ public final class ErDiagram {
   }
 
   /** Switches a table's mode for the user, and shows it where its new size puts it. */
-  private static void switchMode(State state, String table, Mode mode) {
+  private static void switchMode(State state, String table, Mode mode, Runnable onLayout) {
     state.mode(table, mode);
     state.viewport.reveal(table);
+    onLayout.run();
   }
 
   /** The mode after a table's: all columns, its keys where it has others, collapsed, and over. */
@@ -970,7 +1010,7 @@ public final class ErDiagram {
     };
   }
 
-  private static boolean key(Diagram diagram, Key key, Consumer<Map<String, Pin>> onPins) {
+  private static boolean key(Diagram diagram, Key key) {
     State state = diagram.state;
     int dx = switch (key.name()) {
       case "ArrowLeft" -> -1;
@@ -996,7 +1036,7 @@ public final class ErDiagram {
           selected.key,
           new Place(
               place.x + dx * diagram.style.nudge(), place.y + dy * diagram.style.nudge(), true));
-      onPins.accept(state.pins());
+      diagram.onLayout.run();
       reveal(diagram, selected);
       return true;
     }
@@ -1016,7 +1056,10 @@ public final class ErDiagram {
         if (selected == null) {
           return false;
         }
-        switchMode(state, selected.key, next(selected));
+        if (state.viewport.dragging() == null) {
+          // During a drag, onLayout would save a pin that Escape may still take back.
+          switchMode(state, selected.key, next(selected), diagram.onLayout);
+        }
       }
       case "Escape" -> {
         if (selected == null) {
