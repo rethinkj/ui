@@ -158,7 +158,7 @@ public final class SchemaDiagram {
   Map<String, ErDiagram.Mode> modes = Map.of();
 
   public static El view(SchemaDiagram state) {
-    return erDiagram(state.diagram, SHOP, state::saveLayout);
+    return erDiagram(state.diagram, SHOP, state::saveLayout, null);
   }
 
   // Where the app keeps the pins and modes the user changed, to give them back with
