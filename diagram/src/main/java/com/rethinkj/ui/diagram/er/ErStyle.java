@@ -10,7 +10,7 @@ import com.rethinkj.ui.Context;
  *
  * @param width the width of a table
  * @param header the height of a table's header, with its name
- * @param row the height of a column's row
+ * @param row the height of a column or index row
  * @param frame the room between a schema's frame and its tables
  * @param frameLabel the height of the line above a schema's tables with its name
  * @param nudge how far Shift and an arrow key move a table

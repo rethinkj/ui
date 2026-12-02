@@ -14,7 +14,7 @@ Keep an `ErDiagram.State` in your app state and pass the schemas:
 ```java snippet="er-diagram"
 ```
 
-The schemas are plain records that your app fills from its catalog, without JDBC in the module: a `Schema` has `Table`s, a `Table` has `Column`s and `ForeignKey`s.
+The schemas are plain records that your app fills from its catalog, without JDBC in the module: a `Schema` has `Table`s, a `Table` has `Column`s, `ForeignKey`s and `Index`es.
 
 ```java snippet="er-schema"
 ```
@@ -22,15 +22,16 @@ The schemas are plain records that your app fills from its catalog, without JDBC
 | Record | Fields | From `DatabaseMetaData` |
 | --- | --- | --- |
 | `Schema` | `name`, `tables`; an empty name gets no frame | `getTables` |
-| `Table` | `name`, `columns`, `foreignKeys` | `getTables` |
+| `Table` | `name`, `columns`, `foreignKeys`, `indexes` | `getTables` |
 | `Column` | `name`, `type`, `nullable`, `primaryKey`, `unique`, `defaultValue` | `getColumns`, `getPrimaryKeys`, `getIndexInfo` |
 | `ForeignKey` | `name`, `columns`, `schema` (null for the same), `table`, `referencedColumns`, `onDelete` | `getImportedKeys` |
+| `Index` | `name`, `columns`, `unique` | `getIndexInfo` |
 
 `erDiagram(state, schemas, onPins, actions...)` takes your own actions for the end of the bar, such as an export. `ErDiagram.png(state, schemas)` returns the whole diagram as PNG bytes without a selection, as [`Canvas.png`](/docs/components/canvas#saving-as-an-image) does; give it your theme with `Theme.CURRENT.with(...)`.
 
 ## Tables and edges
 
-A table's header has its name and a chevron that switches the table from all columns to keys only, to collapsed and back. Each column's row has the key icon in the warning color for the primary key, the link icon for a foreign key, `UQ` for a unique column, and the type, muted, with `?` where the column may be null. The row's tooltip shows its default and its foreign keys with `ON DELETE`.
+A table's header has its name and a chevron that switches the table from all columns to keys only, to collapsed and back. Each column's row has the key icon in the warning color for the primary key, the link icon for a foreign key, `UQ` for a unique column, and the type, muted, with `?` where the column may be null. The row's tooltip shows its default and its foreign keys with `ON DELETE`. In **All columns** mode, a table's indexes follow its columns under a divider, each with its name, `UQ` when unique, and its indexed columns.
 
 Each foreign key is an edge from the row of its first column to the row of the first column it refers to, or to the header where that row does not show. At the table that refers, the crow's foot is `||` where the key is unique, as it holds the whole primary key or a unique column, and `|<` otherwise; at the table referred to, `||` where the key is not null and `o|` where it may be. The edge's tooltip is the constraint's name, or its columns where it has none, and its `ON DELETE`.
 
@@ -71,7 +72,7 @@ While the canvas has the focus:
 
 ## In a tree dump
 
-The canvas is `role=graphics-document` labeled "Entity relationship diagram". Each table is `role=graphics-object` with its key and a label that names its columns and relations, each column `role=listitem` with its type and keys, and each schema's frame `role=group` with the key `schema/`. Texts come from `DiagramTexts.CURRENT`, with `GermanDiagramTexts` for German:
+The canvas is `role=graphics-document` labeled "Entity relationship diagram". Each table is `role=graphics-object` with its key and a label that names its columns and relations, each column `role=listitem` with its type and keys, each index `role=listitem` with its name and columns, and each schema's frame `role=group` with the key `schema/`. Texts come from `DiagramTexts.CURRENT`, with `GermanDiagramTexts` for German:
 
 ```text file="examples/src/test/resources/golden/docs/er-diagram/selected.tree.txt" start="el #public.order role=graphics-object" count="3"
 ```

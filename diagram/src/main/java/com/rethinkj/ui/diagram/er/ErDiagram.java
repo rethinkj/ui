@@ -54,10 +54,12 @@ import java.util.function.IntUnaryOperator;
  * each column with the key icon in the warning color for the primary key, the link icon for a
  * foreign key, {@code UQ} for a unique column, and the type, muted, with {@code ?} after it where
  * the column may be null. A row's tooltip shows its default and its foreign keys with their ON
- * DELETE. A table shows all columns, only its keys with a row {@code +n columns} that shows the
- * rest, or only its header ({@link Mode}). Zoomed out below {@link ErStyle#skeleton}, the rows are
- * bars, and below {@link ErStyle#names} a table shows only its name. Each named schema has a frame
- * around its tables, and the filter hides the tables whose names do not contain it.
+ * DELETE. In {@link Mode#ALL}, a table's {@linkplain Index indexes} follow its columns under a
+ * divider, each with its name, {@code UQ} when unique, and its columns. A table shows all columns,
+ * only its keys with a row {@code +n columns} that shows the rest, or only its header ({@link
+ * Mode}). Zoomed out below {@link ErStyle#skeleton}, the rows are bars, and below {@link
+ * ErStyle#names} a table shows only its name. Each named schema has a frame around its tables, and
+ * the filter hides the tables whose names do not contain it.
  *
  * <p>Each foreign key is an edge from the row of its first column to the row of the first column
  * it refers to, or to the header of a table that does not show that row. Its crow's foot at the
@@ -83,7 +85,8 @@ import java.util.function.IntUnaryOperator;
  * <p>In a tree dump the canvas is {@code role=graphics-document} labeled {@link
  * DiagramTexts#erDiagram}, each table {@code role=graphics-object} with its key, {@code
  * schema.table}, and a label such as {@code order, 6 columns, references customer, address}, each
- * column {@code role=listitem} with a label such as {@code id, bigint, primary key}, each schema's
+ * column {@code role=listitem} with a label such as {@code id, bigint, primary key}, each index
+ * {@code role=listitem} with a label such as {@code order_customer_idx, customer_id}, each schema's
  * frame {@code role=group} with the key {@code schema/}, and each foreign key {@code
  * role=graphics-symbol} with its name.
  *
@@ -96,7 +99,7 @@ public final class ErDiagram {
 
   /** How much of a table shows. */
   public enum Mode {
-    /** Every column. */
+    /** Every column, and the table's indexes where it has any. */
     ALL,
     /** The columns of its primary and foreign keys, and a row that counts the others. */
     KEYS,
@@ -250,6 +253,7 @@ public final class ErDiagram {
     final Mode mode;
     final List<Column> rows;
     final int hidden;
+    final List<Index> indexes;
     final float height;
     final List<Relation> out = new ArrayList<>();
     final List<Relation> in = new ArrayList<>();
@@ -265,7 +269,8 @@ public final class ErDiagram {
         case COLLAPSED -> List.of();
       };
       hidden = mode == Mode.KEYS ? table.columns().size() - rows.size() : 0;
-      height = style.header() + (rows.size() + (hidden > 0 ? 1 : 0)) * style.row();
+      indexes = mode == Mode.ALL ? table.indexes() : List.of();
+      height = style.header() + (rows.size() + (hidden > 0 ? 1 : 0) + indexes.size()) * style.row();
     }
 
     /** The middle of the column's row, or of the header where it shows none. */
@@ -764,7 +769,15 @@ public final class ErDiagram {
       boolean skeleton = zoom < style.skeleton();
       for (Column column : table.rows) {
         card.child(
-            skeleton ? bar(table, column, zoom, tone) : columnRow(table, column, zoom, tone));
+            skeleton
+                ? bar(
+                    column.name(),
+                    key(table.table, column)
+                        ? theme.status().warning()
+                        : theme.border().strong(),
+                    zoom,
+                    tone)
+                : columnRow(table, column, zoom, tone));
       }
       if (table.hidden > 0) {
         El more = row().h(style.row() * zoom).shrink(0).padding(0, theme.space().s() * zoom);
@@ -777,6 +790,17 @@ public final class ErDiagram {
                   .color(tone.applyAsInt(theme.text().muted())));
         }
         card.child(more);
+      }
+      int divider = tone.applyAsInt(theme.border().divider());
+      for (int i = 0; i < table.indexes.size(); i++) {
+        Index index = table.indexes.get(i);
+        El row = skeleton
+            ? bar(index.name(), theme.border().strong(), zoom, tone)
+            : indexRow(index, zoom, tone);
+        if (i == 0 && !table.rows.isEmpty()) {
+          row.border(theme.size().stroke(), 0, 0, 0, divider);
+        }
+        card.child(row);
       }
       return card;
     }
@@ -933,14 +957,64 @@ public final class ErDiagram {
       return lines.isEmpty() ? null : String.join("\n", lines);
     }
 
-    /** A column as a bar, in the warning color for a key, where the zoom leaves text unreadable. */
-    private El bar(Shown table, Column column, float zoom, IntUnaryOperator tone) {
+    private El indexRow(Index index, float zoom, IntUnaryOperator tone) {
+      float icon = theme.size().icon() * zoom;
+      Font smallFont = theme.type().small().font().get();
+      float small = theme.type().small().size() * zoom;
+      int muted = tone.applyAsInt(theme.text().muted());
+      El row = row()
+          .h(style.row() * zoom)
+          .shrink(0)
+          .padding(0, theme.space().s() * zoom)
+          .gap(theme.space().s() * zoom)
+          .align(Style.Align.CENTER)
+          .role("listitem")
+          .label(indexLabel(index))
+          .whenHovered(hovered -> hovered.fill(Colors.over(
+              tone.applyAsInt(theme.surface().panel()), theme.surface().hover())))
+          .child(Icon.icon(Symbol.FLASH, Icon.Variant.MUTED, icon).color(muted))
+          .child(text(index.name())
+              .font(theme.type().body().font().get())
+              .fontSize(theme.type().body().size() * zoom)
+              .color(tone.applyAsInt(theme.text().primary()))
+              .ellipsis()
+              .minSize(0, 0)
+              .grow(1));
+      if (index.unique()) {
+        row.child(text(texts.uniqueMark())
+            .font(smallFont)
+            .fontSize(small)
+            .color(muted)
+            .shrink(0));
+      }
+      String columns = String.join(", ", index.columns());
+      row.child(text(columns)
+          .font(smallFont)
+          .fontSize(small)
+          .color(muted)
+          .ellipsis()
+          .minSize(0, 0)
+          .shrink(0.5f));
+      // Long names and expressions are cut off in the row.
+      return Tooltip.tooltip(row, index.name(), Tooltip.options().description(columns));
+    }
+
+    private String indexLabel(Index index) {
+      List<String> parts = new ArrayList<>();
+      parts.add(index.name());
+      parts.addAll(index.columns());
+      if (index.unique()) {
+        parts.add(texts.unique());
+      }
+      return String.join(", ", parts);
+    }
+
+    /** A row as a bar where the zoom leaves text unreadable. */
+    private El bar(String name, int color, float zoom, IntUnaryOperator tone) {
       float inner = (style.width() - 2 * theme.space().s()) * zoom;
-      float width = Math.min(
-          inner * style.barShare(), column.name().length() * style.barPerCharacter() * zoom);
+      float width =
+          Math.min(inner * style.barShare(), name.length() * style.barPerCharacter() * zoom);
       float height = style.barHeight() * zoom;
-      int color =
-          key(table.table, column) ? theme.status().warning() : theme.border().strong();
       return row()
           .h(style.row() * zoom)
           .shrink(0)

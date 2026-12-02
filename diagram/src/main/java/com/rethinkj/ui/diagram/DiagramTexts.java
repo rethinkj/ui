@@ -90,12 +90,12 @@ public interface DiagramTexts {
     return "foreign key";
   }
 
-  /** A column with a unique constraint of its own, in the column's label. */
+  /** A unique column or index, in its label. */
   default String unique() {
     return "unique";
   }
 
-  /** The short mark in a column's row for a unique column. */
+  /** The short mark in a row for a unique column or index. */
   default String uniqueMark() {
     return "UQ";
   }

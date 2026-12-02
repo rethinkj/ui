@@ -67,7 +67,11 @@ class ErDiagramTest {
                       null,
                       "address",
                       List.of("id"),
-                      "SET NULL"))),
+                      "SET NULL")),
+              List.of(
+                  new Index("order_customer_idx", List.of("customer_id"), false),
+                  new Index(
+                      "order_customer_billing_idx", List.of("customer_id", "billing_id"), true))),
           new Table(
               "category",
               List.of(id(), new Column("parent_id", "bigint", true)),
@@ -101,6 +105,7 @@ class ErDiagramTest {
 
   @Test
   void labelsTablesColumnsFramesAndEdges() throws IOException {
+    App<Board> app = app();
     String script = """
         size 900 500
         frame
@@ -108,7 +113,7 @@ class ErDiagramTest {
         frame
         snap selected
         """;
-    Script.run(script, app(), out);
+    Script.run(script, app, out);
     String tree = Files.readString(out.resolve("selected.tree.txt"));
     assertTrue(tree.contains("role=graphics-document label=\"Entity relationship diagram\""), tree);
     assertTrue(
@@ -126,6 +131,22 @@ class ErDiagramTest {
     assertTrue(
         tree.contains("role=listitem label=\"billing_id, bigint, foreign key, nullable\""), tree);
     assertTrue(tree.contains("role=listitem label=\"email, text, unique\""), tree);
+    assertTrue(tree.contains("role=listitem label=\"order_customer_idx, customer_id\""), tree);
+    assertTrue(
+        tree.contains(
+            "role=listitem label=\"order_customer_billing_idx, customer_id, billing_id, unique\""),
+        tree);
+    float zoom = app.state().diagram.viewport().zoom();
+    assertEquals(
+        (ErStyle.DEFAULT.header() + 2 * ErStyle.DEFAULT.row()) * zoom,
+        boxHeight(line(tree, "#shop.customer")),
+        1,
+        "a table without indexes keeps its height");
+    assertEquals(
+        (ErStyle.DEFAULT.header() + 6 * ErStyle.DEFAULT.row()) * zoom,
+        boxHeight(line(tree, "#shop.order")),
+        1,
+        "a table with indexes includes them in its height");
     assertTrue(
         tree.contains(
             "#shop.order/order_billing_fk role=graphics-symbol" + " label=\"order_billing_fk\""),
@@ -271,6 +292,7 @@ class ErDiagramTest {
     assertFalse(tree.contains("#shop.customer "), "filtered out: " + tree);
     assertFalse(tree.contains("order_customer_fk"), "no edge to a table filtered out: " + tree);
     assertFalse(tree.contains("label=\"note,"), "not a key: " + tree);
+    assertFalse(tree.contains("order_customer_idx"), "indexes hidden in KEYS mode: " + tree);
     assertTrue(tree.contains("role=button") && tree.contains("\"+1 column\""), tree);
   }
 
@@ -691,5 +713,12 @@ class ErDiagramTest {
     var matcher = Pattern.compile(" (\\d+),(\\d+) \\d+x\\d+").matcher(line);
     assertTrue(matcher.find(), "no bounds in: " + line);
     return Integer.parseInt(matcher.group(2));
+  }
+
+  /** The height of a tree dump line such as {@code ... 10,20 100x50}. */
+  private static int boxHeight(String line) {
+    var matcher = Pattern.compile(" \\d+,\\d+ \\d+x(\\d+)").matcher(line);
+    assertTrue(matcher.find(), "no bounds in: " + line);
+    return Integer.parseInt(matcher.group(1));
   }
 }

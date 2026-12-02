@@ -1,0 +1,1 @@
+- `ErDiagram` shows a table's indexes below its columns when the table shows all columns: give `Table` a list of `Index(name, columns, unique)`. The constructor without indexes stays.

@@ -10,6 +10,7 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.diagram.er.Column;
 import com.rethinkj.ui.diagram.er.ErDiagram;
 import com.rethinkj.ui.diagram.er.ForeignKey;
+import com.rethinkj.ui.diagram.er.Index;
 import com.rethinkj.ui.diagram.er.Schema;
 import com.rethinkj.ui.diagram.er.Table;
 import com.rethinkj.ui.kit.AppIcon;
@@ -44,7 +45,8 @@ public final class SchemaDiagram {
                       new Column("email", "text", false, false, true, null),
                       new Column("name", "text", false),
                       new Column("created_at", "timestamptz", false, false, false, "now()")),
-                  List.of()),
+                  List.of(),
+                  List.of(new Index("email_idx", List.of("lower(email)"), true))),
               // docs:start er-schema
               new Table(
                   "address",
@@ -55,7 +57,8 @@ public final class SchemaDiagram {
                       new Column("city", "text", false),
                       new Column("postal_code", "text", true),
                       new Column("country", "char(2)", false)),
-                  List.of(new ForeignKey("address_customer_fk", "customer_id", "customer", "id"))),
+                  List.of(new ForeignKey("address_customer_fk", "customer_id", "customer", "id")),
+                  List.of(new Index("address_city_idx", List.of("city"), false))),
               // docs:end er-schema
               new Table(
                   "order",
@@ -76,7 +79,10 @@ public final class SchemaDiagram {
                           null,
                           "address",
                           List.of("id"),
-                          "SET NULL"))),
+                          "SET NULL")),
+                  List.of(
+                      new Index("order_customer_idx", List.of("customer_id"), false),
+                      new Index("order_status_idx", List.of("status", "created_at"), false))),
               new Table(
                   "order_item",
                   List.of(
