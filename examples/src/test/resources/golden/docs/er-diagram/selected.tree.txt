@@ -265,8 +265,8 @@ el 0,0 1040x720
               text "customer_id" 669,302 52x11
             el role=listitem label="order_status_idx, status, created_at" 550,316 174x17
               text label="flash" "\u{F0C40}" 553,318 12x12
-              text "order_status_idx" 568,318 75x12
-              text "status, created_at" 646,319 75x11
+              text "order_status_idx" 568,318 76x12
+              text "status, created_at" 647,319 74x11
         el #public.order_item role=graphics-object label="order_item, 4 columns, references order, product" 784,266 176x93
           el role=list 784,266 176x93
             el 785,267 174x23

@@ -968,6 +968,12 @@ public final class ErDiagram {
       Font smallFont = theme.type().small().font().get();
       float small = theme.type().small().size() * zoom;
       int muted = tone.applyAsInt(theme.text().muted());
+      Font font = theme.type().body().font().get();
+      float size = theme.type().body().size() * zoom;
+      WindowState window = WindowState.CURRENT.get();
+      Font shaper = window.systemFonts() ? font.withSystemFonts() : font; // as the name shows
+      // The name keeps its width up to half the card, so that a long list leaves it room.
+      float width = shaper.shape(index.name(), size, window.scale()).width() / window.scale();
       El row = row()
           .h(style.row() * zoom)
           .shrink(0)
@@ -980,11 +986,11 @@ public final class ErDiagram {
               tone.applyAsInt(theme.surface().panel()), theme.surface().hover())))
           .child(Icon.icon(Symbol.FLASH, Icon.Variant.MUTED, icon).color(muted))
           .child(text(index.name())
-              .font(theme.type().body().font().get())
-              .fontSize(theme.type().body().size() * zoom)
+              .font(font)
+              .fontSize(size)
               .color(tone.applyAsInt(theme.text().primary()))
               .ellipsis()
-              .minSize(0, 0)
+              .minSize(Math.min(width, style.width() * zoom / 2), 0)
               .grow(1));
       if (index.unique()) {
         row.child(text(texts.uniqueMark())
@@ -994,14 +1000,8 @@ public final class ErDiagram {
             .shrink(0));
       }
       String columns = String.join(", ", index.columns());
-      row.child(text(columns)
-          .font(smallFont)
-          .fontSize(small)
-          .color(muted)
-          .ellipsis()
-          .minSize(0, 0)
-          .shrink(0.5f));
-      // Long names and expressions are cut off in the row.
+      row.child(
+          text(columns).font(smallFont).fontSize(small).color(muted).ellipsis().minSize(0, 0));
       return Tooltip.tooltip(row, index.name(), Tooltip.options().description(columns));
     }
 
