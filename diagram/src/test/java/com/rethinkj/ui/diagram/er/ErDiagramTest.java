@@ -19,6 +19,7 @@ import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -85,18 +86,27 @@ class ErDiagramTest {
     final ErDiagram.State diagram = new ErDiagram.State();
     List<Schema> schemas = SCHEMAS;
     Map<String, ErDiagram.Pin> pins = Map.of();
-    int pinChanges;
+    ErDiagram.Mode mode = ErDiagram.Mode.ALL;
+    Map<String, ErDiagram.Mode> modes = Map.of();
+    int layoutChanges;
+    final List<String> opened = new ArrayList<>();
 
-    void onPins(Map<String, ErDiagram.Pin> pins) {
-      this.pins = pins;
-      pinChanges++;
+    void onLayout() {
+      pins = diagram.pins();
+      mode = diagram.mode();
+      modes = diagram.modes();
+      layoutChanges++;
+    }
+
+    void onOpen(String table) {
+      opened.add(table);
     }
   }
 
   private App<Board> app() {
     App<Board> app = new App<>(
         new Board(),
-        board -> ErDiagram.erDiagram(board.diagram, board.schemas, board::onPins)
+        board -> ErDiagram.erDiagram(board.diagram, board.schemas, board::onLayout, board::onOpen)
             .wFull()
             .hFull());
     app.textRendering(TextRendering.LINUX);
@@ -186,11 +196,14 @@ class ErDiagramTest {
         frame
         """, app, out);
     ErDiagram.Pin pin = board.pins.get("shop.customer");
-    assertEquals(1, board.pinChanges);
+    assertEquals(2, board.layoutChanges, "Shift+arrow and Enter each run onLayout once");
     assertEquals(Map.of("shop.customer", pin), board.pins, "only the nudged table is pinned");
     assertEquals(board.diagram.pins(), board.pins);
     // All columns, then keys only, as customer has a column that is no key.
     assertEquals(ErDiagram.Mode.KEYS, board.diagram.mode("shop.customer"));
+    assertEquals(Map.of("shop.customer", ErDiagram.Mode.KEYS), board.modes);
+    assertEquals(board.diagram.modes(), board.modes);
+    assertEquals(ErDiagram.Mode.ALL, board.mode);
 
     Script.run("key Escape\nframe\n", app, out);
     assertNull(board.diagram.selected());
@@ -202,7 +215,7 @@ class ErDiagramTest {
   }
 
   @Test
-  void dragTellsOnPinsOnceAtTheEndAndNeverOnEscape() throws IOException {
+  void dragRunsOnLayoutOnceAtTheEndAndNeverOnEscape() throws IOException {
     App<Board> app = app();
     Board board = app.state();
     Script.run("""
@@ -214,7 +227,7 @@ class ErDiagramTest {
         move 160,140
         frame
         """, app, out);
-    assertEquals(0, board.pinChanges, "pointer moves do not tell onPins before the drag ends");
+    assertEquals(0, board.layoutChanges, "pointer moves do not run onLayout before the drag ends");
     assertEquals("shop.order", board.diagram.viewport().dragging());
     ErDiagram.Pin mid = board.diagram.pins().get("shop.order");
     assertNotNull(mid, "the table follows the pointer live");
@@ -224,7 +237,7 @@ class ErDiagramTest {
         up 220,180
         frame
         """, app, out);
-    assertEquals(1, board.pinChanges, "ending the drag tells onPins once");
+    assertEquals(1, board.layoutChanges, "ending the drag runs onLayout once");
     assertNull(board.diagram.viewport().dragging());
     ErDiagram.Pin dropped = board.pins.get("shop.order");
     assertEquals(Map.of("shop.order", dropped), board.pins);
@@ -241,12 +254,16 @@ class ErDiagramTest {
         frame
         key ArrowRight shift
         frame
+        key Enter
+        frame
         key Escape
         frame
         up 360,260
         frame
         """, app, out);
-    assertEquals(1, board.pinChanges, "cancelling a drag with Escape tells onPins nothing");
+    assertEquals("shop.order", board.diagram.selected());
+    assertEquals(ErDiagram.Mode.ALL, board.diagram.mode("shop.order"), "Enter waits for the drop");
+    assertEquals(1, board.layoutChanges, "cancelling a drag with Escape does not run onLayout");
     assertNull(board.diagram.viewport().dragging());
     assertEquals(dropped, board.diagram.pins().get("shop.order"), "the table is back where it was");
     assertEquals(Map.of("shop.order", dropped), board.pins);
@@ -466,6 +483,8 @@ class ErDiagramTest {
 
   @Test
   void arrangeAndArrangeAllFitTheTablesInView() throws IOException {
+    App<Board> app = app();
+    Board board = app.state();
     Script.run("""
         size 900 500
         frame
@@ -482,9 +501,11 @@ class ErDiagramTest {
         press role=button label="Arrange all"
         frame
         snap arranged-all
-        """, app(), out);
+        """, app, out);
     assertAllTablesInView(Files.readString(out.resolve("arranged.tree.txt")), 4);
     assertAllTablesInView(Files.readString(out.resolve("arranged-all.tree.txt")), 4);
+    assertEquals(2, board.layoutChanges, "drag end and Arrange all run onLayout");
+    assertTrue(board.pins.isEmpty(), "Arrange all unpins");
   }
 
   private static void assertAllTablesInView(String tree, int expected) {
@@ -520,7 +541,7 @@ class ErDiagramTest {
         new Schema("", List.of(new Table("shop/", List.of(id()), List.of()))));
     App<ErDiagram.State> app = new App<>(
         new ErDiagram.State(),
-        state -> ErDiagram.erDiagram(state, schemas, null).wFull().hFull());
+        state -> ErDiagram.erDiagram(state, schemas, null, null).wFull().hFull());
     app.textRendering(TextRendering.LINUX);
     Script.run("size 600 400\nframe\nsnap view\n", app, out);
     String tree = Files.readString(out.resolve("view.tree.txt"));
@@ -557,8 +578,8 @@ class ErDiagramTest {
     state.select(aBc);
     state.mode(abC, ErDiagram.Mode.COLLAPSED);
     state.pins(Map.of(aBc, new ErDiagram.Pin(20, 40), "\"x.y\"", new ErDiagram.Pin(500, 40)));
-    App<ErDiagram.State> app =
-        new App<>(state, s -> ErDiagram.erDiagram(s, schemas, null).wFull().hFull());
+    App<ErDiagram.State> app = new App<>(
+        state, s -> ErDiagram.erDiagram(s, schemas, null, null).wFull().hFull());
     app.textRendering(TextRendering.LINUX);
     Script.run("size 900 500\nframe\nsnap dotted\n", app, out);
     String tree = Files.readString(out.resolve("dotted.tree.txt"));
@@ -600,7 +621,7 @@ class ErDiagramTest {
     state.mode(ErDiagram.Mode.COLLAPSED);
     App<ErDiagram.State> app = new App<>(
         state,
-        s -> ErDiagram.erDiagram(s, schemas, null)
+        s -> ErDiagram.erDiagram(s, schemas, null, null)
             .wFull()
             .hFull()
             .fill(Theme.CURRENT.get().surface().window()));
@@ -648,7 +669,7 @@ class ErDiagramTest {
                     new ForeignKey("dup_fk/1", "id", "customer", "id"))))));
     App<ErDiagram.State> app = new App<>(
         new ErDiagram.State(),
-        state -> ErDiagram.erDiagram(state, schemas, null).wFull().hFull());
+        state -> ErDiagram.erDiagram(state, schemas, null, null).wFull().hFull());
     app.textRendering(TextRendering.LINUX);
     Script.run("size 900 500\nframe\nsnap edges\n", app, out);
     String tree = Files.readString(out.resolve("edges.tree.txt"));
@@ -664,7 +685,76 @@ class ErDiagramTest {
   }
 
   @Test
-  void prunesPinsAndSelectionWhenTablesAreRemoved() throws IOException {
+  void restoresModesAndRunsOnLayoutOnModeChanges() throws IOException {
+    App<Board> app = app();
+    Board board = app.state();
+    ErDiagram.Pin orderPin = new ErDiagram.Pin(20, 40);
+    board.diagram.pins(Map.of("shop.order", orderPin));
+    board.diagram.modes(
+        ErDiagram.Mode.KEYS,
+        Map.of(
+            "shop.order", ErDiagram.Mode.ALL,
+            "shop.customer", ErDiagram.Mode.KEYS,
+            "shop.address", ErDiagram.Mode.COLLAPSED));
+    assertEquals(ErDiagram.Mode.KEYS, board.diagram.mode());
+    assertEquals(
+        Map.of(
+            "shop.order", ErDiagram.Mode.ALL,
+            "shop.address", ErDiagram.Mode.COLLAPSED),
+        board.diagram.modes(),
+        "entries equal to the mode of all tables are not kept");
+
+    Script.run("""
+        size 900 500 scale 2
+        frame
+        snap restored
+        """, app, out);
+    assertEquals(0, board.layoutChanges, "restoring before the first build does not run onLayout");
+    String tree = Files.readString(out.resolve("restored.tree.txt"));
+    assertEquals(Map.of("shop.order", orderPin), board.diagram.pins());
+    assertEquals(ErDiagram.Mode.ALL, board.diagram.mode("shop.order"));
+    assertEquals(ErDiagram.Mode.KEYS, board.diagram.mode("shop.customer"));
+    assertEquals(ErDiagram.Mode.COLLAPSED, board.diagram.mode("shop.address"));
+    assertTrue(tree.contains("label=\"note,"), "shop.order restored to ALL: " + tree);
+    assertFalse(tree.contains("label=\"email,"), "shop.customer restored to KEYS: " + tree);
+    assertFalse(tree.contains("label=\"city,"), "shop.address restored to COLLAPSED: " + tree);
+
+    // Header chevron expands shop.address from COLLAPSED to ALL.
+    Script.run("""
+        press role=button label="Expand" in #shop.address
+        frame
+        """, app, out);
+    assertEquals(1, board.layoutChanges, "chevron runs onLayout once");
+    assertEquals(ErDiagram.Mode.ALL, board.diagram.mode("shop.address"));
+    assertEquals(
+        Map.of("shop.order", ErDiagram.Mode.ALL, "shop.address", ErDiagram.Mode.ALL), board.modes);
+    assertEquals(board.diagram.modes(), board.modes);
+
+    // Enter switches shop.order from ALL back to KEYS, matching the mode of all tables.
+    Script.run("""
+        press #shop.order at top+8
+        frame
+        key Enter
+        frame
+        """, app, out);
+    assertEquals(2, board.layoutChanges, "Enter runs onLayout once");
+    assertEquals(ErDiagram.Mode.KEYS, board.diagram.mode("shop.order"));
+    assertEquals(Map.of("shop.address", ErDiagram.Mode.ALL), board.modes);
+
+    // The bar's segmented control switches all tables and clears own modes.
+    Script.run("""
+        press role=radio label="Collapsed"
+        frame
+        """, app, out);
+    assertEquals(3, board.layoutChanges, "bar control runs onLayout once");
+    assertEquals(ErDiagram.Mode.COLLAPSED, board.mode);
+    assertEquals(ErDiagram.Mode.COLLAPSED, board.diagram.mode());
+    assertTrue(board.modes.isEmpty(), "switching all tables clears own modes");
+    assertTrue(board.diagram.modes().isEmpty());
+  }
+
+  @Test
+  void prunesPinsModesAndSelectionWhenTablesAreRemoved() throws IOException {
     class MutableBoard {
       final ErDiagram.State diagram = new ErDiagram.State();
       List<Schema> schemas = SCHEMAS;
@@ -673,13 +763,24 @@ class ErDiagramTest {
     ErDiagram.Pin customerPin = new ErDiagram.Pin(20, 40);
     ErDiagram.Pin addressPin = new ErDiagram.Pin(300, 40);
     board.diagram.pins(Map.of("shop.customer", customerPin, "shop.address", addressPin));
+    board.diagram.modes(
+        ErDiagram.Mode.ALL,
+        Map.of(
+            "shop.customer", ErDiagram.Mode.KEYS,
+            "shop.address", ErDiagram.Mode.COLLAPSED));
     board.diagram.select("shop.address");
     App<MutableBoard> app = new App<>(
-        board, b -> ErDiagram.erDiagram(b.diagram, b.schemas, null).wFull().hFull());
+        board,
+        b -> ErDiagram.erDiagram(b.diagram, b.schemas, null, null).wFull().hFull());
     app.textRendering(TextRendering.LINUX);
     Script.run("size 900 500\nframe\n", app, out);
     assertEquals(
         Map.of("shop.customer", customerPin, "shop.address", addressPin), board.diagram.pins());
+    assertEquals(
+        Map.of(
+            "shop.customer", ErDiagram.Mode.KEYS,
+            "shop.address", ErDiagram.Mode.COLLAPSED),
+        board.diagram.modes());
     assertEquals("shop.address", board.diagram.selected());
 
     board.schemas =
@@ -687,6 +788,7 @@ class ErDiagramTest {
     app.invalidate();
     Script.run("frame\n", app, out);
     assertEquals(Map.of("shop.customer", customerPin), board.diagram.pins());
+    assertEquals(Map.of("shop.customer", ErDiagram.Mode.KEYS), board.diagram.modes());
     assertNull(board.diagram.selected());
 
     board.diagram.select("shop.customer");
@@ -694,7 +796,88 @@ class ErDiagramTest {
         List.of(new Schema("shop", List.of(SCHEMAS.getFirst().tables().getLast())));
     Theme.CURRENT.with(Theme.LIGHT, () -> ErDiagram.png(board.diagram, withoutCustomer));
     assertEquals(Map.of("shop.customer", customerPin), board.diagram.pins());
+    assertEquals(Map.of("shop.customer", ErDiagram.Mode.KEYS), board.diagram.modes());
     assertEquals("shop.customer", board.diagram.selected());
+  }
+
+  @Test
+  void doublePressAndSpaceOpenATable() throws IOException {
+    App<Board> app = app();
+    Board board = app.state();
+    board.diagram.mode("shop.order", ErDiagram.Mode.KEYS);
+    Script.run("""
+        size 900 500 scale 2
+        frame
+        press #shop.order at top+8
+        frame
+        press #shop.order at top+8 clicks 2 shift
+        frame
+        snap keys
+        """, app, out);
+    assertEquals("shop.order", board.diagram.selected());
+    assertEquals(List.of(), board.opened, "a single press or one with Shift does not open");
+
+    // The first press on "+1 column" shows all columns; the second lands on one of them.
+    String more = Files.readString(out.resolve("keys.tree.txt"))
+        .lines()
+        .filter(l -> l.contains("\"+1 column\""))
+        .findFirst()
+        .orElseThrow();
+    var box = Pattern.compile(" (\\d+),(\\d+) (\\d+)x(\\d+)").matcher(more);
+    assertTrue(box.find(), more);
+    float x = Integer.parseInt(box.group(1)) + Integer.parseInt(box.group(3)) / 2f;
+    float y = Integer.parseInt(box.group(2)) + Integer.parseInt(box.group(4)) / 2f;
+    app.pointerDown(x, y, 1, 0);
+    app.pointerUp(x, y);
+    Script.run("frame\n", app, out);
+    app.pointerDown(x, y, 2, 0);
+    app.pointerUp(x, y);
+    Script.run("frame\n", app, out);
+    assertEquals(ErDiagram.Mode.ALL, board.diagram.mode("shop.order"));
+    assertEquals(List.of(), board.opened, "a double press that began on a mode control");
+
+    Script.run("""
+        press #shop.order at top+8
+        frame
+        press #shop.order at top-2
+        frame
+        press #shop.order at top+2 clicks 2
+        frame
+        """, app, out);
+    assertEquals(List.of(), board.opened, "a double press that began beside the card");
+
+    Script.run("""
+        press #shop.order at top+8
+        frame
+        press #shop.order at top+8 clicks 2
+        frame
+        press #shop.customer at top+8
+        frame
+        key Space
+        frame
+        key Escape
+        frame
+        key Space
+        frame
+        """, app, out);
+    assertEquals(List.of("shop.order", "shop.customer"), board.opened);
+
+    ErDiagram.State withoutHandler = new ErDiagram.State();
+    App<ErDiagram.State> plain = new App<>(
+        withoutHandler,
+        state -> ErDiagram.erDiagram(state, SCHEMAS, null, null).wFull().hFull());
+    plain.textRendering(TextRendering.LINUX);
+    Script.run("""
+        size 900 500 scale 2
+        frame
+        press #shop.order at top+8
+        frame
+        press #shop.order at top+8 clicks 2
+        frame
+        """, plain, out);
+    assertEquals("shop.order", withoutHandler.selected());
+    Script.run("key Space\nframe\n", plain, out);
+    assertNull(withoutHandler.selected(), "without a handler Space behaves as before");
   }
 
   @Test

@@ -160,14 +160,19 @@ public final class SchemaDiagram {
   // docs:start er-diagram
   final ErDiagram.State diagram = new ErDiagram.State();
   Map<String, ErDiagram.Pin> pins = Map.of();
+  ErDiagram.Mode mode = ErDiagram.Mode.ALL;
+  Map<String, ErDiagram.Mode> modes = Map.of();
 
   public static El view(SchemaDiagram state) {
-    return erDiagram(state.diagram, SHOP, state::savePins);
+    return erDiagram(state.diagram, SHOP, state::saveLayout, null);
   }
 
-  // Where the app keeps the tables the user moved, to give them back with diagram.pins(...).
-  void savePins(Map<String, ErDiagram.Pin> pins) {
-    this.pins = pins;
+  // Where the app keeps the pins and modes the user changed, to give them back with
+  // diagram.pins(...) and diagram.modes(...).
+  void saveLayout() {
+    pins = diagram.pins();
+    mode = diagram.mode();
+    modes = diagram.modes();
   }
   // docs:end er-diagram
 
