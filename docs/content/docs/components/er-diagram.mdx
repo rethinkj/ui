@@ -33,7 +33,7 @@ The schemas are plain records that your app fills from its catalog, without JDBC
 
 A table's header has its name and a chevron that switches the table from all columns to keys only, to collapsed and back. Each column's row has the key icon in the warning color for the primary key, the link icon for a foreign key, `UQ` for a unique column, and the type, muted, with `?` where the column may be null. The row's tooltip shows its default and its foreign keys with `ON DELETE`. In **All columns** mode, a table's indexes follow its columns under a divider, each with its name, `UQ` when unique, and its indexed columns.
 
-Each foreign key is an edge from the row of its first column to the row of the first column it refers to, or to the header where that row does not show. At the table that refers, the crow's foot is `||` where the key is unique, as it holds the whole primary key or a unique column, and `|<` otherwise; at the table referred to, `||` where the key is not null and `o|` where it may be. The edge's tooltip is the constraint's name, or its columns where it has none, and its `ON DELETE`.
+Each foreign key is an edge from the row of its first column to the row of the first column it refers to, or to the header where that row does not show. At the table that refers, the crow's foot is `||` where the key is unique, as it holds the whole primary key, a unique column or all columns of a unique index, and `|<` otherwise; at the table referred to, `||` where the key is not null and `o|` where it may be. The edge's tooltip is the constraint's name, or its columns where it has none, and its `ON DELETE`.
 
 ## Selection
 

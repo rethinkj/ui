@@ -1,0 +1,1 @@
+- `ErDiagram` draws a foreign key as unique (`||` at the table that refers) where its columns hold all columns of one of the table's unique `Index`es, so a one-to-one relation over a unique key of several columns shows as one.

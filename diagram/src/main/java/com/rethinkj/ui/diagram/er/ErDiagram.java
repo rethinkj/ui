@@ -63,8 +63,8 @@ import java.util.function.IntUnaryOperator;
  *
  * <p>Each foreign key is an edge from the row of its first column to the row of the first column
  * it refers to, or to the header of a table that does not show that row. Its crow's foot at the
- * table that refers is {@code ||} where the key is unique, as it holds the whole primary key or a
- * unique column, and {@code |<} otherwise; at the table referred to, it is {@code ||} where the key is not
+ * table that refers is {@code ||} where the key is unique, as it holds the whole primary key, a
+ * unique column or all columns of a unique {@linkplain Index index}, and {@code |<} otherwise; at the table referred to, it is {@code ||} where the key is not
  * null and {@code o|} where it may be.
  *
  * <p>A press on a table selects it, a press on empty space clears the selection: the selected table
@@ -356,6 +356,20 @@ public final class ErDiagram {
 
   private static String normalize(String filter) {
     return filter.strip().toLowerCase(Locale.ROOT);
+  }
+
+  /**
+   * Whether a foreign key of a table is unique: where its columns hold the whole primary key, a
+   * column unique by itself or all columns of a unique index, as each of these is unique alone.
+   */
+  static boolean unique(Table table, ForeignKey foreignKey) {
+    List<String> columns = foreignKey.columns();
+    List<String> primaryKey =
+        table.columns().stream().filter(Column::primaryKey).map(Column::name).toList();
+    return !primaryKey.isEmpty() && columns.containsAll(primaryKey)
+        || columns.stream().map(table::column).anyMatch(column -> column != null && column.unique())
+        || table.indexes().stream()
+            .anyMatch(index -> index.unique() && columns.containsAll(index.columns()));
   }
 
   private static boolean named(ForeignKey foreignKey) {
@@ -662,13 +676,7 @@ public final class ErDiagram {
     private Edge edge(Relation relation) {
       ForeignKey foreignKey = relation.foreignKey;
       Table child = relation.child.table;
-      List<String> primaryKey =
-          child.columns().stream().filter(Column::primaryKey).map(Column::name).toList();
-      // Unique where its columns hold the whole primary key or a column unique by itself.
-      boolean unique = !primaryKey.isEmpty() && foreignKey.columns().containsAll(primaryKey)
-          || foreignKey.columns().stream()
-              .map(child::column)
-              .anyMatch(column -> column != null && column.unique());
+      boolean unique = unique(child, foreignKey);
       boolean nullable = foreignKey.columns().stream()
           .map(child::column)
           .anyMatch(column -> column == null || column.nullable());

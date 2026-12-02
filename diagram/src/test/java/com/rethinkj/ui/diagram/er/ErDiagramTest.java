@@ -171,6 +171,35 @@ class ErDiagramTest {
   }
 
   @Test
+  void aForeignKeyHoldingAUniqueIndexIsUnique() {
+    List<Column> columns = List.of(
+        id(),
+        new Column("customer_id", "bigint", false),
+        new Column("address_id", "bigint", false));
+    ForeignKey both = new ForeignKey(
+        "both_fk",
+        List.of("address_id", "customer_id"),
+        null,
+        "customer_address",
+        List.of("address_id", "customer_id"),
+        null);
+    ForeignKey one = new ForeignKey("one_fk", "customer_id", "customer", "id");
+    Table table = new Table(
+        "profile",
+        columns,
+        List.of(both, one),
+        List.of(new Index("profile_key", List.of("customer_id", "address_id"), true)));
+    assertTrue(ErDiagram.unique(table, both), "all columns of the unique index, in any order");
+    assertFalse(ErDiagram.unique(table, one), "only a part of the unique index");
+    Table notUnique = new Table(
+        "profile",
+        columns,
+        List.of(both),
+        List.of(new Index("profile_idx", List.of("customer_id", "address_id"), false)));
+    assertFalse(ErDiagram.unique(notUnique, both), "an index that is not unique");
+  }
+
+  @Test
   void keysMoveTheSelectionNudgeCollapseAndFollowRelations() throws IOException {
     App<Board> app = app();
     Board board = app.state();
