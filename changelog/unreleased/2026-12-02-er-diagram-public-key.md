@@ -1,0 +1,1 @@
+- `ErDiagram.key(schema, table)` is public and gives the key that names a table in `ErDiagram.State` and in the tree dump, quoted as the diagram quotes it, so an app can select, set the mode of or pin a table without copying the quoting rule.
