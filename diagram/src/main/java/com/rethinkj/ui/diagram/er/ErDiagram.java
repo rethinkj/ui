@@ -974,6 +974,14 @@ public final class ErDiagram {
       Font shaper = window.systemFonts() ? font.withSystemFonts() : font; // as the name shows
       // The name keeps its width up to half the card, so that a long list leaves it room.
       float width = shaper.shape(index.name(), size, window.scale()).width() / window.scale();
+      El name = text(index.name())
+          .font(font)
+          .fontSize(size)
+          .color(tone.applyAsInt(theme.text().primary()))
+          .ellipsis()
+          .minSize(Math.min(width, style.width() * zoom / 2), 0)
+          .grow(1);
+      name.style().minYields = true; // on a narrow card, UQ stays
       El row = row()
           .h(style.row() * zoom)
           .shrink(0)
@@ -985,13 +993,7 @@ public final class ErDiagram {
           .whenHovered(hovered -> hovered.fill(Colors.over(
               tone.applyAsInt(theme.surface().panel()), theme.surface().hover())))
           .child(Icon.icon(Symbol.FLASH, Icon.Variant.MUTED, icon).color(muted))
-          .child(text(index.name())
-              .font(font)
-              .fontSize(size)
-              .color(tone.applyAsInt(theme.text().primary()))
-              .ellipsis()
-              .minSize(Math.min(width, style.width() * zoom / 2), 0)
-              .grow(1));
+          .child(name);
       if (index.unique()) {
         row.child(text(texts.uniqueMark())
             .font(smallFont)
