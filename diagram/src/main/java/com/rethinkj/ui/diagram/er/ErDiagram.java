@@ -47,7 +47,7 @@ import java.util.function.IntUnaryOperator;
  * records from its catalog and keeps a {@link State}:
  *
  * <pre>{@code
- * erDiagram(state.diagram, state.schemas, state::savePins).grow(1);
+ * erDiagram(state.diagram, state.schemas, state::savePins, state::openTable).grow(1);
  * }</pre>
  *
  * <p>Each table is a card: a header with its name and a chevron that switches its mode, and a row for
@@ -67,12 +67,14 @@ import java.util.function.IntUnaryOperator;
  *
  * <p>A press on a table selects it, a press on empty space clears the selection: the selected table
  * is outlined in the accent, its edges and the rows at their ends stand out, and the tables it is
- * not related to are dimmed by mixing their colors towards the canvas's. Dragging a table moves and
+ * not related to are dimmed by mixing their colors towards the canvas's. A double press on a table
+ * opens it: it tells the app's {@code onOpen} handler the table's key. Dragging a table moves and
  * pins it. While the canvas has the focus, the arrow keys select the nearest table in their
  * direction, Shift and an arrow move the selected table by {@link ErStyle#nudge} and pin it, Enter
- * switches its mode as the chevron does, Escape clears the selection, and {@code ]} and {@code [} step forward
- * and back through the tables it is related to; {@code +}, {@code -}, {@code 0}, the wheel and
- * Control+wheel pan and zoom as on any canvas.
+ * switches its mode as the chevron does, Space opens the selected table as a double press does,
+ * Escape clears the selection, and {@code ]} and {@code [} step forward and back through the tables
+ * it is related to; {@code +}, {@code -}, {@code 0}, the wheel and Control+wheel pan and zoom as on
+ * any canvas.
  *
  * <p>Tables that are not pinned are placed by {@link LayeredLayout}, each schema on its own: at
  * first, when a table comes, goes or changes its height, as with its mode or its columns, and with
@@ -141,6 +143,9 @@ public final class ErDiagram {
     // The table that ] and [ step around, and the index of the one they stepped to.
     private String followed;
     private int follow;
+    // The table whose card the last press went down on, null after a press anywhere else, as on
+    // its mode controls: only a double press that began on the same card opens it.
+    private String pressed;
 
     /** A state that fits the whole diagram in. */
     public State() {
@@ -406,11 +411,18 @@ public final class ErDiagram {
    * @param onPins told all pins when a drag of a table ends (nothing when Escape cancels it), after
    *     each Shift+arrow step, and on Arrange all, as {@link State#pins()} gives them; null for
    *     none
+   * @param onOpen told the key of a table (as {@link State} uses it) when the user double-presses
+   *     its card or presses Space while the canvas has the focus and the table is selected; null
+   *     for none
    * @param actions the app's own actions at the end of the bar, such as an export
    * @throws IllegalArgumentException if two tables have the same key
    */
   public static El erDiagram(
-      State state, List<Schema> schemas, Consumer<Map<String, Pin>> onPins, El... actions) {
+      State state,
+      List<Schema> schemas,
+      Consumer<Map<String, Pin>> onPins,
+      Consumer<String> onOpen,
+      El... actions) {
     Theme theme = Theme.CURRENT.get();
     DiagramTexts texts = DiagramTexts.CURRENT.get();
     ErStyle style = ErStyle.CURRENT.get();
@@ -420,7 +432,7 @@ public final class ErDiagram {
       state.select(null);
     }
     arrange(state, tables, style);
-    Diagram diagram = new Diagram(state, tables, state.selected, style);
+    Diagram diagram = new Diagram(state, tables, state.selected, style, onOpen);
     String filter = normalize(state.filter);
     if (!filter.equals(state.shownFilter) || (!filter.isEmpty() && diagram.nodes.isEmpty())) {
       // A change that hides a table shows the first one left; any other, or a filter without
@@ -472,6 +484,8 @@ public final class ErDiagram {
               }
             })
         .label(texts.erDiagram())
+        .onPointerDown((clicks, modifiers) -> state.pressed = null) // a card has its own
+        .onPressOutside(() -> state.pressed = null)
         .onPress(() -> state.select(null))
         .onKeyFirst(key -> key(diagram, key, told))
         .onText(typed -> follow(diagram, typed));
@@ -517,7 +531,7 @@ public final class ErDiagram {
     state.width = live.width;
     Map<String, Shown> tables = model(schemas, state, style);
     arrange(state, tables, style);
-    Diagram diagram = new Diagram(state, tables, null, style);
+    Diagram diagram = new Diagram(state, tables, null, style, null);
     return Canvas.png(
         diagram.frames,
         diagram.nodes,
@@ -531,6 +545,7 @@ public final class ErDiagram {
     final State state;
     final Map<String, Shown> tables;
     final ErStyle style;
+    final Consumer<String> onOpen;
     final Theme theme = Theme.CURRENT.get();
     final DiagramTexts texts = DiagramTexts.CURRENT.get();
     final Map<String, Shown> shown = new LinkedHashMap<>();
@@ -545,10 +560,16 @@ public final class ErDiagram {
     // The schema of each frame, by its key.
     final Map<String, String> frameSchemas = new HashMap<>();
 
-    Diagram(State state, Map<String, Shown> tables, String selected, ErStyle style) {
+    Diagram(
+        State state,
+        Map<String, Shown> tables,
+        String selected,
+        ErStyle style,
+        Consumer<String> onOpen) {
       this.state = state;
       this.tables = tables;
       this.style = style;
+      this.onOpen = onOpen;
       String filter = normalize(state.filter);
       for (Shown table : tables.values()) {
         if (table.table.name().toLowerCase(Locale.ROOT).contains(filter)) {
@@ -728,6 +749,12 @@ public final class ErDiagram {
                   .minSize(0, 0)));
     }
 
+    /** Selects a table pressed on its mode controls, which a double press does not open. */
+    private void pressControl(Shown table) {
+      state.select(table.key);
+      state.pressed = null;
+    }
+
     private El card(Shown table, float zoom) {
       boolean dimmed = selected != null && !related.contains(table);
       int window = theme.surface().window();
@@ -741,7 +768,16 @@ public final class ErDiagram {
           .fill(tone.applyAsInt(theme.surface().panel()))
           .radius(theme.radius().medium() * zoom)
           .clip()
-          .onPointerDown((clicks, modifiers) -> state.select(table.key));
+          .onPointerDown((clicks, modifiers) -> {
+            state.select(table.key);
+            if (clicks == 2
+                && modifiers == 0
+                && onOpen != null
+                && table.key.equals(state.pressed)) {
+              onOpen.accept(table.key);
+            }
+            state.pressed = table.key;
+          });
       if (table == selected) {
         int accent = theme.accent().edge();
         card.border(theme.size().stroke(), accent)
@@ -776,6 +812,7 @@ public final class ErDiagram {
         El more = row().h(style.row() * zoom).shrink(0).padding(0, theme.space().s() * zoom);
         if (!skeleton) {
           more.role("button")
+              .onPointerDown((clicks, modifiers) -> pressControl(table))
               .onPress(() -> switchMode(state, table.key, Mode.ALL))
               .child(text(texts.moreColumns(table.hidden))
                   .font(theme.type().small().font().get())
@@ -832,6 +869,7 @@ public final class ErDiagram {
           .color(tone.applyAsInt(theme.text().muted()))
           .role("button")
           .label(next)
+          .onPointerDown((clicks, modifiers) -> pressControl(table))
           .onPress(() -> switchMode(state, table.key, next(table))));
     }
 
@@ -978,6 +1016,7 @@ public final class ErDiagram {
 
   private static boolean key(Diagram diagram, Key key, Consumer<Map<String, Pin>> onPins) {
     State state = diagram.state;
+    Consumer<String> onOpen = diagram.onOpen;
     int dx = switch (key.name()) {
       case "ArrowLeft" -> -1;
       case "ArrowRight" -> 1;
@@ -1023,6 +1062,14 @@ public final class ErDiagram {
           return false;
         }
         switchMode(state, selected.key, next(selected));
+      }
+      case "Space" -> {
+        if (selected == null || onOpen == null) {
+          return false;
+        }
+        if (!key.repeat()) {
+          onOpen.accept(selected.key);
+        }
       }
       case "Escape" -> {
         if (selected == null) {

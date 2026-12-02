@@ -1,0 +1,1 @@
+- **Breaking:** `ErDiagram.erDiagram` takes a fourth parameter, `Consumer<String> onOpen` (null for none), before `actions...`. Double-pressing a table's card or pressing Space while the canvas has the focus and a table is selected tells `onOpen` the table's key.

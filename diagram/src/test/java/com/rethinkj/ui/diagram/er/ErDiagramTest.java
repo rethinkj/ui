@@ -19,6 +19,7 @@ import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -82,17 +83,22 @@ class ErDiagramTest {
     List<Schema> schemas = SCHEMAS;
     Map<String, ErDiagram.Pin> pins = Map.of();
     int pinChanges;
+    final List<String> opened = new ArrayList<>();
 
     void onPins(Map<String, ErDiagram.Pin> pins) {
       this.pins = pins;
       pinChanges++;
+    }
+
+    void onOpen(String table) {
+      opened.add(table);
     }
   }
 
   private App<Board> app() {
     App<Board> app = new App<>(
         new Board(),
-        board -> ErDiagram.erDiagram(board.diagram, board.schemas, board::onPins)
+        board -> ErDiagram.erDiagram(board.diagram, board.schemas, board::onPins, board::onOpen)
             .wFull()
             .hFull());
     app.textRendering(TextRendering.LINUX);
@@ -498,7 +504,7 @@ class ErDiagramTest {
         new Schema("", List.of(new Table("shop/", List.of(id()), List.of()))));
     App<ErDiagram.State> app = new App<>(
         new ErDiagram.State(),
-        state -> ErDiagram.erDiagram(state, schemas, null).wFull().hFull());
+        state -> ErDiagram.erDiagram(state, schemas, null, null).wFull().hFull());
     app.textRendering(TextRendering.LINUX);
     Script.run("size 600 400\nframe\nsnap view\n", app, out);
     String tree = Files.readString(out.resolve("view.tree.txt"));
@@ -535,8 +541,8 @@ class ErDiagramTest {
     state.select(aBc);
     state.mode(abC, ErDiagram.Mode.COLLAPSED);
     state.pins(Map.of(aBc, new ErDiagram.Pin(20, 40), "\"x.y\"", new ErDiagram.Pin(500, 40)));
-    App<ErDiagram.State> app =
-        new App<>(state, s -> ErDiagram.erDiagram(s, schemas, null).wFull().hFull());
+    App<ErDiagram.State> app = new App<>(
+        state, s -> ErDiagram.erDiagram(s, schemas, null, null).wFull().hFull());
     app.textRendering(TextRendering.LINUX);
     Script.run("size 900 500\nframe\nsnap dotted\n", app, out);
     String tree = Files.readString(out.resolve("dotted.tree.txt"));
@@ -578,7 +584,7 @@ class ErDiagramTest {
     state.mode(ErDiagram.Mode.COLLAPSED);
     App<ErDiagram.State> app = new App<>(
         state,
-        s -> ErDiagram.erDiagram(s, schemas, null)
+        s -> ErDiagram.erDiagram(s, schemas, null, null)
             .wFull()
             .hFull()
             .fill(Theme.CURRENT.get().surface().window()));
@@ -626,7 +632,7 @@ class ErDiagramTest {
                     new ForeignKey("dup_fk/1", "id", "customer", "id"))))));
     App<ErDiagram.State> app = new App<>(
         new ErDiagram.State(),
-        state -> ErDiagram.erDiagram(state, schemas, null).wFull().hFull());
+        state -> ErDiagram.erDiagram(state, schemas, null, null).wFull().hFull());
     app.textRendering(TextRendering.LINUX);
     Script.run("size 900 500\nframe\nsnap edges\n", app, out);
     String tree = Files.readString(out.resolve("edges.tree.txt"));
@@ -653,7 +659,8 @@ class ErDiagramTest {
     board.diagram.pins(Map.of("shop.customer", customerPin, "shop.address", addressPin));
     board.diagram.select("shop.address");
     App<MutableBoard> app = new App<>(
-        board, b -> ErDiagram.erDiagram(b.diagram, b.schemas, null).wFull().hFull());
+        board,
+        b -> ErDiagram.erDiagram(b.diagram, b.schemas, null, null).wFull().hFull());
     app.textRendering(TextRendering.LINUX);
     Script.run("size 900 500\nframe\n", app, out);
     assertEquals(
@@ -673,6 +680,86 @@ class ErDiagramTest {
     Theme.CURRENT.with(Theme.LIGHT, () -> ErDiagram.png(board.diagram, withoutCustomer));
     assertEquals(Map.of("shop.customer", customerPin), board.diagram.pins());
     assertEquals("shop.customer", board.diagram.selected());
+  }
+
+  @Test
+  void doublePressAndSpaceOpenATable() throws IOException {
+    App<Board> app = app();
+    Board board = app.state();
+    board.diagram.mode("shop.order", ErDiagram.Mode.KEYS);
+    Script.run("""
+        size 900 500 scale 2
+        frame
+        press #shop.order at top+8
+        frame
+        press #shop.order at top+8 clicks 2 shift
+        frame
+        snap keys
+        """, app, out);
+    assertEquals("shop.order", board.diagram.selected());
+    assertEquals(List.of(), board.opened, "a single press or one with Shift does not open");
+
+    // The first press on "+1 column" shows all columns; the second lands on one of them.
+    String more = Files.readString(out.resolve("keys.tree.txt"))
+        .lines()
+        .filter(l -> l.contains("\"+1 column\""))
+        .findFirst()
+        .orElseThrow();
+    var box = Pattern.compile(" (\\d+),(\\d+) (\\d+)x(\\d+)").matcher(more);
+    assertTrue(box.find(), more);
+    float x = Integer.parseInt(box.group(1)) + Integer.parseInt(box.group(3)) / 2f;
+    float y = Integer.parseInt(box.group(2)) + Integer.parseInt(box.group(4)) / 2f;
+    app.pointerDown(x, y, 1, 0);
+    app.pointerUp(x, y);
+    Script.run("frame\n", app, out);
+    app.pointerDown(x, y, 2, 0);
+    app.pointerUp(x, y);
+    Script.run("frame\n", app, out);
+    assertEquals(ErDiagram.Mode.ALL, board.diagram.mode("shop.order"));
+    assertEquals(List.of(), board.opened, "a double press that began on a mode control");
+
+    Script.run("""
+        press #shop.order at top+8
+        frame
+        press #shop.order at top-2
+        frame
+        press #shop.order at top+2 clicks 2
+        frame
+        """, app, out);
+    assertEquals(List.of(), board.opened, "a double press that began beside the card");
+
+    Script.run("""
+        press #shop.order at top+8
+        frame
+        press #shop.order at top+8 clicks 2
+        frame
+        press #shop.customer at top+8
+        frame
+        key Space
+        frame
+        key Escape
+        frame
+        key Space
+        frame
+        """, app, out);
+    assertEquals(List.of("shop.order", "shop.customer"), board.opened);
+
+    ErDiagram.State withoutHandler = new ErDiagram.State();
+    App<ErDiagram.State> plain = new App<>(
+        withoutHandler,
+        state -> ErDiagram.erDiagram(state, SCHEMAS, null, null).wFull().hFull());
+    plain.textRendering(TextRendering.LINUX);
+    Script.run("""
+        size 900 500 scale 2
+        frame
+        press #shop.order at top+8
+        frame
+        press #shop.order at top+8 clicks 2
+        frame
+        """, plain, out);
+    assertEquals("shop.order", withoutHandler.selected());
+    Script.run("key Space\nframe\n", plain, out);
+    assertNull(withoutHandler.selected(), "without a handler Space behaves as before");
   }
 
   @Test

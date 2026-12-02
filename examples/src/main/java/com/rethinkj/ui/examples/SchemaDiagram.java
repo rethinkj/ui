@@ -156,7 +156,7 @@ public final class SchemaDiagram {
   Map<String, ErDiagram.Pin> pins = Map.of();
 
   public static El view(SchemaDiagram state) {
-    return erDiagram(state.diagram, SHOP, state::savePins);
+    return erDiagram(state.diagram, SHOP, state::savePins, null);
   }
 
   // Where the app keeps the tables the user moved, to give them back with diagram.pins(...).

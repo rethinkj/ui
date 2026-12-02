@@ -26,7 +26,7 @@ The schemas are plain records that your app fills from its catalog, without JDBC
 | `Column` | `name`, `type`, `nullable`, `primaryKey`, `unique`, `defaultValue` | `getColumns`, `getPrimaryKeys`, `getIndexInfo` |
 | `ForeignKey` | `name`, `columns`, `schema` (null for the same), `table`, `referencedColumns`, `onDelete` | `getImportedKeys` |
 
-`erDiagram(state, schemas, onPins, actions...)` takes your own actions for the end of the bar, such as an export. `ErDiagram.png(state, schemas)` returns the whole diagram as PNG bytes without a selection, as [`Canvas.png`](/docs/components/canvas#saving-as-an-image) does; give it your theme with `Theme.CURRENT.with(...)`.
+`erDiagram(state, schemas, onPins, onOpen, actions...)` takes your own actions for the end of the bar, such as an export. `ErDiagram.png(state, schemas)` returns the whole diagram as PNG bytes without a selection, as [`Canvas.png`](/docs/components/canvas#saving-as-an-image) does; give it your theme with `Theme.CURRENT.with(...)`.
 
 ## Tables and edges
 
@@ -38,7 +38,7 @@ Each foreign key is an edge from the row of its first column to the row of the f
 
 <Shot src="examples/docs/er-diagram/selected-{theme}" alt="The table order outlined in the accent color, its four edges and the rows at their ends highlighted, the unrelated tables dimmed" />
 
-A press on a table selects it, and a press on empty space clears the selection. The selected table is outlined in the accent, its edges and the rows at both ends stand out, and the tables not related to it are dimmed towards the canvas's color. `state.select(key)` selects from the app, with the table's key `schema.table`, as `ErDiagram.key(schema, table)` gives it. A part that contains a `.` or starts with `"` is written in double quotes, with any `"` inside doubled, as in `a."b.c"`.
+A press on a table selects it, and a press on empty space clears the selection. The selected table is outlined in the accent, its edges and the rows at both ends stand out, and the tables not related to it are dimmed towards the canvas's color. A double press on a table, or Space on the selected one, tells `onOpen` its key, so that your app can open the table's rows; without `onOpen` they do nothing new. `state.select(key)` selects from the app, with the table's key `schema.table`, as `ErDiagram.key(schema, table)` gives it. A part that contains a `.` or starts with `"` is written in double quotes, with any `"` inside doubled, as in `a."b.c"`.
 
 ## Modes, filter and levels of detail
 
@@ -65,6 +65,7 @@ While the canvas has the focus:
 | Arrows | Select the nearest table in that direction |
 | Shift+arrows | Move the selected table and pin it |
 | Enter | Switch the selected table's mode, as its chevron does |
+| Space | Open the selected table through `onOpen` |
 | `]`, `[` | Step forward and back through the tables the selected one is related to |
 | Escape | Clear the selection |
 | `+`, `-`, `0`, wheel, Ctrl+wheel | Zoom, fit, pan and zoom around the pointer, as on any canvas |
