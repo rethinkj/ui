@@ -1,0 +1,1 @@
+- Exported `com.rethinkj.ui.gpu` from `com.rethinkj.ui` and made `GpuPresenter.instance()` and `GpuPresenter.device()` public, so apps can create their own surfaces, WGSL shader modules, and render pipelines on the thread's shared WebGPU instance and device.

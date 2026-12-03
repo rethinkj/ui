@@ -125,6 +125,7 @@ class SharedDeviceTest {
         draw(b, appB, second);
         assertEquals(1, first.frames());
         assertEquals(1, second.frames());
+        assertSame(first.instance(), second.instance(), "one instance");
         assertSame(first.device(), second.device(), "one device");
         assertEquals("RGBA8_UNORM_SRGB", second.surfaceFormat());
         assertEquals(

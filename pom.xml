@@ -163,11 +163,11 @@
                   <sourceFileExclude>**/module-info.java</sourceFileExclude>
                 </sourceFileExcludes>
                 <!-- What core's module does not export. -->
-                <excludePackageNames>com.rethinkj.ui.gpu:com.rethinkj.ui.natives:com.rethinkj.ui.text.ffi</excludePackageNames>
+                <excludePackageNames>com.rethinkj.ui.natives:com.rethinkj.ui.text.ffi</excludePackageNames>
                 <groups>
                   <group>
                     <title>Core</title>
-                    <packages>com.rethinkj.ui:com.rethinkj.ui.layout:com.rethinkj.ui.motion:com.rethinkj.ui.render:com.rethinkj.ui.text:com.rethinkj.ui.window</packages>
+                    <packages>com.rethinkj.ui:com.rethinkj.ui.gpu:com.rethinkj.ui.layout:com.rethinkj.ui.motion:com.rethinkj.ui.render:com.rethinkj.ui.text:com.rethinkj.ui.window</packages>
                   </group>
                   <group>
                     <title>Kit</title>

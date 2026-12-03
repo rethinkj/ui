@@ -2,6 +2,7 @@ package com.rethinkj.ui.render;
 
 import com.rethinkj.ui.gpu.Device;
 import com.rethinkj.ui.gpu.GpuException;
+import com.rethinkj.ui.gpu.Instance;
 import com.rethinkj.ui.gpu.Surface;
 import com.rethinkj.ui.gpu.SurfaceFrame;
 import com.rethinkj.ui.gpu.SurfaceSource;
@@ -367,8 +368,44 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
     return format.name();
   }
 
-  /** The device that draws now, shared with the thread's other presenters; for the tests. */
-  Device device() {
+  /**
+   * The wgpu instance shared by all presenters of this thread, for creating additional {@link
+   * Surface}s of the app's own on the same thread.
+   *
+   * <p>The instance and everything made on it belong to this presenter's thread and stay valid only
+   * while this presenter is open: do not close the returned instance, and close any surfaces,
+   * pipelines and buffers created on it before closing the presenter (the last presenter of the
+   * thread closes the instance and everything made on it). Calling this method initializes the
+   * thread's device if not yet created, throwing the same exceptions as the first {@link #present};
+   * for a surface of the app's own, check {@link Surface#capabilities(Device)} since the device was
+   * chosen for this presenter's surface. After {@link GpuException.Kind#DEVICE_LOST}, see the class
+   * description.
+   *
+   * @throws IllegalStateException if this presenter is closed, or if the surface cannot be set up
+   *     as on the first {@link #present}
+   * @throws GpuException if no adapter can present to this presenter's surface
+   * @throws UnsatisfiedLinkError if wgpu-native cannot be loaded
+   */
+  public Instance instance() {
+    checkOpen();
+    ready();
+    return context.instance();
+  }
+
+  /**
+   * The wgpu device shared by all presenters of this thread, for creating shader modules,
+   * pipelines, buffers and textures of the app's own on the same thread.
+   *
+   * <p>Its thread, lifetime and exceptions are those of {@link #instance}: do not close it, and
+   * close what was created on it before closing the presenter.
+   *
+   * @throws IllegalStateException if this presenter is closed, or if the surface cannot be set up
+   *     as on the first {@link #present}
+   * @throws GpuException if no adapter can present to this presenter's surface
+   * @throws UnsatisfiedLinkError if wgpu-native cannot be loaded
+   */
+  public Device device() {
+    checkOpen();
     ready();
     return context.device(surface);
   }

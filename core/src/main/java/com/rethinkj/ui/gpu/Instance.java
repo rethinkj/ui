@@ -160,7 +160,9 @@ public final class Instance extends GpuObject {
   }
 
   /**
-   * A surface on a native window. The window must outlive the surface.
+   * A surface on a native window. The window must outlive the surface, and its handles must be
+   * live and of a kind the instance's backend supports: wgpu-native ends the process if the
+   * backend refuses the window.
    *
    * @throws GpuException if wgpu cannot create it
    */
