@@ -62,6 +62,7 @@ class ThemeTest {
     check(failures, "primary text", t.text().primary(), surfaces, 4.5);
     check(failures, "primary text", t.text().primary(), controls, 4.5);
     check(failures, "muted text", t.text().muted(), surfaces, 4.5);
+    check(failures, "muted text", t.text().muted(), controls, 4.5);
     check(failures, "danger", t.status().danger(), surfaces, 4.5);
     check(failures, "warning", t.status().warning(), surfaces, 4.5);
     check(failures, "success", t.status().success(), surfaces, 4.5);

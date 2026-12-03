@@ -1,0 +1,1 @@
+- Muted text in the light theme keeps at least 4.5:1 contrast on hovered and pressed window backgrounds.

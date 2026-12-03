@@ -79,4 +79,4 @@ Colors are 32-bit ARGB integers (`0xAARRGGBB`, sRGB, non-premultiplied alpha). U
 | `luminance(c)`, `contrast(c1, c2)`, `lightness(c)` | WCAG relative luminance, contrast ratio, and CIELAB L* |
 | `BLACK`, `WHITE`, `TRANSPARENT` | Common constants |
 
-Prefer semantic theme tokens (`theme.accent().color()`) over raw `Palette` constants so theme switches work everywhere. All primary and muted text in the default themes meets WCAG AA (4.5:1) contrast; check custom themes with `Colors.contrast(text, surface)`.
+Prefer semantic theme tokens (`theme.accent().color()`) over raw `Palette` constants so theme switches work everywhere. All primary and muted text in the default themes meets WCAG AA (4.5:1) contrast, including on hovered and pressed control backgrounds; check custom themes with `Colors.contrast(text, surface)`.

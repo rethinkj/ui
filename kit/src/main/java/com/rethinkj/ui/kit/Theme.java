@@ -2135,7 +2135,7 @@ public record Theme(
           alpha(BLACK, 0.35f),
           WHITE,
           over(WHITE, alpha(GRAY_773, 0.57f))),
-      new TextColors(GRAY_108, GRAY_395, GRAY_602, WHITE),
+      new TextColors(GRAY_108, GRAY_386, GRAY_602, WHITE),
       new Borders(GRAY_912, GRAY_547, GRAY_844, alpha(GRAY_547, 0.37f), GRAY_805),
       Hue.BLUE.light(),
       new Status(RED_395, AMBER_384, GREEN_389),
