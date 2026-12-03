@@ -40,7 +40,7 @@ Note: `Len.pixelsOrZero()` returns a fixed pixel value, or `0` for percentages, 
 | Method | Description |
 | --- | --- |
 | `fill(argb)` | Background color (`0xAARRGGBB`) |
-| `background(Background)` | Gradient, stripes, or image painted over `fill`, inside the border (see [Backgrounds](#backgrounds) and [Image backgrounds](/docs/concepts/images#image-backgrounds)) |
+| `background(Background)` | Gradient, stripes, image, vector, or shader painted over `fill`, inside the border (see [Backgrounds](#backgrounds) and [Image backgrounds](/docs/concepts/images#image-backgrounds)) |
 | `radius(px)`, `radius(tl, tr, br, bl)` | Rounded corner radius |
 | `border(width, argb)`, `border(top, right, bottom, left, argb)` | Border width and color |
 | `borderColors(top, right, bottom, left)` | Sets a separate color for each border side (call after `border(...)`) |
@@ -67,6 +67,18 @@ Prefer theme tokens (`theme.surface().panel()`, `theme.text().muted()`) over raw
 - `Background.stripes(color, width, gap, angle)` paints repeating parallel stripes of `color` over `fill` (the gaps show `fill`), with `width` and `gap` in logical pixels and `angle` in degrees clockwise from horizontal (`0` horizontal, `90` vertical, `-45` rising from bottom left to top right), anchored to the padding box so they move with the element.
 - Opacity and ancestor clips apply as for `fill`; pass `null` to clear it.
 - Takes no room in layout, does not affect hit testing, and does not animate with `motion`.
+
+### Shader backgrounds
+
+For procedural or animated effects on the GPU, pass a [`Shader`](/api/com/rethinkj/ui/Shader.html) to `Background.shader(shader, values, fallback)`:
+
+```java snippet="shader-background"
+```
+
+- Define one WGSL function `fn shade(position: vec2f, size: vec2f) -> vec4f`, where `position` is in logical pixels from the padding box's top-left corner and `size` is the padding box's size in logical pixels. Return straight (non-premultiplied) sRGB in `0..1`, and a transparent color rather than `discard`, which would drop the fill and border too.
+- Up to 16 floats passed in `values` are exposed through the framework-declared uniform `values: array<vec4f, 4>` (`values[0].x` is the first float; unused entries are `0`).
+- The renderer converts to linear light, premultiplies, mixes over `fill`, and masks to the element's rounded inner corners, border, clips, and opacity.
+- On `CpuRenderer` and in headless tests, the shader is skipped and `fallback` is drawn instead (`null` draws no background).
 
 ## Drawing lines
 

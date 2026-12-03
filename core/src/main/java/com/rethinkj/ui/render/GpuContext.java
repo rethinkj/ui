@@ -1,6 +1,7 @@
 package com.rethinkj.ui.render;
 
 import com.rethinkj.ui.Image;
+import com.rethinkj.ui.Shader;
 import com.rethinkj.ui.gpu.Adapter;
 import com.rethinkj.ui.gpu.BindGroup;
 import com.rethinkj.ui.gpu.BindGroupLayout;
@@ -19,6 +20,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -90,8 +92,13 @@ final class GpuContext {
   private ShaderModule module;
   private BindGroupLayout layout;
   private BindGroupLayout imageLayout;
+  private BindGroupLayout shaderValuesLayout;
   private Resident blank;
   private final Map<TextureFormat, RenderPipeline> pipelines = new EnumMap<>(TextureFormat.class);
+
+  private record ShaderKey(String source, TextureFormat format) {}
+
+  private final Map<ShaderKey, RenderPipeline> shaderPipelines = new HashMap<>();
   /** The images on the GPU, the one drawn least recently first. */
   private final LinkedHashMap<Image, Resident> images = new LinkedHashMap<>(16, 0.75f, true);
 
@@ -231,6 +238,7 @@ final class GpuContext {
         device.close(); // and the shader, layouts and pipelines on it
         this.device = null;
         pipelines.clear();
+        shaderPipelines.clear();
         return deviceFor(surface);
       }
       throw new IllegalStateException("The window's surface cannot be presented to by " + info
@@ -271,6 +279,8 @@ final class GpuContext {
           BindGroupLayout.Entry.textureArray(4, ShaderStage.FRAGMENT));
       imageLayout = made.createBindGroupLayout(
           "image", BindGroupLayout.Entry.texture(0, ShaderStage.FRAGMENT));
+      shaderValuesLayout = made.createBindGroupLayout(
+          "shader values", BindGroupLayout.Entry.uniform(0, ShaderStage.FRAGMENT));
       Texture texture = made.createTexture(
           "no image", 1, 1, GpuRenderer.IMAGE_FORMAT, TextureUsage.TEXTURE_BINDING);
       TextureView view = texture.createView("no image");
@@ -304,6 +314,10 @@ final class GpuContext {
     return imageLayout;
   }
 
+  BindGroupLayout shaderValuesLayout() {
+    return shaderValuesLayout;
+  }
+
   /** The image bind group for where no image has been drawn yet: one texel, never read. */
   BindGroup blank() {
     return blank.group();
@@ -313,10 +327,7 @@ final class GpuContext {
   RenderPipeline pipeline(TextureFormat format) {
     RenderPipeline pipeline = pipelines.get(format);
     if (pipeline == null) {
-      if (format != TextureFormat.RGBA8_UNORM_SRGB && format != TextureFormat.BGRA8_UNORM_SRGB) {
-        throw new IllegalArgumentException("Cannot draw into a target of format " + format
-            + ": the renderer blends in linear light and needs an sRGB format.");
-      }
+      checkSrgbFormat(format);
       pipeline = device.createRenderPipeline(new RenderPipeline.Descriptor(
           "scene " + format,
           List.of(layout, imageLayout),
@@ -329,6 +340,42 @@ final class GpuContext {
       pipelines.put(format, pipeline);
     }
     return pipeline;
+  }
+
+  /**
+   * The pipeline for a custom {@link Shader} into targets of {@code format}, compiled and cached by
+   * shader source and target format.
+   *
+   * @throws com.rethinkj.ui.gpu.GpuException if the WGSL fails to compile or validate
+   */
+  RenderPipeline shaderPipeline(Shader shader, TextureFormat format) {
+    ShaderKey key = new ShaderKey(shader.source(), format);
+    RenderPipeline pipeline = shaderPipelines.get(key);
+    if (pipeline == null) {
+      checkSrgbFormat(format);
+      String source = GpuRenderer.shaderWgsl(shader.source());
+      try (ShaderModule shaderModule = device.createShaderModule("shader", source)) {
+        pipeline = device.createRenderPipeline(new RenderPipeline.Descriptor(
+            "shader " + format,
+            List.of(layout, imageLayout, shaderValuesLayout),
+            shaderModule,
+            "vs_main",
+            List.of(),
+            "fs_shader",
+            List.of(
+                new RenderPipeline.ColorTarget(format, RenderPipeline.Blend.PREMULTIPLIED_ALPHA)),
+            RenderPipeline.Topology.TRIANGLE_STRIP));
+      }
+      shaderPipelines.put(key, pipeline);
+    }
+    return pipeline;
+  }
+
+  private static void checkSrgbFormat(TextureFormat format) {
+    if (format != TextureFormat.RGBA8_UNORM_SRGB && format != TextureFormat.BGRA8_UNORM_SRGB) {
+      throw new IllegalArgumentException("Cannot draw into a target of format " + format
+          + ": the renderer blends in linear light and needs an sRGB format.");
+    }
   }
 
   /** How many pipelines the context holds, one per target format drawn into. */

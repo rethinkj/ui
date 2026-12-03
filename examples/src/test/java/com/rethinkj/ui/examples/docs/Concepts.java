@@ -22,6 +22,7 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Lane;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Segment;
+import com.rethinkj.ui.Shader;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.Work;
@@ -644,6 +645,35 @@ final class Concepts {
     El cards = row().gap(theme.space().m()).children(linear, radial);
     // docs:end backgrounds
     return Frame.of(cards);
+  }
+
+  static El shaderBackground(float phase) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start shader-background
+    Shader wave = new Shader("""
+        fn shade(position: vec2f, size: vec2f) -> vec4f {
+          let uv = position / max(size, vec2f(1.0));
+          let glow = 0.5 + 0.5 * sin(uv.x * 6.28318 + values[0].x);
+          return vec4f(0.15, 0.45 + 0.35 * glow, 0.95, 0.35);
+        }
+        """);
+    Background fallback = Background.linear(
+        Len.ZERO,
+        Len.ZERO,
+        Len.percent(1),
+        Len.percent(1),
+        Colors.alpha(theme.accent().color(), 0.3f),
+        Colors.TRANSPARENT);
+    El card = col()
+        .size(200, 80)
+        .padding(12)
+        .radius(theme.radius().medium())
+        .fill(theme.surface().panel())
+        .border(1, theme.border().subtle())
+        .background(Background.shader(wave, new float[] {phase}, fallback))
+        .child(Label.label("Shader"));
+    // docs:end shader-background
+    return Frame.of(card);
   }
 
   static El images(Concepts state) {

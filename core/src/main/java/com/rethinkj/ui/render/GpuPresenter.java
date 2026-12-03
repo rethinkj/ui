@@ -297,10 +297,15 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
       return;
     }
     long start = System.nanoTime();
-    if (transparent) {
-      renderer.drawForCompositor(scene, frame.view(), scale);
-    } else {
-      renderer.draw(scene, frame.view(), scale);
+    try {
+      if (transparent) {
+        renderer.drawForCompositor(scene, frame.view(), scale);
+      } else {
+        renderer.draw(scene, frame.view(), scale);
+      }
+    } catch (RuntimeException | Error e) {
+      frame.close(); // gives the texture back, so the next present can acquire one
+      throw e;
     }
     drawNanos = System.nanoTime() - start;
     frame.present();

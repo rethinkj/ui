@@ -1,12 +1,17 @@
 package com.rethinkj.ui.render;
 
 import static com.rethinkj.ui.El.el;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import com.rethinkj.ui.Background;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Image;
+import com.rethinkj.ui.Len;
+import com.rethinkj.ui.Shader;
 import com.rethinkj.ui.Shadow;
+import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.text.Atlas;
 import com.rethinkj.ui.text.TextRendering;
 import org.junit.jupiter.api.Test;
@@ -355,5 +360,93 @@ class SceneTest {
     assertEquals(4096, scene.imageMemory());
     assertEquals(dataAddress, scene.data().address(), "instance buffer reused");
     assertEquals(clipsAddress, scene.clips().address(), "clip buffer reused");
+  }
+
+  @Test
+  void shaderBackgroundMatchesFallbackOnCpuAndTracksFallbackCount() {
+    Shader shader =
+        new Shader("fn shade(position: vec2f, size: vec2f) -> vec4f { return vec4f(1.0); }");
+    Background gradient = Background.linear(
+        Len.percent(0), Len.percent(0), Len.percent(1), Len.percent(1), 0xD93B82F6, 0x80EC4899);
+    Image tile = Image.of(new Pixels(2, 2, new byte[] {
+      (byte) 255,
+      0,
+      0,
+      (byte) 255,
+      0,
+      (byte) 255,
+      0,
+      (byte) 255,
+      0,
+      0,
+      (byte) 255,
+      (byte) 255,
+      (byte) 255,
+      (byte) 255,
+      0,
+      (byte) 255
+    }));
+    Background picture = Background.image(tile, Image.Fit.COVER);
+
+    El withFallback = el().size(180, 60)
+        .fill(0xFF0F172A)
+        .children(
+            el().absolute(6, 6)
+                .size(50, 48)
+                .radius(10)
+                .fill(0xFF1E293B)
+                .border(2, 0xFF94A3B8)
+                .opacity(0.85f)
+                .background(gradient),
+            el().absolute(64, 6)
+                .size(50, 48)
+                .radius(8)
+                .fill(0xFF1E293B)
+                .border(1, 0xFF38BDF8)
+                .background(picture),
+            el().absolute(122, 6).size(24, 48).radius(6).fill(0xFF334155),
+            el().absolute(150, 6).size(24, 48));
+    El withShader = el().size(180, 60)
+        .fill(0xFF0F172A)
+        .children(
+            el().absolute(6, 6)
+                .size(50, 48)
+                .radius(10)
+                .fill(0xFF1E293B)
+                .border(2, 0xFF94A3B8)
+                .opacity(0.85f)
+                .background(Background.shader(shader, new float[] {1f}, gradient)),
+            el().absolute(64, 6)
+                .size(50, 48)
+                .radius(8)
+                .fill(0xFF1E293B)
+                .border(1, 0xFF38BDF8)
+                .background(Background.shader(shader, null, picture)),
+            el().absolute(122, 6)
+                .size(24, 48)
+                .radius(6)
+                .fill(0xFF334155)
+                .background(Background.shader(shader, null, null)),
+            el().absolute(150, 6).size(24, 48).background(Background.shader(shader, null, null)));
+
+    Flex.layout(withFallback, 180, 60);
+    Flex.layout(withShader, 180, 60);
+    Scene fallbackScene = Scene.of(withFallback, 1.25f);
+    Scene shaderScene = Scene.of(withShader, 1.25f);
+
+    assertEquals(4, shaderScene.shaders().size());
+    int[] fallbacks = new int[4];
+    int found = 0;
+    for (int i = 0; i < shaderScene.count(); i++) {
+      if (shaderScene.getInt(i, Scene.KIND) == Scene.SHADER) {
+        assertEquals(found, shaderScene.getInt(i, Scene.SHADER_INDEX));
+        fallbacks[found++] = shaderScene.getInt(i, Scene.SHADER_FALLBACK);
+      }
+    }
+    assertArrayEquals(new int[] {2, 2, 1, 0}, fallbacks);
+
+    Pixels expected = CpuRenderer.render(fallbackScene, 225, 75, 1.25f);
+    Pixels actual = CpuRenderer.render(shaderScene, 225, 75, 1.25f);
+    assertArrayEquals(expected.rgba(), actual.rgba());
   }
 }

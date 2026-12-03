@@ -1,8 +1,10 @@
 package com.rethinkj.ui;
 
 import static com.rethinkj.ui.El.el;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -474,6 +476,41 @@ class BackgroundTest {
     Golden.assertMatches("striped-background-1x", frame1x.pixels(), frame1x.tree());
     Headless.Frame frame125x = Headless.render(sample, 200, 92, 1.25f);
     Golden.assertMatches("striped-background-1.25x", frame125x.pixels(), frame125x.tree());
+  }
+
+  @Test
+  void shaderValidatesArgumentsAndCopiesValues() {
+    assertThrows(NullPointerException.class, () -> new Shader(null));
+    assertThrows(IllegalArgumentException.class, () -> new Shader("   "));
+
+    Shader shader =
+        new Shader("fn shade(position: vec2f, size: vec2f) -> vec4f { return vec4f(1.0); }");
+    assertThrows(NullPointerException.class, () -> Background.shader(null, null, null));
+    assertThrows(
+        IllegalArgumentException.class, () -> Background.shader(shader, new float[17], null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> Background.shader(shader, null, Background.shader(shader, null, null)));
+
+    Background.Program empty = (Background.Program) Background.shader(shader, null, null);
+    assertEquals(0, empty.values().length);
+    assertNull(empty.fallback());
+
+    float[] input = new float[16];
+    input[0] = 1.5f;
+    input[15] = 2.5f;
+    Background fallback =
+        Background.linear(Len.ZERO, Len.ZERO, Len.percent(1), Len.ZERO, 0xFFFF0000, 0xFF0000FF);
+    Background.Program program = (Background.Program) Background.shader(shader, input, fallback);
+    input[0] = 99f;
+    float[] read = program.values();
+    assertEquals(1.5f, read[0]);
+    assertEquals(2.5f, read[15]);
+    read[0] = -1f;
+    assertEquals(1.5f, program.values()[0]);
+    assertArrayEquals(
+        program.values(),
+        ((Background.Program) Background.shader(shader, program.values(), fallback)).values());
   }
 
   private static float firstGlyphLightShare(Scene scene) {
