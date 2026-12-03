@@ -13,8 +13,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Shows the frames of a {@link WindowLoop} in a {@link Window}, drawn by the {@link GpuRenderer},
- * on the platform's backend (Direct3D 12 on Windows, Vulkan on Linux).
+ * Shows frames in a {@link Window} (with {@link WindowLoop}) or on an external native surface
+ * ({@link WindowHandle}), drawn by the {@link GpuRenderer}, on the platform's backend (Direct3D 12
+ * on Windows, Vulkan on Linux).
  *
  * <pre>{@code
  * try (Window window = Window.open("Lights", 480, 320);
@@ -23,35 +24,45 @@ import java.util.Objects;
  * }
  * }</pre>
  *
+ * <p>A presenter created with {@link #GpuPresenter(WindowHandle, boolean)} presents to a
+ * caller-owned native surface (such as a Wayland layer-shell panel or an embedded window) without
+ * an SDL {@link Window}. The caller drives it by calling {@link #present} directly ({@link
+ * WindowLoop#run} still needs a {@link Window}); the surface's pixel size is {@code width * scale}
+ * by {@code height * scale} rounded to integers, and {@link #close} releases only the wgpu surface
+ * and renderer without touching the native surface or display.
+ *
  * <p>The presenters of one thread share one wgpu instance, adapter and device, with the shader,
  * a render pipeline per surface format and the images on the GPU: the first presenter makes them,
- * on an adapter that can present to its window, and they are closed with the last presenter. A
+ * on an adapter that can present to its surface, and they are closed with the last presenter. A
  * window that opens next to others, as one torn off during a drag, shows its first frame without
  * making a device (60 to 240 ms) or compiling the pipeline (about 130 ms on Direct3D 12). What
- * belongs to one window stays its own: the surface and its configuration, the buffers of the
+ * belongs to one surface stays its own: the surface and its configuration, the buffers of the
  * instances and clips, and the texture of its app's glyph atlas.
  *
- * <p>The first presenter of a thread takes the device and makes the window's surface when it draws
- * its first frame, or when one of its methods below first needs them, not when it is made: the
- * app builds its first frame meanwhile, while the device that {@link #prepare} started is being
- * finished. So what can fail there, wgpu-native that cannot be loaded, no adapter that can present
- * to the window, a surface without an sRGB format, is thrown by that first call. A presenter made
- * while another presenter of its thread is open, drawn yet or not, takes the device when it is
- * made, and throws there.
+ * <p>The first presenter of a thread takes the device and makes the surface when it draws its first
+ * frame, or when one of its methods below first needs them, not when it is made: the app builds its
+ * first frame meanwhile, while the device that {@link #prepare} started is being finished. So what
+ * can fail there, wgpu-native that cannot be loaded, no adapter that can present to the surface, a
+ * surface without an sRGB format or requested transparent alpha mode, is thrown by that first call.
+ * A presenter made while another presenter of its thread is open, drawn yet or not, takes the
+ * device when it is made, and throws there.
  *
  * <p>The surface has an sRGB format, {@code BGRA8_UNORM_SRGB} where the system offers it, so that
- * blending happens in linear light; is opaque to the compositor where it can be; and presents in
- * step with the display ({@code FIFO}). It is configured with the window's size in physical pixels
- * and configured again when that changes, the scale included. While the window is minimized or
- * has no size, nothing is drawn: the window asks for a redraw when it is restored.
+ * blending happens in linear light; is opaque to the compositor by default, or premultiplied-alpha
+ * when {@code transparent} is requested, with a second pass that stores alpha times the
+ * sRGB-encoded color, as compositors blend it; and presents in step with the display ({@code
+ * FIFO}). It
+ * is configured with the surface's size in physical pixels and configured again when that changes,
+ * the scale included. While a {@link Window} is minimized or hidden, or the surface has no size,
+ * nothing is drawn: a window asks for a redraw when it is restored.
  *
  * <p>When the surface reports that it is out of date, as it may several times in a row while the
  * window is resized, the frame stays {@link #pending}: the loop offers the newest frame again a
- * refresh later, and the presenter then reads the window's size again and configures the surface
- * anew. Nothing is submitted for a frame that cannot be shown, and the loop calls the presenter
- * only when there is something new. Text is drawn from the scene's glyph atlas, of which only
- * what changed since the last frame drawn goes to the GPU ({@link #atlasUploads}); the presenter
- * is meant to be the only renderer of its app's atlas.
+ * refresh later, and the presenter then reads the size again and configures the surface anew.
+ * Nothing is submitted for a frame that cannot be shown, and the loop calls the presenter only when
+ * there is something new. Text is drawn from the scene's glyph atlas, of which only what changed
+ * since the last frame drawn goes to the GPU ({@link #atlasUploads}); the presenter is meant to be
+ * the only renderer of its app's atlas.
  *
  * <p>When the device is lost (a driver update or reset, the GPU removed), presenting throws a
  * {@link GpuException} of kind {@code DEVICE_LOST} with wgpu's reason, in every window, which ends
@@ -62,8 +73,8 @@ import java.util.Objects;
  * An app that wants to go on opens new windows, whose presenters make a new device once the old
  * ones are closed.
  *
- * <p>Like the window, the presenter belongs to the thread that opened the window. Close it before
- * the window.
+ * <p>Like the window or native surface, the presenter belongs to the thread that created it. Close
+ * it before closing the window or destroying the native surface.
  */
 public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
 
@@ -72,6 +83,8 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
       List.of(TextureFormat.BGRA8_UNORM_SRGB, TextureFormat.RGBA8_UNORM_SRGB);
 
   private final Window window;
+  private final WindowHandle handle;
+  private final boolean transparent;
   private final List<TextureFormat> formats;
   /** How many presenters of this thread are open, ready or not. */
   private static final ThreadLocal<int[]> OPEN = ThreadLocal.withInitial(() -> new int[1]);
@@ -99,7 +112,24 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
    *     present to this window
    */
   public GpuPresenter(Window window) {
-    this(window, FORMATS);
+    this(Objects.requireNonNull(window, "window"), null, false, FORMATS);
+  }
+
+  /**
+   * A presenter for an external native surface; the first of its thread makes nothing yet, see the
+   * class's description. The caller owns the native surface and display and drives presentation by
+   * calling {@link #present} directly; {@link #close} releases only the wgpu surface and renderer.
+   *
+   * @param handle the native surface handles
+   * @param transparent {@code true} to composite with premultiplied alpha ({@code PREMULTIPLIED},
+   *     falling back to {@code INHERIT} or {@code AUTO} if offered); {@code false} for an opaque
+   *     surface
+   * @throws IllegalStateException if the device that the thread's other presenters share cannot
+   *     present to this surface, or if {@code transparent} is {@code true} and the surface offers
+   *     no transparent alpha mode
+   */
+  public GpuPresenter(WindowHandle handle, boolean transparent) {
+    this(null, Objects.requireNonNull(handle, "handle"), transparent, FORMATS);
   }
 
   /**
@@ -125,7 +155,14 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
 
   /** With the surface formats to choose from, the most wanted first; for the tests. */
   GpuPresenter(Window window, List<TextureFormat> formats) {
-    this.window = Objects.requireNonNull(window, "window");
+    this(Objects.requireNonNull(window, "window"), null, false, formats);
+  }
+
+  private GpuPresenter(
+      Window window, WindowHandle handle, boolean transparent, List<TextureFormat> formats) {
+    this.window = window;
+    this.handle = handle;
+    this.transparent = transparent;
     this.formats = List.copyOf(formats);
     int[] open = OPEN.get();
     if (open[0] > 0) {
@@ -138,20 +175,21 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
    * Takes the thread's context and makes the surface and the renderer, once.
    *
    * @throws UnsatisfiedLinkError if wgpu-native cannot be loaded
-   * @throws com.rethinkj.ui.gpu.GpuException if there is no adapter that can present to the window
-   * @throws IllegalStateException if the surface offers no sRGB format, or the device that the
-   *     thread's other windows share cannot present to this window
+   * @throws com.rethinkj.ui.gpu.GpuException if there is no adapter that can present to the surface
+   * @throws IllegalStateException if the surface offers no sRGB format, if a transparent surface
+   *     offers no transparent alpha mode, or if the device that the thread's other presenters share
+   *     cannot present to this surface
    */
   private void ready() {
     if (context != null) {
       return;
     }
     checkOpen();
-    WindowHandle handle = window.handle();
+    WindowHandle surfaceHandle = window != null ? window.handle() : handle;
     GpuContext taken = GpuContext.forWindows();
     Surface made = null;
     try {
-      made = taken.instance().createSurface("window", source(handle));
+      made = taken.instance().createSurface("window", source(surfaceHandle));
       choose(taken.deviceFor(made), made);
       renderer = new GpuRenderer(taken);
     } catch (RuntimeException | Error e) {
@@ -174,9 +212,32 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
         .orElseThrow(() -> new IllegalStateException("The window's surface offers no sRGB"
             + " format, only " + capabilities.formats() + "; the renderer blends in linear"
             + " light and needs one of " + formats + "."));
-    alphaMode = capabilities.alphaModes().contains(Surface.AlphaMode.OPAQUE)
-        ? Surface.AlphaMode.OPAQUE
-        : Surface.AlphaMode.AUTO;
+    alphaMode = alphaMode(capabilities.alphaModes(), transparent);
+  }
+
+  /**
+   * Picks the surface's composite alpha mode from what the surface advertises. An opaque presenter
+   * uses {@code OPAQUE} where offered and {@code AUTO} otherwise; a transparent one prefers {@code
+   * PREMULTIPLIED}, then {@code INHERIT}, then {@code AUTO}, and fails if none of those is offered.
+   */
+  static Surface.AlphaMode alphaMode(List<Surface.AlphaMode> offered, boolean transparent) {
+    if (!transparent) {
+      return offered.contains(Surface.AlphaMode.OPAQUE)
+          ? Surface.AlphaMode.OPAQUE
+          : Surface.AlphaMode.AUTO;
+    }
+    if (offered.contains(Surface.AlphaMode.PREMULTIPLIED)) {
+      return Surface.AlphaMode.PREMULTIPLIED;
+    }
+    if (offered.contains(Surface.AlphaMode.INHERIT)) {
+      return Surface.AlphaMode.INHERIT;
+    }
+    if (offered.contains(Surface.AlphaMode.AUTO)) {
+      return Surface.AlphaMode.AUTO;
+    }
+    throw new IllegalStateException("The surface offers no transparent alpha mode, only "
+        + offered
+        + "; transparent presentation needs PREMULTIPLIED, INHERIT or AUTO.");
   }
 
   /** The surface's source for the window's handles. */
@@ -198,9 +259,11 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
     pending = false;
     presented = false;
     drawNanos = 0;
-    int pixelWidth = window.pixelWidth();
-    int pixelHeight = window.pixelHeight();
-    if (pixelWidth <= 0 || pixelHeight <= 0 || window.isMinimized() || window.isHidden()) {
+    int pixelWidth = window != null ? window.pixelWidth() : Math.round(width * scale);
+    int pixelHeight = window != null ? window.pixelHeight() : Math.round(height * scale);
+    if (pixelWidth <= 0
+        || pixelHeight <= 0
+        || (window != null && (window.isMinimized() || window.isHidden()))) {
       return; // nothing to draw into; the window asks for a redraw when it is restored or shown
     }
     Device device = context.device(surface);
@@ -234,7 +297,11 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
       return;
     }
     long start = System.nanoTime();
-    renderer.draw(scene, frame.view(), scale);
+    if (transparent) {
+      renderer.drawForCompositor(scene, frame.view(), scale);
+    } else {
+      renderer.draw(scene, frame.view(), scale);
+    }
     drawNanos = System.nanoTime() - start;
     frame.present();
     presented = true;
@@ -319,8 +386,9 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
   }
 
   /**
-   * Releases the window's surface and what the renderer made for it; the last presenter of the
-   * thread also releases the device and the instance. Closing it again does nothing.
+   * Releases the wgpu surface and what the renderer made for it, without touching the window or
+   * caller-owned native surface; the last presenter of the thread also releases the device and the
+   * instance. Closing it again does nothing.
    */
   @Override
   public void close() {

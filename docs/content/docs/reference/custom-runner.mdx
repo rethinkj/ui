@@ -22,3 +22,5 @@ By default, `WindowLoop` runs your app in an SDL window. If you want to embed re
 | `textRendering(rendering)`, `imageMemory(bytes)` | Configures text hinting mode and GPU image cache size. |
 
 Call all `App` methods except `post` from the app's thread (`App.post` may be called from any thread). Only the `wake` callback passed to `onPost` runs on the posting thread.
+
+If your runner creates its own native surface (Win32, Xlib, or Wayland), you can present directly with `new GpuPresenter(WindowHandle, transparent)` instead of reading pixels back with `GpuRenderer.render`, passing `true` for `transparent` when the surface should composite with premultiplied alpha. Call `present(scene, width, height, scale)` on each frame, present again a refresh later while `pending()` is `true`, and close the presenter before destroying the native surface.

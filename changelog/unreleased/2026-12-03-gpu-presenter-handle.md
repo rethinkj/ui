@@ -1,0 +1,1 @@
+- `GpuPresenter` now accepts an external `WindowHandle` with `new GpuPresenter(WindowHandle, transparent)`, so custom runners with their own native surfaces (such as Wayland layer-shell panels or embedded windows) can present directly on the GPU without an SDL `Window`, optionally with premultiplied-alpha transparency.

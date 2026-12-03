@@ -435,6 +435,23 @@ class GpuRendererTest {
   }
 
   @Test
+  void forACompositorATranslucentPixelHoldsAlphaTimesItsEncodedColor() {
+    Scene scene = new Scene();
+    scene.rect(0, 0, 8, 4, 0, 0, 0x80FFFFFF, 0);
+    scene.rect(0, 4, 8, 4, 0, 0, 0xFF3B82F6, 0);
+    byte[] plain = gpu.renderStored(scene, 8, 8, 1);
+    byte[] composed = gpu.renderStored(scene, 8, 8, 1, true);
+    int translucent = 2 * GpuRenderer.bytesPerRow(8) + 8;
+    int opaque = 6 * GpuRenderer.bytesPerRow(8) + 8;
+    for (int channel = 0; channel < 4; channel++) {
+      // 188 from draw: the encoded premultiplied linear color, which a compositor shows too bright.
+      int value = composed[translucent + channel] & 0xFF;
+      assertTrue(Math.abs(value - 128) <= 1, "channel " + channel + " is " + value);
+      assertEquals(plain[opaque + channel], composed[opaque + channel]);
+    }
+  }
+
+  @Test
   void refusesEmptyImagesAndBadScalesAndClosesOnce() {
     assertThrows(IllegalArgumentException.class, () -> gpu.render(new Scene(), 0, 8, 1));
     assertThrows(IllegalArgumentException.class, () -> gpu.render(new Scene(), 8, 8, 0));

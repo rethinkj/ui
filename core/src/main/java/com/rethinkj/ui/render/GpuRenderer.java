@@ -12,6 +12,7 @@ import com.rethinkj.ui.gpu.Device;
 import com.rethinkj.ui.gpu.GpuObject;
 import com.rethinkj.ui.gpu.RenderPass;
 import com.rethinkj.ui.gpu.RenderPipeline;
+import com.rethinkj.ui.gpu.ShaderModule;
 import com.rethinkj.ui.gpu.Texture;
 import com.rethinkj.ui.gpu.TextureFormat;
 import com.rethinkj.ui.gpu.TextureUsage;
@@ -716,6 +717,40 @@ public final class GpuRenderer implements AutoCloseable {
       }
       """;
 
+  /**
+   * The second pass of {@link #drawForCompositor}: one triangle over the target that stores, for
+   * each texel of the scene, alpha times its straight color encoded to sRGB. It returns that
+   * decoded, as the sRGB target encodes what it is given.
+   */
+  static final String COMPOSITOR_WGSL = """
+      @group(0) @binding(0) var scene: texture_2d<f32>;
+
+      @vertex
+      fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
+        let corner = vec2f(f32((index << 1u) & 2u), f32(index & 2u));
+        return vec4f(corner * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0), 0.0, 1.0);
+      }
+
+      fn encode(c: vec3f) -> vec3f {
+        return select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c <= vec3f(0.0031308));
+      }
+
+      fn decode(c: vec3f) -> vec3f {
+        return select(pow((c + 0.055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(0.04045));
+      }
+
+      @fragment
+      fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
+        // Linear premultiplied color: the texture is sRGB, which loading decodes.
+        let texel = textureLoad(scene, vec2i(position.xy), 0);
+        if (texel.a <= 0.0) {
+          return vec4f(0.0);
+        }
+        let straight = clamp(texel.rgb / texel.a, vec3f(0.0), vec3f(1.0));
+        return vec4f(decode(encode(straight) * texel.a), texel.a);
+      }
+      """;
+
   /** The format of the textures {@link #render} draws into. */
   static final TextureFormat TEXTURE_FORMAT = TextureFormat.RGBA8_UNORM_SRGB;
 
@@ -785,6 +820,15 @@ public final class GpuRenderer implements AutoCloseable {
 
   private TextureView textureView;
   private Buffer readback;
+  /**
+   * What {@link #drawForCompositor} draws the scene into before it converts it, and what converts
+   * it; made for the target's size and format, and made again when they change.
+   */
+  private Texture unconverted;
+
+  private TextureView unconvertedView;
+  private BindGroup unconvertedGroup;
+  private RenderPipeline convert;
   /** The images of the last scene drawn, which other renderers on the device do not give up. */
   private final Set<Image> shown = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -884,6 +928,11 @@ public final class GpuRenderer implements AutoCloseable {
    * sRGB-encoded premultiplied color and linear alpha, {@link #bytesPerRow} bytes a row.
    */
   byte[] renderStored(Scene scene, int width, int height, float scale) {
+    return renderStored(scene, width, height, scale, false);
+  }
+
+  /** {@link #renderStored}, or with {@code compositor}, as {@link #drawForCompositor} stores it. */
+  byte[] renderStored(Scene scene, int width, int height, float scale, boolean compositor) {
     checkOpen();
     if (width <= 0 || height <= 0) {
       throw new IllegalArgumentException(
@@ -894,7 +943,11 @@ public final class GpuRenderer implements AutoCloseable {
     }
     upload(scene, width, height, scale);
     try (CommandEncoder encoder = device.createCommandEncoder("scene image")) {
-      recordPass(encoder, textureView, scene);
+      if (compositor) {
+        recordForCompositor(encoder, textureView, scene);
+      } else {
+        recordPass(encoder, textureView, scene);
+      }
       encoder.copyTextureToBuffer(texture, readback, 0, bytesPerRow(width));
       device.queue().submit(encoder.finish());
     }
@@ -962,6 +1015,82 @@ public final class GpuRenderer implements AutoCloseable {
     try (CommandEncoder encoder = device.createCommandEncoder("scene")) {
       recordPass(encoder, target, scene);
       device.queue().submit(encoder.finish());
+    }
+  }
+
+  /**
+   * Like {@link #draw}, for a compositor that takes premultiplied alpha: it adds the target's
+   * stored color to what lies under it, so the target must hold alpha times the sRGB-encoded color.
+   * The scene blends in linear light into a texture of the target's size and format, and a second
+   * pass stores it into the target that way. Opaque pixels come out as {@link #draw} stores them; translucent ones would be
+   * too bright from {@link #draw}, which stores the encoded premultiplied linear color.
+   */
+  void drawForCompositor(Scene scene, TextureView target, float scale) {
+    checkOpen();
+    upload(scene, target.width(), target.height(), scale);
+    try (CommandEncoder encoder = device.createCommandEncoder("scene")) {
+      recordForCompositor(encoder, target, scene);
+      device.queue().submit(encoder.finish());
+    }
+  }
+
+  private void recordForCompositor(CommandEncoder encoder, TextureView target, Scene scene) {
+    TextureFormat format = target.format();
+    boolean newFormat = unconverted == null || unconvertedView.format() != format;
+    if (newFormat
+        || unconverted.width() != target.width()
+        || unconverted.height() != target.height()) {
+      Texture texture = device.createTexture(
+          "unconverted scene",
+          target.width(),
+          target.height(),
+          format,
+          TextureUsage.RENDER_ATTACHMENT,
+          TextureUsage.TEXTURE_BINDING);
+      TextureView view = null;
+      BindGroup group;
+      try {
+        view = texture.createView("unconverted scene");
+        group = device.createBindGroup(
+            "unconverted scene", context.imageLayout(), BindGroup.Entry.texture(0, view));
+      } catch (RuntimeException | Error e) {
+        if (view != null) {
+          view.close();
+        }
+        texture.close();
+        throw e;
+      }
+      if (unconverted != null) {
+        unconvertedGroup.close();
+        unconvertedView.close();
+        unconverted.close();
+      }
+      unconverted = texture;
+      unconvertedView = view;
+      unconvertedGroup = group;
+    }
+    if (convert == null || newFormat) {
+      if (convert != null) {
+        convert.close();
+        convert = null;
+      }
+      try (ShaderModule module = device.createShaderModule("compositor", COMPOSITOR_WGSL)) {
+        convert = device.createRenderPipeline(new RenderPipeline.Descriptor(
+            "compositor " + format,
+            List.of(context.imageLayout()),
+            module,
+            "vs_main",
+            List.of(),
+            "fs_main",
+            List.of(new RenderPipeline.ColorTarget(format, null)),
+            RenderPipeline.Topology.TRIANGLE_LIST));
+      }
+    }
+    recordPass(encoder, unconvertedView, scene);
+    try (RenderPass pass = encoder.beginRenderPass("compositor", target, new Color(0, 0, 0, 0))) {
+      pass.setPipeline(convert);
+      pass.setBindGroup(0, unconvertedGroup);
+      pass.draw(3, 1, 0, 0);
     }
   }
 
@@ -1335,6 +1464,10 @@ public final class GpuRenderer implements AutoCloseable {
   /** Closes the renderer's own objects on the device, newest first. */
   private void closeOwn() {
     for (GpuObject object : new GpuObject[] {
+      convert,
+      unconvertedGroup,
+      unconvertedView,
+      unconverted,
       readback,
       textureView,
       texture,
