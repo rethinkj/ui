@@ -65,7 +65,8 @@ final class ReferenceCpuRenderer {
         line(scene, i, frame, width, height, scale, blends);
       } else if (kind == Scene.SQUIGGLE) {
         squiggle(scene, i, frame, width, height, scale, blends);
-      } else if (kind != Scene.STOPS) { // stops are drawn with the gradient before them
+      } else if (kind != Scene.STOPS
+          && kind != Scene.SHADER) { // stops with gradient; shader GPU only
         rect(scene, i, frame, width, height, scale, blends);
       }
     }

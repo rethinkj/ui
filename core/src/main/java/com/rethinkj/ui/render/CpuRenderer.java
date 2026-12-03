@@ -69,7 +69,7 @@ public final class CpuRenderer {
         case Scene.IMAGE -> image(scene, i, frame, width, height, scale, blends, scratch);
         case Scene.LINE -> line(scene, i, frame, width, height, scale, blends);
         case Scene.SQUIGGLE -> squiggle(scene, i, frame, width, height, scale, blends, scratch);
-        case Scene.STOPS -> {} // drawn with the gradient before them
+        case Scene.STOPS, Scene.SHADER -> {} // drawn with the gradient before them, or GPU only
         default -> rect(scene, i, frame, width, height, scale, blends, scratch);
       }
     }

@@ -7,6 +7,7 @@ import com.rethinkj.ui.Image;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Scrollbars;
 import com.rethinkj.ui.Segment;
+import com.rethinkj.ui.Shader;
 import com.rethinkj.ui.Shadow;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
@@ -30,13 +31,15 @@ import java.util.Map;
  * reads this format. All numbers are 32 bits wide, in the byte order of the machine, and all
  * positions are window coordinates in logical pixels, x to the right and y down.
  *
- * <p>An instance is {@link #STRIDE} bytes, twenty-four 4-byte slots, and is one of nine kinds,
+ * <p>An instance is {@link #STRIDE} bytes, twenty-four 4-byte slots, and is one of ten kinds,
  * told apart by the u32 at {@link #KIND}: a rounded rectangle ({@link #RECT}, 0), a glyph ({@link
  * #GLYPH}, 1), a shadow ({@link #SHADOW}, 2), an image ({@link #IMAGE}, 3), a line segment ({@link
  * #LINE}, 4), a squiggly underline ({@link #SQUIGGLE}, 5), a color glyph ({@link #COLOR_GLYPH}, 6),
- * a rounded rectangle with a gradient ({@link #GRADIENT}, 7) or that gradient's stops ({@link
- * #STOPS}, 8). All kinds share one ordered list, so boxes, text, shadows, images, lines and
- * squiggles overlap in the order of the tree. The byte offsets are the constants below. A rounded rectangle with a fill and a border:
+ * a rounded rectangle with a gradient ({@link #GRADIENT}, 7), that gradient's stops ({@link
+ * #STOPS}, 8) or a rounded rectangle whose fill is drawn by a custom {@link Shader} on the GPU
+ * ({@link #SHADER}, 9). All kinds share one ordered list, so boxes, text, shadows, images, lines
+ * and squiggles overlap in the order of the tree. The byte offsets are the constants below. A
+ * rounded rectangle with a fill and a border:
  *
  * <pre>
  *  0  x            f32   left edge of the rectangle
@@ -403,6 +406,40 @@ import java.util.Map;
  * fill     = g * opacity + rectangle's fill * (1 - g.a)
  * </pre>
  *
+ * <p>A shader background ({@link Background.Program} on {@link El#background(Background)}) is a
+ * {@link #SHADER} in the slots of a {@link #RECT}, carrying its index into {@link #shaders()}, the
+ * count of fallback instances that immediately follow it, the element's opacity and its packed
+ * border color in place of {@link #BORDER}:
+ *
+ * <pre>
+ *  0  x            f32   left edge of the rectangle
+ *  4  y            f32   top edge
+ *  8  width        f32
+ * 12  height       f32
+ * 16  radius       f32   the top left corner's radius
+ * 20  borderWidth  f32   the top side's border, inside the rectangle, 0 for none
+ * 24  clip         u32   as for a rectangle
+ * 28  kind         u32   9, SHADER
+ * 32  fill         f32 x 4   r, g, b, a of the element's fill, linear premultiplied with opacity
+ * 48  shaderIndex  u32   index into {@link #shaders()}
+ * 52  fallback     u32   how many fallback instances immediately follow this one in bits 0-15,
+ *                        and in bits 16-19 the sides (top, right, bottom, left) whose border
+ *                        takes room but is not drawn: their color is transparent
+ * 56  opacity      f32   the element's and its ancestors' opacity
+ * 60  borderColor  u32   the border color as 0xAARRGGBB, or 0 for none
+ * 64  radii        f32 x 3   the top right, bottom right and bottom left corners' radii
+ * 76  arcStart     f32   as for a rectangle
+ * 80  borders      f32 x 3   the right, bottom and left sides' borders; all four are the
+ *                        layout's, also those of hidden sides
+ * 92  arcGap       f32   as for a rectangle
+ * </pre>
+ *
+ * <p>The CPU renderer ignores {@link #SHADER} and draws the fallback instances that follow it; the
+ * GPU renderer draws the {@link #SHADER} with its compiled pipeline and uniform values, converts
+ * {@code shade(position, size)} from straight sRGB to premultiplied linear color, mixes it over
+ * {@code fill} with {@code opacity}, masks it by the rectangle's inner rounded corners, border,
+ * arc and clip just as a {@link #GRADIENT} is masked, and skips the {@code fallback} instances.
+ *
  * <p>Colors are linear and premultiplied by alpha, the opacity of the element and its ancestors
  * included. Blending happens in linear light, as in rune: that is what an sRGB render target does
  * on the GPU, and it keeps translucent edges from darkening. A pixel becomes {@code source + target
@@ -555,6 +592,24 @@ public final class Scene {
   public static final int GRADIENT = 7;
   /** The {@link #KIND} of the gradient of the {@link #GRADIENT} before it; drawn by itself never. */
   public static final int STOPS = 8;
+  /**
+   * The {@link #KIND} of a rounded rectangle whose fill is drawn by a custom {@link Shader} on the
+   * GPU, followed by {@link #SHADER_FALLBACK} fallback instances for the CPU renderer.
+   */
+  public static final int SHADER = 9;
+
+  // The slots of a shader background that differ from a rectangle's (in place of BORDER).
+  /** The slot of a {@link #SHADER} with its index into {@link #shaders()}, a u32. */
+  public static final int SHADER_INDEX = 48;
+  /**
+   * The slot of a {@link #SHADER} with how many fallback instances follow it in its low 16 bits
+   * and the sides whose border takes room but is not drawn above them, a u32.
+   */
+  public static final int SHADER_FALLBACK = 52;
+  /** The slot of a {@link #SHADER} with the element's and its ancestors' opacity, an f32. */
+  public static final int SHADER_OPACITY = 56;
+  /** The slot of a {@link #SHADER} with its border color as 0xAARRGGBB, a u32 (0 for none). */
+  public static final int SHADER_BORDER = 60;
 
   /** The slot of the {@link #STOPS} that says whether they are linear, radial or stripes. */
   public static final int GRADIENT_SHAPE = 16;
@@ -656,6 +711,7 @@ public final class Scene {
   private float scale = Float.NaN; // physical pixels per logical one; NaN draws boxes unsnapped
   private final List<Image> images = new ArrayList<>();
   private final Map<Image, Integer> imageIndex = new IdentityHashMap<>();
+  private final List<Background.Program> shaders = new ArrayList<>();
   // Vectors too large for an atlas page, rasterized as images; kept while the next frame draws
   // them.
   private Map<Raster, Image> rasters = new HashMap<>();
@@ -737,8 +793,8 @@ public final class Scene {
    * the scene for each frame allocates no native memory. This starts a {@link Atlas#nextFrame
    * frame} of the atlas, drops the pages beyond its bytes that the frame did not use ({@link
    * Atlas#shrink}), takes the pages it dropped out of it ({@link Atlas#removeDropped}), and
-   * overwrites what {@link #data()}, {@link #clips()} and {@link #images()} returned before; {@link
-   * #imageMemory()} stays as set.
+   * overwrites what {@link #data()}, {@link #clips()}, {@link #images()} and {@link #shaders()}
+   * returned before; {@link #imageMemory()} stays as set.
    *
    * @param ring the element with the focus ring, or null for none
    * @param ringColor the color of the ring as 0xAARRGGBB, unless the element sets its own ({@link
@@ -753,6 +809,7 @@ public final class Scene {
     clipCount = 0;
     images.clear();
     imageIndex.clear();
+    shaders.clear();
     Map<Raster, Image> last = lastRasters;
     lastRasters = rasters;
     rasters = last;
@@ -854,96 +911,64 @@ public final class Scene {
       shadow(shadows.get(i), left, top, width, height, radii, opacity, clip);
     }
     int[] colors = el.borderColors();
-    float[] shown = hasBorder ? borders : NO_BORDER; // the borders the rectangle draws
-    boolean hasGradient = el.background() instanceof Background.Linear
-        || el.background() instanceof Background.Radial
-        || el.background() instanceof Background.Stripes;
     // A transparent side is no border, as one transparent color is, and all of them none at all.
-    if (colors != null && (colors[0] | colors[1] | colors[2] | colors[3]) >>> 24 != 0 && inside) {
-      // The whole rectangle once per side, each clipped to its part, so that every pixel is drawn
-      // once: the top border's rows, the bottom border's rows and the left and right halves
-      // between them, also of the corners. The cuts lie on physical pixels unless a spring moves
-      // the element or the scene has no scale; shortcut: then a faint seam can show along them.
+    boolean perSide = colors != null && (colors[0] | colors[1] | colors[2] | colors[3]) >>> 24 != 0;
+    float[] shown = hasBorder ? borders : NO_BORDER; // the borders the rectangle draws
+    if (perSide && inside) {
       float[] sides = borders.clone();
       for (int side = 0; side < 4; side++) {
         sides[side] = colors[side] >>> 24 != 0 ? sides[side] : 0;
       }
       shown = sides;
-      float bottom = top + height;
-      float split = Math.min(top + sides[0], bottom);
-      float end = Math.max(bottom - sides[2], split);
-      // Between the inner edges of the left and the right border, so that each stays whole.
-      float middle =
-          colors[1] == colors[3] ? left + width : left + (sides[3] + width - sides[1]) / 2;
-      if (!free) {
-        middle = edge(middle);
-      }
-      float[][] parts = {
-        {left, top, left + width, split},
-        {middle, split, left + width, end},
-        {left, end, left + width, bottom},
-        {left, split, middle, end}
-      };
-      for (int side = 0; side < 4; side++) {
-        float[] part = parts[side];
-        int own = clip(part[0], part[1], part[2], part[3], SQUARE, clip);
-        if (own >= 0) {
-          rect(left, top, width, height, radii, sides, el.fill(), colors[side], opacity, own);
-          arc(el);
-          stops(el, left, top, width, height, borders, opacity, free);
+    }
+    if (inside) {
+      Background background = el.background();
+      if (background instanceof Background.Program program) {
+        int lastShader = shader(
+            program, el, left, top, width, height, borders, shown, radii, colors, perSide,
+            hasBorder, opacity, clip, free);
+        int afterShader = count;
+        paint(
+            el,
+            program.fallback(),
+            left,
+            top,
+            width,
+            height,
+            borders,
+            shown,
+            radii,
+            colors,
+            perSide,
+            hasBorder,
+            opacity,
+            clip,
+            free);
+        if (lastShader >= 0) {
+          long slot = (long) lastShader * STRIDE + SHADER_FALLBACK;
+          data.set(
+              ValueLayout.JAVA_INT,
+              slot,
+              data.get(ValueLayout.JAVA_INT, slot) | (count - afterShader));
         }
+      } else {
+        paint(
+            el,
+            background,
+            left,
+            top,
+            width,
+            height,
+            borders,
+            shown,
+            radii,
+            colors,
+            perSide,
+            hasBorder,
+            opacity,
+            clip,
+            free);
       }
-    } else if ((el.fill() >>> 24 != 0 || hasBorder || hasGradient) && inside) {
-      rect(
-          left,
-          top,
-          width,
-          height,
-          radii,
-          hasBorder ? borders : NO_BORDER,
-          el.fill(),
-          el.borderColor(),
-          opacity,
-          clip);
-      arc(el);
-      stops(el, left, top, width, height, borders, opacity, free);
-    }
-    if (el.background() instanceof Background.Picture picture && inside) {
-      image(
-          picture.image(),
-          picture.fit(),
-          left,
-          top,
-          width,
-          height,
-          borders[0],
-          borders[1],
-          borders[2],
-          borders[3],
-          shown,
-          radii,
-          opacity,
-          clip,
-          free);
-    }
-    if (el.background() instanceof Background.Graphic graphic && inside) {
-      vector(
-          graphic.vector(),
-          graphic.color(),
-          graphic.fit(),
-          left,
-          top,
-          width,
-          height,
-          borders[0],
-          borders[1],
-          borders[2],
-          borders[3],
-          shown,
-          radii,
-          opacity,
-          clip,
-          free);
     }
     int ringed = el != ring ? 0 : el.focusRing() != null ? el.focusRing() : ringColor;
     float ringWidth = stroke(RING);
@@ -1187,12 +1212,236 @@ public final class Scene {
   }
 
   /**
-   * Turns the rectangle just added into a {@link #GRADIENT} with the element's gradient {@link
-   * El#background}, unless it has none, and adds its {@link #STOPS}: their positions resolved on
+   * Emits the element's rectangle (fill, border and any gradient/stripes {@code background}) and
+   * any {@link Background.Picture} or {@link Background.Graphic} background.
+   */
+  private void paint(
+      El el,
+      Background background,
+      float left,
+      float top,
+      float width,
+      float height,
+      float[] borders,
+      float[] shown,
+      float[] radii,
+      int[] colors,
+      boolean perSide,
+      boolean hasBorder,
+      float opacity,
+      int clip,
+      boolean free) {
+    boolean hasGradient = background instanceof Background.Linear
+        || background instanceof Background.Radial
+        || background instanceof Background.Stripes;
+    if (perSide) {
+      float[][] parts = sideParts(left, top, width, height, shown, colors, free);
+      for (int side = 0; side < 4; side++) {
+        float[] part = parts[side];
+        int own = clip(part[0], part[1], part[2], part[3], SQUARE, clip);
+        if (own >= 0) {
+          rect(left, top, width, height, radii, shown, el.fill(), colors[side], opacity, own);
+          arc(el);
+          stops(background, left, top, width, height, borders, opacity, free);
+        }
+      }
+    } else if (el.fill() >>> 24 != 0 || hasBorder || hasGradient) {
+      rect(left, top, width, height, radii, shown, el.fill(), el.borderColor(), opacity, clip);
+      arc(el);
+      stops(background, left, top, width, height, borders, opacity, free);
+    }
+    if (background instanceof Background.Picture picture) {
+      image(
+          picture.image(),
+          picture.fit(),
+          left,
+          top,
+          width,
+          height,
+          borders[0],
+          borders[1],
+          borders[2],
+          borders[3],
+          shown,
+          radii,
+          opacity,
+          clip,
+          free);
+    }
+    if (background instanceof Background.Graphic graphic) {
+      vector(
+          graphic.vector(),
+          graphic.color(),
+          graphic.fit(),
+          left,
+          top,
+          width,
+          height,
+          borders[0],
+          borders[1],
+          borders[2],
+          borders[3],
+          shown,
+          radii,
+          opacity,
+          clip,
+          free);
+    }
+  }
+
+  /**
+   * Four clipped sub-rectangles for per-side border colors: top rows, right half, bottom rows, left
+   * half, so every pixel is drawn once. The cuts lie on physical pixels unless a spring moves the
+   * element or the scene has no scale; shortcut: then a faint seam can show along them.
+   */
+  private float[][] sideParts(
+      float left, float top, float width, float height, float[] sides, int[] colors, boolean free) {
+    float bottom = top + height;
+    float split = Math.min(top + sides[0], bottom);
+    float end = Math.max(bottom - sides[2], split);
+    // Between the inner edges of the left and the right border, so that each stays whole.
+    float middle = colors[1] == colors[3] ? left + width : left + (sides[3] + width - sides[1]) / 2;
+    if (!free) {
+      middle = edge(middle);
+    }
+    return new float[][] {
+      {left, top, left + width, split},
+      {middle, split, left + width, end},
+      {left, end, left + width, bottom},
+      {left, split, middle, end}
+    };
+  }
+
+  /**
+   * Emits {@link #SHADER} instance(s) for a {@link Background.Program} unless its padding box is
+   * empty, returning the index of the last emitted {@link #SHADER} instance, or -1 if none.
+   */
+  private int shader(
+      Background.Program program,
+      El el,
+      float left,
+      float top,
+      float width,
+      float height,
+      float[] borders,
+      float[] shown,
+      float[] radii,
+      int[] colors,
+      boolean perSide,
+      boolean hasBorder,
+      float opacity,
+      int clip,
+      boolean free) {
+    float l = left + borders[3];
+    float t = top + borders[0];
+    float r = left + width - borders[1];
+    float b = top + height - borders[2];
+    if (!free) {
+      l = edge(l);
+      t = edge(t);
+      r = edge(r);
+      b = edge(b);
+    }
+    if (!(r > l && b > t)) {
+      return -1;
+    }
+    // The sides whose border takes room but is not drawn: shade counts from the padding box.
+    int hidden = 0;
+    for (int side = 0; side < 4; side++) {
+      hidden |= shown[side] == 0 && borders[side] > 0 ? 1 << side : 0;
+    }
+    if (perSide) {
+      int index = -1;
+      int last = -1;
+      float[][] parts = sideParts(left, top, width, height, shown, colors, free);
+      for (int side = 0; side < 4; side++) {
+        float[] part = parts[side];
+        int own = clip(part[0], part[1], part[2], part[3], SQUARE, clip);
+        if (own >= 0) {
+          if (index < 0) {
+            index = shaders.size();
+            shaders.add(program);
+          }
+          shaderInstance(
+              left,
+              top,
+              width,
+              height,
+              radii,
+              borders,
+              hidden,
+              el.fill(),
+              colors[side],
+              opacity,
+              own,
+              index);
+          arc(el);
+          last = count - 1;
+        }
+      }
+      return last;
+    }
+    int index = shaders.size();
+    shaders.add(program);
+    shaderInstance(
+        left,
+        top,
+        width,
+        height,
+        radii,
+        borders,
+        hidden,
+        el.fill(),
+        hasBorder ? el.borderColor() : 0,
+        opacity,
+        clip,
+        index);
+    arc(el);
+    return count - 1;
+  }
+
+  private void shaderInstance(
+      float x,
+      float y,
+      float width,
+      float height,
+      float[] radii,
+      float[] borders,
+      int hidden,
+      int fill,
+      int border,
+      float opacity,
+      int clip,
+      int shaderIndex) {
+    long offset = next();
+    put(offset + X, x);
+    put(offset + Y, y);
+    put(offset + WIDTH, width);
+    put(offset + HEIGHT, height);
+    radii(offset, radii);
+    put(offset + BORDER_WIDTH, borders[0]);
+    put(offset + BORDER_RIGHT, borders[1]);
+    put(offset + BORDER_BOTTOM, borders[2]);
+    put(offset + BORDER_LEFT, borders[3]);
+    put(offset + ARC_START, 0);
+    put(offset + ARC_GAP, 0);
+    data.set(ValueLayout.JAVA_INT, offset + CLIP, clip);
+    data.set(ValueLayout.JAVA_INT, offset + KIND, SHADER);
+    color(offset + FILL, fill, opacity);
+    data.set(ValueLayout.JAVA_INT, offset + SHADER_INDEX, shaderIndex);
+    data.set(ValueLayout.JAVA_INT, offset + SHADER_FALLBACK, hidden << 16);
+    put(offset + SHADER_OPACITY, opacity);
+    data.set(ValueLayout.JAVA_INT, offset + SHADER_BORDER, border);
+    count++;
+  }
+
+  /**
+   * Turns the rectangle just added into a {@link #GRADIENT} with the given gradient or stripes
+   * {@code background}, unless it is none, and adds its {@link #STOPS}: their positions resolved on
    * the padding box, snapped to the pixel grid unless a spring moves the element.
    */
   private void stops(
-      El el,
+      Background background,
       float left,
       float top,
       float width,
@@ -1200,10 +1449,10 @@ public final class Scene {
       float[] borders,
       float opacity,
       boolean free) {
-    Background background = el.background();
     if (background == null
         || background instanceof Background.Picture
-        || background instanceof Background.Graphic) {
+        || background instanceof Background.Graphic
+        || background instanceof Background.Program) {
       return;
     }
     float l = left + borders[3];
@@ -1265,7 +1514,8 @@ public final class Scene {
         put(offset + STRIPE_WIDTH, stripes.width());
         put(offset + STRIPE_PERIOD, (float) period);
       }
-      case Background.Picture _, Background.Graphic _ -> throw new AssertionError("unreachable");
+      case Background.Picture _, Background.Graphic _, Background.Program _ ->
+        throw new AssertionError("unreachable");
     }
     put(offset + GRADIENT_OPACITY, opacity);
     data.set(ValueLayout.JAVA_INT, offset + CLIP, 0);
@@ -2483,7 +2733,8 @@ public final class Scene {
   /**
    * One u32 slot of one instance: {@link #CLIP} or {@link #KIND}, of a glyph {@link #ATLAS},
    * {@link #ATLAS_SIZE} or {@link #PAGE}, of an image {@link #IMAGE_SIZE}, {@link #LEVELS}
-   * or {@link #IMAGE_INDEX}, and of stops {@link #GRADIENT_SHAPE}.
+   * or {@link #IMAGE_INDEX}, of stops {@link #GRADIENT_SHAPE}, and of a shader {@link
+   * #SHADER_INDEX}, {@link #SHADER_FALLBACK} or {@link #SHADER_BORDER}.
    */
   public int getInt(int instance, int field) {
     return data.get(ValueLayout.JAVA_INT, (long) instance * STRIDE + field);
@@ -2492,6 +2743,11 @@ public final class Scene {
   /** The images that image instances refer to by their {@link #IMAGE_INDEX}, each once. */
   public List<Image> images() {
     return images;
+  }
+
+  /** The shader backgrounds that {@link #SHADER} instances refer to by {@link #SHADER_INDEX}. */
+  public List<Background.Program> shaders() {
+    return shaders;
   }
 
   /**

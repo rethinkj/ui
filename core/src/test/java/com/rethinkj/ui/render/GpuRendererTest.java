@@ -19,6 +19,7 @@ import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Scrollbars;
 import com.rethinkj.ui.Segment;
+import com.rethinkj.ui.Shader;
 import com.rethinkj.ui.Shadow;
 import com.rethinkj.ui.gpu.GpuException;
 import com.rethinkj.ui.layout.Flex;
@@ -158,6 +159,7 @@ class GpuRendererTest {
     cases.add(view("backgrounds", backgrounds(), 240, 140, 1.25f));
     cases.add(view("striped-backgrounds", stripedBackgrounds(), 200, 96, 1.25f));
     cases.add(view("image-backgrounds", imageBackgrounds(), 200, 80, 1.25f));
+    cases.add(view("shader-backgrounds", shaderBackgrounds(), 220, 96, 1.25f));
     cases.add(view("lines", Examples.lines(), 240, 120, s));
     // A line from a billion pixels out, as an edge of a diagram zoomed far in.
     cases.add(view(
@@ -246,6 +248,22 @@ class GpuRendererTest {
     if (comparison.beyond() > 0) {
       fail(comparison + ". See " + FAILED.toAbsolutePath());
     }
+  }
+
+  @Test
+  void invalidShaderWgslThrowsGpuExceptionWithoutBreakingRenderer() {
+    Shader broken = new Shader("fn shade(position: vec2f, size: vec2f) -> vec4f { return nope; }");
+    El bad = el().size(40, 40).background(Background.shader(broken, null, null));
+    Flex.layout(bad, 40, 40);
+    Scene badScene = Scene.of(bad, 1);
+    GpuException error = assertThrows(GpuException.class, () -> gpu.render(badScene, 40, 40, 1));
+    assertTrue(!error.wgpuMessage().isEmpty(), "compiler message carried in GpuException");
+
+    // The renderer stays usable after a failed shader compile.
+    El ok = el().size(40, 40).fill(0xFF22C55E);
+    Flex.layout(ok, 40, 40);
+    assertEquals(
+        0, compare(gpu, scene("after-bad-shader", Scene.of(ok, 1), 40, 40, 1)).beyond());
   }
 
   /** The windows' context that {@code Window.open} has made on another thread works on this one. */
@@ -641,6 +659,9 @@ class GpuRendererTest {
     Scene s = c.scene;
     for (int i = 0; i < s.count(); i++) {
       int kind = s.getInt(i, Scene.KIND);
+      if (kind == Scene.SHADER) {
+        continue;
+      }
       boolean line = kind == Scene.LINE;
       boolean squiggle = kind == Scene.SQUIGGLE;
       if (line
@@ -1584,5 +1605,57 @@ class GpuRendererTest {
                 .border(2, 6, 2, 6, 0xFFFACC15)
                 .opacity(0.85f)
                 .background(Background.image(disk, Image.Fit.CONTAIN)));
+  }
+
+  /**
+   * Shader backgrounds returning solid colors from {@code values[0]} inside rounded, bordered,
+   * translucent and clipped elements at a fractional scale, compared against CPU rendering of the
+   * same solid colors as fallbacks.
+   */
+  private static El shaderBackgrounds() {
+    Shader solid = new Shader("""
+        fn shade(position: vec2f, size: vec2f) -> vec4f {
+          return values[0];
+        }
+        """);
+    int blue = 0xD93B82F6;
+    int green = 0xB322C55E;
+    return el().size(220, 96)
+        .fill(BACKGROUND)
+        .children(
+            el().absolute(10.25f, 12.5f)
+                .size(92, 68)
+                .radius(16, 6, 14, 8)
+                .fill(0xCC1E293B)
+                .border(2, 6, 2, 4, 0xCC94A3B8)
+                .borderColors(0xCC94A3B8, 0xCC94A3B8, 0xCC94A3B8, 0) // the left one takes room
+                .opacity(0.85f)
+                .background(Background.shader(
+                    solid,
+                    srgb(blue),
+                    Background.linear(Len.ZERO, Len.ZERO, Len.percent(1), Len.ZERO, blue, blue))),
+            el().absolute(114, 12.25f)
+                .size(94, 68)
+                .radius(12)
+                .clip()
+                .fill(0xFF181920)
+                .child(el().absolute(-10, -8)
+                    .size(114, 84)
+                    .radius(14)
+                    .border(2, 0x80F8FAFC)
+                    .background(Background.shader(
+                        solid,
+                        srgb(green),
+                        Background.linear(
+                            Len.ZERO, Len.ZERO, Len.percent(1), Len.ZERO, green, green)))));
+  }
+
+  private static float[] srgb(int argb) {
+    return new float[] {
+      ((argb >> 16) & 0xFF) / 255f,
+      ((argb >> 8) & 0xFF) / 255f,
+      (argb & 0xFF) / 255f,
+      (argb >>> 24) / 255f
+    };
   }
 }

@@ -1,13 +1,14 @@
 package com.rethinkj.ui;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
  * A background painted over an element's {@link El#fill} ({@link El#background(Background)}): a
  * two-color linear or elliptical radial gradient, repeating parallel stripes ({@link #stripes}),
- * an {@link Image} ({@link #image}), or a {@link Vector} ({@link #vector}), where the fill shows,
- * within the inner edge of the element's border and its rounded corners, under its {@link
- * El#image}, {@link El#vector}, segments, text and children.
+ * an {@link Image} ({@link #image}), a {@link Vector} ({@link #vector}), or a GPU {@link Shader}
+ * ({@link #shader}), where the fill shows, within the inner edge of the element's border and its
+ * rounded corners, under its {@link El#image}, {@link El#vector}, segments, text and children.
  *
  * <p>For gradients, positions and radii are {@link Len#px} in logical pixels or {@link
  * Len#percent} of the element's padding box (inside its border), where {@code 0} is the top-left
@@ -23,7 +24,8 @@ public sealed interface Background
         Background.Radial,
         Background.Stripes,
         Background.Picture,
-        Background.Graphic {
+        Background.Graphic,
+        Background.Program {
 
   /**
    * A linear gradient from {@code (x1, y1)} in {@code from} to {@code (x2, y2)} in {@code to}.
@@ -129,6 +131,24 @@ public sealed interface Background
   }
 
   /**
+   * A custom WGSL fragment {@link Shader} painted on the GPU, with an optional {@code fallback}
+   * background for the CPU renderer and headless mode.
+   *
+   * <p>Up to 16 floats in {@code values} are exposed to the shader's {@code fn shade(position:
+   * vec2f, size: vec2f) -> vec4f} through the uniform {@code values: array<vec4f, 4>} (see {@link
+   * Shader}). A {@code null} {@code values} array is treated as empty, and a {@code null} {@code
+   * fallback} draws no background on the CPU.
+   *
+   * @param shader the WGSL fragment shader to run on the GPU
+   * @param values up to 16 float parameters for the shader, or null for none
+   * @param fallback the background drawn on the CPU renderer, or null for none; cannot itself be a
+   *     shader background
+   */
+  static Background shader(Shader shader, float[] values, Background fallback) {
+    return new Program(shader, values, fallback);
+  }
+
+  /**
    * A two-color linear gradient ({@link #linear}).
    *
    * @param x1 horizontal start position in pixels or percent of the padding box
@@ -222,6 +242,57 @@ public sealed interface Background
         throw new IllegalArgumentException(
             "A background's vector needs positive finite dimensions; got " + w + "x" + h + ".");
       }
+    }
+  }
+
+  /**
+   * A custom WGSL shader background ({@link #shader}).
+   *
+   * @param shader the WGSL fragment shader to run on the GPU
+   * @param values up to 16 float parameters passed to the shader's {@code values} uniform
+   * @param fallback the background drawn on the CPU renderer, or null for none
+   */
+  record Program(Shader shader, float[] values, Background fallback) implements Background {
+
+    /** The maximum number of float parameters a shader background accepts. */
+    public static final int MAX_VALUES = 16;
+
+    public Program {
+      Objects.requireNonNull(shader, "shader");
+      values = values == null ? new float[0] : values.clone();
+      if (values.length > MAX_VALUES) {
+        throw new IllegalArgumentException(
+            "A shader background takes at most " + MAX_VALUES + " values, got " + values.length);
+      }
+      if (fallback instanceof Program) {
+        throw new IllegalArgumentException(
+            "A shader background's fallback cannot be another shader background.");
+      }
+    }
+
+    @Override
+    public float[] values() {
+      return values.clone();
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      return this == other
+          || other instanceof Program that
+              && shader.equals(that.shader)
+              && Arrays.equals(values, that.values)
+              && Objects.equals(fallback, that.fallback);
+    }
+
+    @Override
+    public int hashCode() {
+      return 31 * (31 * shader.hashCode() + Arrays.hashCode(values)) + Objects.hashCode(fallback);
+    }
+
+    @Override
+    public String toString() {
+      return "Program[shader=" + shader + ", values=" + Arrays.toString(values) + ", fallback="
+          + fallback + "]";
     }
   }
 

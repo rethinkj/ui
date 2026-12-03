@@ -2,6 +2,7 @@ package com.rethinkj.ui.render;
 
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 
+import com.rethinkj.ui.Background;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.gpu.BindGroup;
 import com.rethinkj.ui.gpu.Buffer;
@@ -139,6 +140,7 @@ public final class GpuRenderer implements AutoCloseable {
       const COLOR_GLYPH: u32 = 6u;
       const GRADIENT: u32 = 7u;
       const STOPS: u32 = 8u;
+      const SHADER: u32 = 9u;
       const RADIAL: u32 = 1u;
       const STRIPES: u32 = 2u;
 
@@ -718,6 +720,80 @@ public final class GpuRenderer implements AutoCloseable {
       """;
 
   /**
+   * Builds the WGSL for a custom {@link com.rethinkj.ui.Shader}: the scene shader plus the {@code
+   * values} uniform binding, the user's {@code shade(position, size)} function and the {@code
+   * fs_shader} fragment entry point that converts straight sRGB to premultiplied linear color and
+   * masks it like a gradient rectangle.
+   */
+  static String shaderWgsl(String source) {
+    // The user's source first, so that its directives, such as diagnostic(...), come before any
+    // declaration.
+    return source + "\n" + WGSL + "\n@group(2) @binding(0) var<uniform> values: array<vec4f, 4>;\n"
+        + """
+
+        @fragment
+        fn fs_shader(in: Varyings) -> @location(0) vec4f {
+          let instance = instances[in.index];
+          let point = in.position.xy / globals.scale;
+          let half_size = instance.rect.zw / 2.0;
+          let center = instance.rect.xy + half_size;
+          let radii = corner_radii(instance, half_size);
+          let box_borders = max(vec4f(bitcast<f32>(instance.shape.y), instance.borders.xyz),
+              vec4f(0.0));
+          let pad_origin = instance.rect.xy + vec2f(box_borders.w, box_borders.x);
+          let pad_size = max(instance.rect.zw - vec2f(box_borders.w + box_borders.y, box_borders.x + box_borders.z),
+              vec2f(0.0));
+          // A side whose border is transparent draws none: the fill reaches the edge there.
+          let hidden = (vec4u(instance.more.y) >> vec4u(16u, 17u, 18u, 19u)) & vec4u(1u);
+          let borders = select(box_borders, vec4f(0.0), hidden == vec4u(1u));
+          let raw = clamp(shade(point - pad_origin, pad_size), vec4f(0.0), vec4f(1.0));
+          let p = point - center;
+          var cover = coverage(distance(p, half_size, radii[corner(p)]));
+          if instance.clip != 0u {
+            cover *= clip_coverage(instance.clip, point);
+          }
+          let gap = instance.borders.w;
+          if gap >= 1.0 {
+            discard;
+          }
+          if gap > 0.0 {
+            cover *= arc(p, instance.radii.w, gap);
+          }
+          if cover <= 0.0 {
+            discard;
+          }
+          var fill_share = 1.0;
+          if any(borders > vec4f(0.0)) {
+            let inset = select(vec4f(-1.0 / globals.scale), borders, borders > vec4f(0.0));
+            let inner = half_size - (inset.wx + inset.yz) / 2.0;
+            fill_share = 0.0;
+            if inner.x > 0.0 && inner.y > 0.0 {
+              let q = point - (center + (inset.wx - inset.yz) / 2.0);
+              let c = corner(q);
+              let r = vec2f(
+                  min(max(radii[c] - select(borders.y, borders.w, c == 0u || c == 3u), 0.0),
+                      inner.x),
+                  min(max(radii[c] - select(borders.z, borders.x, c < 2u), 0.0), inner.y));
+              fill_share = coverage(distance_elliptic(q, inner, r));
+            }
+          }
+          let opacity = bitcast<f32>(instance.more.z);
+          let lin = linear_texel(vec4f(raw.rgb, 1.0)).rgb;
+          let shaded = vec4f(lin * raw.a, raw.a);
+          let fill = shaded * opacity + instance.fill * (1.0 - shaded.a);
+          let packed = instance.more.w;
+          let edge_a = f32(packed >> 24u) / 255.0 * opacity;
+          let edge_srgb = vec3f(
+              f32((packed >> 16u) & 0xFFu),
+              f32((packed >> 8u) & 0xFFu),
+              f32(packed & 0xFFu)) / 255.0;
+          let edge = vec4f(linear_texel(vec4f(edge_srgb, 1.0)).rgb * edge_a, edge_a);
+          return (edge + (fill - edge) * fill_share) * cover;
+        }
+        """;
+  }
+
+  /**
    * The second pass of {@link #drawForCompositor}: one triangle over the target that stores, for
    * each texel of the scene, alpha times its straight color encoded to sRGB. It returns that
    * decoded, as the sRGB target encodes what it is given.
@@ -775,6 +851,10 @@ public final class GpuRenderer implements AutoCloseable {
 
   /** Bytes of the uniform block: size, scale and padding, four floats. */
   private static final int GLOBALS_BYTES = 4 * Float.BYTES;
+  /** Bytes of one shader background's {@code values: array<vec4f, 4>} uniform block. */
+  private static final int SHADER_VALUES_BYTES = Background.Program.MAX_VALUES * Float.BYTES;
+  /** Minimum byte stride between slots in the shader values uniform buffer. */
+  private static final int MIN_SHADER_SLOT_STRIDE = 256;
   /** Room for this many instances and clips at first; both double when a scene needs more. */
   private static final long FIRST_INSTANCES = 256;
 
@@ -788,10 +868,16 @@ public final class GpuRenderer implements AutoCloseable {
   private final boolean ownsContext;
 
   private final Device device;
+  private final int shaderSlotStride;
   private Buffer globals;
   private final MemorySegment globalsData = Arena.ofAuto().allocate(GLOBALS_BYTES, Float.BYTES);
   private Buffer instances;
   private Buffer clips;
+  /** Uniform buffer holding one aligned slot per shader background in the scene, lazily sized. */
+  private Buffer shaderValues;
+
+  private BindGroup[] shaderValueGroups;
+  private MemorySegment shaderValuesData;
   /**
    * The atlas pages, one layer each, in a texture array as large as a page: without pages one
    * layer of 1 by 1, since the shader needs a texture bound. Replaced when a scene has more pages
@@ -870,6 +956,8 @@ public final class GpuRenderer implements AutoCloseable {
     this.context = context;
     this.ownsContext = ownsContext;
     device = context.device(null);
+    shaderSlotStride =
+        Math.max(MIN_SHADER_SLOT_STRIDE, device.limits().minUniformBufferOffsetAlignment());
     try {
       globals = device.createBuffer(
           "scene globals", GLOBALS_BYTES, BufferUsage.UNIFORM, BufferUsage.COPY_DST);
@@ -1143,6 +1231,77 @@ public final class GpuRenderer implements AutoCloseable {
     writePages(pages, atlas, resident);
     writePages(colorPages, colorAtlas, colorResident);
     writeImages(scene);
+    writeShaderValues(scene);
+  }
+
+  /**
+   * Uploads the uniform {@code values} of each shader background in {@code scene}, one aligned
+   * slot per entry in {@link Scene#shaders()}, growing the uniform buffer and its per-slot bind
+   * groups as needed.
+   */
+  private void writeShaderValues(Scene scene) {
+    List<Background.Program> shaders = scene.shaders();
+    if (shaders.isEmpty()) {
+      return;
+    }
+    int slots = shaders.size();
+    long neededBytes = (long) slots * shaderSlotStride;
+    if (shaderValues == null || shaderValues.size() < neededBytes) {
+      long limit = device.limits().maxBufferSize();
+      if (neededBytes > limit) {
+        throw new IllegalArgumentException("The scene's shader values take " + neededBytes
+            + " bytes, more than the device's limit of " + limit + " bytes for a buffer.");
+      }
+      int capacity = shaderValueGroups == null ? 1 : shaderValueGroups.length;
+      while (capacity < slots && (long) capacity * 2 * shaderSlotStride <= limit) {
+        capacity *= 2;
+      }
+      if (capacity < slots) {
+        capacity = slots;
+      }
+      long bytes = (long) capacity * shaderSlotStride;
+      Buffer newBuffer =
+          device.createBuffer("shader values", bytes, BufferUsage.UNIFORM, BufferUsage.COPY_DST);
+      BindGroup[] newGroups = new BindGroup[capacity];
+      int made = 0;
+      try {
+        for (int k = 0; k < capacity; k++) {
+          newGroups[k] = device.createBindGroup(
+              "shader values " + k,
+              context.shaderValuesLayout(),
+              new BindGroup.Entry(
+                  0, newBuffer, (long) k * shaderSlotStride, SHADER_VALUES_BYTES, null));
+          made++;
+        }
+      } catch (RuntimeException | Error e) {
+        for (int k = made - 1; k >= 0; k--) {
+          newGroups[k].close();
+        }
+        newBuffer.close();
+        throw e;
+      }
+      if (shaderValueGroups != null) {
+        for (int k = shaderValueGroups.length - 1; k >= 0; k--) {
+          shaderValueGroups[k].close();
+        }
+      }
+      if (shaderValues != null) {
+        shaderValues.close();
+      }
+      shaderValues = newBuffer;
+      shaderValueGroups = newGroups;
+      shaderValuesData = Arena.ofAuto().allocate(bytes, Float.BYTES);
+    }
+    MemorySegment slice = shaderValuesData.asSlice(0, neededBytes);
+    slice.fill((byte) 0);
+    for (int k = 0; k < slots; k++) {
+      float[] values = shaders.get(k).values();
+      long base = (long) k * shaderSlotStride;
+      for (int j = 0; j < values.length; j++) {
+        slice.set(JAVA_FLOAT, base + (long) j * Float.BYTES, values[j]);
+      }
+    }
+    device.queue().writeBuffer(shaderValues, 0, slice);
   }
 
   /**
@@ -1369,32 +1528,69 @@ public final class GpuRenderer implements AutoCloseable {
    * bound for. Instances that are not images read nothing of it.
    */
   private void recordPass(CommandEncoder encoder, TextureView target, Scene scene) {
-    RenderPipeline pipeline = context.pipeline(target.format());
+    TextureFormat format = target.format();
+    RenderPipeline pipeline = context.pipeline(format);
+    List<Background.Program> shaders = scene.shaders();
+    RenderPipeline[] shaderPipelines =
+        shaders.isEmpty() ? null : new RenderPipeline[shaders.size()];
+    for (int k = 0; k < shaders.size(); k++) {
+      shaderPipelines[k] = context.shaderPipeline(shaders.get(k).shader(), format);
+    }
     int count = scene.count();
     try (RenderPass pass = encoder.beginRenderPass("scene", target, new Color(0, 0, 0, 0))) {
       if (count > 0) {
+        RenderPipeline active = pipeline;
         pass.setPipeline(pipeline);
         pass.setBindGroup(0, group);
         BindGroup bound = context.blank();
         pass.setBindGroup(1, bound);
         int start = 0;
         List<Image> drawn = scene.images();
-        for (int i = 0; i < count && !drawn.isEmpty(); i++) {
-          if (scene.getInt(i, Scene.KIND) != Scene.IMAGE) {
-            continue;
-          }
-          BindGroup group = context.imageGroup(drawn.get(scene.getInt(i, Scene.IMAGE_INDEX)));
-          if (group != bound) {
+        boolean split = !drawn.isEmpty() || !shaders.isEmpty();
+        for (int i = 0; i < count && split; i++) {
+          int kind = scene.getInt(i, Scene.KIND);
+          if (kind == Scene.SHADER) {
             if (i > start) {
+              if (active != pipeline) {
+                pass.setPipeline(pipeline);
+                active = pipeline;
+              }
               pass.draw(4, i - start, 0, start);
             }
-            pass.setBindGroup(1, group);
-            bound = group;
-            start = i;
+            int shaderIndex = scene.getInt(i, Scene.SHADER_INDEX);
+            RenderPipeline shaderPipeline = shaderPipelines[shaderIndex];
+            if (active != shaderPipeline) {
+              pass.setPipeline(shaderPipeline);
+              active = shaderPipeline;
+            }
+            pass.setBindGroup(2, shaderValueGroups[shaderIndex]);
+            pass.draw(4, 1, 0, i);
+            i += scene.getInt(i, Scene.SHADER_FALLBACK) & 0xFFFF;
+            start = i + 1;
+          } else if (kind == Scene.IMAGE) {
+            BindGroup imageGroup =
+                context.imageGroup(drawn.get(scene.getInt(i, Scene.IMAGE_INDEX)));
+            if (imageGroup != bound) {
+              if (i > start) {
+                if (active != pipeline) {
+                  pass.setPipeline(pipeline);
+                  active = pipeline;
+                }
+                pass.draw(4, i - start, 0, start);
+              }
+              pass.setBindGroup(1, imageGroup);
+              bound = imageGroup;
+              start = i;
+            }
           }
         }
-        // One quad per instance, a triangle strip of four vertices: instances in order.
-        pass.draw(4, count - start, 0, start);
+        if (count > start) {
+          if (active != pipeline) {
+            pass.setPipeline(pipeline);
+          }
+          // One quad per instance, a triangle strip of four vertices: instances in order.
+          pass.draw(4, count - start, 0, start);
+        }
       }
     }
   }
@@ -1463,6 +1659,13 @@ public final class GpuRenderer implements AutoCloseable {
 
   /** Closes the renderer's own objects on the device, newest first. */
   private void closeOwn() {
+    if (shaderValueGroups != null) {
+      for (int k = shaderValueGroups.length - 1; k >= 0; k--) {
+        if (shaderValueGroups[k] != null && !shaderValueGroups[k].isClosed()) {
+          shaderValueGroups[k].close();
+        }
+      }
+    }
     for (GpuObject object : new GpuObject[] {
       convert,
       unconvertedGroup,
@@ -1476,6 +1679,7 @@ public final class GpuRenderer implements AutoCloseable {
       colorAtlas,
       atlasView,
       atlas,
+      shaderValues,
       clips,
       instances,
       globals
