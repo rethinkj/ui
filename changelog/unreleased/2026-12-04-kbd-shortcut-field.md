@@ -1,0 +1,1 @@
+- Added `Kbd`, which shows a key or key combination as keycaps in the platform's naming, and `ShortcutField`, a field that records the next key combination while it has the focus, with a `Prop` overload for `Editing` forms.

@@ -238,6 +238,11 @@ public interface Texts {
     return "Browse";
   }
 
+  /** The placeholder of an empty {@link ShortcutField}. */
+  default String pressShortcut() {
+    return "Press a shortcut";
+  }
+
   // Date picker
 
   /** The first day of a week in the calendar's rows: {@link DayOfWeek#SUNDAY} in English. */
