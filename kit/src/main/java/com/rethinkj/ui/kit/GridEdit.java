@@ -601,12 +601,15 @@ final class GridEdit {
 
   /**
    * The editable cells that a change of the selection reaches: the selected ones in cells, else
-   * the cursor's alone; none when they are more than the copy limit.
+   * the cursor's alone; none when they are more than the edit limit.
    */
   private static List<int[]> targets(Build b) {
     Selection sel = b.sel;
     int n = b.columns.size();
     List<int[]> cells = new ArrayList<>();
+    if (b.o.editLimit == 0) {
+      return cells;
+    }
     List<Range> ranges = sel.ranges();
     if (!b.cells || ranges.isEmpty()) {
       int column = n == 0 ? -1 : Math.clamp(sel.column(), 0, n - 1);
@@ -617,7 +620,7 @@ final class GridEdit {
     }
     List<int[]> spans = DataGrid.rowSpans(ranges);
     BitSet shown = DataGrid.shownColumns(ranges, n);
-    if (DataGrid.cellCount(ranges, n) > b.o.copyLimit) {
+    if (DataGrid.cellCount(ranges, n) > b.o.editLimit) {
       return cells;
     }
     for (int[] span : spans) {
@@ -675,7 +678,7 @@ final class GridEdit {
       for (List<String> fields : rows) {
         count += fields.size();
       }
-      if (count > b.o.copyLimit) {
+      if (count > b.o.editLimit) {
         return;
       }
       int top = sel.row();

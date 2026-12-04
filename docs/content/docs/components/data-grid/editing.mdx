@@ -59,6 +59,7 @@ For typed records or POJOs, use `options().onCommit(table, (row, value) -> error
 | --- | --- |
 | `onCommit((row, column, value) -> error)` | Accepts an edit (`return null`) or rejects it with an error message |
 | `onPaste(cells)` | Receives pasted `CellValue(row, column, value)` entries in one batch |
+| `editLimit(cells)` | Maximum cells pasted, cleared, or set to NULL in one operation (default `100,000`); `0` disables these operations. Independent of `copyLimit` |
 | `onInsertRow(after)`, `onDeleteRows(ranges)`, `appendRow()` | Row insertion/deletion (`appendRow()` adds a trailing `*` row for quick entry) |
 | `status(rows, cells)` | Row/cell status badges (`UNCHANGED`, `CHANGED`, `NEW`, `DELETED`, `ERROR`) |
 | `errors((row, column) -> message)` | Error tooltip message for cells with `Status.ERROR` |

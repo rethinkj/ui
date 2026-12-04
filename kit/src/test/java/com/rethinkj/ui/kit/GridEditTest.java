@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
@@ -802,6 +803,49 @@ class GridEditTest {
     assertEquals("keep", app.clipboard().read());
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"delete", "null", "single", "matrix"})
+  void delegatingCopyDoesNotLimitPastingOrClearing(String operation) throws IOException {
+    Ledger ledger = new Ledger(T, 40);
+    List<DataGrid.Copy> copies = new ArrayList<>();
+    ledger.more = o -> o.copyLimit(0, copies::add);
+    App<Ledger> app = start(ledger);
+    ledger.selection.select(0, 3);
+    ledger.selection.extend(1, 3);
+    app.clipboard().write("keep");
+    run(app, "key C control\nframe");
+    assertEquals("keep", app.clipboard().read());
+    assertEquals(1, copies.size(), "copy with zero limit delegates to handler");
+    copies.clear();
+    switch (operation) {
+      case "delete" -> {
+        run(app, "key Delete\nframe");
+        assertNull(ledger.changes.cell(0, 3));
+        assertNull(ledger.changes.cell(1, 3));
+      }
+      case "null" -> {
+        run(app, "key 0 control\nframe");
+        assertNull(ledger.changes.cell(0, 3));
+        assertNull(ledger.changes.cell(1, 3));
+      }
+      case "single" -> {
+        app.clipboard().write("42");
+        run(app, "key V control\nframe");
+        assertEquals("42", ledger.changes.cell(0, 3));
+        assertEquals("42", ledger.changes.cell(1, 3));
+      }
+      case "matrix" -> {
+        ledger.selection.select(0, 3);
+        app.clipboard().write("42\n43");
+        run(app, "key V control\nframe");
+        assertEquals("42", ledger.changes.cell(0, 3));
+        assertEquals("43", ledger.changes.cell(1, 3));
+      }
+      default -> throw new IllegalArgumentException("Unknown operation: " + operation);
+    }
+    assertTrue(copies.isEmpty(), "edit operations should not trigger copy handler");
+  }
+
   @Test
   void pastedTextGoesFromTheCursorOnAndASingleValueIntoEverySelectedCell() throws IOException {
     Ledger ledger = new Ledger(T, 40);
@@ -1087,5 +1131,75 @@ class GridEditTest {
         press role=gridcell label="2026-11-25"
         frame""");
     assertEquals("2026-11-25 00:00", changes.cell(1, 0));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"selection", "matrix"})
+  void editLimitCapsPasteTargetsAndMatrix(String mode) throws IOException {
+    Ledger ledger = new Ledger(T, 2);
+    ledger.more = o -> o.copyLimit(10).editLimit(1);
+    App<Ledger> app = start(ledger);
+
+    ledger.selection.select(0, 3);
+    if (mode.equals("selection")) {
+      ledger.selection.extend(1, 3);
+    }
+
+    String original0 = ledger.changes.cell(0, 3);
+    String original1 = ledger.changes.cell(1, 3);
+    List<DataGrid.Range> originalSelection = List.copyOf(ledger.selection.ranges());
+    assertTrue(ledger.changes.changes().isEmpty());
+
+    app.clipboard().write(mode.equals("selection") ? "42" : "42\n43");
+    run(app, "key V control\nframe");
+
+    assertTrue(ledger.changes.changes().isEmpty());
+    assertEquals(original0, ledger.changes.cell(0, 3));
+    assertEquals(original1, ledger.changes.cell(1, 3));
+    assertEquals(originalSelection, List.copyOf(ledger.selection.ranges()));
+
+    ledger.more = o -> o.copyLimit(10).editLimit(2);
+    app.invalidate();
+    run(app, "frame");
+
+    run(app, "key V control\nframe");
+    assertEquals(2, ledger.changes.changes().size());
+    if (mode.equals("selection")) {
+      assertEquals("42", ledger.changes.cell(0, 3));
+      assertEquals("42", ledger.changes.cell(1, 3));
+    } else {
+      assertEquals("42", ledger.changes.cell(0, 3));
+      assertEquals("43", ledger.changes.cell(1, 3));
+    }
+  }
+
+  @Test
+  void zeroEditLimitBlocksCursorPasteAndClearButNotCopy() throws IOException {
+    assertThrows(IllegalArgumentException.class, () -> DataGrid.options().editLimit(-1));
+
+    Ledger ledger = new Ledger(T, 2);
+    ledger.more = o -> o.copyLimit(10).editLimit(0);
+    App<Ledger> app = start(ledger);
+
+    ledger.selection.select(0, 3);
+    app.invalidate();
+    run(app, "frame");
+    assertEquals("10.00", ledger.changes.cell(0, 3));
+
+    run(app, "key C control\nframe");
+    assertEquals("10.00", app.clipboard().read());
+
+    run(app, "key Delete\nframe");
+    assertEquals("10.00", ledger.changes.cell(0, 3));
+    assertTrue(ledger.changes.changes().isEmpty());
+
+    run(app, "key 0 control\nframe");
+    assertEquals("10.00", ledger.changes.cell(0, 3));
+    assertTrue(ledger.changes.changes().isEmpty());
+
+    app.clipboard().write("42");
+    run(app, "key V control\nframe");
+    assertEquals("10.00", ledger.changes.cell(0, 3));
+    assertTrue(ledger.changes.changes().isEmpty());
   }
 }

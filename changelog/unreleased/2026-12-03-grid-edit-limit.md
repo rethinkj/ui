@@ -1,0 +1,1 @@
+- Give DataGrid paste and clear their own `editLimit`, so delegating copies with `copyLimit(0, handler)` no longer prevents editing a selection.

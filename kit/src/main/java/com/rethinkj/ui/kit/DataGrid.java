@@ -2286,6 +2286,7 @@ public final class DataGrid {
     String nullText = "";
     String noValueText = "NULL";
     long copyLimit = 100_000;
+    long editLimit = 100_000;
     ObjLongConsumer<Copy> onLargeCopy;
     Menu.State menu;
     CellMenu menuItems;
@@ -2465,6 +2466,22 @@ public final class DataGrid {
     }
 
     /**
+     * Limits a paste, clear, or set-NULL operation sent to {@link #onPaste(Consumer)} to {@code cells} cells,
+     * 100 000 unless set, independently of {@link #copyLimit(long)}. A larger operation is ignored;
+     * 0 disables these operations, including on the cursor's cell alone. Does not limit an edit
+     * sent to {@link #onCommit(Commit)} or inserting and deleting rows.
+     *
+     * @throws IllegalArgumentException if {@code cells} is negative
+     */
+    public Options editLimit(long cells) {
+      if (cells < 0) {
+        throw new IllegalArgumentException("editLimit must not be negative");
+      }
+      this.editLimit = cells;
+      return this;
+    }
+
+    /**
      * Hands a copy beyond the limit, or with rows not loaded, to {@code handler}, together with the
      * effective cell limit. This leaves the limit as it is: 100 000 unless {@link #copyLimit(long)}
      * sets another. Null clears the handler.
@@ -2595,7 +2612,7 @@ public final class DataGrid {
      * Lets Control+V and Shift+Insert paste tab-separated text, as {@link #copyText} writes it and
      * spreadsheets copy it ({@link #parseText}), from the cursor's cell on, and Delete clear the
      * selected cells and Control+0 set them NULL: told the editable cells and their new values as
-     * one change, at most {@link #copyLimit} cells. A single value pastes into every selected cell.
+     * one change, at most {@link #editLimit(long)} cells. A single value pastes into every selected cell.
      * Clearing gives NULL in a {@link Column#nullable} column and empty text in another column of
      * text. Pasting reads {@link #copy}'s clipboard, and a field equal to a {@link #nullText} that
      * is not empty is NULL.
