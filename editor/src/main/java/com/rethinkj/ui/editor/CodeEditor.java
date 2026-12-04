@@ -597,14 +597,19 @@ public final class CodeEditor {
     private String baseText;
     private String baseDisplayed;
     private String[] baseLines = new String[0];
+    private Diff.BaseIndex baseIndex;
     private Highlighter baseHighlighter;
     private Object[] baseHighlightStates;
     private String diffedBase;
     private String diffedText;
+    private long diffedRevision = -1;
     private Diff baseDiff = new Diff(0, 0, List.of());
     private List<Change> baseChanges = List.of();
     private String[] baseNewLines = new String[0];
     private int[] baseNewStarts = {0};
+    private String markerSlotsText;
+    private List<Marker> markerSlotsMarkers;
+    private int markerSlotsCached;
     private final Popover.State changePopover = new Popover.State();
     private int changeHunk = -1;
     private int changeLine = -1;
@@ -983,10 +988,12 @@ public final class CodeEditor {
     private void clearBaseDiff() {
       baseDisplayed = null;
       baseLines = new String[0];
+      baseIndex = null;
       baseHighlighter = null;
       baseHighlightStates = null;
       diffedBase = null;
       diffedText = null;
+      diffedRevision = -1;
       baseDiff = new Diff(0, 0, List.of());
       baseChanges = List.of();
       baseNewLines = new String[0];
@@ -1021,18 +1028,32 @@ public final class CodeEditor {
         if (baseChanged) {
           baseDisplayed = displayed(baseText);
           baseLines = Diff.splitLines(baseDisplayed);
+          baseIndex = new Diff.BaseIndex(baseLines);
           baseHighlighter = null;
           baseHighlightStates = null;
         }
-        String[] newLines = Diff.splitLines(text);
-        int[] newStarts = Diff.lineStarts(newLines);
-        Diff nextDiff = Diff.diffLines(baseLines, newLines);
+        String[] newLines;
+        int[] newStarts;
+        if (!textChanged) {
+          newLines = baseNewLines;
+          newStarts = baseNewStarts;
+        } else if (diffedText != null && baseNewLines.length > 0) {
+          Diff.Split split =
+              updateSplit(diffedText, diffedRevision, baseNewLines, baseNewStarts, text);
+          newLines = split.lines();
+          newStarts = split.starts();
+        } else {
+          newLines = Diff.splitLines(text);
+          newStarts = Diff.lineStarts(newLines);
+        }
+        Diff nextDiff = Diff.diffLines(baseIndex, newLines);
         List<Change> nextChanges = nextDiff.changes(text, newStarts);
         if (changePopover.isOpen() && (baseChanged || !nextDiff.equals(baseDiff))) {
           closeChangePopover();
         }
         diffedBase = baseText;
         diffedText = text;
+        diffedRevision = builtRevision;
         baseDiff = nextDiff;
         baseChanges = nextChanges;
         baseNewLines = newLines;
@@ -1044,6 +1065,52 @@ public final class CodeEditor {
       } else if (changeHunk < 0 || changeHunk >= baseDiff.hunks().size()) {
         closeChangePopover();
       }
+    }
+
+    private Diff.Split updateSplit(
+        String oldText, long oldRev, String[] oldLines, int[] oldStarts, String newText) {
+      if (oldRev >= 0 && oldRev < builtRevision) {
+        List<TextEdit> logged = field.editsSince(oldRev, newText);
+        if (logged.size() == 1) {
+          TextEdit e = logged.getFirst();
+          if (e.from() >= 0
+              && e.to() >= e.from()
+              && e.to() <= oldText.length()
+              && oldText.length() - (e.to() - e.from()) + e.text().length() == newText.length()) {
+            return Diff.updateLines(oldText, oldLines, oldStarts, newText, e.from(), e.to());
+          }
+        }
+      }
+      int oldLen = oldText.length();
+      int newLen = newText.length();
+      int minLen = Math.min(oldLen, newLen);
+      int prefix = 0;
+      while (prefix < minLen && oldText.charAt(prefix) == newText.charAt(prefix)) {
+        prefix++;
+      }
+      int oldEnd = oldLen;
+      int newEnd = newLen;
+      while (oldEnd > prefix
+          && newEnd > prefix
+          && oldText.charAt(oldEnd - 1) == newText.charAt(newEnd - 1)) {
+        oldEnd--;
+        newEnd--;
+      }
+      return Diff.updateLines(oldText, oldLines, oldStarts, newText, prefix, oldEnd);
+    }
+
+    private int markerSlotsFor(String text, List<Marker> markers) {
+      if (markers.isEmpty()) {
+        return 0;
+      }
+      if (text == markerSlotsText && markers == markerSlotsMarkers) {
+        return markerSlotsCached;
+      }
+      int slots = maxMarkersPerLine(text, markers);
+      markerSlotsText = text;
+      markerSlotsMarkers = markers;
+      markerSlotsCached = slots;
+      return slots;
     }
 
     private Object[] baseStartStates(Highlighter highlighter) {
@@ -1689,13 +1756,46 @@ public final class CodeEditor {
     /** A string built at {@code revision}, by its hash and length. */
     private record Built(long hash, int length, long revision) {}
 
-    /** FNV-1a over the characters: unlike {@link String#hashCode}, "Aa" and "BB" differ. */
+    /** 64-bit hash over all characters: unlike {@link String#hashCode}, "Aa" and "BB" differ. */
     private static long hash(String text) {
-      long hash = 0xcbf29ce484222325L;
-      for (int i = 0; i < text.length(); i++) {
-        hash = (hash ^ text.charAt(i)) * 0x100000001b3L;
+      int len = text.length();
+      long h0 = 0x9e3779b97f4a7c15L ^ len;
+      long h1 = 0xbf58476d1ce4e5b9L;
+      long h2 = 0x94d049bb133111ebL;
+      long h3 = 0xcbf29ce484222325L;
+      int i = 0;
+      int limit = len - 15;
+      for (; i < limit; i += 16) {
+        long w0 = ((long) text.charAt(i) << 48)
+            | ((long) text.charAt(i + 1) << 32)
+            | ((long) text.charAt(i + 2) << 16)
+            | text.charAt(i + 3);
+        long w1 = ((long) text.charAt(i + 4) << 48)
+            | ((long) text.charAt(i + 5) << 32)
+            | ((long) text.charAt(i + 6) << 16)
+            | text.charAt(i + 7);
+        long w2 = ((long) text.charAt(i + 8) << 48)
+            | ((long) text.charAt(i + 9) << 32)
+            | ((long) text.charAt(i + 10) << 16)
+            | text.charAt(i + 11);
+        long w3 = ((long) text.charAt(i + 12) << 48)
+            | ((long) text.charAt(i + 13) << 32)
+            | ((long) text.charAt(i + 14) << 16)
+            | text.charAt(i + 15);
+        h0 = (h0 ^ w0) * 0x100000001b3L;
+        h1 = (h1 ^ w1) * 0x100000001b3L;
+        h2 = (h2 ^ w2) * 0x100000001b3L;
+        h3 = (h3 ^ w3) * 0x100000001b3L;
       }
-      return hash;
+      long h = h0 ^ Long.rotateLeft(h1, 17) ^ Long.rotateLeft(h2, 31) ^ Long.rotateLeft(h3, 47);
+      for (; i < len; i++) {
+        h = (h ^ text.charAt(i)) * 0x100000001b3L;
+      }
+      h ^= h >>> 33;
+      h *= 0xff51afd7ed558ccdL;
+      h ^= h >>> 33;
+      h *= 0xc4ceb9fe1a85ec53L;
+      return h ^ (h >>> 33);
     }
 
     // The string before the oldest step the field's log keeps, and one per step: 200 steps.
@@ -1981,7 +2081,7 @@ public final class CodeEditor {
       allChanges.addAll(markupChanges);
     }
     String builtText = state.builtText;
-    int markerSlots = Math.max(state.minMarkerSlots, maxMarkersPerLine(builtText, markers));
+    int markerSlots = Math.max(state.minMarkerSlots, state.markerSlotsFor(builtText, markers));
     List<InlayHint> inlayHints = marks.hints();
     if (!inlayHints.isEmpty()) {
       List<El.Hint> fieldHints = new ArrayList<>(inlayHints.size());
@@ -2500,26 +2600,19 @@ public final class CodeEditor {
       return n;
     }
     Arrays.sort(positions, 0, n);
-    int max = 0;
-    int currentLine = -1;
-    int count = 0;
-    int cursor = 0;
-    int line = 0;
-    for (int i = 0; i < n; i++) {
+    int max = 1;
+    int count = 1;
+    for (int i = 1; i < n; i++) {
+      int prev = positions[i - 1];
       int pos = positions[i];
-      while (cursor < pos) {
-        if (text.charAt(cursor++) == '\n') {
-          line++;
-        }
-      }
-      if (line != currentLine) {
-        currentLine = line;
-        count = 1;
-      } else {
+      int nl = prev < pos ? text.indexOf('\n', prev) : -1;
+      if (nl < 0 || nl >= pos) {
         count++;
-      }
-      if (count > max) {
-        max = count;
+        if (count > max) {
+          max = count;
+        }
+      } else {
+        count = 1;
       }
     }
     return max;
