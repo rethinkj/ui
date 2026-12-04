@@ -287,8 +287,12 @@ class ChoiceTest {
     // which has not been drawn yet, so the next move must still map against the drawn rail.
     run(
         app,
-        "down %s,%s\nmove %s,%s\nmove %s,%s\nup %s,%s"
-            .formatted(tickX - 16, y, tickX - 4, y, tickX, y, tickX, y));
+        String.join(
+            "\n",
+            "down " + (tickX - 16) + "," + y,
+            "move " + (tickX - 4) + "," + y,
+            "move " + tickX + "," + y,
+            "up " + tickX + "," + y));
     assertEquals(
         85, value[0], "queued moves in one frame keep mapping against the drawn track width");
   }
