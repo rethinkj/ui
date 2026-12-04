@@ -396,6 +396,9 @@ public final class Script {
           needsFrame(line, app, "nothing can take the key");
           Key key = new Key(name, modifiers, false);
           if (!"up".equals(half)) {
+            if (name.equals("CapsLock")) {
+              app.toggleCapsLock();
+            }
             app.keyDown(key);
           }
           if (!"down".equals(half)) {

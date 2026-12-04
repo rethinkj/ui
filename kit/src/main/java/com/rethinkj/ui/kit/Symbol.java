@@ -7,7 +7,7 @@ import java.util.Locale;
 
 /**
  * The icons of the default icon font, {@link com.rethinkj.ui.text.Font#icons()} (Fluent
- * UI System Icons), that the kit names: 141 of them, for a database tool, the parts of a
+ * UI System Icons), that the kit names: 142 of them, for a database tool, the parts of a
  * window, the data in a table and a desktop's sound, display, network and session. {@link
  * Icon#icon} shows one.
  *
@@ -96,6 +96,7 @@ public enum Symbol implements Icon {
   INFO(0xE736, 0xF4A2, 0xF4A3, 0xF4A4, 0xF4A5, 0xF0059, 0xF005A),
   KEY(0, 0xE740, 0xF4B6, 0xF4B7, 0, 0xE741, 0),
   KEY_MULTIPLE(0, 0xF0274, 0xE745, 0xF0275, 0, 0, 0),
+  KEYBOARD_SHIFT_UPPERCASE(0, 0xE752, 0xE753, 0xF4C0, 0, 0, 0),
   LIGHTBULB(0, 0xF4D5, 0xF4D6, 0xF4D7, 0xF07C, 0xF07D, 0xF07E),
   LINK(0xE770, 0xF4E3, 0xF4E4, 0xF4E5, 0xF4E6, 0xE771, 0xF4E7),
   LOCATION(0xF4F6, 0xF4F7, 0xF4F8, 0xF4F9, 0xF4FA, 0, 0xE77C),

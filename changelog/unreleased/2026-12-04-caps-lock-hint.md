@@ -1,0 +1,1 @@
+- `WindowState` now reports whether Caps Lock is on (`capsLock()`), updated from the window via `App.capsLock(boolean)` and toggled in headless scripts with `key CapsLock`. `TextField.revealable` shows a subtle Caps Lock warning icon (`role=status`, `Texts.capsLockOn()`) next to the reveal button while the field has the focus and Caps Lock is on.

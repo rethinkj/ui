@@ -329,6 +329,7 @@ public final class App<S> {
   private boolean caretOn;
   private boolean active = true; // the window has the system's keyboard focus
   private boolean maximized; // the window is maximized
+  private boolean capsLock; // Caps Lock is on, as the window last reported it
   private Object secondary; // the identity of the element a secondary press is on, until it is up
   private FieldMenu.Open fieldMenu; // the menu of a field that is open, El#fieldMenu
   private Object fieldMenuShown; // the field whose menu was attached last, for lookedRows
@@ -2770,6 +2771,35 @@ public final class App<S> {
   }
 
   /**
+   * Caps Lock turned on or off, as a window reports it ({@link com.rethinkj.ui.window.WindowLoop}
+   * passes it on); off until this says otherwise. A change builds the view again in the next {@link
+   * #frame}, in which {@link WindowState#CURRENT} says it, so that a password field can warn when
+   * Caps Lock is on.
+   */
+  public void capsLock(boolean on) {
+    enqueue(() -> {
+      if (this.capsLock == on) {
+        return false;
+      }
+      this.capsLock = on;
+      return true;
+    });
+  }
+
+  /** Whether Caps Lock is on, as last reported ({@link #capsLock(boolean)}). */
+  boolean capsLock() {
+    return capsLock;
+  }
+
+  /** Toggles Caps Lock at its turn in the input queue, for {@link Script}. */
+  void toggleCapsLock() {
+    enqueue(() -> {
+      this.capsLock = !this.capsLock;
+      return true;
+    });
+  }
+
+  /**
    * Sets how text is rasterized and blended, {@link TextRendering#platform} until this is called.
    * Tests pin it, so that their images are the same on every platform.
    */
@@ -4437,7 +4467,8 @@ public final class App<S> {
     El built = Windows.CURRENT.with(
         windows,
         () -> WindowState.CURRENT.with(
-            new WindowState(active, maximized, scale, systemFonts), () -> view.apply(state)));
+            new WindowState(active, maximized, scale, systemFonts, capsLock),
+            () -> view.apply(state)));
     buildNanos += System.nanoTime() - start;
     El.fix(built);
     shown = applyLooks(built, ids);

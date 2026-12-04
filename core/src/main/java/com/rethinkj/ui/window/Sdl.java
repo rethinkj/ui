@@ -115,6 +115,7 @@ final class Sdl {
   static final int KMOD_CTRL = 0x00C0;
   static final int KMOD_ALT = 0x0300;
   static final int KMOD_GUI = 0x0C00;
+  static final int KMOD_CAPS = 0x2000;
 
   // Window properties
   static final String PROP_WINDOW_WIN32_HWND_POINTER = "SDL.window.win32.hwnd";

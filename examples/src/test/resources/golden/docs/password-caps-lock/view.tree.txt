@@ -1,0 +1,6 @@
+el 0,0 224x48
+  el 12,12 200x24
+    text #password role=textbox label="Password" "•••••••" 12,12 200x24 password focused caret 7
+    el role=button label="Show password" 190,14 20x20
+      text label="eye" "\u{E5F1}" 192,16 16x16
+    text role=status label="Caps Lock is on" "\u{E752}" 172,16 16x16

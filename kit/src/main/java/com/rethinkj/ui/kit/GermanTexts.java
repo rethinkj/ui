@@ -213,6 +213,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String capsLockOn() {
+    return "Feststelltaste ist aktiviert";
+  }
+
+  @Override
   public String increase() {
     return "Erhöhen";
   }
