@@ -78,6 +78,7 @@ class DocsExamplesTest {
       Map.entry("cards-window", List.of("view")),
       Map.entry("button-options", List.of("menu")),
       Map.entry("button-confirm", List.of("armed")),
+      Map.entry("slider-options", List.of("view")),
       Map.entry("choices", List.of("view")),
       Map.entry("growing-text-area", List.of("view")),
       Map.entry("calendar", List.of("view")),
@@ -87,6 +88,7 @@ class DocsExamplesTest {
       Map.entry("combo-entries", List.of("open")),
       Map.entry("combo-free", List.of("open")),
       Map.entry("field-states", List.of("view")),
+      Map.entry("kbd", List.of("view")),
       Map.entry("label-variants", List.of("view")),
       Map.entry("hue-button", List.of("open")),
       Map.entry("command-palette", List.of("tables")),
@@ -187,6 +189,7 @@ class DocsExamplesTest {
     controls(all, "button-confirm", Controls::buttonConfirm, 248, 80);
     controls(all, "toggles", Controls::toggles, 240, 110);
     controls(all, "choices", Controls::choices, 320, 260);
+    controls(all, "slider-options", Controls::sliderOptions, 284, 48);
     controls(all, "swatches", Controls::swatches, 460, 140);
     controls(all, "hue-button", Controls::huePickerButton, 460, 140);
     controls(all, "combos", Controls::combos, 360, 240);
@@ -195,6 +198,7 @@ class DocsExamplesTest {
     controls(all, "combo-entries", Controls::comboEntries, 460, 240);
     controls(all, "combo-free", Controls::comboFree, 268, 162);
     controls(all, "field-states", Controls::fieldStates, 344, 154);
+    controls(all, "kbd", Controls::kbd, 288, 132);
     controls(all, "label-variants", Controls::labelVariants, 368, 262);
     controls(all, "typed", Controls::typed, 360, 420);
     controls(all, "fields", Controls::fields, 360, 400);

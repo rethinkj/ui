@@ -171,6 +171,64 @@ class ChoiceTest {
     assertEquals(0, value[0]);
   }
 
+  @Test
+  void aSliderWithOptionsSnapsToDetentsShowsItsReadoutAndKeepsSlotPressesApart()
+      throws IOException {
+    int[] value = {100};
+    int[] leadingPresses = {0};
+    App<Object> app = new App<>(
+        new Object(),
+        x -> col()
+            .child(Slider.slider(
+                    value[0],
+                    50,
+                    200,
+                    5,
+                    v -> value[0] = v,
+                    Slider.options()
+                        .detents(25, 100, 133, 200, 250)
+                        .readout(v -> v + "%")
+                        .leading(Button.icon(
+                            Button.Variant.GHOST,
+                            Symbol.ARROW_UNDO,
+                            "Reset",
+                            () -> leadingPresses[0]++)))
+                .label("Zoom")
+                .w(260)));
+    run(app, "focus role=slider\nkey PageUp");
+    assertEquals(133, value[0], "PageUp jumps to the next detent, even off the step grid");
+    assertTrue(app.tree().dump().contains("\"133%\""), "readout updates with the value");
+    run(app, "key PageUp");
+    assertEquals(200, value[0], "out-of-range detents are ignored");
+    run(app, "key PageDown\nframe\nkey PageDown\nframe\nkey PageDown");
+    assertEquals(85, value[0], "past the first detent, PageDown falls back to a page move");
+    run(app, "key ArrowRight");
+    assertEquals(90, value[0], "arrows still move by step");
+    run(app, "key Home");
+    assertEquals(50, value[0]);
+    run(app, "key End");
+    assertEquals(200, value[0]);
+    run(app, "press role=button label=\"Reset\"");
+    assertEquals(1, leadingPresses[0], "the leading slot takes its own press");
+    assertEquals(200, value[0], "pressing a slot does not move the knob");
+    run(app, "focus role=button label=\"Reset\"\nkey Home");
+    assertEquals(200, value[0], "a key for a focused slot is not the slider's");
+    // The rail is the 4px-tall track inside the slider; pressing 4px past 133 snaps magnetically.
+    float[] rail = StructureTest.rect(StructureTest.line(app.tree().dump(), "x4"));
+    float xNear133 = rail[0] + rail[2] * (133 - 50) / 150f + 4;
+    run(app, "press " + xNear133 + "," + (rail[1] + rail[3] / 2));
+    assertEquals(133, value[0], "pointer press near a detent snaps magnetically to it");
+
+    int[] offGrid = {9};
+    App<Object> ends = new App<>(
+        new Object(),
+        x -> col()
+            .child(Slider.slider(
+                offGrid[0], 0, 10, 3, v -> offGrid[0] = v, Slider.options().detents(10))));
+    run(ends, "focus role=slider\nkey PageUp\nframe\nkey End");
+    assertEquals(10, offGrid[0], "End does not drop a detent at max back to the last stop");
+  }
+
   /** As WAI-ARIA's radio group: with none checked, Space checks the first; then nothing more. */
   @Test
   void spaceChecksTheFirstChoiceOfAGroupWithoutOne() throws IOException {
