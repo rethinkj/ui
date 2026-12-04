@@ -652,12 +652,24 @@ final class Routing {
 
     Path best = null;
     double bestLimit = limit;
+    int tested = 0;
+    int[] strip1 = null;
+    int[] hit1 = null;
+    int[] strip2 = null;
+    int[] hit2 = null;
     // 1. Flat minimum region [midLo, midHi] in ascending row order.
     if (floor + spanY + penalty < bestLimit) {
       for (int i = midLo; i <= midHi; i++) {
         if (best != null && floor + spanY + penalty >= best.cost - EPSILON) {
           break;
         }
+        if (tested == 2) {
+          strip1 = obstacles.verticalStrip(c1Init, stub);
+          hit1 = obstacles.verticalHitStrip(strip1, c1Init);
+          strip2 = obstacles.verticalStrip(c2Init, stub);
+          hit2 = obstacles.verticalHitStrip(strip2, c2Init);
+        }
+        tested++;
         double cut = best == null ? limit : Math.min(limit, best.cost - EPSILON);
         if (detourInto(
             scratch,
@@ -667,6 +679,7 @@ final class Routing {
             toSide,
             qx,
             y2,
+            i,
             rows[i],
             c1Init,
             c2Init,
@@ -683,6 +696,10 @@ final class Routing {
             initClose2,
             nearFirst2,
             nearClose2,
+            strip1,
+            hit1,
+            strip2,
+            hit2,
             obstacles,
             style,
             cut)) {
@@ -720,6 +737,13 @@ final class Routing {
       if (best != null && b + penalty >= best.cost - EPSILON || b + penalty >= limit) {
         break;
       }
+      if (tested == 2) {
+        strip1 = obstacles.verticalStrip(c1Init, stub);
+        hit1 = obstacles.verticalHitStrip(strip1, c1Init);
+        strip2 = obstacles.verticalStrip(c2Init, stub);
+        hit2 = obstacles.verticalHitStrip(strip2, c2Init);
+      }
+      tested++;
       double cut = best == null ? limit : Math.min(limit, best.cost - EPSILON);
       if (detourInto(
           scratch,
@@ -729,6 +753,7 @@ final class Routing {
           toSide,
           qx,
           y2,
+          i,
           rows[i],
           c1Init,
           c2Init,
@@ -745,6 +770,10 @@ final class Routing {
           initClose2,
           nearFirst2,
           nearClose2,
+          strip1,
+          hit1,
+          strip2,
+          hit2,
           obstacles,
           style,
           cut)) {
@@ -800,6 +829,7 @@ final class Routing {
       int toSide,
       double qx,
       double y2,
+      int rowIndex,
       double y,
       double c1,
       double c2,
@@ -816,6 +846,10 @@ final class Routing {
       boolean initClose2,
       int nearFirst2,
       boolean nearClose2,
+      int[] strip1,
+      int[] hit1,
+      int[] strip2,
+      int[] hit2,
       Obstacles obstacles,
       EdgeStyle style,
       double cut) {
@@ -839,9 +873,29 @@ final class Routing {
     path.bounds[3][0] = side2[0];
     path.bounds[3][1] = side2[1];
     placeLeg(
-        path, 1, fromSide, near1, initFirst1, initClose1, nearFirst1, nearClose1, obstacles, style);
+        path,
+        1,
+        fromSide,
+        near1,
+        initFirst1,
+        initClose1,
+        nearFirst1,
+        nearClose1,
+        hit1,
+        obstacles,
+        style);
     placeLeg(
-        path, 3, toSide, near2, initFirst2, initClose2, nearFirst2, nearClose2, obstacles, style);
+        path,
+        3,
+        toSide,
+        near2,
+        initFirst2,
+        initClose2,
+        nearFirst2,
+        nearClose2,
+        hit2,
+        obstacles,
+        style);
     if (facing) {
       // Between facing sides, its legs stay in order with room between them, also when spread.
       if (fromSide * (xs[3] - xs[1]) <= 0) {
@@ -870,10 +924,12 @@ final class Routing {
     boolean clearCoversMargin = 2 * stub >= margin;
     // Keep each leg and the crossbar clear of the nodes beside them: a stub where they leave room,
     // midway between them where they do not.
-    int leg1State = clearLeg(path, 1, obstacles, stub, margin, clearCoversMargin);
-    int leg3State = clearLeg(path, 3, obstacles, stub, margin, clearCoversMargin);
+    int leg1State =
+        clearLeg(path, 1, xs[1] == c1 ? strip1 : null, obstacles, stub, margin, clearCoversMargin);
+    int leg3State =
+        clearLeg(path, 3, xs[3] == c2 ? strip2 : null, obstacles, stub, margin, clearCoversMargin);
     double row = ys[2];
-    double cleared = obstacles.clear(false, row, xs[2], xs[3], stub);
+    double cleared = obstacles.clearRow(rowIndex, xs[2], xs[3], stub);
     int skipMask = 0;
     if (cleared != row) {
       path.move(2, cleared);
@@ -890,8 +946,10 @@ final class Routing {
           return false;
         }
       }
-      leg1State = clearLeg(path, 1, obstacles, stub, margin, clearCoversMargin);
-      leg3State = clearLeg(path, 3, obstacles, stub, margin, clearCoversMargin);
+      leg1State = clearLeg(
+          path, 1, xs[1] == c1 ? strip1 : null, obstacles, stub, margin, clearCoversMargin);
+      leg3State = clearLeg(
+          path, 3, xs[3] == c2 ? strip2 : null, obstacles, stub, margin, clearCoversMargin);
     } else if (obstacles.lastClearHit) {
       if (cut < HIT) {
         return false;
@@ -959,6 +1017,7 @@ final class Routing {
   private static int clearLeg(
       Path path,
       int run,
+      int[] strip,
       Obstacles obstacles,
       double stub,
       double margin,
@@ -967,7 +1026,10 @@ final class Routing {
     double[] bound = path.bounds[run];
     double y0 = path.ys[run];
     double y1 = path.ys[run + 1];
-    double target = Math.clamp(obstacles.clear(true, at, y0, y1, stub), bound[0], bound[1]);
+    double cleared = strip != null
+        ? obstacles.clearOnVerticalStrip(strip, at, y0, y1, stub)
+        : obstacles.clear(true, at, y0, y1, stub);
+    double target = Math.clamp(cleared, bound[0], bound[1]);
     if (target == at) {
       if (obstacles.lastClearHit) {
         return CLEAR_HIT;
@@ -997,7 +1059,7 @@ final class Routing {
 
   /** Overload for {@link #fitLeg}, which does not use the clearance status. */
   private static void clearLeg(Path path, int run, Obstacles obstacles, double stub) {
-    clearLeg(path, run, obstacles, stub, 0, false);
+    clearLeg(path, run, null, obstacles, stub, 0, false);
   }
 
   /**
@@ -1014,9 +1076,12 @@ final class Routing {
       boolean initOutClose,
       int nearOutFirst,
       boolean nearOutClose,
+      int[] hitStrip,
       Obstacles obstacles,
       EdgeStyle style) {
-    int leg = obstacles.first(path.xs[run], path.ys[run], path.xs[run + 1], path.ys[run + 1]);
+    int leg = hitStrip != null
+        ? obstacles.firstOnVerticalStrip(hitStrip, path.ys[run], path.ys[run + 1])
+        : obstacles.first(path.xs[run], path.ys[run], path.xs[run + 1], path.ys[run + 1]);
     int first = leg < 0 ? initOutFirst : initOutFirst < 0 ? leg : Math.min(leg, initOutFirst);
     if (first >= 0 || initOutClose) {
       double at = path.xs[run];
@@ -1414,6 +1479,9 @@ final class Routing {
     private final int[] large;
     private final int[] seen; // the visit that last saw each node
     private int visit;
+    private final int[][] rowStrips; // lazily built horizontal node strips for rows[i]
+    private final byte[] rowStripSeen; // builds rowStrips[i] on 2nd clear of row i
+    private int[] stripBuf = new int[32];
     boolean lastClearHit;
     double lastClearBefore;
     double lastClearAfter;
@@ -1458,6 +1526,8 @@ final class Routing {
       Arrays.sort(bottoms);
       rowLo = new double[rows.length];
       rowHi = new double[rows.length];
+      rowStrips = new int[rows.length][];
+      rowStripSeen = new byte[rows.length];
       int t = 0;
       int b = 0;
       for (int i = 0; i < rows.length; i++) {
@@ -2055,6 +2125,204 @@ final class Routing {
       return before + stub <= after - stub
           ? Math.clamp(at, before + stub, after - stub)
           : (before + after) / 2;
+    }
+
+    /**
+     * All node indices (sorted ascending) whose horizontal span overlaps {@code [at - 2*stub, at +
+     * 2*stub]}, for repeated vertical queries along a fixed leg x-coordinate.
+     */
+    int[] verticalStrip(double at, double stub) {
+      double loX = at - 2 * stub;
+      double hiX = at + 2 * stub;
+      int n = 0;
+      if (dense != null) {
+        double dLeft = cell(loX);
+        double dRight = cell(hiX);
+        if (filed(dLeft, dRight, minCy, maxCy, Math.max(MOST, count))) {
+          for (int i : large) {
+            if (nodeRight[i] > loX && nodeLeft[i] < hiX) {
+              if (n == stripBuf.length) stripBuf = Arrays.copyOf(stripBuf, n * 2);
+              stripBuf[n++] = i;
+            }
+          }
+          int cx0 = (int) Math.max((long) dLeft, minCx);
+          int cx1 = (int) Math.min((long) dRight, maxCx);
+          if (cx0 <= cx1 && minCy <= maxCy) {
+            int v = nextVisit();
+            for (int cy = minCy; cy <= maxCy; cy++) {
+              int rowOff = (cy - minCy) * gridW - minCx;
+              for (int cx = cx0; cx <= cx1; cx++) {
+                int[] in = dense[rowOff + cx];
+                if (in == null) continue;
+                for (int i : in) {
+                  if (seen[i] != v) {
+                    seen[i] = v;
+                    if (nodeRight[i] > loX && nodeLeft[i] < hiX) {
+                      if (n == stripBuf.length) stripBuf = Arrays.copyOf(stripBuf, n * 2);
+                      stripBuf[n++] = i;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (n == 0) return EMPTY;
+          int[] result = Arrays.copyOf(stripBuf, n);
+          Arrays.sort(result);
+          return result;
+        }
+      }
+      for (int i = 0; i < nodeCount; i++) {
+        if (nodeRight[i] > loX && nodeLeft[i] < hiX) {
+          if (n == stripBuf.length) stripBuf = Arrays.copyOf(stripBuf, n * 2);
+          stripBuf[n++] = i;
+        }
+      }
+      return n == 0 ? EMPTY : Arrays.copyOf(stripBuf, n);
+    }
+
+    /** Subset of a sorted vertical strip whose horizontal span strictly contains {@code at}. */
+    int[] verticalHitStrip(int[] strip, double at) {
+      int n = 0;
+      for (int i : strip) {
+        if (at > nodeLeft[i] && at < nodeRight[i]) {
+          if (n == stripBuf.length) stripBuf = Arrays.copyOf(stripBuf, n * 2);
+          stripBuf[n++] = i;
+        }
+      }
+      return n == 0 ? EMPTY : Arrays.copyOf(stripBuf, n);
+    }
+
+    /** First node in a sorted vertical hit strip whose vertical span overlaps {@code [y0, y1]}. */
+    int firstOnVerticalStrip(int[] hitStrip, double y0, double y1) {
+      double minY = y0 <= y1 ? y0 : y1;
+      double maxY = y0 <= y1 ? y1 : y0;
+      for (int i : hitStrip) {
+        if (maxY > nodeTop[i] && minY < nodeBottom[i]) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    /** Same as {@link #clear(boolean, double, double, double, double)} for a vertical strip. */
+    double clearOnVerticalStrip(int[] strip, double at, double y0, double y1, double stub) {
+      lastClearHit = false;
+      double lo = y0 <= y1 ? y0 : y1;
+      double hi = y0 <= y1 ? y1 : y0;
+      double before = Double.NEGATIVE_INFINITY;
+      double after = Double.POSITIVE_INFINITY;
+      for (int i : strip) {
+        if (hi <= nodeTop[i] || lo >= nodeBottom[i]) {
+          continue;
+        }
+        double ac = nodeLeft[i];
+        double acEnd = nodeRight[i];
+        if (at > ac && at < acEnd) {
+          lastClearHit = true;
+          return at;
+        }
+        if (acEnd <= at) {
+          if (acEnd > before) before = acEnd;
+        } else {
+          if (ac < after) after = ac;
+        }
+      }
+      lastClearBefore = before;
+      lastClearAfter = after;
+      return before + stub <= after - stub
+          ? Math.clamp(at, before + stub, after - stub)
+          : (before + after) / 2;
+    }
+
+    /**
+     * Same as {@link #clear(boolean, double, double, double, double)} for {@code rows[rowIndex]},
+     * lazily caching the horizontal strip of nodes near that row on repeated queries.
+     */
+    double clearRow(int rowIndex, double from, double to, double stub) {
+      double at = rows[rowIndex];
+      int[] strip = rowStrips[rowIndex];
+      if (strip == null) {
+        if (rowStripSeen[rowIndex] == 0) {
+          rowStripSeen[rowIndex] = 1;
+          return clear(false, at, from, to, stub);
+        }
+        strip = buildRowStrip(at, stub);
+        rowStrips[rowIndex] = strip;
+      }
+      lastClearHit = false;
+      double lo = from <= to ? from : to;
+      double hi = from <= to ? to : from;
+      double before = Double.NEGATIVE_INFINITY;
+      double after = Double.POSITIVE_INFINITY;
+      for (int i : strip) {
+        if (hi <= nodeLeft[i] || lo >= nodeRight[i]) {
+          continue;
+        }
+        double ac = nodeTop[i];
+        double acEnd = nodeBottom[i];
+        if (at > ac && at < acEnd) {
+          lastClearHit = true;
+          return at;
+        }
+        if (acEnd <= at) {
+          if (acEnd > before) before = acEnd;
+        } else {
+          if (ac < after) after = ac;
+        }
+      }
+      lastClearBefore = before;
+      lastClearAfter = after;
+      return before + stub <= after - stub
+          ? Math.clamp(at, before + stub, after - stub)
+          : (before + after) / 2;
+    }
+
+    private int[] buildRowStrip(double at, double stub) {
+      double loY = at - 2 * stub;
+      double hiY = at + 2 * stub;
+      int n = 0;
+      if (dense != null) {
+        double dTop = cell(loY);
+        double dBottom = cell(hiY);
+        if (filed(minCx, maxCx, dTop, dBottom, Math.max(MOST, count))) {
+          for (int i : large) {
+            if (nodeBottom[i] > loY && nodeTop[i] < hiY) {
+              if (n == stripBuf.length) stripBuf = Arrays.copyOf(stripBuf, n * 2);
+              stripBuf[n++] = i;
+            }
+          }
+          int cy0 = (int) Math.max((long) dTop, minCy);
+          int cy1 = (int) Math.min((long) dBottom, maxCy);
+          if (cy0 <= cy1 && minCx <= maxCx) {
+            int v = nextVisit();
+            for (int cy = cy0; cy <= cy1; cy++) {
+              int rowOff = (cy - minCy) * gridW - minCx;
+              for (int cx = minCx; cx <= maxCx; cx++) {
+                int[] in = dense[rowOff + cx];
+                if (in == null) continue;
+                for (int i : in) {
+                  if (seen[i] != v) {
+                    seen[i] = v;
+                    if (nodeBottom[i] > loY && nodeTop[i] < hiY) {
+                      if (n == stripBuf.length) stripBuf = Arrays.copyOf(stripBuf, n * 2);
+                      stripBuf[n++] = i;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          return n == 0 ? EMPTY : Arrays.copyOf(stripBuf, n);
+        }
+      }
+      for (int i = 0; i < nodeCount; i++) {
+        if (nodeBottom[i] > loY && nodeTop[i] < hiY) {
+          if (n == stripBuf.length) stripBuf = Arrays.copyOf(stripBuf, n * 2);
+          stripBuf[n++] = i;
+        }
+      }
+      return n == 0 ? EMPTY : Arrays.copyOf(stripBuf, n);
     }
 
     /** How many nodes the run from one point to the other crosses. */
