@@ -536,15 +536,29 @@ final class Routing {
                 raw[xCount++] = raw[i];
               }
             }
+            Path scratch = new Path(fromSide, toSide, new double[4], new double[4]);
+            scratch.bounds[1] = new double[] {lo, hi};
+            scratch.xs[0] = px;
+            scratch.xs[3] = qx;
+            scratch.ys[0] = y1;
+            scratch.ys[1] = y1;
+            scratch.ys[2] = y2;
+            scratch.ys[3] = y2;
             for (int i = 0; i < xCount; i++) {
               double x = raw[i];
-              Path path = channel(fromSide, px, y1, toSide, qx, y2, x, lo, hi, obstacles, style);
+              scratch.xs[1] = x;
+              scratch.xs[2] = x;
               double off = Math.abs(x - middle);
-              if (beside == null
-                  || path.cost < beside.cost - EPSILON
-                  || path.cost <= beside.cost + EPSILON && off < distance) {
-                beside = path;
-                distance = off;
+              double limit = beside == null
+                  ? Double.POSITIVE_INFINITY
+                  : off < distance ? Math.nextUp(beside.cost + EPSILON) : beside.cost - EPSILON;
+              if (obstacles.priceBelow(scratch, style, limit, 0)) {
+                if (beside == null
+                    || scratch.cost < beside.cost - EPSILON
+                    || scratch.cost <= beside.cost + EPSILON && off < distance) {
+                  beside = scratch.copy();
+                  distance = off;
+                }
               }
             }
           }
@@ -835,18 +849,85 @@ final class Routing {
       }
       apartInto(path, near1, near2, style.lane());
     }
+    // Lower bound on final geometric length: clearLeg can move each leg by at most stub (up to
+    // twice, staying inside its bounds) and clearing the crossbar moves y by at most stub.
+    if (cut < Double.POSITIVE_INFINITY) {
+      double x1Lo = Math.max(path.bounds[1][0], xs[1] - 2 * stub);
+      double x1Hi = Math.min(path.bounds[1][1], xs[1] + 2 * stub);
+      double x2Lo = Math.max(path.bounds[3][0], xs[3] - 2 * stub);
+      double x2Hi = Math.min(path.bounds[3][1], xs[3] + 2 * stub);
+      double minHoriz = (fromSide > 0 ? x1Lo - px : px - x1Hi)
+          + (toSide > 0 ? x2Lo - qx : qx - x2Hi)
+          + Math.max(0, Math.max(x1Lo - x2Hi, x2Lo - x1Hi));
+      double spanY = Math.abs(y1 - y2);
+      double vert = Math.abs(y - y1) + Math.abs(y - y2);
+      double minVert = Math.max(spanY, vert - 2 * stub);
+      if (minHoriz + minVert + 4 * stub >= cut) {
+        return false;
+      }
+    }
+    double margin = style.lane() / 2;
+    boolean clearCoversMargin = 2 * stub >= margin;
     // Keep each leg and the crossbar clear of the nodes beside them: a stub where they leave room,
     // midway between them where they do not.
-    clearLeg(path, 1, obstacles, stub);
-    clearLeg(path, 3, obstacles, stub);
+    int leg1State = clearLeg(path, 1, obstacles, stub, margin, clearCoversMargin);
+    int leg3State = clearLeg(path, 3, obstacles, stub, margin, clearCoversMargin);
     double row = ys[2];
     double cleared = obstacles.clear(false, row, xs[2], xs[3], stub);
+    int skipMask = 0;
     if (cleared != row) {
       path.move(2, cleared);
-      clearLeg(path, 1, obstacles, stub);
-      clearLeg(path, 3, obstacles, stub);
+      if (cut < Double.POSITIVE_INFINITY) {
+        double x1Lo = Math.max(path.bounds[1][0], xs[1] - stub);
+        double x1Hi = Math.min(path.bounds[1][1], xs[1] + stub);
+        double x2Lo = Math.max(path.bounds[3][0], xs[3] - stub);
+        double x2Hi = Math.min(path.bounds[3][1], xs[3] + stub);
+        double minHoriz = (fromSide > 0 ? x1Lo - px : px - x1Hi)
+            + (toSide > 0 ? x2Lo - qx : qx - x2Hi)
+            + Math.max(0, Math.max(x1Lo - x2Hi, x2Lo - x1Hi));
+        double vertNow = Math.abs(cleared - y1) + Math.abs(cleared - y2);
+        if (minHoriz + vertNow + 4 * stub >= cut) {
+          return false;
+        }
+      }
+      leg1State = clearLeg(path, 1, obstacles, stub, margin, clearCoversMargin);
+      leg3State = clearLeg(path, 3, obstacles, stub, margin, clearCoversMargin);
+    } else if (obstacles.lastClearHit) {
+      if (cut < HIT) {
+        return false;
+      }
+    } else if (clearCoversMargin) {
+      if (margin > 0
+          && (row - obstacles.lastClearBefore < margin
+              || obstacles.lastClearAfter - row < margin)) {
+        if (cut < CRAMPED) {
+          return false;
+        }
+      } else {
+        skipMask |= (1 << 2);
+      }
     }
-    return obstacles.priceBelow(path, style, cut);
+    if ((leg1State == CLEAR_HIT || leg3State == CLEAR_HIT) && cut < HIT) {
+      return false;
+    }
+    if ((leg1State == CLEAR_CLOSE || leg3State == CLEAR_CLOSE) && cut < CRAMPED) {
+      return false;
+    }
+    if (leg1State == CLEAR_FREE) {
+      skipMask |= (1 << 1);
+    }
+    if (leg3State == CLEAR_FREE) {
+      skipMask |= (1 << 3);
+    }
+    if (xs[1] == c1 && initFirst1 < 0 && !initClose1
+        || xs[1] == near1 && nearFirst1 < 0 && !nearClose1) {
+      skipMask |= (1 << 0);
+    }
+    if (xs[3] == c2 && initFirst2 < 0 && !initClose2
+        || xs[3] == near2 && nearFirst2 < 0 && !nearClose2) {
+      skipMask |= (1 << 4);
+    }
+    return obstacles.priceBelow(path, style, cut, skipMask);
   }
 
   private static void apartInto(Path path, double near1, double near2, double lane) {
@@ -865,29 +946,58 @@ final class Routing {
     path.bounds[3][1] = Math.max(a2, b2);
   }
 
+  private static final int CLEAR_UNKNOWN = 0;
+  private static final int CLEAR_FREE = 1;
+  private static final int CLEAR_CLOSE = 2;
+  private static final int CLEAR_HIT = 3;
+
   /**
    * Moves a detour's leg within its bounds to keep {@code stub} from the nodes beside it where the
-   * gap allows, or midway between them where it does not, never adding a node crossing.
+   * gap allows, or midway between them where it does not, never adding a node crossing. Returns
+   * what the clearance query already proved about the final leg when it stayed put.
    */
-  private static void clearLeg(Path path, int run, Obstacles obstacles, double stub) {
+  private static int clearLeg(
+      Path path,
+      int run,
+      Obstacles obstacles,
+      double stub,
+      double margin,
+      boolean clearCoversMargin) {
     double at = path.xs[run];
     double[] bound = path.bounds[run];
-    double target = Math.clamp(
-        obstacles.clear(true, at, path.ys[run], path.ys[run + 1], stub), bound[0], bound[1]);
+    double y0 = path.ys[run];
+    double y1 = path.ys[run + 1];
+    double target = Math.clamp(obstacles.clear(true, at, y0, y1, stub), bound[0], bound[1]);
     if (target == at) {
-      return;
+      if (obstacles.lastClearHit) {
+        return CLEAR_HIT;
+      }
+      if (clearCoversMargin && y0 != y1) {
+        if (margin > 0
+            && (at - obstacles.lastClearBefore < margin
+                || obstacles.lastClearAfter - at < margin)) {
+          return CLEAR_CLOSE;
+        }
+        return CLEAR_FREE;
+      }
+      return CLEAR_UNKNOWN;
     }
-    int before = legHits(path, run, obstacles);
-    path.move(run, target);
-    if (legHits(path, run, obstacles) > before) {
-      path.move(run, at);
+    // clear() only moves off 'at' when no node crosses the vertical leg at 'at', so its leg hits
+    // before the move are 0; only the port stub needs counting.
+    int port = run == 1 ? 0 : 5;
+    double px = path.xs[port];
+    double py = path.ys[port];
+    int before = obstacles.count(px, py, at, py);
+    int afterVert = obstacles.count(target, y0, target, y1);
+    if (afterVert <= before && afterVert + obstacles.count(px, py, target, py) <= before) {
+      path.move(run, target);
     }
+    return CLEAR_UNKNOWN;
   }
 
-  private static int legHits(Path path, int run, Obstacles obstacles) {
-    int port = run == 1 ? 0 : 5;
-    return obstacles.count(path.xs[run], path.ys[run], path.xs[run + 1], path.ys[run + 1])
-        + obstacles.count(path.xs[port], path.ys[port], path.xs[run], path.ys[port]);
+  /** Overload for {@link #fitLeg}, which does not use the clearance status. */
+  private static void clearLeg(Path path, int run, Obstacles obstacles, double stub) {
+    clearLeg(path, run, obstacles, stub, 0, false);
   }
 
   /**
@@ -1304,6 +1414,9 @@ final class Routing {
     private final int[] large;
     private final int[] seen; // the visit that last saw each node
     private int visit;
+    boolean lastClearHit;
+    double lastClearBefore;
+    double lastClearAfter;
 
     Obstacles(List<Node> nodes, double stub) {
       this.nodes = nodes;
@@ -1531,14 +1644,15 @@ final class Routing {
      * than half a lane to a node, then by length and bends.
      */
     void price(Path path, EdgeStyle style) {
-      priceBelow(path, style, Double.POSITIVE_INFINITY);
+      priceBelow(path, style, Double.POSITIVE_INFINITY, 0);
     }
 
     /**
      * Prices {@code path} if its cost can stay below {@code limit}; stops early and returns false
-     * as soon as the lower bound reaches {@code limit}.
+     * as soon as the lower bound reaches {@code limit}. Bits set in {@code skipMask} denote runs
+     * already proven to cross no node and pass no closer than half a lane to any.
      */
-    boolean priceBelow(Path path, EdgeStyle style, double limit) {
+    boolean priceBelow(Path path, EdgeStyle style, double limit, int skipMask) {
       double[] xs = path.xs;
       double[] ys = path.ys;
       int runs = xs.length - 1;
@@ -1557,6 +1671,9 @@ final class Routing {
       int[] order = runs == 5 ? DETOUR_RUN_ORDER : null;
       for (int step = 0; step < runs; step++) {
         int r = order != null ? order[step] : step;
+        if ((skipMask & (1 << r)) != 0) {
+          continue;
+        }
         double x1 = xs[r];
         double y1 = ys[r];
         double x2 = xs[r + 1];
@@ -1797,6 +1914,7 @@ final class Routing {
      * between them where they do not; {@code at} where it crosses a node.
      */
     double clear(boolean vertical, double at, double from, double to, double stub) {
+      lastClearHit = false;
       double lo = Math.min(from, to);
       double hi = Math.max(from, to);
       double[] alongLo = vertical ? nodeTop : nodeLeft;
@@ -1817,6 +1935,7 @@ final class Routing {
           double ac = acrossLo[i];
           double acEnd = acrossHi[i];
           if (at > ac && at < acEnd) {
+            lastClearHit = true;
             return at;
           }
           if (acEnd <= at) {
@@ -1833,6 +1952,7 @@ final class Routing {
           double ac = acrossLo[i];
           double acEnd = acrossHi[i];
           if (at > ac && at < acEnd) {
+            lastClearHit = true;
             return at;
           }
           if (acEnd <= at) {
@@ -1857,6 +1977,7 @@ final class Routing {
                   double ac = acrossLo[i];
                   double acEnd = acrossHi[i];
                   if (at > ac && at < acEnd) {
+                    lastClearHit = true;
                     return at;
                   }
                   if (acEnd <= at) {
@@ -1884,6 +2005,7 @@ final class Routing {
                       double ac = acrossLo[i];
                       double acEnd = acrossHi[i];
                       if (at > ac && at < acEnd) {
+                        lastClearHit = true;
                         return at;
                       }
                       if (acEnd <= at) {
@@ -1914,6 +2036,7 @@ final class Routing {
                   double ac = acrossLo[i];
                   double acEnd = acrossHi[i];
                   if (at > ac && at < acEnd) {
+                    lastClearHit = true;
                     return at;
                   }
                   if (acEnd <= at) {
@@ -1927,6 +2050,8 @@ final class Routing {
           }
         }
       }
+      lastClearBefore = before;
+      lastClearAfter = after;
       return before + stub <= after - stub
           ? Math.clamp(at, before + stub, after - stub)
           : (before + after) / 2;
