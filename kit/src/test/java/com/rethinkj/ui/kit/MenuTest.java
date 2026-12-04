@@ -565,11 +565,18 @@ class MenuTest {
   void closingAMenuFadesAndSlidesItsOpenSubmenuOutWithIt() throws IOException {
     Bench bench = new Bench(Theme.DARK);
     App<Bench> app = bench.app();
-    Script.run(
-        "size 360 240 scale 2\nframe\npress #file\nframe\nadvance 0.25\nframe\n"
-            + "press label=\"Export\"\nframe\nadvance 0.25\nframe\n",
-        app,
-        out);
+    Script.run("""
+        size 360 240 scale 2
+        frame
+        press #file
+        frame
+        advance 0.25
+        frame
+        press label="Export"
+        frame
+        advance 0.25
+        frame
+        """, app, out);
     assertEquals(2, app.tree().shownOverlays().size());
     assertFalse(app.isMoving());
     String jsonLine = null;
