@@ -78,6 +78,7 @@ class DocsExamplesTest {
       Map.entry("button-options", List.of("menu")),
       Map.entry("choices", List.of("view")),
       Map.entry("growing-text-area", List.of("view")),
+      Map.entry("calendar", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
       Map.entry("multi-select", List.of("open")),
       Map.entry("condition-builder", List.of("view")),
@@ -200,6 +201,13 @@ class DocsExamplesTest {
     controls(all, "icon-svg", Controls::svgIcons, 132, 48);
     controls(all, "values", Controls::values, 360, 240);
     Clock fixed = Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC);
+    all.put(
+        "calendar",
+        new Example(
+            t -> new App<>(new Controls(), Controls::calendars)
+                .provide(DatePicker.CLOCK, state -> fixed),
+            250,
+            284));
     all.put(
         "date-picker",
         new Example(

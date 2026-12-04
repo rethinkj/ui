@@ -16,6 +16,8 @@ import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.Avatar;
 import com.rethinkj.ui.kit.Badge;
 import com.rethinkj.ui.kit.Button;
+import com.rethinkj.ui.kit.Calendar;
+import com.rethinkj.ui.kit.Card;
 import com.rethinkj.ui.kit.Checkbox;
 import com.rethinkj.ui.kit.ComboBox;
 import com.rethinkj.ui.kit.ConditionBuilder;
@@ -119,6 +121,10 @@ final class Controls {
   LocalDate due; // null: no date yet
   final ValueField.Draft dueDraft = new ValueField.Draft();
   // docs:end value-state
+  // docs:start calendar-state
+  LocalDate day = LocalDate.of(2026, 11, 28);
+  final Calendar.State calendar = new Calendar.State();
+  // docs:end calendar-state
   // docs:start date-picker-state
   LocalDate release = LocalDate.of(2026, 11, 28);
   final DatePicker.State releasePicker = new DatePicker.State();
@@ -733,6 +739,18 @@ final class Controls {
 
   void due(LocalDate value) {
     due = value;
+  }
+
+  void day(LocalDate value) {
+    day = value;
+  }
+
+  static El calendars(Controls state) {
+    // docs:start calendar
+    El panel = Card.card(
+        Card.header("Schedule", null), Calendar.calendar(state.day, state.calendar, state::day));
+    // docs:end calendar
+    return Frame.of(panel);
   }
 
   void release(LocalDate value) {
