@@ -1,0 +1,1 @@
+- Added `El.slide(x, y)` to offset enter and exit transitions by `x, y` logical pixels alongside `El.motion(Spring)`: entering elements spring from the offset to their laid-out or overlay position, exiting keyed elements slide back toward the offset while fading out, and re-adding them mid-exit reverses smoothly from the current position.

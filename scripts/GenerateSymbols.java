@@ -56,6 +56,8 @@ public class GenerateSymbols {
       fingerprint flash globe image location mail money number_circle_1 prohibited record shapes
       text_asterisk text_period_asterisk text_bullet_list_ltr text_case_title timer
       select_all_on text_whole_word text_wrap weather_moon
+      speaker_2 speaker_mute mic mic_off previous next weather_sunny desktop brightness_high wifi_1
+      bluetooth power sign_out window_console alert_off apps
       """;
 
   public static void main(String[] args) throws IOException {
@@ -106,7 +108,7 @@ public class GenerateSymbols {
             wanted.stream()
                 .filter(n -> !drawings.get(n).containsKey(16))
                 .map(n -> "{@link #" + n.toUpperCase(Locale.ROOT) + "}")
-                .collect(java.util.stream.Collectors.joining(", ")));
+                .collect(java.util.stream.Collectors.joining(",\n * ")));
     Files.writeString(OUT, source);
     System.out.println("Wrote " + wanted.size() + " symbols to " + OUT);
   }
@@ -221,7 +223,8 @@ public class GenerateSymbols {
       /**
        * The icons of the default icon font, {@link com.rethinkj.ui.text.Font#icons()} (Fluent
        * UI System Icons), that the kit names: $COUNT of them, for a database tool, the parts of a
-       * window and the data in a table. {@link Icon#icon} shows one.
+       * window, the data in a table and a desktop's sound, display, network and session. {@link
+       * Icon#icon} shows one.
        *
        * <p>Each symbol is Fluent's icon of the same name: {@link #CHEVRON_RIGHT} is {@code
        * ic_fluent_chevron_right_<size>_regular}. Fluent draws an icon anew for some of the sizes

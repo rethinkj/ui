@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -363,6 +364,89 @@ class PresenceTest {
     assertFalse(app.isMoving());
   }
 
+  @Test
+  void aSlidingElementComesFromItsOffsetLeavesTowardsItAndTurnsBackMidWay() {
+    boolean[] shown = {false};
+    App<boolean[]> app = new App<>(shown, s -> {
+      El anchor = el().key("anchor").absolute(20, 20).size(40, 20);
+      El root = el().size(200, 120).onPress(() -> s[0] = !s[0]).child(anchor);
+      if (s[0]) {
+        root.child(el().key("panel")
+            .absolute(20, 60)
+            .size(60, 20)
+            .motion(Spring.SETTLE, false)
+            .slide(0, 12));
+        anchor.overlay(el().key("tip")
+            .size(40, 20)
+            .side(Side.BOTTOM, Style.Align.START, 4)
+            .motion(Spring.SETTLE)
+            .slide(0, -8));
+      }
+      return root;
+    });
+    app.resize(200, 120, 1);
+    app.frame();
+
+    // Enter: from the offset to the place layout gave, where input and focus are at once.
+    toggle(app);
+    El panel = find(app, "panel");
+    El tip = find(app, "tip");
+    assertEquals(72, drawnY(panel));
+    assertEquals(36, drawnY(tip));
+    app.advance(0.05);
+    app.frame();
+    assertTrue(drawnY(panel) > 60 && drawnY(panel) < 72, "panel mid-enter at " + drawnY(panel));
+    assertTrue(drawnY(tip) > 36 && drawnY(tip) < 44, "tip mid-enter at " + drawnY(tip));
+    assertEquals(60, panel.y(), "input and focus take the place layout gave");
+    settle(app);
+    assertEquals(60, drawnY(panel));
+    assertEquals(44, drawnY(tip));
+
+    // Exit: towards the offset while it fades, then removed.
+    toggle(app);
+    app.advance(0.05);
+    app.frame();
+    assertTrue(panel.isExiting() && drawnY(panel) > 60, "panel mid-exit at " + drawnY(panel));
+    assertTrue(tip.isExiting() && drawnY(tip) < 44, "tip mid-exit at " + drawnY(tip));
+    settle(app);
+    assertNull(find(app, "panel"));
+    assertNull(find(app, "tip"));
+
+    // Back mid-exit: turns around from where it is and comes to rest at its place.
+    toggle(app);
+    settle(app);
+    toggle(app);
+    app.advance(0.08);
+    app.frame();
+    El leaving = find(app, "panel");
+    float y = drawnY(leaving);
+    float opacity = leaving.opacity();
+    toggle(app);
+    El back = find(app, "panel");
+    assertFalse(back.isExiting());
+    assertEquals(y, drawnY(back));
+    assertEquals(opacity, back.opacity());
+    settle(app);
+    assertEquals(60, drawnY(back));
+    assertEquals(44, drawnY(find(app, "tip")));
+    assertFalse(app.isMoving());
+  }
+
+  private static void toggle(App<?> app) {
+    press(app, 190, 110);
+    app.frame();
+  }
+
+  private static void settle(App<?> app) {
+    app.advance(1);
+    app.frame();
+  }
+
+  /** Where the scene draws {@code el}: its place plus the slide of the moment. */
+  private static float drawnY(El el) {
+    return el.y() + el.shownSlideY();
+  }
+
   /** The badge example after its first frame, 200 by 120 pixels. */
   private static App<Lights> badgeApp(boolean on) {
     Lights lights = new Lights();
@@ -376,6 +460,7 @@ class PresenceTest {
   /** The element of the last frame with this key, or null. */
   private static El find(App<?> app, String key) {
     List<El> todo = new ArrayList<>(List.of(app.tree()));
+    todo.addAll(app.tree().shownOverlays());
     while (!todo.isEmpty()) {
       El el = todo.removeLast();
       if (key.equals(el.key())) {

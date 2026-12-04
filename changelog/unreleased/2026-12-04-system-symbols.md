@@ -1,0 +1,1 @@
+- Added 16 general-purpose system, media, display, and connectivity icons to `Symbol`: `ALERT_OFF`, `APPS`, `BLUETOOTH`, `BRIGHTNESS_HIGH`, `DESKTOP`, `MIC`, `MIC_OFF`, `NEXT`, `POWER`, `PREVIOUS`, `SIGN_OUT`, `SPEAKER_2`, `SPEAKER_MUTE`, `WEATHER_SUNNY`, `WIFI_1`, and `WINDOW_CONSOLE`.
