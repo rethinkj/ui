@@ -600,7 +600,7 @@ final class Animator {
    */
   private void visit(El el, Id id, boolean enters, boolean row, Map<Id, Entry> next, double now) {
     if (el.isExiting()) {
-      keep(el, id, next, now);
+      keep(el, id, true, next, now);
       return;
     }
     if (el.style().display == Style.Display.NONE) {
@@ -686,7 +686,7 @@ final class Animator {
         Id rowId = new Id(id, i);
         Entry old = entries.get(rowId);
         if (old != null) {
-          keep(old.el, rowId, next, now);
+          keep(old.el, rowId, false, next, now);
         }
       }
     } else {
@@ -700,7 +700,7 @@ final class Animator {
           Id partId = new Id(id, key);
           Entry old = entries.get(partId);
           if (old != null) {
-            keep(old.el, partId, next, now);
+            keep(old.el, partId, false, next, now);
           }
         }
       } else {
@@ -802,7 +802,7 @@ final class Animator {
       }
       if (!opacity.isAtRest(now)) {
         after.computeIfAbsent(anchor, k -> new ArrayList<>()).add(child);
-        keep(child, ids[i], next, now);
+        keep(child, ids[i], true, next, now);
       }
     }
     if (after.isEmpty()) {
@@ -836,7 +836,7 @@ final class Animator {
       }
       if (!opacity.isAtRest(now)) {
         el.addOverlay(overlay);
-        keep(overlay, ids[i], next, now);
+        keep(overlay, ids[i], true, next, now);
       }
     }
   }
@@ -863,8 +863,12 @@ final class Animator {
     }
   }
 
-  /** Carries the entries of a leaving element and of everything below it into the new tree. */
-  private void keep(El el, Id id, Map<Id, Entry> next, double now) {
+  /**
+   * Carries the entries of an element and of everything below it into the new tree. Inside a
+   * leaving element, keyed overlays with motion start their own exit so they fade and slide out
+   * alongside it, while overlays without key or motion or already invisible are dropped.
+   */
+  private void keep(El el, Id id, boolean leaving, Map<Id, Entry> next, double now) {
     Entry entry = entries.get(id);
     if (entry == null) {
       return; // display: none
@@ -873,13 +877,37 @@ final class Animator {
     if (!entry.isAtRest(now)) {
       moving.add(entry);
     }
+    boolean exiting = leaving || el.isExiting();
     Id[] ids = ids(el, id);
     for (int i = 0; i < ids.length; i++) {
-      keep(el.children().get(i), ids[i], next, now);
+      keep(el.children().get(i), ids[i], exiting, next, now);
     }
     Id[] layers = layerIds(el, id);
+    List<El> dropped = null;
     for (int i = 0; i < layers.length; i++) {
-      keep(el.overlays().get(i), layers[i], next, now);
+      El overlay = el.overlays().get(i);
+      if (exiting) {
+        Entry layer = entries.get(layers[i]);
+        if (layer == null || overlay.key() == null || overlay.motion() == null) {
+          continue; // gone at once
+        }
+        if (!overlay.isExiting()) {
+          startExit(layer, overlay, now);
+        }
+        if (layer.tracks[OPACITY].isAtRest(now)) {
+          if (dropped == null) {
+            dropped = new ArrayList<>();
+          }
+          dropped.add(overlay);
+          continue;
+        }
+      }
+      keep(overlay, layers[i], exiting, next, now);
+    }
+    if (dropped != null) {
+      for (El overlay : dropped) {
+        el.removeOverlay(overlay);
+      }
     }
   }
 
