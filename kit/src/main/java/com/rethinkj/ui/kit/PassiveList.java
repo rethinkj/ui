@@ -57,7 +57,7 @@ final class PassiveList {
         .selected(lit)
         .disabled(choose == null)
         .radius(theme.radius().small())
-        .fill(lit ? theme.surface().highlight() : 0);
+        .fill(lit ? Popup.highlight(theme) : 0);
     if (choose != null) {
       row.onHoverFor(0, () -> light.accept(index)).onPress(choose);
     }

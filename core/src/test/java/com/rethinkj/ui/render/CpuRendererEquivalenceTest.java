@@ -510,6 +510,23 @@ class CpuRendererEquivalenceTest {
     }
     if (kind == Scene.SHADOW) {
       put(data, at + Scene.SIGMA, random.nextInt(4) == 0 ? 0 : random.nextFloat() * 6);
+      if (random.nextBoolean()) {
+        float cw = length(random, width);
+        float ch = length(random, height);
+        put(data, at + Scene.SHADOW_CUT_X, position(random, width));
+        put(data, at + Scene.SHADOW_CUT_Y, position(random, height));
+        put(data, at + Scene.SHADOW_CUT_WIDTH, cw);
+        put(data, at + Scene.SHADOW_CUT_HEIGHT, ch);
+        float cutHalf = Math.min(Math.abs(cw), Math.abs(ch)) / 2;
+        boolean cutAlike = random.nextBoolean();
+        float cutRadius = radius(random, cutHalf);
+        for (int c = 0; c < 4; c++) {
+          put(
+              data,
+              at + Scene.SHADOW_CUT_RADII + 4L * c,
+              cutAlike ? cutRadius : radius(random, cutHalf));
+        }
+      }
       return;
     }
     alike = random.nextBoolean();

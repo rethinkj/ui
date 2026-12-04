@@ -916,6 +916,11 @@ class ThemeTest {
     assertEquals(Theme.Chat.LIGHT, Theme.LIGHT.chat());
     assertEquals(Theme.Series.DARK, Theme.DARK.series());
     assertEquals(Theme.Series.LIGHT, Theme.LIGHT.series());
+    assertEquals(null, Theme.DARK.material());
+    assertEquals(null, Theme.LIGHT.material());
+    assertEquals(
+        Theme.Material.DARK,
+        Theme.DARK.withMaterial(Theme.Material.DARK).withAccent(Theme.Hue.TEAL).material());
   }
 
   /** Blue is the default themes' accent, and a theme takes the accent of its lightness. */

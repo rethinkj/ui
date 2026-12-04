@@ -627,11 +627,32 @@ final class ReferenceCpuRenderer {
       right = Math.min(right, end(clipX + scene.clipGet(clip, Scene.WIDTH), scale, width));
       bottom = Math.min(bottom, end(clipY + scene.clipGet(clip, Scene.HEIGHT), scale, height));
     }
+    double cutW = scene.get(i, Scene.SHADOW_CUT_WIDTH);
+    double cutH = scene.get(i, Scene.SHADOW_CUT_HEIGHT);
+    boolean hasCut = cutW > 0 && cutH > 0;
+    double cutHalfW = cutW / 2;
+    double cutHalfH = cutH / 2;
+    double cutCenterX = scene.get(i, Scene.SHADOW_CUT_X) + cutHalfW;
+    double cutCenterY = scene.get(i, Scene.SHADOW_CUT_Y) + cutHalfH;
+    double[] cutRadii = null;
+    if (hasCut) {
+      double most = Math.min(cutHalfW, cutHalfH);
+      cutRadii = new double[4];
+      for (int c = 0; c < 4; c++) {
+        cutRadii[c] = Math.clamp(scene.get(i, Scene.SHADOW_CUT_RADII + 4 * c), 0, most);
+      }
+    }
     for (int py = top; py < bottom; py++) {
       for (int px = left; px < right; px++) {
         double x = (px + 0.5) / scale - centerX;
         double y = (py + 0.5) / scale - centerY;
         double coverage = shadow(x, y, halfW, halfH, radii, sigma);
+        if (hasCut) {
+          double dx = (px + 0.5) / scale - cutCenterX;
+          double dy = (py + 0.5) / scale - cutCenterY;
+          coverage *=
+              1 - coverage(distance(dx, dy, cutHalfW, cutHalfH, cutRadii[corner(dx, dy)]), scale);
+        }
         if (clip != 0) {
           coverage *= clipCoverage(scene, clip, (px + 0.5) / scale, (py + 0.5) / scale, scale);
         }

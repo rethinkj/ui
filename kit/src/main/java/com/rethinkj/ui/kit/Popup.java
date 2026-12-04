@@ -31,10 +31,24 @@ final class Popup {
 
   /** The surface alone, for a popup whose surrounding element carries the fade. */
   static El surface(Theme theme, El panel) {
+    Theme.Material material = theme.material();
     return panel
         .radius(theme.radius().medium())
-        .fill(theme.surface().popup())
-        .border(theme.size().stroke(), theme.border().control())
+        .fill(material != null ? material.tint() : theme.surface().popup())
+        .border(theme.size().stroke(), edge(theme))
+        .backdropBlur(material != null ? material.blur() : 0)
         .shadow(theme.elevation().popup());
+  }
+
+  /** The hairline border color of a popup: translucent when the material is on. */
+  static int edge(Theme theme) {
+    return theme.material() != null ? theme.material().edge() : theme.border().control();
+  }
+
+  /** The fill of a highlighted row in a popup's list: translucent when the material is on. */
+  static int highlight(Theme theme) {
+    return theme.material() != null
+        ? theme.material().highlight()
+        : theme.surface().highlight();
   }
 }

@@ -195,9 +195,12 @@ import java.util.Map;
  * 24  clip         u32   as for a rectangle
  * 28  kind         u32   2, SHADOW
  * 32  color       f32 x 4   r, g, b, a
- * 48  unused       f32 x 4   0
- * 64  radii        f32 x 3   the other corners' radii, as for a rectangle
- * 76  unused       f32 x 5   0
+ * 48  cutout      f32 x 4   the element's border box (x, y, width, height) to cut out of the
+ *                           shadow when the element's fill is not opaque, or 0 for no cut
+ * 64  radii       f32 x 3   the other corners' radii, as for a rectangle
+ * 76  unused      f32       0
+ * 80  cutRadii    f32 x 4   the cutout box's corner radii (top left, top right, bottom right,
+ *                           bottom left), clamped to half its shorter side, or 0
  * </pre>
  *
  * <p>Its coverage of a pixel is the Gaussian around the pixel's center integrated over the shape,
@@ -236,6 +239,11 @@ import java.util.Map;
  * mirrored into the corner's quadrant ({@code x' = -x} at the left, {@code y' = -y} at the top),
  * {@code u = x' - (w - r)} and {@code v = y' - (h - r)}; at most 1. That is the same blur as the
  * crossed boxes, which renderers keep for four equal radii.
+ *
+ * <p>When {@code cutout}'s width and height are positive, renderers multiply the shadow's coverage
+ * by {@code 1 - cutoutCoverage}, where {@code cutoutCoverage} is a rounded rectangle's coverage of
+ * {@code cutout} with {@code cutRadii}, so the shadow is cut out inside the element's border box
+ * as in CSS and does not show through a translucent fill.
  *
  * <p>A backdrop blur ({@link El#backdropBlur}): blurs everything already drawn into the image
  * behind a rounded rectangle with a separable Gaussian over physical pixels (in linear
@@ -683,6 +691,15 @@ public final class Scene {
   /** The slot of a shadow or backdrop blur that differs from a rectangle's: the Gaussian's deviation. */
   public static final int SIGMA = 20;
 
+  // The slots of a shadow that carry the element's border box to cut out when its fill is not
+  // opaque; width or height of 0 means no cut.
+  public static final int SHADOW_CUT_X = 48;
+  public static final int SHADOW_CUT_Y = 52;
+  public static final int SHADOW_CUT_WIDTH = 56;
+  public static final int SHADOW_CUT_HEIGHT = 60;
+  /** The first of four slots holding a shadow cutout's corner radii (TL, TR, BR, BL). */
+  public static final int SHADOW_CUT_RADII = 80;
+
   // The slots of a glyph that differ from a rectangle's.
   public static final int ATLAS = 16;
   public static final int ATLAS_SIZE = 20;
@@ -980,8 +997,9 @@ public final class Scene {
       blur(left, top, width, height, radii, el.backdropBlur() / 2, opacity, clip);
     }
     List<Shadow> shadows = el.shadows();
+    boolean cutShadow = (el.fill() >>> 24) < 255 && width > 0 && height > 0;
     for (int i = shadows.size() - 1; i >= 0; i--) {
-      shadow(shadows.get(i), left, top, width, height, radii, opacity, clip);
+      shadow(shadows.get(i), left, top, width, height, radii, cutShadow, opacity, clip);
     }
     int[] colors = el.borderColors();
     // A transparent side is no border, as one transparent color is, and all of them none at all.
@@ -1285,6 +1303,14 @@ public final class Scene {
           scaleFloat(offset, RADIUS_BOTTOM_RIGHT, k);
           scaleFloat(offset, RADIUS_BOTTOM_LEFT, k);
           scaleFloat(offset, SIGMA, k);
+          if (kind == SHADOW) {
+            scalePoint(offset, SHADOW_CUT_X, SHADOW_CUT_Y, cx, cy, k);
+            scaleFloat(offset, SHADOW_CUT_WIDTH, k);
+            scaleFloat(offset, SHADOW_CUT_HEIGHT, k);
+            for (int c = 0; c < 4; c++) {
+              scaleFloat(offset, SHADOW_CUT_RADII + 4 * c, k);
+            }
+          }
         }
         case IMAGE -> {
           scalePoint(offset, X, Y, cx, cy, k);
@@ -2145,7 +2171,8 @@ public final class Scene {
   /**
    * Appends the shadow of the rounded rectangle at {@code x, y}, unless it is empty, transparent
    * or outside its clip. The spread grows the radius as CSS's does: less where the radius is
-   * smaller than the spread, so that a square corner stays square.
+   * smaller than the spread, so that a square corner stays square. When {@code cut} is true, the
+   * element's own border box is stored so renderers cut it out of the shadow.
    */
   private void shadow(
       Shadow shadow,
@@ -2154,6 +2181,7 @@ public final class Scene {
       float width,
       float height,
       float[] radii,
+      boolean cut,
       float opacity,
       int clip) {
     float spread = shadow.spread();
@@ -2162,9 +2190,6 @@ public final class Scene {
     if (shadow.color() >>> 24 == 0 || !(w > 0 && h > 0)) {
       return;
     }
-    // shortcut: the shadow shows under a translucent fill, where CSS cuts the element's own shape
-    // out of it; carry the element's rectangle in the unused slots and take its coverage away in
-    // both renderers when an app needs that.
     float[] grown = new float[4];
     for (int c = 0; c < 4; c++) {
       float r = Math.clamp(radii[c], 0, Math.min(width, height) / 2);
@@ -2195,7 +2220,14 @@ public final class Scene {
     data.set(ValueLayout.JAVA_INT, offset + CLIP, clip);
     data.set(ValueLayout.JAVA_INT, offset + KIND, SHADOW);
     color(offset + FILL, shadow.color(), opacity);
-    color(offset + BORDER, 0, opacity);
+    put(offset + SHADOW_CUT_X, cut ? x : 0);
+    put(offset + SHADOW_CUT_Y, cut ? y : 0);
+    put(offset + SHADOW_CUT_WIDTH, cut ? width : 0);
+    put(offset + SHADOW_CUT_HEIGHT, cut ? height : 0);
+    put(offset + ARC_START, 0);
+    for (int c = 0; c < 4; c++) {
+      put(offset + SHADOW_CUT_RADII + 4L * c, cut ? radii[c] : 0);
+    }
     count++;
   }
 

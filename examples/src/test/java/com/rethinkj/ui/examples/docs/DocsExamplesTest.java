@@ -137,6 +137,7 @@ class DocsExamplesTest {
       Map.entry("form-divided", List.of("view")),
       Map.entry("resize", List.of("wide", "narrow")),
       Map.entry("theming", List.of("system")),
+      Map.entry("material", List.of("open")),
       Map.entry("customers", List.of("loaded", "invalid", "saved")),
       Map.entry("code-editor", List.of("completions")),
       Map.entry("completion-documentation", List.of("shown")),
@@ -485,6 +486,16 @@ class DocsExamplesTest {
             },
             420,
             200));
+    all.put(
+        "material",
+        new Example(
+            t -> {
+              Theme themed = TranslucentMaterial.theme(t == Theme.DARK);
+              return new App<>(new TranslucentMaterial(), TranslucentMaterial::view)
+                  .provide(Theme.CURRENT, state -> themed);
+            },
+            380,
+            240));
     all.put("customers", new Example(t -> Customers.app(), 760, 460));
     return all;
   }

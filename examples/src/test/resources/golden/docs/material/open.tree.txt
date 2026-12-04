@@ -1,0 +1,62 @@
+el 0,0 380x240
+  el #actions role=button label="Actions" 12,12 73x24
+    text "Actions" 25,16 47x16
+  el 12,44 356x48
+    el 12,44 131x48
+      text "Orders" 20,52 115x16
+      text "14,280 rows" 20,70 115x14
+    el 151,44 101x48
+      text "Alerts" 159,52 85x16
+      text "3 open" 159,70 85x14
+    el 260,44 108x48
+      text "Synced" 268,52 92x16
+      text "99.8 %" 268,70 92x14
+  el 12,100 356x91
+    el 29,117 322x18
+      el label="PRIMARY" 29,117 66x18
+        text "PRIMARY" 35,119 54x14
+      el label="REPLICA" 99,117 62x18
+        text "REPLICA" 105,119 50x14
+      el label="LAG 12 ms" 165,117 72x18
+        text "LAG 12 ms" 171,119 60x14
+    text "SELECT id, total FROM orders WHERE region = 'eu'" 29,139 322x16
+    text "Updated two seconds ago on cluster prod-eu" 29,159 322x15
+overlay bottom start gap 2 on #actions role=button label="Actions" 12,12 73x24
+  el #menu role=menu 12,38 236x111 focused
+    el #item-0 role=menuitem label="Run query" 17,43 226x24 current
+      el 17,43 226x24
+        el 25,47 16x16
+          text label="play" "\u{E990}" 25,47 16x16
+        text "Run query" 49,47 89x16
+        el 146,43 89x24
+          el 146,43 0x24
+          el label="Ctrl+Enter" 158,46 77x18
+            el label="Ctrl" 158,46 33x18
+              text "Ctrl" 164,48 21x14
+            el label="Enter" 193,46 42x18
+              text "Enter" 199,48 30x14
+    el #item-1 role=menuitem label="Format SQL" 17,67 226x24
+      el 17,67 226x24
+        el 25,71 16x16
+          text label="code" "\u{F339}" 25,71 16x16
+        text "Format SQL" 49,71 72x16
+        el 129,67 106x24
+          el 129,67 0x24
+          el label="Ctrl+Shift+F" 141,70 94x18
+            el label="Ctrl" 141,70 33x18
+              text "Ctrl" 147,72 21x14
+            el label="Shift" 176,70 38x18
+              text "Shift" 182,72 26x14
+            el label="F" 216,70 19x18
+              text "F" 222,72 7x14
+    el 17,93 226x1
+    el #item-3 role=menuitem label="Export CSV" 17,96 226x24
+      el 17,96 226x24
+        el 25,100 16x16
+          text label="arrow_download" "\u{F14F}" 25,100 16x16
+        text "Export CSV" 49,100 186x16
+    el #item-4 role=menuitem label="Copy link" 17,120 226x24
+      el 17,120 226x24
+        el 25,124 16x16
+          text label="copy" "\u{F32A}" 25,124 16x16
+        text "Copy link" 49,124 186x16

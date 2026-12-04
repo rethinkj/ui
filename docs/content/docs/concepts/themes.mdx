@@ -49,6 +49,7 @@ Store the user's selected mode (Dark, Light, or System) and accent color in your
 | `motion()` | `feedback`, `move`, `fade` springs; tooltip/submenu delays; `toast`, `progress`, `spin`, and `confirm` durations |
 | `elevation()` | Shadows for `control`, `controlHover`, `card`, `popup`, `dialog` |
 | `grid()`, `scrollbars()`, `code()`, `prose()`, `badge()`, `caption()`, `danger()`, `callout()`, `diff()`, `lanes()`, `chat()`, `series()` | Component-specific and data-series token groups |
+| `material()` | Optional translucent material (`tint`, `edge`, `highlight`, `blur`) for floating surfaces (`null` for the default opaque look) |
 
 Each group has a `with…` method (`withSurface`, `withAccent`, `withSpace`, etc.) that returns a modified copy of the `Theme`. See [`Theme` Javadoc](/api/com/rethinkj/ui/kit/Theme.html) for every token.
 
@@ -60,6 +61,15 @@ To define a custom accent, pass a `Theme.Accent` (use the 5-argument constructor
 
 ```java snippet="own-accent"
 ```
+
+## Translucent material
+
+Floating surfaces (menus, popovers, command palettes, toasts and other popups) are opaque by default (`theme.material() == null`). Opt into blurred, translucent floating surfaces with `theme.withMaterial(Theme.Material.DARK)` or `Theme.Material.LIGHT`, or construct a custom `Theme.Material(tint, edge, highlight, blur)`:
+
+```java snippet="material"
+```
+
+<Shot src="examples/docs/material/open-{theme}" alt="An open translucent menu with a blurred backdrop over colorful tiles and text" />
 
 ## Working with colors
 

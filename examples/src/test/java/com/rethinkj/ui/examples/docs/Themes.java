@@ -1,11 +1,19 @@
 package com.rethinkj.ui.examples.docs;
 
+import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.El.row;
+
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Style;
+import com.rethinkj.ui.kit.Badge;
+import com.rethinkj.ui.kit.Button;
 import com.rethinkj.ui.kit.Card;
 import com.rethinkj.ui.kit.HuePicker;
 import com.rethinkj.ui.kit.Label;
+import com.rethinkj.ui.kit.Menu;
 import com.rethinkj.ui.kit.Segmented;
+import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.render.GpuPresenter;
 import com.rethinkj.ui.window.SystemAppearance;
@@ -76,3 +84,76 @@ final class Themes {
   }
 }
 // docs:end theming
+
+/** An open menu using {@link Theme.Material} over colorful tiles and text. */
+final class TranslucentMaterial {
+
+  final Menu.State actions = new Menu.State();
+
+  void run() {}
+
+  void format() {}
+
+  void export() {}
+
+  void copy() {}
+
+  static Theme theme(boolean dark) {
+    // docs:start material
+    // opt into translucent, blurred floating surfaces; pass null to return to the opaque look
+    Theme theme = dark
+        ? Theme.DARK.withMaterial(Theme.Material.DARK)
+        : Theme.LIGHT.withMaterial(Theme.Material.LIGHT);
+    // docs:end material
+    return theme;
+  }
+
+  static El view(TranslucentMaterial state) {
+    Theme theme = Theme.CURRENT.get();
+    List<Menu.Item> items = List.of(
+        Menu.item("Run query", state::run).icon(Symbol.PLAY).shortcut("Ctrl+Enter"),
+        Menu.item("Format SQL", state::format).icon(Symbol.CODE).shortcut("Ctrl+Shift+F"),
+        Menu.separator(),
+        Menu.item("Export CSV", state::export).icon(Symbol.ARROW_DOWNLOAD),
+        Menu.item("Copy link", state::copy).icon(Symbol.COPY));
+    El trigger = Button.button(Button.Variant.SECONDARY, "Actions", state.actions::toggle)
+        .key("actions");
+    El tiles = row()
+        .wFull()
+        .gap(theme.space().m())
+        .children(
+            tile(theme, 0, "Orders", "14,280 rows"),
+            tile(theme, 5, "Alerts", "3 open"),
+            tile(theme, 7, "Synced", "99.8 %"));
+    El summary = Card.card(
+            row()
+                .gap(theme.space().s())
+                .align(Style.Align.CENTER)
+                .children(
+                    Badge.badge(
+                        "PRIMARY", Badge.options().kind(Badge.Kind.ACCENT).strong()),
+                    Badge.badge(
+                        "REPLICA", Badge.options().kind(Badge.Kind.WARNING).strong()),
+                    Badge.badge(
+                        "LAG 12 ms", Badge.options().kind(Badge.Kind.DANGER).strong())),
+            Label.label("SELECT id, total FROM orders WHERE region = 'eu'"),
+            Label.label(Label.Variant.MUTED, "Updated two seconds ago on cluster prod-eu"))
+        .wFull()
+        .gap(theme.space().s());
+    return Frame.of(Menu.dropdown(trigger, state.actions, items), tiles, summary);
+  }
+
+  private static El tile(Theme theme, int avatarIndex, String heading, String detail) {
+    int fill = theme.badge().avatars().get(avatarIndex);
+    int onFill = theme.badge().onAvatar();
+    return col()
+        .grow(1)
+        .radius(theme.radius().large())
+        .fill(fill)
+        .padding(theme.space().m())
+        .gap(theme.space().xs())
+        .children(
+            Label.label(Label.Variant.STRONG, heading).color(onFill),
+            Label.label(Label.Variant.SMALL, detail).color(onFill));
+  }
+}

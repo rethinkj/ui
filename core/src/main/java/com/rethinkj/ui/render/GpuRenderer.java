@@ -123,12 +123,13 @@ public final class GpuRenderer implements AutoCloseable {
         // A rectangle's fill; a glyph's or a shadow's color.
         fill: vec4f,
         // A rectangle's border color, f32; a glyph's page, and as f32 its light_share,
-        // dark_gamma and light_gamma.
+        // dark_gamma and light_gamma; a shadow's cutout rectangle (x, y, w, h), f32.
         more: vec4u,
         // A rectangle's and a shadow's radii at the top right, bottom right and bottom left; a
         // rectangle's arc start.
         radii: vec4f,
-        // A rectangle's border widths at the right, the bottom and the left; its arc gap.
+        // A rectangle's border widths at the right, the bottom and the left and its arc gap; a
+        // shadow's cutout corner radii (TL, TR, BR, BL).
         borders: vec4f,
       }
 
@@ -662,6 +663,14 @@ public final class GpuRenderer implements AutoCloseable {
           let half_size = instance.rect.zw / 2.0;
           var shadow_cover = shadow_corners(point - (instance.rect.xy + half_size), half_size,
               corner_radii(instance, half_size), deviation(instance));
+          let cut = bitcast<vec4f>(instance.more);
+          if cut.z > 0.0 && cut.w > 0.0 {
+            let cut_half = cut.zw / 2.0;
+            let cut_radii = clamp(instance.borders, vec4f(0.0),
+                vec4f(min(cut_half.x, cut_half.y)));
+            let q = point - (cut.xy + cut_half);
+            shadow_cover *= 1.0 - coverage(distance(q, cut_half, cut_radii[corner(q)]));
+          }
           if instance.clip != 0u {
             shadow_cover *= clip_coverage(instance.clip, point);
           }

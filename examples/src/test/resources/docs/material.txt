@@ -1,0 +1,9 @@
+size 380 240 scale 2
+frame
+press #actions
+frame
+advance 0.3
+frame
+key ArrowDown
+frame
+snap open

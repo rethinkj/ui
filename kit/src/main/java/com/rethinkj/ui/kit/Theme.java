@@ -49,10 +49,15 @@ import java.util.function.Supplier;
  * surfaces and the grid's rows they lie on.
  *
  * <p>Menus, a select's list, tooltips and dialogs lie above the rest with the shadows of {@link
- * #elevation} and keep the subtle border around them.
+ * #elevation} and keep the subtle border around them. Opt into translucent, blurred floating
+ * surfaces with {@link #withMaterial(Material)}; {@code material == null}, the default, keeps the
+ * opaque look of {@link Surfaces#popup} and {@link Borders#control}.
  *
  * <p>Colors are 0xAARRGGBB ({@link Colors}), sizes logical pixels. The default themes are written
  * with the colors of {@link Palette}.
+ *
+ * @param material translucent material for floating surfaces, or {@code null} for the default
+ *     opaque look
  */
 public record Theme(
     Surfaces surface,
@@ -77,7 +82,60 @@ public record Theme(
     Diff diff,
     Lanes lanes,
     Chat chat,
-    Series series) {
+    Series series,
+    Material material) {
+
+  /** A theme whose floating surfaces are opaque ({@code material == null}). */
+  public Theme(
+      Surfaces surface,
+      TextColors text,
+      Borders border,
+      Accent accent,
+      Status status,
+      Spacing space,
+      Radii radius,
+      Type type,
+      Sizes size,
+      Motion motion,
+      Grid grid,
+      Scrollbars scrollbars,
+      Elevation elevation,
+      Code code,
+      Caption caption,
+      Prose prose,
+      Badges badge,
+      Danger danger,
+      Callouts callout,
+      Diff diff,
+      Lanes lanes,
+      Chat chat,
+      Series series) {
+    this(
+        surface,
+        text,
+        border,
+        accent,
+        status,
+        space,
+        radius,
+        type,
+        size,
+        motion,
+        grid,
+        scrollbars,
+        elevation,
+        code,
+        caption,
+        prose,
+        badge,
+        danger,
+        callout,
+        diff,
+        lanes,
+        chat,
+        series,
+        null);
+  }
 
   /** A theme whose data series look as {@link Series#DARK} or {@link Series#LIGHT}. */
   public Theme(
@@ -824,6 +882,28 @@ public record Theme(
     public int color(int index) {
       return colors.get(Math.floorMod(index, colors.size()));
     }
+  }
+
+  /**
+   * Optional translucent material for floating surfaces (menus, popovers, command palettes, toasts
+   * and other popups): a tinted fill over a blurred backdrop, edged by a translucent hairline, with
+   * a translucent list highlight so highlighted rows stay tinted over the glass. Pass to {@link
+   * #withMaterial(Material)}; {@code null} keeps the default opaque look.
+   *
+   * @param tint the translucent fill of floating surfaces
+   * @param edge their hairline border
+   * @param highlight the translucent mark of the highlighted entry in their lists
+   * @param blur the radius of their backdrop blur ({@link com.rethinkj.ui.El#backdropBlur})
+   */
+  public record Material(int tint, int edge, int highlight, float blur) {
+
+    /** For dark themes: popup surface at 94 % opacity with a 16 px backdrop blur. */
+    public static final Material DARK =
+        new Material(alpha(GRAY_157, 0.94f), alpha(WHITE, 0.10f), alpha(WHITE, 0.02f), 16);
+
+    /** For light themes: popup surface at 76 % opacity with a 24 px backdrop blur. */
+    public static final Material LIGHT =
+        new Material(alpha(WHITE, 0.76f), alpha(BLACK, 0.10f), alpha(GRAY_773, 0.57f), 24);
   }
 
   /**
@@ -2252,7 +2332,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withText(TextColors text) {
@@ -2279,7 +2360,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withBorder(Borders border) {
@@ -2306,7 +2388,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withAccent(Accent accent) {
@@ -2333,7 +2416,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   /**
@@ -2368,7 +2452,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withSpace(Spacing space) {
@@ -2395,7 +2480,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withRadius(Radii radius) {
@@ -2422,7 +2508,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withType(Type type) {
@@ -2449,7 +2536,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withSize(Sizes size) {
@@ -2476,7 +2564,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withMotion(Motion motion) {
@@ -2503,7 +2592,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withGrid(Grid grid) {
@@ -2530,7 +2620,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withScrollbars(Scrollbars scrollbars) {
@@ -2557,7 +2648,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withCode(Code code) {
@@ -2584,7 +2676,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withElevation(Elevation elevation) {
@@ -2611,7 +2704,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withProse(Prose prose) {
@@ -2638,7 +2732,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withBadge(Badges badge) {
@@ -2665,7 +2760,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withDanger(Danger danger) {
@@ -2692,7 +2788,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withCaption(Caption caption) {
@@ -2719,7 +2816,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withCallout(Callouts callout) {
@@ -2746,7 +2844,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withDiff(Diff diff) {
@@ -2773,7 +2872,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withLanes(Lanes lanes) {
@@ -2800,7 +2900,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withChat(Chat chat) {
@@ -2827,7 +2928,8 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
   }
 
   public Theme withSeries(Series series) {
@@ -2854,7 +2956,36 @@ public record Theme(
         diff,
         lanes,
         chat,
-        series);
+        series,
+        material);
+  }
+
+  public Theme withMaterial(Material material) {
+    return new Theme(
+        surface,
+        text,
+        border,
+        accent,
+        status,
+        space,
+        radius,
+        type,
+        size,
+        motion,
+        grid,
+        scrollbars,
+        elevation,
+        code,
+        caption,
+        prose,
+        badge,
+        danger,
+        callout,
+        diff,
+        lanes,
+        chat,
+        series,
+        material);
   }
 
   /**

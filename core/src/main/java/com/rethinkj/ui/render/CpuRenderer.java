@@ -1060,11 +1060,12 @@ public final class CpuRenderer {
     }
     Box clip = Box.clip(scene, clipIndex);
     boolean clipWhole = clip != null && clip.coversWhole(left, top, right - 1, bottom - 1, scale);
+    Box cut = shadowCut(scene, i);
     double[] color = color(scene, i, Scene.FILL);
     if (!(radii[1] == radius && radii[2] == radius && radii[3] == radius)) {
       corners(
           centerX, centerY, halfW, halfH, radii, sigma, left, top, right, bottom, clip, clipWhole,
-          color, frame, width, scale, blends, scratch);
+          cut, color, frame, width, scale, blends, scratch);
       return;
     }
     double straightW = halfW - radius;
@@ -1087,6 +1088,9 @@ public final class CpuRenderer {
       for (int px = left; px < right; px++) {
         double coverage = shadow(
             xs[px], straightW, radius, sigma, wide[px], narrow[px], tall, flat, lower, upper);
+        if (cut != null) {
+          coverage *= 1 - cut.coverage((px + 0.5) / scale, (py + 0.5) / scale, scale);
+        }
         if (clip != null) {
           coverage *= clipWhole ? 1 : clip.coverage((px + 0.5) / scale, (py + 0.5) / scale, scale);
         }
@@ -1103,6 +1107,30 @@ public final class CpuRenderer {
             blends);
       }
     }
+  }
+
+  /** The element's border box to cut out of a shadow, or null when the shadow carries none. */
+  private static Box shadowCut(Scene scene, int i) {
+    double w = scene.get(i, Scene.SHADOW_CUT_WIDTH);
+    double h = scene.get(i, Scene.SHADOW_CUT_HEIGHT);
+    if (!(w > 0 && h > 0)) {
+      return null;
+    }
+    double halfW = w / 2;
+    double halfH = h / 2;
+    double most = Math.min(halfW, halfH);
+    double[] radii = new double[4];
+    for (int c = 0; c < 4; c++) {
+      radii[c] = Math.clamp(scene.get(i, Scene.SHADOW_CUT_RADII + 4 * c), 0, most);
+    }
+    return new Box(
+        scene.get(i, Scene.SHADOW_CUT_X) + halfW,
+        scene.get(i, Scene.SHADOW_CUT_Y) + halfH,
+        halfW,
+        halfH,
+        radii,
+        radii,
+        null);
   }
 
   /**
@@ -1123,6 +1151,7 @@ public final class CpuRenderer {
       int bottom,
       Box clip,
       boolean clipWhole,
+      Box cut,
       double[] color,
       float[] frame,
       int width,
@@ -1161,6 +1190,9 @@ public final class CpuRenderer {
           }
         }
         coverage = Math.min(coverage, 1);
+        if (cut != null) {
+          coverage *= 1 - cut.coverage((px + 0.5) / scale, (py + 0.5) / scale, scale);
+        }
         if (clip != null) {
           coverage *= clipWhole ? 1 : clip.coverage((px + 0.5) / scale, (py + 0.5) / scale, scale);
         }

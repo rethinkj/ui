@@ -190,7 +190,7 @@ public final class Popover {
               .wFull()
               .hFull()
               .radius(theme.radius().medium())
-              .border(theme.size().stroke(), theme.border().control())
+              .border(theme.size().stroke(), Popup.edge(theme))
               .inert());
     } else {
       panel.padding(theme.space().l()).child(content);

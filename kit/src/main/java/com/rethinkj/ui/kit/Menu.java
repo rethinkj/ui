@@ -733,8 +733,10 @@ public final class Menu {
     int fill = !lit
         ? 0
         : enabled
-            ? theme.surface().highlight()
-            : over(theme.surface().popup(), theme.surface().hover());
+            ? Popup.highlight(theme)
+            : theme.material() != null
+                ? theme.surface().hover()
+                : over(theme.surface().popup(), theme.surface().hover());
     El el = row()
         .key((level == 0 ? "item-" : "subitem-") + i)
         .role("menuitem")

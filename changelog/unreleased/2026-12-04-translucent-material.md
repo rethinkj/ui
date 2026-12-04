@@ -1,0 +1,1 @@
+- `Theme.withMaterial(Theme.Material.LIGHT)` or `Theme.Material.DARK` turns menus, popovers, command palettes, toasts and other popups into translucent, blurred surfaces; themes stay opaque by default. An element's shadow no longer shows through its own translucent fill, as in CSS.

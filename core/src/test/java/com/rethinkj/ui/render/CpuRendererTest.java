@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
+import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.Shadow;
@@ -233,8 +234,9 @@ class CpuRendererTest {
         el().size(8, 8).clip().child(El.image(white).absolute(-far, -far).size(2 * far, 2 * far));
     El shadow = el().size(8, 8)
         .clip()
-        .child(
-            el().absolute(-far, -far).size(2 * far, 2 * far).shadow(new Shadow(0, 0, 4, 0, RED)));
+        .child(el().absolute(-2 * far, -far)
+            .size(far, 2 * far)
+            .shadow(new Shadow(1.5f * far, 0, 4, 0, RED)));
     Flex.layout(image, 8, 8);
     Flex.layout(shadow, 8, 8);
     for (float scale : new float[] {2.5f, 3}) {
@@ -254,5 +256,24 @@ class CpuRendererTest {
 
     // Half white over black is 50 % light, which sRGB encodes as 188, not as 128.
     assertEquals(0xFFBCBCBC, image.argb(0, 0));
+  }
+
+  @Test
+  void shadowIsCutOutUnderTranslucentFill() {
+    El box = el().absolute(20, 20)
+        .size(40, 20)
+        .radius(6)
+        .fill(0x80FFFFFF)
+        .shadow(new Shadow(0, 4, 12, 0, 0xFF000000));
+    El root = el().fill(0xFFFFFFFF).child(box);
+    root.place(0, 0, 80, 60);
+    box.place(20, 20, 40, 20);
+
+    Pixels image = CpuRenderer.render(Scene.of(root), 80, 60, 1);
+
+    // Interior of the translucent white box stays pure white (shadow cut out, not darkening it).
+    assertEquals(0xFFFFFFFF, image.argb(40, 30));
+    // Below the box, the shadow still darkens the white background.
+    assertTrue(Colors.red(image.argb(40, 44)) < 200, "shadow visible outside");
   }
 }

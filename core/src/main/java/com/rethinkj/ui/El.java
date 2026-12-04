@@ -1231,9 +1231,10 @@ public final class El {
    * rounded rectangle moved, grown and blurred (see {@link Shadow}), drawn right before the
    * element, so above everything drawn before it, in the clips of the element and at its opacity.
    * Of several shadows the first lies on top, as in CSS; a tight one and a wide one together look
-   * lifted. A shadow takes no room in the layout and no input, and it shows also
-   * under a translucent fill. It does not spring with {@link #motion}; a look that changes it
-   * changes it at once.
+   * lifted. A shadow takes no room in the layout and no input; as in CSS, the element's own
+   * rounded border box is cut out of it when the element's fill is not opaque, so a translucent
+   * fill or backdrop blur is not darkened by its own shadow. It does not spring with {@link
+   * #motion}; a look that changes it changes it at once.
    *
    * @param shadows the shadows, replacing those set before; none for no shadow
    */
