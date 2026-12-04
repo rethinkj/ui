@@ -2551,7 +2551,7 @@ final class Routing {
     private final double[] boundLo;
     private final double[] boundHi;
     private final boolean[] hasKey;
-    private final double[] key0;
+    private final byte[] keyKind;
     private final double[] key1;
     private final double[] key2;
     private final int[] group; // the group head of each run
@@ -2607,7 +2607,7 @@ final class Routing {
       boundLo = new double[tot];
       boundHi = new double[tot];
       hasKey = new boolean[tot];
-      key0 = new double[tot];
+      keyKind = new byte[tot];
       key1 = new double[tot];
       key2 = new double[tot];
       group = new int[tot];
@@ -2767,38 +2767,44 @@ final class Routing {
       double start = along[startPoint];
       double end = along[endPoint];
       if (!startLow && !endLow) {
-        key0[i] = 0;
+        keyKind[i] = 0;
         key1[i] = start - end;
         key2[i] = start;
       } else if (startLow && !endLow) {
-        key0[i] = 1;
+        keyKind[i] = 1;
         key1[i] = -start;
         key2[i] = -end;
       } else if (!startLow) {
-        key0[i] = 2;
+        keyKind[i] = 2;
         key1[i] = end;
         key2[i] = start;
       } else {
-        key0[i] = 3;
+        keyKind[i] = 3;
         key1[i] = end - start;
         key2[i] = start;
       }
     }
 
     private int compareKey(int i, int j) {
-      int c = Double.compare(key0[i], key0[j]);
+      int c = keyKind[i] - keyKind[j];
       if (c != 0) return c;
-      c = Double.compare(key1[i], key1[j]);
-      if (c != 0) return c;
-      c = Double.compare(key2[i], key2[j]);
-      return c != 0 ? c : Integer.compare(i, j);
+      double a1 = key1[i];
+      double b1 = key1[j];
+      if (a1 != b1) return a1 < b1 ? -1 : 1;
+      double a2 = key2[i];
+      double b2 = key2[j];
+      if (a2 != b2) return a2 < b2 ? -1 : 1;
+      return Integer.compare(i, j);
     }
 
     private int compareBounds(int i, int j) {
-      int c = Double.compare(boundLo[i], boundLo[j]);
-      if (c != 0) return c;
-      c = Double.compare(boundHi[i], boundHi[j]);
-      return c != 0 ? c : compareKey(i, j);
+      double al = boundLo[i];
+      double bl = boundLo[j];
+      if (al != bl) return al < bl ? -1 : 1;
+      double ah = boundHi[i];
+      double bh = boundHi[j];
+      if (ah != bh) return ah < bh ? -1 : 1;
+      return compareKey(i, j);
     }
 
     private void ensureScratch(int n) {
@@ -2939,15 +2945,22 @@ final class Routing {
             continue;
           }
           int before = crossings(runPath[a], runPath[b]);
-          move(a, at[k + 1]);
-          move(b, at[k]);
+          if (before == 0) {
+            continue;
+          }
+          runPath[a].move(runIndex[a], at[k + 1]);
+          runPath[b].move(runIndex[b], at[k]);
           if (crossings(runPath[a], runPath[b]) < before) {
+            pos[a] = at[k + 1];
+            pos[b] = at[k];
+            pathMovedPass[runPathIdx[a]] = currentPass;
+            pathMovedPass[runPathIdx[b]] = currentPass;
             order[k] = b;
             order[k + 1] = a;
             better = true;
           } else {
-            move(a, at[k]);
-            move(b, at[k + 1]);
+            runPath[a].move(runIndex[a], at[k]);
+            runPath[b].move(runIndex[b], at[k + 1]);
           }
         }
       }
