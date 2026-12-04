@@ -1,0 +1,29 @@
+el 0,0 224x190
+  el 12,12 200x166
+    el 12,12 200x42
+      el 12,12 200x16
+        text "Export" 12,12 40x16
+      el 12,30 200x24
+        el 12,30 200x24
+          text role=textbox label="Export" placeholder="Choose output" "exports/orders.csv" 12,30 200x24
+          el #clear role=button label="Clear" 168,32 20x20
+            text label="dismiss" "\u{F368}" 170,34 16x16
+          el #browse role=button label="Browse" 190,32 20x20
+            text label="folder_open" "\u{F42D}" 192,34 16x16
+    el 12,66 200x59
+      el 12,66 200x15
+        text "Source" 12,66 43x15
+      el 12,83 200x42
+        el 12,83 200x24
+          text role=textbox label="Source" "missing/file.csv" 12,83 200x24 invalid error="File does not exist"
+          el #browse role=button label="Browse" 190,85 20x20
+            text label="folder_open" "\u{F42D}" 192,87 16x16
+        text "File does not exist" 12,109 200x16
+    el 12,137 200x41
+      el 12,137 200x15
+        text "Archive" 12,137 46x15
+      el 12,154 200x24
+        el 12,154 200x24
+          text role=textbox label="Archive" "archive/2025.csv" 12,154 200x24 disabled
+          el #browse role=button label="Browse" 190,156 20x20 disabled
+            text label="folder_open" "\u{F42D}" 192,158 16x16

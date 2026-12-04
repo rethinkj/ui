@@ -84,6 +84,7 @@ class DocsExamplesTest {
       Map.entry("calendar", List.of("view")),
       Map.entry("tile-grid", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
+      Map.entry("file-field", List.of("view")),
       Map.entry("multi-select", List.of("open")),
       Map.entry("condition-builder", List.of("view")),
       Map.entry("combo-entries", List.of("open")),
@@ -93,6 +94,7 @@ class DocsExamplesTest {
       Map.entry("label-variants", List.of("view")),
       Map.entry("hue-button", List.of("open")),
       Map.entry("command-palette", List.of("tables")),
+      Map.entry("command-palette-scopes", List.of("tables")),
       Map.entry("filter-list", List.of("open", "typed")),
       Map.entry("filter-tree", List.of("open", "typed", "submenu")),
       Map.entry("dialog", List.of("open")),
@@ -224,6 +226,7 @@ class DocsExamplesTest {
                 .provide(DatePicker.CLOCK, state -> fixed),
             340,
             340));
+    controls(all, "file-field", Controls::fileFields, 224, 120);
     layouts(all, "cards", Layouts::cards, 420, 360);
     layouts(all, "groups", Layouts::groups, 460, 200);
     layouts(all, "sections", Layouts::sections, 520, 400);
@@ -309,6 +312,7 @@ class DocsExamplesTest {
     overlays(all, "toast", Overlays::toast, 420, 200);
     overlays(all, "toasts", Overlays::toasts, 460, 240);
     overlays(all, "command-palette", Overlays::palette, 640, 360);
+    overlays(all, "command-palette-scopes", Overlays::paletteScopes, 640, 360);
     grids(all, "grid", Grids::basic, 520, 300);
     grids(all, "grid-views", Grids::views, 500, 180);
     grids(all, "grid-open", Grids::opened, 360, 260);
@@ -490,7 +494,9 @@ class DocsExamplesTest {
         new Example(
             t -> {
               Controls state = new Controls();
-              return new App<>(state, view);
+              App<Controls> app = new App<>(state, view);
+              state.app = app;
+              return app;
             },
             width,
             height));

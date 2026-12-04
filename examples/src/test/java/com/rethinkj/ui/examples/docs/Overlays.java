@@ -311,6 +311,14 @@ final class Overlays {
     said = "customers";
   }
 
+  void pin() {
+    said = "pin";
+  }
+
+  void revenue() {
+    said = "revenue";
+  }
+
   void chooseModel(String chosen) {
     model = chosen;
     modelPopover.close();
@@ -810,6 +818,41 @@ final class Overlays {
             List.of(new CommandPalette.Source("@", "to open a table", FilterList.Entries.of(tables))
                 .everywhere("Tables"))));
     // docs:end command-palette
+    return root;
+  }
+
+  static El paletteScopes(Overlays state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start command-palette-scopes
+    List<Menu.Item> menus = List.of(Menu.submenu(
+        "Query",
+        List.of(
+            Menu.item("Run", state::run).shortcut(Key.CONTROL, "Enter"),
+            Menu.item("Format", state::format))));
+    List<FilterList.Entry> tables = List.of(
+        FilterList.entry("orders", state::orders)
+            .symbol(Symbol.TABLE)
+            .detail("public")
+            .actions(List.of(new FilterList.Action(Symbol.PIN, "Pin", state::pin))),
+        FilterList.entry("customers", state::customers).symbol(Symbol.TABLE).detail("public"));
+    List<FilterList.Entry> queries =
+        List.of(FilterList.entry("monthly_revenue", state::revenue).symbol(Symbol.DOCUMENT));
+    El root = col()
+        .wFull()
+        .hFull()
+        .fill(theme.surface().window())
+        .padding(theme.space().l())
+        .child(Label.label("Control+Shift+P opens the palette; Tab switches scopes."))
+        .onKey(Menu.shortcuts(menus).or(CommandPalette.keys(state.palette)))
+        .overlay(CommandPalette.palette(
+            state.palette,
+            CommandPalette.commands(menus),
+            List.of(
+                new CommandPalette.Source("@", "to open a table", FilterList.Entries.of(tables))
+                    .scope("Tables"),
+                new CommandPalette.Source("#", "to open a query", FilterList.Entries.of(queries))
+                    .scope("Queries"))));
+    // docs:end command-palette-scopes
     return root;
   }
 }

@@ -59,6 +59,23 @@ public final class FilterList {
   private FilterList() {}
 
   /**
+   * A trailing icon button shown at the right end of an {@link Entry}'s row while the row is
+   * highlighted or under the pointer, running its own handler without choosing the entry or moving
+   * focus.
+   *
+   * @param symbol the button's icon
+   * @param label what the action does, used as its accessible label and tooltip
+   * @param onPress runs when the button is pressed
+   */
+  public record Action(Icon symbol, String label, Runnable onPress) {
+    public Action {
+      Objects.requireNonNull(symbol, "symbol");
+      Objects.requireNonNull(label, "label");
+      Objects.requireNonNull(onPress, "onPress");
+    }
+  }
+
+  /**
    * An entry of the list.
    *
    * @param text what the entry shows, and what a typed text is matched against
@@ -77,6 +94,9 @@ public final class FilterList {
    *     handler changes the entries the palette shows; a {@link ComboBox} closes anyway
    * @param font builds the font the entry's text is drawn in, or null for the theme's; see {@link
    *     #font(Supplier)}
+   * @param actions trailing icon buttons shown at the right end while highlighted or hovered;
+   *     empty for none
+   * @param onSecondaryPress runs on a secondary press on the row without choosing it, or null
    */
   public record Entry(
       String text,
@@ -89,9 +109,30 @@ public final class FilterList {
       boolean checked,
       String key,
       boolean keepsOpen,
-      Supplier<Font> font) {
+      Supplier<Font> font,
+      List<Action> actions,
+      El.PointHandler onSecondaryPress) {
     public Entry {
       Objects.requireNonNull(text, "text");
+      actions = List.copyOf(Objects.requireNonNull(actions, "actions"));
+    }
+
+    /** An entry without trailing actions or a secondary-press handler. */
+    public Entry(
+        String text,
+        Icon symbol,
+        String detail,
+        String shortcut,
+        String group,
+        Runnable onChoose,
+        Supplier<El> leading,
+        boolean checked,
+        String key,
+        boolean keepsOpen,
+        Supplier<Font> font) {
+      this(
+          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font,
+          List.of(), null);
     }
 
     /** An entry drawn in the theme's body font. */
@@ -106,7 +147,9 @@ public final class FilterList {
         boolean checked,
         String key,
         boolean keepsOpen) {
-      this(text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, null);
+      this(
+          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, null,
+          List.of(), null);
     }
 
     /** An entry without a key that closes the palette it is chosen in. */
@@ -119,33 +162,85 @@ public final class FilterList {
         Runnable onChoose,
         Supplier<El> leading,
         boolean checked) {
-      this(text, symbol, detail, shortcut, group, onChoose, leading, checked, null, false, null);
+      this(
+          text, symbol, detail, shortcut, group, onChoose, leading, checked, null, false, null,
+          List.of(), null);
     }
 
     /** An entry with an icon or nothing before its text, and no check mark. */
     public Entry(
         String text, Icon symbol, String detail, String shortcut, String group, Runnable onChoose) {
-      this(text, symbol, detail, shortcut, group, onChoose, null, false, null, false, null);
+      this(
+          text, symbol, detail, shortcut, group, onChoose, null, false, null, false, null,
+          List.of(), null);
     }
 
     public Entry symbol(Icon symbol) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
     }
 
     public Entry detail(String detail) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
     }
 
     public Entry shortcut(String shortcut) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
     }
 
     public Entry group(String group) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
     }
 
     /**
@@ -155,7 +250,19 @@ public final class FilterList {
      */
     public Entry leading(Supplier<El> leading) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
     }
 
     /** An image before the text, fitted into an icon's square, such as a product's logo. */
@@ -166,19 +273,55 @@ public final class FilterList {
     /** A check mark at the right end of the row, as the current choice of a list has. */
     public Entry checked(boolean checked) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
     }
 
     /** This entry with a key, which tells it from others with the same text. */
     public Entry key(String key) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
     }
 
     /** This entry, leaving a {@link CommandPalette} open when it is chosen, or not. */
     public Entry keepsOpen(boolean keepsOpen) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
     }
 
     /**
@@ -190,7 +333,50 @@ public final class FilterList {
      */
     public Entry font(Supplier<Font> font) {
       return new Entry(
-          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font);
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
+    }
+
+    /**
+     * Trailing icon buttons shown at the right end of the row while highlighted or hovered, each
+     * running its own handler without choosing the entry or moving focus.
+     */
+    public Entry actions(List<Action> actions) {
+      return new Entry(
+          text,
+          symbol,
+          detail,
+          shortcut,
+          group,
+          onChoose,
+          leading,
+          checked,
+          key,
+          keepsOpen,
+          font,
+          actions,
+          onSecondaryPress);
+    }
+
+    /**
+     * Runs {@code handler} on a secondary press on the row, such as to open a context menu,
+     * without choosing the entry; null for none.
+     */
+    public Entry onSecondaryPress(El.PointHandler handler) {
+      return new Entry(
+          text, symbol, detail, shortcut, group, onChoose, leading, checked, key, keepsOpen, font,
+          actions, handler);
     }
 
     public boolean isEnabled() {
@@ -1030,6 +1216,22 @@ public final class FilterList {
         entry.text(),
         custom == null ? strong : null,
         theme.code().match());
+    El actions = null;
+    if (!entry.actions().isEmpty()) {
+      actions = row().gap(theme.space().xs()).align(Style.Align.CENTER).shrink(0);
+      for (Action action : entry.actions()) {
+        actions.child(Button.icon(
+                Button.Variant.GHOST,
+                action.symbol(),
+                action.label(),
+                action.onPress(),
+                Button.options().size(Button.Size.SMALL))
+            .skipTab());
+      }
+      if (i != s.highlight) {
+        actions.opacity(0);
+      }
+    }
     El content = PassiveContent.row(
         theme,
         PassiveContent.flexibleLeading(theme, leading),
@@ -1043,11 +1245,19 @@ public final class FilterList {
                 .shrink(0)
                 .margin(0, 0, 0, theme.space().s())
             : null,
-        entry.checked() ? icon(Menu.CHECKED).color(quiet) : null);
+        entry.checked() ? icon(Menu.CHECKED).color(quiet) : null,
+        actions);
     El option = PassiveList.option(
             theme, i, s.highlight, s::light, enabled ? () -> choose.accept(entry) : null)
         .label(entry.text())
         .child(content);
+    if (actions != null && i != s.highlight) {
+      El rowActions = actions;
+      option.whenHovered(e -> rowActions.opacity(1));
+    }
+    if (entry.onSecondaryPress() != null) {
+      option.onSecondaryPress(entry.onSecondaryPress());
+    }
     return Tooltip.whenShortened(
         option, entry.detail() == null ? entry.text() : entry.text() + " — " + entry.detail());
   }

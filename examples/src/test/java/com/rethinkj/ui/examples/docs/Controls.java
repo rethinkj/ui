@@ -9,7 +9,9 @@ import static com.rethinkj.ui.kit.Button.Variant.GHOST;
 import static com.rethinkj.ui.kit.Button.Variant.PRIMARY;
 import static com.rethinkj.ui.kit.Button.Variant.SECONDARY;
 
+import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.FileDialog;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Style;
@@ -23,6 +25,7 @@ import com.rethinkj.ui.kit.ComboBox;
 import com.rethinkj.ui.kit.ConditionBuilder;
 import com.rethinkj.ui.kit.DataGrid;
 import com.rethinkj.ui.kit.DatePicker;
+import com.rethinkj.ui.kit.FileField;
 import com.rethinkj.ui.kit.FilterList;
 import com.rethinkj.ui.kit.Form;
 import com.rethinkj.ui.kit.Format;
@@ -57,6 +60,7 @@ import java.util.List;
 /** The examples of the pages about buttons, choices, fields and small parts. */
 final class Controls {
 
+  App<Controls> app;
   int runs;
   boolean running = true;
   double downloaded = 0.42;
@@ -159,6 +163,10 @@ final class Controls {
   LocalDateTime backup = LocalDateTime.of(2026, 11, 28, 14, 30);
   final DatePicker.State backupPicker = new DatePicker.State();
   // docs:end date-picker-state
+  // docs:start file-field-state
+  String exportPath = "exports/orders.csv";
+  String backupFolder = "backups";
+  // docs:end file-field-state
   // docs:start kbd-state
   Key runShortcut = new Key("Enter", Key.CONTROL, false);
   Key formatShortcut;
@@ -879,6 +887,38 @@ final class Controls {
                 Format.DATE_TIME, state.backup, state.backupPicker, state::backup)));
     // docs:end date-picker
     return Frame.of(release);
+  }
+
+  void exportPath(String path) {
+    exportPath = path;
+  }
+
+  void backupFolder(String path) {
+    backupFolder = path;
+  }
+
+  static El fileFields(Controls state) {
+    // docs:start file-field
+    El form = Form.form(
+        Form.Labels.ABOVE,
+        Form.field(
+            "Export file",
+            FileField.fileField(
+                state.app,
+                FileDialog.save("Export CSV").filter("CSV", "csv").fileName("orders.csv"),
+                state.exportPath,
+                state::exportPath,
+                FileField.options().placeholder("Choose output file").clearable())),
+        Form.field(
+            "Backup folder",
+            FileField.fileField(
+                state.app,
+                FileDialog.chooseFolder("Backup folder"),
+                state.backupFolder,
+                state::backupFolder,
+                FileField.options().placeholder("Choose folder"))));
+    // docs:end file-field
+    return Frame.of(form);
   }
 
   void saveForm() {

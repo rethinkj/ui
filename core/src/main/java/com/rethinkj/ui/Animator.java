@@ -38,7 +38,7 @@ final class Animator {
 
   // The animated numbers: x, y, width, height and the four corners' radii in pixels, then the
   // fill, the border and the text color as alpha and premultiplied red, green and blue, then the
-  // opacity, the sweep of an arc, and the x and y offsets of a slide.
+  // opacity, the sweep of an arc, the x and y offsets of a slide, and the scale factor.
   private static final int RADIUS = 4;
   private static final int FILL = 8;
   private static final int BORDER = 12;
@@ -46,14 +46,17 @@ final class Animator {
   private static final int OPACITY = 20;
   private static final int SWEEP = 21;
   private static final int SLIDE = 22;
-  private static final int COUNT = 24;
+  private static final int SCALE = 24;
+  private static final int COUNT = 25;
 
   // A movement ends this near its target, then jumps onto it: a hundredth of a pixel, and a
   // quarter of a color step, which rounds to the target; for opacity, a quarter of 1/255; for a
-  // sweep, a ten-thousandth of a turn, a thirtieth of a pixel on a ring a hundred pixels across.
+  // sweep, a ten-thousandth of a turn, a thirtieth of a pixel on a ring a hundred pixels across;
+  // for a scale, a ten-thousandth of a factor.
   private static final double PIXELS = 0.01;
   private static final double CHANNELS = 0.25;
   private static final double TURNS = 1e-4;
+  private static final double SCALE_TOLERANCE = 1e-4;
 
   /**
    * The part is the element's key or, when it has none, its index as an Integer; for a row of a
@@ -625,6 +628,10 @@ final class Animator {
             entry.tracks[SLIDE + 1].set(el.slideY());
             entry.tracks[SLIDE + 1].retarget(0, spring, now);
           }
+          if (el.scaleFrom() != 1) {
+            entry.tracks[SCALE].set(el.scaleFrom());
+            entry.tracks[SCALE].retarget(1, spring, now);
+          }
         }
       }
     } else if (spring == null) {
@@ -834,7 +841,10 @@ final class Animator {
     }
   }
 
-  /** Marks {@code el} as exiting and retargets its opacity and slide tracks toward their exit. */
+  /**
+   * Marks {@code el} as exiting and retargets its opacity, slide and scale tracks toward their
+   * exit.
+   */
   private static void startExit(Entry entry, El el, double now) {
     el.exit();
     Spring spring = el.motion();
@@ -847,6 +857,9 @@ final class Animator {
     }
     if (entry.tracks[SLIDE + 1].target() != el.slideY()) {
       entry.tracks[SLIDE + 1].retarget(el.slideY(), spring, now);
+    }
+    if (entry.tracks[SCALE].target() != el.scaleFrom()) {
+      entry.tracks[SCALE].retarget(el.scaleFrom(), spring, now);
     }
   }
 
@@ -1120,6 +1133,7 @@ final class Animator {
       case SWEEP -> el.arcSweep();
       case SLIDE -> el.shownSlideX();
       case SLIDE + 1 -> el.shownSlideY();
+      case SCALE -> el.shownScale();
       default -> throw new IndexOutOfBoundsException(index);
     };
   }
@@ -1171,9 +1185,11 @@ final class Animator {
       for (int i = 0; i < COUNT; i++) {
         double value = laidOut ? laidOut(from, i) : value(from, i);
         if (tracks[i] == null) {
-          double tolerance = i < FILL || i >= SLIDE
+          double tolerance = i < FILL || i == SLIDE || i == SLIDE + 1
               ? PIXELS
-              : i < OPACITY ? CHANNELS : i == OPACITY ? CHANNELS / 255 : TURNS;
+              : i < OPACITY
+                  ? CHANNELS
+                  : i == OPACITY ? CHANNELS / 255 : i == SWEEP ? TURNS : SCALE_TOLERANCE;
           tracks[i] = new Track(value, tolerance);
         } else {
           tracks[i].set(value);
@@ -1223,12 +1239,14 @@ final class Animator {
     void present(double now) {
       el.place(at(0, now), at(1, now), at(2, now), at(3, now));
       el.shownSlide(at(SLIDE, now), at(SLIDE + 1, now));
+      el.shownScale(at(SCALE, now));
       el.moving(!(tracks[0].isAtRest(now)
           && tracks[1].isAtRest(now)
           && tracks[2].isAtRest(now)
           && tracks[3].isAtRest(now)
           && tracks[SLIDE].isAtRest(now)
-          && tracks[SLIDE + 1].isAtRest(now)));
+          && tracks[SLIDE + 1].isAtRest(now)
+          && tracks[SCALE].isAtRest(now)));
       el.radius(at(RADIUS, now), at(RADIUS + 1, now), at(RADIUS + 2, now), at(RADIUS + 3, now));
       el.fill(color(FILL, fill, now));
       el.borderColor(color(BORDER, border, now));

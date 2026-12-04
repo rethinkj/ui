@@ -1,0 +1,1 @@
+- Fixed `Slider` drags going off when a `readout` widens mid-drag and narrows the track: the drag now maps the pointer against the track width currently shown, using the new `width` and `height` fields on `Drag` that carry the dragged element's border-box size from the last frame.

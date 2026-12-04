@@ -270,6 +270,7 @@ final class Concepts {
         .fill(theme.surface().raised())
         .motion(theme.motion().move())
         .slide(0, 8) // enters from 8px below and slides back down on exit
+        .scale(0.96f) // enters from 96% size around its center and scales back on exit
         .child(Label.label("Details"));
     El toggle = Button.button(SECONDARY, state.open ? "Hide" : "Show", state::toggleOpen);
     El root = col().gap(theme.space().s()).child(toggle);
