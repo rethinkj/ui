@@ -223,6 +223,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String pressShortcut() {
+    return "Tastenkombination drücken";
+  }
+
+  @Override
   public DayOfWeek firstDayOfWeek() {
     return DayOfWeek.MONDAY;
   }
@@ -379,6 +384,11 @@ public class GermanTexts implements Texts {
   @Override
   public String breadcrumb() {
     return "Navigationspfad";
+  }
+
+  @Override
+  public String tileGrid() {
+    return "Kacheln";
   }
 
   @Override

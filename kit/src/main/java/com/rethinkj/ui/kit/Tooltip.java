@@ -274,15 +274,11 @@ public final class Tooltip {
   private static El panel(Theme theme, El content, String label, Options options) {
     El words = content;
     if (options.shortcut != null) {
-      El keys = row()
-          .label(Menu.shortcutText(options.shortcut))
-          .gap(theme.space().xs())
-          .shrink(0);
-      for (String key : Menu.shortcutKeys(options.shortcut)) {
-        keys.child(Badge.badge(key));
-      }
-      words =
-          row().align(Style.Align.CENTER).gap(theme.space().m()).child(words).child(keys);
+      words = row()
+          .align(Style.Align.CENTER)
+          .gap(theme.space().m())
+          .child(words)
+          .child(Kbd.kbd(theme, options.shortcut));
     }
     if (options.description != null) {
       words = col()

@@ -1,0 +1,1 @@
+- `Toasts` shows structured notifications: `toasts.show(kind, title, Toasts.options())` and `Handle.finish(kind, title, options)` add a wrapping body text, a custom icon or mark, and several action buttons below a strong, wrapping title.
