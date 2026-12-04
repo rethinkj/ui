@@ -74,9 +74,11 @@ final class Edges {
       El canvas, List<Edge> edges, List<Routing.Route> routes, View view, EdgeStyle style) {
     Theme theme = Theme.CURRENT.get();
     DiagramTexts texts = DiagramTexts.CURRENT.get();
-    double reachDiag =
-        (REACH * style.marker() * view.zoom() + style.hit() + style.highlightedWidth() / 2 + 2)
-            / view.zoom();
+    double reachDiag = (REACH * style.marker() * view.zoom()
+            + style.hit()
+            + Math.max(style.width(), style.highlightedWidth()) / 2
+            + 2)
+        / view.zoom();
     double vLeft = view.left() - reachDiag;
     double vTop = view.top() - reachDiag;
     double vRight = view.left() + view.width() / view.zoom() + reachDiag;

@@ -874,6 +874,7 @@ public final class ErDiagram {
             node -> {
               state.places.put(node.key(), new Place(node.x(), node.y(), node.pinned()));
               state.placeVersion++;
+              state.prunePlaces = true; // a late drag may name a table the schema since dropped
               if (state.viewport.dragging() == null) {
                 told.run();
               }
