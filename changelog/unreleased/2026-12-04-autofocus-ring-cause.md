@@ -1,0 +1,1 @@
+- Fixed: whether a key caused an `El.autofocus` focus ring no longer depends on other input or `El.onShownFor` timers in the same frame, including deferred virtual-list rows and `El.onFocusIn` follow-up rebuilds.

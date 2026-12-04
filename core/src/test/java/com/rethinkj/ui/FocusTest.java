@@ -599,6 +599,106 @@ class FocusTest {
   }
 
   @Test
+  void autofocusInAVirtualRowShowsTheRingWhenKeyDownAndKeyUpShareAFrame() {
+    boolean[] open = {false};
+    App<boolean[]> app = start(
+        new App<>(
+            open,
+            editing -> col()
+                .key("grid")
+                .focusable()
+                .size(80, 60)
+                .onKey(k -> k.name().equals("Enter") && !editing[0] && (editing[0] = true))
+                .rows(
+                    3,
+                    20,
+                    row -> editing[0] && row == 0
+                        ? el().key("editor").focusable().autofocus().size(80, 20)
+                        : el().size(80, 20))),
+        100,
+        100);
+    press(app, 10, 10);
+    assertEquals("grid", focusedKey(app));
+    assertEquals(-1, ring(app.scene()));
+
+    key(app, "Enter", 0);
+    assertEquals("editor", focusedKey(app));
+    assertTrue(
+        ring(app.scene()) >= 0,
+        "deferred virtual rows keep the key cause across key-up in the same frame");
+  }
+
+  @Test
+  void autofocusRingIgnoresUntakenKeysAndFollowUpFocusHandlers() {
+    for (boolean withKeyUp : new boolean[] {false, true}) {
+      int[] state = {0, 0}; // open, focus-in count
+      App<int[]> app = start(
+          new App<>(state, s -> {
+            El root = col()
+                .child(el().key("trigger")
+                    .focusable()
+                    .size(40, 20)
+                    .onKey(k -> k.name().equals("Enter") && s[0] == 0 && (s[0] = 1) == 1));
+            if (s[0] == 1) {
+              root.overlay(col()
+                  .key("popup")
+                  .centerInWindow()
+                  .children(
+                      el().key("first").focusable().size(20, 20).onFocusIn(() -> s[1]++),
+                      el().key("second")
+                          .focusable()
+                          .size(20, 20)
+                          .autofocus(s[1] == 0 ? null : s[1])));
+            }
+            return root;
+          }),
+          100,
+          100);
+      press(app, 10, 10);
+      assertEquals("trigger", focusedKey(app));
+      assertEquals(-1, ring(app.scene()));
+
+      app.keyDown(new Key("Enter", 0, false));
+      if (withKeyUp) {
+        app.keyUp(new Key("Enter", 0, false));
+      }
+      app.frame();
+      assertEquals("second", focusedKey(app));
+      assertEquals(
+          -1, ring(app.scene()), "onFocusIn follow-up does not depend on key-up in the same frame");
+    }
+
+    for (boolean hasKeyHandler : new boolean[] {false, true}) {
+      boolean[] due = {false};
+      App<boolean[]> app = start(
+          new App<>(due, shown -> {
+            El base = el().key("base").focusable().size(40, 20);
+            if (hasKeyHandler) {
+              base.onKey(k -> false);
+            }
+            El root = col()
+                .children(
+                    base, el().key("timer").size(10, 10).onShownFor(1, () -> shown[0] = true));
+            if (shown[0]) {
+              root.child(el().key("late").focusable().autofocus().size(40, 20));
+            }
+            return root;
+          }),
+          100,
+          100);
+      press(app, 10, 10);
+      assertEquals("base", focusedKey(app));
+      assertEquals(-1, ring(app.scene()));
+
+      app.advance(1);
+      app.keyDown(new Key("X", 0, false));
+      app.frame();
+      assertEquals("late", focusedKey(app));
+      assertEquals(-1, ring(app.scene()), "untaken key in the timer's frame shows no ring");
+    }
+  }
+
+  @Test
   void scrollToRowWithAScrollSpyDoesNotHandQueuedTypingToARowsAutofocus() {
     ScrollState scroll = new ScrollState();
     StringBuilder outside = new StringBuilder();
