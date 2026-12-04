@@ -1,0 +1,1 @@
+- Fixed confirming buttons (`Button.options().confirm(...)`): the Escape that disarms one inside a `Dialog`, `Drawer` or `Popover` no longer also dismisses it, and an armed button or **More** menu entry that leaves the view, as on a tab switch, is disarmed when it comes back instead of running its action on the next press.

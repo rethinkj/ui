@@ -196,7 +196,9 @@ public final class Dialog {
         .onDismiss(onDismiss)
         .onKey(k -> {
           if (k.name().equals("Escape") && k.modifiers() == 0) {
-            onDismiss.run();
+            if (!Button.disarmed(k)) {
+              onDismiss.run();
+            }
             return true;
           }
           return enter.test(k);
