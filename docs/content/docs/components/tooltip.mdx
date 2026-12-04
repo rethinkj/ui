@@ -13,7 +13,7 @@ Javadoc: [`Tooltip`](/api/com/rethinkj/ui/kit/Tooltip.html).
 
 ## Example
 
-`Tooltip.tooltip(anchor, text)` attaches a tooltip and returns `anchor`. Use `Tooltip.options()` to add shortcut keycaps, a muted description, or a custom placement side:
+`Tooltip.tooltip(anchor, text)` attaches a tooltip and returns `anchor`. Use `Tooltip.options()` to add shortcut keycaps (`shortcut(modifiers, key)`), a muted description (`description(text)`), a callout kind (`kind(kind)`), or custom placement (`side(Side, Style.Align)`):
 
 ```java snippet="tooltip"
 ```
@@ -35,7 +35,7 @@ To show the panel yourself, without hover or focus, such as a message at the tex
 
 ## Custom content
 
-Pass a supplier `Tooltip.tooltip(anchor, () -> element)` to render rich non-interactive content (such as a short [Markdown](/docs/components/markdown) preview). Give the content an explicit size:
+Pass a supplier `Tooltip.tooltip(anchor, () -> element)` — or `Tooltip.tooltip(anchor, () -> element, options)` to control placement or kind — to render rich non-interactive content (such as a short [Markdown](/docs/components/markdown) preview). Give the content an explicit size:
 
 ```java snippet="tooltip-content"
 ```

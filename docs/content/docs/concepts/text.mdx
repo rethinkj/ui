@@ -14,7 +14,8 @@ Create text elements with `El.text("…")`. Text is shaped with HarfBuzz (suppor
 | --- | --- |
 | `font(Font)`, `fontSize(px)`, `color(argb)` | Font, size, and color (default: [`Font.sans()`](/api/com/rethinkj/ui/text/Font.html), 14 px, black) |
 | `lineHeight(multiple)` | Line height as a multiple of the font size, inherited by descendant text elements (default: the font's own height) |
-| `wrapText()` | Wraps lines to fit width; breaks long unbreakable words (like URLs or file paths) between characters |
+| `wrapText()`, `wrapText(boolean)` | Enables or disables line wrapping to fit width; breaks long unbreakable words (like URLs or file paths) between characters |
+| `underline(from, to)` | Underlines characters from `from` to `to` in the text's color (such as menu mnemonics; not for editable text fields) |
 | `ellipsis()` | Truncates overflowing text with `…`, or shows nothing if even `…` does not fit (set a width or `minSize(0, 0)` in flex layouts). Any `underline(from, to)` covers only the characters still shown |
 | `maxLines(n)` | Limits wrapped text to `n` lines (adds `…` on the last line when combined with `ellipsis()`) |
 | `textAlign(Style.Align.CENTER)` | Horizontal line alignment (`START`, `CENTER`, `END`) for plain text and wrapping multi-line fields |
@@ -45,7 +46,7 @@ After layout, `el.text()` returns a [`Text`](/api/com/rethinkj/ui/Text.html) obj
 ## Fallback fonts
 
 - `font.withFallback(other...)` adds fallback fonts for missing characters while keeping the primary font's line height.
-- `font.withSystemFonts()` falls back to installed OS fonts (Noto/DejaVu on Linux, Segoe UI and CJK fonts on Windows).
+- `font.withSystemFonts()` falls back to installed OS fonts (Noto/DejaVu on Linux, Segoe UI and CJK fonts on Windows). Call `Font.prepareSystemFonts()` early if you want the font scan to run asynchronously on a virtual thread before the first lookup (`App` calls it automatically when system fonts are enabled).
 - In desktop windows, `WindowLoop` enables system font fallback globally by default (disable with `loop.systemFonts(false)`). In headless scripts, it is off by default for deterministic screenshots across machines.
 
 Note: Right-to-left text is shaped right-to-left, but full bidirectional reordering for mixed-direction lines is not supported yet. Color emoji are drawn in color from COLR version 0 fonts (such as Segoe UI Emoji on Windows) and CBDT bitmap fonts (such as Noto Color Emoji on Linux); COLR version 1 fonts are not supported yet and still render as single-color outlines or are left out.

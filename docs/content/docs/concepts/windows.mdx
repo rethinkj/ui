@@ -1,15 +1,15 @@
 ---
 title: Several windows
-description: Open multiple windows sharing the same state and drag items between them.
+description: Open multiple desktop windows sharing app state, handle close and shown events, and support cross-window and external file drops.
 ---
 
 A single `WindowLoop` can manage any number of desktop windows. Each window runs its own `App` (with independent focus, hover, scroll positions, and animations). Windows that share the same state object automatically stay in sync: when a handler updates state in one window, all other windows sharing that state rebuild in the same frame.
 
 The kit's [TabGroups](/docs/components/tab-groups) uses this for tear-off tabs.
 
-<Shot src="examples/notes-torn" alt="A note torn off into its own window, beside the row of notes it came from" />
+<Shot dark="examples/notes-torn" light="examples/notes-torn-light" alt="A note torn off into its own window, beside the row of notes it came from" />
 
-<Shot src="examples/groceries-notes-torn" alt="The window of the torn note Groceries: its title above a field with its text" caption="A detached window sharing the same app state." />
+<Shot dark="examples/groceries-notes-torn" light="examples/groceries-notes-torn-light" alt="The window of the torn note Groceries: its title above a field with its text" caption="A detached window sharing the same app state." />
 
 ## Opening a new window
 
@@ -41,7 +41,7 @@ Attach `El.dragPayload(object)` to a draggable element (`onDrag`) and `El.onDrop
 
 While the pointer stays over a drop target, the target receives `OVER` again every `Drop.REPEAT` seconds (0.05) on the app clock. `Drop.time()` returns that clock time. A drop target can use this to open an item the pointer hovers over, or to scroll while the pointer waits near an edge. In scripts, trigger these repeats with `advance` and `frame`.
 
-To accept files or text dragged from external applications, use `El.onFileDrop`.
+To accept files or text dragged from external applications, use `El.onFileDrop`. Its `Drop.payload()` is a `List<Path>` (for files) or `String` (for text) on `Drop.Phase.DROP`, and `null` on `OVER` and `LEAVE`.
 
 ## Platform notes
 

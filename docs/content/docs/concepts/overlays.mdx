@@ -20,6 +20,7 @@ Kit components like [Menu](/docs/components/menu), [Tooltip](/docs/components/to
 | Method | Description |
 | --- | --- |
 | `side(Side, Style.Align, gap)` | Places next to the anchor: `BOTTOM` (default), `TOP`, `LEFT`, `RIGHT`, aligned `START`, `CENTER`, `END`, or `STRETCH` |
+| `avoidAnchor()` | Keeps the overlay off its anchor by moving across to the perpendicular axis (and shrinking a scrollable overlay if needed) instead of overlapping it |
 | `atPoint(x, y)` | Places at window coordinates (for context menus) |
 | `atCaret()` | Places at the anchor text field's cursor (for autocomplete popups) |
 | `atRange(from, to)` | Places beside the anchor text field's character range `[from, to)`, following scroll and hiding when the range is out of view or folded |
@@ -40,6 +41,8 @@ Overlays are automatically constrained and placed by their margin box inside the
 | `dismissGroup(group)` | Prevents clicks on elements in the same group from dismissing this overlay (used by menu bars) |
 | `onShownFor(seconds, handler)` | Runs once after being visible for the specified duration (works on overlays and elements inside them, such as toasts) |
 | `pauseShownOnHover()` | Pauses an element's `onShownFor` timer while the pointer is over it or its children |
+| `whenShortened()` | Shows the overlay only when text inside its anchor was truncated with `ellipsis()` (used by `Tooltip.whenShortened`) |
+| `givesWayInside()` | Hides this overlay while a descendant inside its anchor shows another `givesWayInside()` overlay (so nested tooltips show only the inner one) |
 
 **Focus and keyboard:** Opening an overlay focuses its first focusable element, and closing it restores previous focus. Unhandled keys bubble from the overlay to its anchor (unless `modal()` is set, which stops bubbling at the overlay root). Pressing **Escape** does not close an overlay automatically — handle `Escape` in `onKey` to update your state.
 

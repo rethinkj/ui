@@ -1,6 +1,6 @@
 ---
 title: Motion
-description: Animate size, position, color, opacity, enter/exit transitions, and continuous spinners.
+description: Animate UI elements with springs, enter/exit transitions, continuous cycles, and Track values on the app clock.
 ---
 
 Calling `.motion(spring)` smoothly animates changes to an element's size, position, color, opacity, corner radius, and arc sweep instead of snapping immediately. Colors spring with premultiplied alpha, so a fade from or to a transparent color shows no gray. Elements with both `.key(...)` and `.motion(...)` also fade in when added and fade out when removed. `.motion(spring, false)` springs everything but the size and position, which change at once; cards use it, so that they follow a layout that moves or resizes them, such as a collapsing split, without lagging behind it. For continuous animations like spinners, use `.cycle(...)`.
@@ -43,6 +43,14 @@ When a keyed element with `.motion(...)` is removed from the tree, it stays in p
 ```
 
 `cycle(seconds, (element, phase) -> …)` runs on every frame while visible, passing `phase` from `0` to `1` over each period. You can update position, size, fill color, or opacity inside the callback. A cycle only changes how the element is drawn, not its layout. For example, virtual list rows keep the width that layout gave the list. Note that active cycles keep the window redrawing at the display refresh rate.
+
+## Animating custom values (`Track`)
+
+To animate a single numeric value in your own state (such as a canvas zoom level or camera offset) outside `El.motion(...)`, use [`Track`](/api/com/rethinkj/ui/motion/Track.html) (`com.rethinkj.ui.motion.Track`):
+
+- Create `new Track(initialValue, tolerance)` and call `track.set(value)` to jump without animation.
+- Call `track.retarget(target, spring, now)` whenever the target changes; it continues from the current value and velocity on the clock you pass (typically `app.time()`).
+- Read the current animation state with `track.value(now)`, `track.velocity(now)`, `track.target()`, and `track.isAtRest(now)`.
 
 ## Idle power efficiency
 

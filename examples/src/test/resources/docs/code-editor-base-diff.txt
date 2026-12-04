@@ -1,0 +1,7 @@
+size 520 176
+frame
+press #change in #line-2
+frame
+advance 0.3
+frame
+snap open

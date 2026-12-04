@@ -5,7 +5,7 @@ description: Gutter lanes, marked blocks, markers, named markup layers, diagnost
 
 [CodeEditor](/docs/components/code-editor) shows icons, line numbers, version-control change bars, and toggles in its left gutter, draws diagnostic squiggles and inline messages in the code area, offers quick fixes at the cursor, and marks diagnostics, changes, and search matches along its vertical scrollbar.
 
-Javadoc: [`CodeEditor.State`](/api/com/rethinkj/ui/editor/CodeEditor.State.html), [`CodeEditor.Mark`](/api/com/rethinkj/ui/editor/CodeEditor.Mark.html), [`CodeEditor.Diagnostic`](/api/com/rethinkj/ui/editor/CodeEditor.Diagnostic.html), [`CodeEditor.Fix`](/api/com/rethinkj/ui/editor/CodeEditor.Fix.html), [`CodeEditor.Marker`](/api/com/rethinkj/ui/editor/CodeEditor.Marker.html), [`CodeEditor.Change`](/api/com/rethinkj/ui/editor/CodeEditor.Change.html), [`CodeEditor.Lines`](/api/com/rethinkj/ui/editor/CodeEditor.Lines.html).
+Javadoc: [`CodeEditor.State`](/api/com/rethinkj/ui/editor/CodeEditor.State.html), [`CodeEditor.Mark`](/api/com/rethinkj/ui/editor/CodeEditor.Mark.html), [`CodeEditor.Diagnostic`](/api/com/rethinkj/ui/editor/CodeEditor.Diagnostic.html), [`CodeEditor.Severity`](/api/com/rethinkj/ui/editor/CodeEditor.Severity.html), [`CodeEditor.Fix`](/api/com/rethinkj/ui/editor/CodeEditor.Fix.html), [`CodeEditor.Marker`](/api/com/rethinkj/ui/editor/CodeEditor.Marker.html), [`CodeEditor.Highlight`](/api/com/rethinkj/ui/editor/CodeEditor.Highlight.html), [`CodeEditor.Change`](/api/com/rethinkj/ui/editor/CodeEditor.Change.html), [`CodeEditor.Lines`](/api/com/rethinkj/ui/editor/CodeEditor.Lines.html).
 
 ## Markers, markup layers and diagnostics
 
@@ -34,7 +34,7 @@ Each line's gutter cell has four lanes, in this order:
 
 1. **Icons:** A reserved first slot for a diagnostic icon or the intention bulb on the cursor's line, followed by one slot per app `Marker` on that line (markup layers in order, then `markers(...)`). While `lineAction(symbol, label, onPress)` is set, the lane keeps one more slot, where the hovered line shows the action after its own markers. Several markers on one line show side by side. The lane is as wide as the most markers on any one line, so it keeps its width while you type. A rendered doc comment, whose lines share one cell, shows only the markers of its first line.
 2. **Line numbers:** Right-aligned line numbers, primary text on the cursor's line and muted on all other lines.
-3. **Change bar:** A lane that always keeps its width, so the code does not move when the first change appears, for `CodeEditor.Change(from, to, kind)` marks in a markup layer such as `"vcs"`, or computed live by `State.baseText(baseText)`. `ADDED` draws a full-height bar in `status().success()`, `MODIFIED` in `accent().edge()`, and `DELETED` (`from == to`) draws a short `status().danger()` bar at the top of the line where lines were removed before it, or at the bottom when `from` is the end of a line that is not empty, such as for lines removed at the end of the text. When a cell has both a bar and a deletion cap, or both top and bottom deletion caps, the caps draw independently over the bar in the same lane. `Change` marks also appear as ticks along the vertical scrollbar and move with edits like other markup ranges. When `baseText(baseText)` is set, the editor diffs against it as you edit (clear with `baseText(null)`), widens a change bar on hover without shifting the gutter, and opens a hunk popover on press to step between hunks, inspect or copy the original base lines, and revert the hunk as a single undoable edit. You can also convert any `Diff` to change marks with `Diff.changes(oldText, newText)` or `diff.changes(newText)`.
+3. **Change bar:** A lane that always keeps its width, so the code does not move when the first change appears, for `CodeEditor.Change(from, to, kind)` marks in a markup layer such as `"vcs"`, or computed live by `State.baseText(baseText)`. `ADDED` draws a full-height bar in `status().success()`, `MODIFIED` in `accent().edge()`, and `DELETED` (`from == to`) draws a short `status().danger()` bar at the top of the line where lines were removed before it, or at the bottom when `from` is the end of a line that is not empty, such as for lines removed at the end of the text. When a cell has both a bar and a deletion cap, or both top and bottom deletion caps, the caps draw independently over the bar in the same lane. `Change` marks also appear as ticks along the vertical scrollbar and move with edits like other markup ranges. You can also convert any `Diff` to change marks with `Diff.changes(oldText, newText)` or `diff.changes(newText)`.
 4. **Toggles:** The doc-comment render/edit toggle on standalone doc comments, or the fold chevron on foldable bracket ranges.
 
 <Shot src="examples/docs/code-editor-gutter/view-{theme}" alt="SQL in the code editor with an error icon, a run marker and a breakpoint marker side by side on line 1, line numbers, and blue modified, green added and red deleted change bars in the gutter" />
@@ -48,6 +48,19 @@ Call `lineAction(symbol, label, onPress)` on `CodeEditor.State` to offer an acti
 
 ```java snippet="code-editor-line-action"
 ```
+
+### Live diff against base text
+
+Call `baseText(String)` on `CodeEditor.State` (read with `baseText()`, clear with `baseText(null)`) to diff the editor's current text live against a base revision (such as Git HEAD). Each changed hunk draws a gutter bar and scrollbar tick, widens subtly on hover without shifting the gutter, and opens a hunk popover on press:
+
+<Shot src="examples/docs/code-editor-base-diff/open-{theme}" alt="SQL in the code editor with a blue modified change bar in the gutter and the hunk diff popover open showing previous base lines and navigation, copy, and revert actions" />
+
+```java snippet="code-editor-base-diff"
+```
+
+- **Navigate:** Previous (`#change-prev`) and next (`#change-next`) buttons step across hunks in the document.
+- **Inspect and copy:** When the hunk replaced or deleted base lines, a scrollable syntax-highlighted preview (`#change-preview`) shows the original lines, and a copy button (`#change-copy`, shown when `codeEditor` was given an `app`) copies them to the clipboard.
+- **Revert:** In an editable editor (`onChange != null` and not `readOnly`), a revert button (`#change-revert`) restores the hunk to its base lines as a single undoable edit (**Ctrl+Z**).
 
 ## Quick fixes
 
@@ -83,4 +96,4 @@ Marks of the app's own, such as changed lines or the usages of a name, go on the
 
 ## In a tree dump
 
-The editor shows diagnostic squiggles (`squiggle <from>-<to>`), `#rail`, `#gutter` containing `#line-<index>`, `#marker` (`role=button` with `label="Show quick fixes"` on the cursor's line when quick fixes are available), `#marker-<n>` for app markers, `#action-line-<index>` for the line action's button, `#change` for VCS change bars (with `#change-top` and `#change-bottom` children when a cell has several change marks), `#note` for noted-line gutter stripes, and `#end-<line>` for each visible inline diagnostic message. When F8 shows a diagnostic message, it appears as an overlay on the editor with `role=tooltip` and the message as its `label`.
+The editor shows diagnostic squiggles (`squiggle <from>-<to>`), `#rail`, `#gutter` containing `#line-<index>`, `#marker` (`role=button` with `label="Show quick fixes"` on the cursor's line when quick fixes are available), `#marker-<n>` for app markers, `#action-line-<index>` for the line action's button, `#change` for VCS change bars (with `#change-top` and `#change-bottom` children when a cell has several change marks), `#change-prev`, `#change-next`, `#change-copy`, `#change-revert`, and `#change-preview` inside an open base-text hunk popover, `#note` for noted-line gutter stripes, and `#end-<line>` for each visible inline diagnostic message. When F8 shows a diagnostic message, it appears as an overlay on the editor with `role=tooltip` and the message as its `label`.

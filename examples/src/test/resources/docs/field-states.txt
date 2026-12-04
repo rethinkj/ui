@@ -1,0 +1,10 @@
+size 344 154
+frame
+press role=spinbutton label="Port"
+key A control
+type "70000"
+frame
+leave
+advance 0.3
+frame
+snap view

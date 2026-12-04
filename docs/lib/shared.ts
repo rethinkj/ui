@@ -1,6 +1,7 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
 export const appName = 'rethinkj UI';
+export const siteUrl = 'https://ui.rethinkj.com';
 export const docsRoute = '/docs';
 export const docsContentRoute = '/llms.mdx/docs';
 export const repository = 'https://github.com/rethinkj/ui';

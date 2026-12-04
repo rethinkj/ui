@@ -1,6 +1,6 @@
 ---
 title: DatePicker
-description: Typed date and date-time fields with a month calendar in a popover.
+description: Typed ISO date and date-time input fields paired with a keyboard-navigable month calendar popover.
 ---
 
 `DatePicker.datePicker` and `DatePicker.dateTimePicker` pair a [ValueField](/docs/components/format) for `LocalDate` or `LocalDateTime` with a trailing calendar button that opens a month calendar in a [Popover](/docs/components/popover). Users can type an ISO date directly or choose a day from the calendar; picking a day replaces any malformed draft text.
@@ -30,6 +30,8 @@ Store the value and a `DatePicker.State` in your app state:
 | `DatePicker.CLOCK` | `Context<Clock>` that decides which day is marked as today (defaults to `Clock.systemDefaultZone()`) |
 
 When `format.isOptional()` is true, the calendar footer includes a **Clear** button that writes `null` and closes the popover. The month names, weekday headers, and first day of the week come from `Texts.CURRENT` (Sunday in English, Monday in `GermanTexts`).
+
+`DatePicker.State` exposes `isOpen()`, `open()`, `close()`, and `toggle()` to control the calendar popover, plus `draft()` to inspect the fallback `ValueField.Draft` when not using `Editing` (for example, checking `draft().error() == null` before saving).
 
 ## Date and time
 

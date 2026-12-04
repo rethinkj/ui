@@ -19,9 +19,10 @@ Javadoc: [`Progress`](/api/com/rethinkj/ui/kit/Progress.html).
 | `bar(fraction[, state])` | Horizontal progress bar (`fraction` clamped to `0.0`–`1.0`) |
 | `labeled(label, fraction, detail[, state])` | Bar with title above and right-aligned detail (defaults to percentage) |
 | `indeterminate()` | Animated bar when progress percentage is unknown |
-| `line([fraction])` | Thin 2 px full-width bar for the top of a card |
+| `line()` / `line(fraction)` | Thin 2 px full-width bar for the top of a card; `line()` with no argument renders an indeterminate sweeping line |
 | `ring(fraction)` | 16 px ring that fills clockwise from the top, for places too small for a bar |
 | `spinner([size])` | Animated circular spinner (default 16 px) |
+| `percent(fraction)` | Formats a `0.0`–`1.0` fraction as whole percent (`"100%"` only at `1.0`) |
 
 `Progress.State`: `NORMAL` (accent), `ERROR` (danger, marked `invalid`), `DONE` (success), `PAUSED` (muted).
 

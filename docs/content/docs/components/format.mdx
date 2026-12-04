@@ -44,10 +44,10 @@ Numbers always use `.` as decimal separator (no thousands separators) and dates 
 
 | Modifier | Effect |
 | --- | --- |
-| `.optional()` | Treats empty text as `null` (without it, empty text fails with `"A value is required"` except for `TEXT`) |
+| `.optional()` | Treats empty text as `null` (without it, empty text fails with `Format.REQUIRED` / localized `Texts.required()`, except for `TEXT`) |
 | `.where(test, message)` | Adds a validation predicate (e.g., `Format.INTEGER.where(p -> p >= 1 && p <= 65535, "1 to 65535")`) |
 
-Store formats in `static final` constants. Use `format.text(value)` and `format.parse(text)` directly when needed.
+Store formats in `static final` constants. Use `format.text(value)`, `format.parse(text)` (returning `Format.Parsed` with `value()`, `error()`, and `valid()`), `format.allows(text)` (typing filter), `format.type()`, `format.choices()`, and `format.isOptional()` directly when needed.
 
 ## Durations
 

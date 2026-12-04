@@ -1,6 +1,6 @@
 ---
 title: Avatar
-description: Circular badge displaying initials or an icon with a color derived from the name.
+description: Circular avatar showing initials or an icon on a deterministic color derived from a name.
 ---
 
 `Avatar.avatar` displays a circular mark with initials or an icon on one of nine background colors chosen automatically from the name's hash — so the same name always gets the same color. Useful for servers, connections, and users.
@@ -17,7 +17,7 @@ Javadoc: [`Avatar`](/api/com/rethinkj/ui/kit/Avatar.html).
 | Method | Description |
 | --- | --- |
 | `avatar(name)` | Shows initials from the first two words (e.g., `prod-eu` → `PE`) |
-| `avatar(name, symbol, size)` | Shows an icon instead of initials at a custom size |
+| `avatar(name, icon, size)` | Shows an `Icon` at a custom diameter, or pass `null` to render initials at that size |
 
 ## In a tree dump
 

@@ -37,7 +37,7 @@ import java.util.List;
  */
 public final class Notes {
 
-  static final Theme THEME = Theme.DARK;
+  Theme theme = Theme.DARK;
   static final float CARD = 180; // a card's width
   static final float NOTE_WIDTH = 260; // a note's window
   static final float NOTE_HEIGHT = 200;
@@ -69,9 +69,13 @@ public final class Notes {
     }
   }
 
+  Theme theme() {
+    return theme;
+  }
+
   public static void main(String[] args) throws IOException {
     Notes notes = new Notes();
-    notes.app = new App<>(notes, Notes::view);
+    notes.app = new App<>(notes, Notes::view).provide(Theme.CURRENT, Notes::theme);
     // A script's images are stored, so they must not depend on the platform.
     notes.app.textRendering(TextRendering.LINUX);
     if (Script.handle(args, notes.app)) {
@@ -95,7 +99,7 @@ public final class Notes {
   // ---- The row
 
   static El view(Notes state) {
-    Theme theme = THEME;
+    Theme theme = Theme.CURRENT.get();
     El cards = row()
         .key("row")
         .grow(1)
@@ -174,7 +178,7 @@ public final class Notes {
 
   /** The index in the row before which a note dropped at {@code x} would go. */
   int slot(double x) {
-    Theme theme = THEME;
+    Theme theme = this.theme;
     float left = theme.space().l();
     int at = 0;
     for (int index = 0; index < row.size(); index++) {
@@ -193,7 +197,7 @@ public final class Notes {
    */
   // docs:start notes-drag
   void drag(Note note, Drag drag) {
-    Theme theme = THEME;
+    Theme theme = this.theme;
     boolean moving = drag.phase() == Drag.Phase.START || drag.phase() == Drag.Phase.MOVE;
     if (drag.phase() == Drag.Phase.START) {
       // The title lies the card's padding inside the card, as in the note's own window.
@@ -214,7 +218,8 @@ public final class Notes {
 
   // docs:start notes-tear-off
   void tearOff(Note note, Drag drag) {
-    App<Notes> noteApp = new App<>(this, state -> state.noteView(note));
+    App<Notes> noteApp =
+        new App<>(this, state -> state.noteView(note)).provide(Theme.CURRENT, Notes::theme);
     noteApp.textRendering(app.textRendering());
     float scale = app.windows().of(app).screenScale(); // the new window's, unless it differs
     note.window = app.windows()
@@ -250,7 +255,7 @@ public final class Notes {
   // ---- A note's window
 
   El noteView(Note note) {
-    Theme theme = THEME;
+    Theme theme = Theme.CURRENT.get();
     return col()
         .wFull()
         .hFull()

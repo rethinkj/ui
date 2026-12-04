@@ -1,0 +1,8 @@
+size 268 162
+frame
+press role=combobox label="Host"
+type "db"
+frame
+advance 0.3
+frame
+snap open

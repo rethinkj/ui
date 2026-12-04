@@ -1,6 +1,6 @@
 ---
 title: Ship your app
-description: Package your app with its own Java runtime using jpackage.
+description: Package your Java desktop app with jpackage, custom icons, an AOT class cache, and pre-extracted native libraries.
 ---
 
 Use `jpackage` (included with JDK 25) to bundle your app into a standalone app image containing a native launcher, a minimal Java runtime, and your JARs. End users do not need Java installed.
@@ -56,7 +56,7 @@ jpackage --type app-image --name Lights ^
 </Tab>
 </Tabs>
 
-- `--add-modules java.base` keeps the bundled runtime small because `core` and `kit` only need `java.base`. Add any extra JDK modules your own code uses.
+- `--add-modules java.base` keeps the bundled runtime small because every Java module depends only on `java.base`. Add any extra JDK modules your own code uses.
 - `jpackage` builds for the current operating system only. Run it on Windows to build a Windows app image.
 
 ## 2. Run the packaged app

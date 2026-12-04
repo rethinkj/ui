@@ -1,0 +1,11 @@
+size 440 248
+frame
+press #notes
+key F control
+type "Bestellungen"
+frame
+press role=button label="Bearbeiten"
+frame
+advance 0.3
+frame
+snap view

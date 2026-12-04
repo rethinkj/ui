@@ -1,0 +1,27 @@
+el 0,0 344x154
+  el 12,12 320x124
+    el 12,12 320x24
+      el 12,12 34x24
+        text "Host" 12,16 28x16
+      el 54,12 278x24
+        el 54,12 200x24
+          text role=textbox label="Host" placeholder="localhost" "localhost" 54,12 200x24
+          text label="server" "\u{F1DC}" 58,16 16x16
+    el 12,44 320x42
+      el 12,44 34x24
+        text "Table" 12,48 33x16
+      el 54,44 278x42
+        text role=textbox label="Table" placeholder="Table name" "2 orders" 54,44 200x24 invalid error="Must start with a letter."
+        text "Must start with a letter." 54,70 278x16
+    el 12,94 320x42
+      el 12,94 34x24
+        text "Port" 12,98 25x16
+      el 54,94 278x42
+        el 54,94 120x24
+          text role=spinbutton label="Port" "70000" 54,94 120x24 invalid error="1 to 65535" focused caret 5
+          el 130,96 42x20
+            el role=button label="Decrease" 130,96 20x20
+              text label="subtract" "\u{EBCF}" 132,98 16x16
+            el role=button label="Increase" 152,96 20x20 disabled
+              text label="add" "\u{F108}" 154,98 16x16
+        text "1 to 65535" 54,120 278x16

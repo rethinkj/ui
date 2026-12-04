@@ -1,0 +1,29 @@
+el 0,0 368x262
+  el 12,12 290x205
+    el 12,12 290x24
+      text "TITLE" 12,19 64x15
+      text "Database settings" 84,12 169x24
+    el 12,40 290x19
+      text "SECTION" 12,44 64x15
+      text "Connections" 84,40 96x19
+    el 12,63 290x17
+      text "HEADING" 12,65 64x15
+      text "Orders" 84,63 46x17
+    el 12,84 290x16
+      text "STRONG" 12,85 64x15
+      text "Active cluster" 84,84 85x16
+    el 12,104 290x16
+      text "NORMAL" 12,105 64x15
+      text "Each order belongs to a customer." 84,104 209x16
+    el 12,124 290x16
+      text "MUTED" 12,125 64x15
+      text "1 000 000 rows" 84,124 95x16
+    el 12,144 290x15
+      text "SMALL" 12,144 64x15
+      text "Updated 2m ago" 84,144 94x15
+    el 12,163 290x16
+      text "MONO" 12,163 64x15
+      text "postgres://localhost:5432/shop" 84,163 218x16
+    el 12,183 290x34
+      text "STAT" 12,198 64x15
+      text "98.4%" 84,183 87x34

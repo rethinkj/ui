@@ -60,7 +60,7 @@ For typed records or POJOs, use `options().onCommit(table, (row, value) -> error
 | `onCommit((row, column, value) -> error)` | Accepts an edit (`return null`) or rejects it with an error message |
 | `onPaste(cells)` | Receives pasted `CellValue(row, column, value)` entries in one batch |
 | `onInsertRow(after)`, `onDeleteRows(ranges)`, `appendRow()` | Row insertion/deletion (`appendRow()` adds a trailing `*` row for quick entry) |
-| `status(rows, cells)` | Row/cell status badges (`CHANGED`, `NEW`, `DELETED`, `ERROR`) |
+| `status(rows, cells)` | Row/cell status badges (`UNCHANGED`, `CHANGED`, `NEW`, `DELETED`, `ERROR`) |
 | `errors((row, column) -> message)` | Error tooltip message for cells with `Status.ERROR` |
 | `history(undo, redo)` | Custom Ctrl+Z / Ctrl+Y handlers |
 | `onEdit((row, column) -> …)` | Handle cell editing completely yourself |
@@ -113,7 +113,10 @@ When a backend commit fails, mark the rejected cells with `changes.error(change,
 | `anyIn(ranges)`, `anyIn(ranges, layout)` | Whether the ranges hold a changed, new, deleted or failed cell, cheap enough to ask at every build to enable a "Revert selected" while `Rows.place` finds a key without a search; pass `selection.ranges()`, read after building the grid, with the grid's `DataGrid.Layout` when it has one, as the selection counts the columns shown |
 | `changes()`, `changes(table, columns)` | List of pending changes (as text or typed values via [GridTable](/docs/components/data-grid/typed)) |
 | `set(row, column, value)`, `set(cells)` | Programmatically stage cell edits as one undo step |
+| `insert(after)`, `delete(ranges)` | Insert an empty row after `after` (`-1` for first row) or toggle deletion on `ranges` (new rows are removed immediately) as one undo step |
 | `revert(ranges)`, `revert(ranges, layout)` | Take the cells of the ranges back as one undo step: an existing row's to its own value, a new row's to no value; rows stay new or marked for deletion |
+| `isNew(row)`, `key(row)`, `rowOf(key)` | Check whether a shown row is newly inserted, get its stable key (negative for new rows), or find the shown row index for a key (`-1` if not shown) |
+| `rowStatus(row)`, `cellStatus(row, column)`, `errorText(row, column)` | Query the staged `DataGrid.Status` of a row or cell and any error message set via `error(...)` (`null` if none) |
 | `hasValue(row, column)` | Whether a cell has a value: `false` only for a new row's cell no edit gave one, which its INSERT leaves out so the database uses the column's default; `cell` returns `null` for it as for NULL |
 | `rows(rows)` | Update underlying `Rows` after sorting or filtering while preserving keyed changes |
 | `revision()` | A number that changes whenever the values the rows show through it change, to recompute what the app derives from them, such as a selection's `DataGrid.summary`; after changing its own rows, the app calls `rows(rows)` |

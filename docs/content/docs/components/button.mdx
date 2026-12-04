@@ -61,7 +61,7 @@ On a split button, a `null` handler or `BUSY` only affects the main button — t
 | `icon(variant, icon, label, onPress)` | Square icon-only button (`label` appears in tooltip and tree) |
 | `close(onClose)` | Quiet square close button (`Symbol.DISMISS`, localized label, keyed `"close"`) |
 | `toggle(icon, text, on, onToggle)`, `toggleIcon(icon, label, on, onToggle)` | Toggle button with active tint when `on` is `true` |
-| `split(variant, icon, text, onPress, menuState, items)` | Main action plus chevron opening a [Menu](/docs/components/menu) |
+| `split(variant, icon, text, onPress, menuState, items)`, `split(variant, text, onPress, menuState, items, options)` | Main action plus chevron opening a [Menu](/docs/components/menu) (with `options`, pass the icon via `options.icon(...)`) |
 | `menu(variant, text, menuState, items)` | Button that opens a [Menu](/docs/components/menu) |
 
 The returned value is an `El`, so you can chain `.key("save")`, `.w(...)`, or other layout methods.

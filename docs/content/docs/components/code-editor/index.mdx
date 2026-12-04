@@ -78,6 +78,8 @@ To insert a snippet from a button or menu, call `replaceSelection(text)` on `Cod
 
 ## State API
 
+Create a `new CodeEditor.State()` per editor, or `new CodeEditor.State(TextDocument)` to share undo/redo history and live edits across multiple views of one document while keeping each view's caret, selection, scroll, folds, blocks, and find bar independent.
+
 | `CodeEditor.State` method | Description |
 | --- | --- |
 | `caret()`, `anchor()` | Current cursor and selection anchor offsets |
@@ -86,19 +88,21 @@ To insert a snippet from a button or menu, call `replaceSelection(text)` on `Cod
 | `replaceSelection(text)` | Replaces the selection with `text` right after the handler, as one undo step |
 | `replaceSelection(text, caret)` | Same as above, placing the cursor at `caret` inside `text` (from 0 to its length) |
 | `replace(from, to, text, caret)` | Replaces characters from `from` to `to` with `text` in the same way, placing the cursor at `caret` inside `text` |
-| `markup(layer, text, list)`, `noMarkup(layer)` | Sets or clears a named layer of `CodeEditor.Mark` items (`Diagnostic`, `Marker`, `Highlight`, `Change`, `InlayHint`) for `text`, moving them across edits. See [Gutter and diagnostics](/docs/components/code-editor/gutter-and-diagnostics) |
+| `markup(layer, text, list)`, `noMarkup(layer)` | Sets or clears a named layer of `CodeEditor.Mark` items (`Diagnostic`, `Marker`, `Highlight`, `Change`, `InlayHint`, `Block`) for `text`, moving them across edits. See [Gutter and diagnostics](/docs/components/code-editor/gutter-and-diagnostics) |
 | `diagnostics(text, list)`, `noDiagnostics()` | Shorthand for `markup("diagnostics", text, list)` and `noMarkup("diagnostics")`. See [Gutter and diagnostics](/docs/components/code-editor/gutter-and-diagnostics) |
+| `baseText(baseText)`, `baseText()` | Sets or reads the base text for live gutter diff bars and hunk popovers (`null` to clear). See [Gutter and diagnostics](/docs/components/code-editor/gutter-and-diagnostics#live-diff-against-base-text) |
 | `inlineDiagnostics(boolean)` | Shows the most severe diagnostic's message muted after each line's end (off by default). See [Inline diagnostics](/docs/components/code-editor/gutter-and-diagnostics#inline-diagnostics) |
 | `markers(list)` | Sets gutter `CodeEditor.Marker(at, symbol, tone, label, onPress)` items at positions in the current string. See [Gutter lanes](/docs/components/code-editor/gutter-and-diagnostics#gutter-lanes) |
+| `lineAction(icon, label, onPress)` | Shows a hover action button in the gutter icon lane and context menu reporting `CodeEditor.Lines` (`null` to clear). See [Gutter lanes](/docs/components/code-editor/gutter-and-diagnostics#gutter-lanes) |
 | `codeVision(list)` | Sets `CodeEditor.Vision(line, symbol, label, onPress)` hint rows above lines. See [Code vision](/docs/components/code-editor/folding-and-hints#code-vision) |
 | `block(from, to)`, `noBlock()` | Highlights a line range on the gutter rail. See [Marked blocks](/docs/components/code-editor/gutter-and-diagnostics#marked-blocks) |
 | `blockOutline(boolean)` | Draws a thin outline around the marked block's text in the code area (off by default). See [Marked blocks](/docs/components/code-editor/gutter-and-diagnostics#marked-blocks) |
-| `folds()`, `folds(list)` | Reads or restores the editor's folded `El.Fold` line ranges. See [Folding](/docs/components/code-editor/folding-and-hints#folding) |
-| `documentation(provider)` | Supplies an `IntFunction<MarkdownDocument>` for hover and Ctrl+Q quick documentation. See [Quick documentation](/docs/components/code-editor/navigation-and-docs#quick-documentation) |
+| `folds()`, `folds(list)`, `foldRanges(list)` | Reads or restores folded `El.Fold` ranges, and registers extra foldable ranges beyond bracket pairs. See [Folding](/docs/components/code-editor/folding-and-hints#folding) |
+| `documentation(provider)`, `documentationInBackground(name, provider)` | Supplies an `IntFunction<MarkdownDocument>` for hover and Ctrl+Q quick documentation (synchronously or off the app's thread via `App.background`). See [Quick documentation](/docs/components/code-editor/navigation-and-docs#quick-documentation) |
 | `readerMode(boolean)`, `readerMode()` | Enables/disables rendered doc comments for `Language` highlighters (off by default). See [Rendered doc comments](/docs/components/code-editor/navigation-and-docs#rendered-doc-comments) |
 | `onLink(destination -> …)` | Receives the destination of a link pressed inside a rendered doc comment. See [Rendered doc comments](/docs/components/code-editor/navigation-and-docs#rendered-doc-comments) |
-| `declaration(provider)` | Supplies an `IntFunction<CodeEditor.Location>` for Ctrl+B and Ctrl+click go to declaration. See [Navigation and usages](/docs/components/code-editor/navigation-and-docs#navigation-and-usages) |
-| `usages(provider)` | Supplies an `IntFunction<List<CodeEditor.Location>>` for Alt+F7 find usages and Ctrl+Shift+F7 highlight usages. See [Navigation and usages](/docs/components/code-editor/navigation-and-docs#navigation-and-usages) |
+| `declaration(provider)`, `declarationInBackground(name, provider)` | Supplies an `IntFunction<CodeEditor.Location>` for Ctrl+B and Ctrl+click go to declaration (synchronously or in the background). See [Navigation and usages](/docs/components/code-editor/navigation-and-docs#navigation-and-usages) |
+| `usages(provider)`, `usagesInBackground(name, provider)` | Supplies an `IntFunction<List<CodeEditor.Location>>` for Alt+F7 find usages and Ctrl+Shift+F7 highlight usages (synchronously or in the background). See [Navigation and usages](/docs/components/code-editor/navigation-and-docs#navigation-and-usages) |
 | `onOpen(handler)` | Receives a `CodeEditor.Location` in another document when navigating outside this editor. See [Navigation and usages](/docs/components/code-editor/navigation-and-docs#navigation-and-usages) |
 | `occurrences(boolean)` | Toggles highlighting other occurrences of the word under the cursor (on by default) |
 | `findBar(boolean)`, `find()` | Enables/disables the find bar (on by default) and returns its `Find.State` |

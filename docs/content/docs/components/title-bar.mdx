@@ -21,7 +21,7 @@ Javadoc: [`TitleBar`](/api/com/rethinkj/ui/kit/TitleBar.html).
 | `search(placeholder, shortcut, onPress)` | Centered search button (e.g., to open a [CommandPalette](/docs/components/command-palette)) |
 | `glow(color)` | Soft radial project color wash for `.background(...)`, centered above the app icon |
 
-Use `AppIcon.appIcon(16, color, symbol)` to match your window icon. `TitleBar` reads `WindowState.CURRENT` automatically to toggle Maximize/Restore and dim when inactive. For custom title bar layouts, see `El.windowPart` in [Windows, icons and dialogs](/docs/concepts/platform).
+Use `AppIcon.appIcon(size, color, icon)` (for example, `AppIcon.appIcon(16, color, icon)`) to match your window icon. `TitleBar` reads `WindowState.CURRENT` automatically to toggle Maximize/Restore and dim when inactive. For custom title bar layouts, see `El.windowPart` in [Windows, icons and dialogs](/docs/concepts/platform).
 
 ## Compact header
 

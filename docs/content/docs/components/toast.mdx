@@ -3,7 +3,7 @@ title: Toast
 description: Temporary bottom-edge notifications, single or stacked, with kinds, actions, pause on hover, and progress.
 ---
 
-`Toast.toast` displays a single neutral notification banner at the bottom center of the window that dismisses itself automatically without stealing keyboard focus. For apps that report several events or background work at once, `Toasts` manages a stack of notifications with `Callout.Kind` icons and colors, a close button, pause on hover, a queue, and progress toasts. For messages requiring a decision, use [Dialog](/docs/components/dialog).
+`Toast.toast` displays a single neutral notification banner at the bottom center of the window that auto-dismisses (pausing on hover) without stealing keyboard focus. For apps that report several events or background work at once, `Toasts` manages a stack of notifications with `Callout.Kind` icons and colors, a close button, pause on hover, a queue, and progress toasts. For messages requiring a decision, use [Dialog](/docs/components/dialog).
 
 Javadoc: [`Toast`](/api/com/rethinkj/ui/kit/Toast.html), [`Toasts`](/api/com/rethinkj/ui/kit/Toasts.html).
 
@@ -47,7 +47,9 @@ Keep a `Toasts` instance in your app state, add notifications from any handler o
 | `progress(message)` / `progress(message, fraction)` | Shows a toast with a `Progress` bar that stays until finished or closed, returning a `Toasts.Handle` |
 | `Handle.progress(fraction)` / `Handle.message(text)` | Updates the fraction (`0..1`, or `Double.NaN` for indeterminate) and message while running |
 | `Handle.finish(kind, message)` | Turns a running progress toast into a result toast that then auto-dismisses normally |
+| `Handle.finish(kind, message, action, onAction)` | Finishes a progress toast with a ghost action button before auto-dismissing |
 | `Handle.close()` | Removes the toast immediately, whether visible or queued |
+| `isEmpty()` | Returns `true` when no toasts are visible or queued |
 | `view()` / `view(above)` | Returns the bottom-center overlay, or `null` when nothing is visible |
 
 Each toast in the stack has a close button, closes on **Escape** while focused inside it, keeps keyboard focus where it was, and pauses its auto-dismiss timer while the pointer hovers over it. A message longer than two lines ends in an ellipsis and shows whole in a tooltip, on hover and while the keyboard focus is inside the toast.

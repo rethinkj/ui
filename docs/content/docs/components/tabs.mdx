@@ -1,6 +1,6 @@
 ---
 title: Tabs
-description: Tab bar over active tab content in card style or compact underline style.
+description: Tab bar over active tab content in card or compact underline style, with reordering, overflow, and context menus.
 ---
 
 `Tabs.tabs` renders a tab bar above the active tab's content (only the active tab's content is built). Your app owns the tab list and active index.
@@ -22,12 +22,14 @@ Javadoc: [`Tabs`](/api/com/rethinkj/ui/kit/Tabs.html), [`Tabs.Tab`](/api/com/ret
 | `Tabs.Tab` | Description |
 | --- | --- |
 | `new Tabs.Tab(title, closable, modified)` | Title, close button flag, and unsaved dot (in the close slot, turning into the cross on hover at the tab's right end) |
-| `.icon(Symbol)` | Leading icon |
+| `.icon(Icon)` | Leading icon |
 | `.hue(Theme.Hue.RED)` | Colored leading tick (for example, marking production connections; appears as `value="red"` in tree dumps) |
 | `.busy(true)` | Replaces icon with a loading spinner (visible even on inactive tabs) |
 | `.tooltip(text)` | Tooltip while the pointer rests on the tab, such as a file's whole path |
 
 Passing `null` for `onSelect` disables the bar; `null` for `onClose` hides close buttons.
+
+<Shot src="examples/docs/tabs-features/view-{theme}" alt="Tabs with hueIndicator enabled showing a teal active tab, an amber modified tab, a busy spinner tab, and a red server tab" />
 
 ## Underline style (`Variant.LINE`)
 
@@ -46,6 +48,8 @@ For nested tabs inside a card or pane (such as Result / Messages below a query),
 | `overflow(state.overflow)` | Shows an overflow button at the bar's end while tabs do not fit, opening a dropdown of all tabs |
 | `onMove((from, to) -> …)` | Enables tab reordering (`Tabs.move(list, active, from, to)` helper updates your list and returns the new active index) |
 | `drag(Tabs.Dragging)`, `onTearOff(...)`, `id(...)`, `onDock(...)` | Low-level drag-and-drop and cross-bar docking (handled automatically by [TabGroups](/docs/components/tab-groups)) |
+| `tearOffAtStart(true)` | Tears a tab off on the first drag step (for a window's lone tab so dragging moves the window; `false` by default) |
+| `tearOffOutside(true)` | Tears a tab off only once the pointer leaves every app window instead of leaving the bar (`false` by default; used with panel drop zones) |
 | `contextMenu(menuState, items)` | Right-click / Menu-key context menu on tabs |
 | `variant(Tabs.Variant.LINE)` | Compact underline style instead of default `CARD` |
 | `active(false)` | Omits the top accent mark in `CARD` and uses `Theme.Accent.edgeMuted` in `LINE` (for inactive split groups) |
@@ -53,7 +57,7 @@ For nested tabs inside a card or pane (such as Result / Messages below a query),
 | `hideEmptyBar(true)` | Hides the bar while there are no tabs, no `onAdd` button, no drag and nothing can be dropped on it (as with `TabGroups.accept`), so the content fills the card |
 | `switchKeys(false)` | Lets Ctrl+Tab / Ctrl+PageUp/Down bubble to an outer `Tabs` bar when nesting tabs |
 
-To list all tabs when a bar overflows, keep one `Tabs.Overflow` instance per bar in your state and pass it to `Tabs.options().overflow(state.overflow)`. While the tabs do not fit, a button at the bar's end opens a dropdown listing every tab in bar order with its icon and the active tab checked; choosing a tab selects it and scrolls it into view, including when it is already active and scrolled off-screen.
+To list all tabs when a bar overflows, keep one `Tabs.Overflow` instance per bar in your state and pass it to `Tabs.options().overflow(state.overflow)`. While the tabs do not fit, a button at the bar's end opens a dropdown (`overflow.menu()` exposes its `Menu.State`) listing every tab in bar order with its icon and the active tab checked; choosing a tab selects it and scrolls it into view, including when it is already active and scrolled off-screen.
 
 ## Keyboard
 

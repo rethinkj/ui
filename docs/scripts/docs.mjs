@@ -16,6 +16,7 @@ import {
 const CONTENT = path.join(DOCS, 'content/docs');
 const PUBLIC = path.join(DOCS, 'public');
 const OUT = path.join(DOCS, 'out');
+const PAGE_SHOTS = path.join(DOCS, '.generated/page-shots.json');
 
 function walk(dir) {
   if (!fs.existsSync(dir)) return [];
@@ -128,12 +129,23 @@ function changelog() {
 
 function prepare() {
   const manifest = {};
+  const pageShots = {};
   const problems = [];
   snippets();
   const pages = [...walk(CONTENT), ...walk(path.join(DOCS, 'app'))]
     .filter((f) => f.endsWith('.mdx') || f.endsWith('.tsx'));
   for (const file of pages) {
     const rel = path.relative(DOCS, file);
+    const pageUrl = file.startsWith(CONTENT + path.sep) && file.endsWith('.mdx')
+      ? (() => {
+          const slug = path.relative(CONTENT, file)
+            .split(path.sep)
+            .join('/')
+            .replace(/(?:^|\/)index\.mdx$/, '')
+            .replace(/\.mdx$/, '');
+          return slug ? `/docs/${slug}` : '/docs';
+        })()
+      : null;
     const text = fs.readFileSync(file, 'utf8');
     const lines = text.split('\n');
     lines.forEach((line, i) => {
@@ -149,12 +161,22 @@ function prepare() {
             throw new DocsError(`${where}: Java code comes from a snippet: write \`\`\`java snippet="name"\`\`\` and mark the code in examples' docs package`);
           }
         }
-        for (const m of line.matchAll(/<(?:Shot|Tile)\b([^>]*?)\/?>/g)) {
-          const attrs = attributes(m[1]);
+        for (const m of line.matchAll(/<(Shot|Tile)\b([^>]*?)\/?>/g)) {
+          const tag = m[1];
+          const attrs = attributes(m[2]);
           const images = shotImages(attrs, where);
           prepareShot(images.dark, where, manifest);
           if (images.light.out !== images.dark.out) prepareShot(images.light, where, manifest);
           manifest[shotKey(attrs)] = { dark: images.dark.out, light: images.light.out };
+          if (tag === 'Shot' && pageUrl && !pageShots[pageUrl]) {
+            const { width, height } = manifest[images.dark.out];
+            pageShots[pageUrl] = {
+              url: `/shots/${images.dark.out}`,
+              width,
+              height,
+              ...(attrs.alt ? { alt: attrs.alt } : {}),
+            };
+          }
         }
       } catch (e) {
         if (!(e instanceof DocsError)) throw e;
@@ -168,6 +190,7 @@ function prepare() {
   }
   fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
   fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 1));
+  fs.writeFileSync(PAGE_SHOTS, JSON.stringify(pageShots, null, 1));
 
   const fonts = path.join(ROOT, 'fonts/src/main/resources/META-INF/rethinkj-ui/fonts');
   for (const f of ['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold', 'Inter-Italic', 'JetBrainsMono-Regular']) {

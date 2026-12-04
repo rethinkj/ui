@@ -71,9 +71,17 @@ final class Layouts {
   int tab;
   int queries = 1;
   int result;
+  final List<Tabs.Tab> featureTabs = List.of(
+      new Tabs.Tab("orders", true, false).icon(Symbol.TABLE).hue(Theme.Hue.TEAL),
+      new Tabs.Tab("staging", true, true).icon(Symbol.DATABASE).hue(Theme.Hue.AMBER),
+      new Tabs.Tab("export.sql", true, false).icon(Symbol.CODE).busy(true),
+      new Tabs.Tab("prod-eu", true, false).icon(Symbol.SERVER).hue(Theme.Hue.RED));
+  int featureTab;
   final Breadcrumb.State crumbs = new Breadcrumb.State();
   final Toolbar.State tools = new Toolbar.State();
   final Rail.State rail = new Rail.State();
+  final Rail.State statesRail = new Rail.State();
+  int stateTool;
   int tool;
   Split.Position toolPane = Split.Position.first(180);
   final Menu.State runMenu = new Menu.State();
@@ -240,6 +248,14 @@ final class Layouts {
 
   void result(int index) {
     result = index;
+  }
+
+  void featureTab(int index) {
+    featureTab = index;
+  }
+
+  void stateTool(int index) {
+    stateTool = index;
   }
 
   void wrapped(boolean on) {
@@ -656,6 +672,25 @@ final class Layouts {
     El card = Card.flush(Card.toolbar("orders by month", null), results.grow(1));
     // docs:end tabs-line
     return Frame.of(card.wFull().grow(1));
+  }
+
+  static El tabsFeatures(Layouts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start tabs-features
+    El tabs = Tabs.tabs(
+        state.featureTabs,
+        state.featureTab,
+        state::featureTab,
+        null,
+        col()
+            .padding(theme.space().l())
+            .grow(1)
+            .child(Label.label(
+                Label.Variant.MUTED,
+                "Connected to " + state.featureTabs.get(state.featureTab).title())),
+        Tabs.options().hueIndicator(true));
+    // docs:end tabs-features
+    return Frame.of(tabs.wFull().grow(1));
   }
 
   // docs:start tabs-close
@@ -1091,6 +1126,33 @@ final class Layouts {
         .padding(theme.space().m());
     return row().wFull().hFull().fill(theme.surface().window()).children(rail, content);
     // docs:end rail
+  }
+
+  static El railStates(Layouts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start rail-states
+    El rail = Rail.rail(
+        state.statesRail,
+        "Workspace",
+        Side.LEFT,
+        List.of(
+            Rail.item(Symbol.FOLDER, "Explorer"),
+            Rail.item(Symbol.WARNING, "Problems").count(Badge.Kind.DANGER, "12"),
+            Rail.item(Symbol.BRANCH, "Changes").count("3"),
+            Rail.separator(),
+            Rail.item(Symbol.ARROW_SYNC, "Sync").busy(true),
+            Rail.item(Symbol.ARROW_DOWNLOAD, "Download").busy(true).progress(0.65)),
+        List.of(Rail.action(Symbol.SETTINGS, "Settings", state::settings)),
+        state.stateTool,
+        state::stateTool,
+        Rail.options().size(Rail.Size.REGULAR).indicator(true));
+    // docs:end rail-states
+    El pane = Card.flush(
+            Card.toolbar("Explorer", null),
+            col().padding(theme.space().l()).grow(1).child(Label.label("Workspace files")))
+        .grow(1)
+        .margin(theme.space().m());
+    return row().wFull().hFull().fill(theme.surface().window()).children(rail, pane);
   }
 
   static El details(Layouts state) {

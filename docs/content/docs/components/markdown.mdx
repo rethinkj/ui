@@ -33,6 +33,8 @@ By default, code blocks have no syntax highlighting. Pass highlighters to `langu
 | `copied(Button.Copied)` | Enables brief check-mark and tooltip confirmation on code-block copy buttons without a `Markdown.State` (overrides the state's own when both are set) |
 | `state(Markdown.State)` | Preserves full-document selection, per-code-block line wrapping (enabling the header's wrap toggle), and default copy-button confirmation state |
 | `scroll(ScrollState)` | Keeps the document's scroll offsets for `markdown` (ignored by `fragment` and `definitions`), so switching documents preserves positions, `app.scrollToRow` jumps to headings, and `Markdown.current` tracks the heading in view |
+| `virtual()` | Renders `fragment` as a virtual list of blocks so long fragments in virtual list rows build only blocks in view |
+| `alertVariant(Callout.Variant)` | Sets the callout style for GitHub alerts (`Callout.Variant.NEUTRAL` instead of the default tinted variant) |
 | `textColor(color)` | Overrides the prose text color (`0xAARRGGBB`, such as `theme.code().comment()`) for `markdown`, `fragment`, and `definitions` descriptions |
 
 Every code block with a language, `state(...)`, or `copy(...)` renders a slim header row above the code: a language badge on the left when the block has one, a word-wrap toggle on the right when `state(...)` is provided, and a copy button on the right when `copy(...)` is provided. Code blocks scroll sideways until wrapped.
@@ -65,6 +67,8 @@ When Markdown belongs inside another element—such as a rendered doc comment, a
 A long fragment in a row of a virtual list with `RowHeights`, such as an answer in a chat transcript, should use `Markdown.options().virtual()`. The fragment is then a virtual list of its blocks, as high as they are, and it builds and lays out only the blocks in view. A rebuild, like a key typed next to a long answer or a streamed piece of it, costs what is on screen rather than the whole document. The transcript's row grows with the blocks as they are measured. A selection scope around the transcript reaches the blocks out of view for selecting, finding and copying. Like any virtual list, a virtual fragment takes its width from its container. The scrollbar is based on estimated heights for blocks not shown yet. For a long document of its own, use `Markdown.markdown`.
 
 Pair it with `Markdown.definitions(sections, options)` for labeled documentation sections. Pass `Markdown.Section(label, definitions)` with localized labels from `Texts` (`parameters()`, `returns()`, `thrown()`, `seeAlso()`) and `Markdown.Definition(term, description)` entries (omit `term` with `null` for entries without a name, such as a return value). Section labels align in a muted left column, terms render as small monospace chips, and descriptions render as compact muted Markdown fragments beside them, or below a term that leaves them too little room.
+
+For a ready-made quick-documentation popover panel, use `Markdown.documentation(document)`. It wraps a `fragment` in a scrollable popup surface of width `Theme.Sizes.tooltip` keyed `#documentation` with `role=dialog` and `Texts.documentation()` as its label; attach placement (`.side(...)`), focus behavior (`.keepFocus()`), and dismissal handlers to it.
 
 <Shot src="examples/docs/markdown-fragment/view-{theme}" alt="A card containing a compact Markdown fragment and a definition list with Params, Returns and Throws sections" />
 
@@ -100,7 +104,7 @@ When a document grows at its end while streaming, keep the `MarkdownDocument` in
 
 ## Document AST
 
-`MarkdownDocument` exposes its parsed structure as Java records (`document.blocks()`, `document.headings()`, `MarkdownDocument.plainText(content)`):
+`MarkdownDocument` exposes its parsed structure as Java records (`document.blocks()`, `document.headings()`, `MarkdownDocument.plainText(content)`). Use `MarkdownDocument.parse(source, references)` to resolve undefined reference links via a `UnaryOperator<String>` (returning a destination or `null` to leave them as text; explicit definitions take precedence and images are skipped), and `MarkdownDocument.codeLines(source)` to get a `BitSet` of 0-based line indices inside fenced or indented code blocks:
 
 ```java snippet="markdown-model"
 ```

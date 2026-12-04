@@ -1,0 +1,40 @@
+el 0,0 320x290
+  el role=toolbar label="Workspace" 0,0 33x290
+    el #rail-items 0,0 32x290
+      el #entry-item-0 4,4 24x24
+        el #item-0 role=button label="Explorer" 4,4 24x24 checked
+          text label="folder" "\u{E643}" 8,8 16x16
+          el #indicator 0,10 2x12
+      el #entry-item-1 4,32 24x24
+        el #item-1 role=button label="Problems" 4,32 24x24 checked=false value="12"
+          text label="warning" "\u{F868}" 8,36 16x16
+        el #count 16,30 14x12
+          text "12" 18,31 10x10
+      el #entry-item-2 4,60 24x24
+        el #item-2 role=button label="Changes" 4,60 24x24 checked=false value="3"
+          text label="branch" "\u{F0A6}" 8,64 16x16
+        el #count 18,58 12x12
+          text "3" 21,59 6x10
+      el role=separator 8,90 16x1
+      el #entry-item-3 4,97 24x24
+        el #item-3 role=button label="Sync" 4,97 24x24 busy checked=false
+          el role=progressbar label="Loading" 8,101 16x16
+            el 8,101 16x16
+            el 8,101 16x16
+            el 8,101 16x16
+            el 8,101 16x16
+            el 8,101 16x16
+      el #entry-item-4 4,125 24x24
+        el #item-4 role=button label="Download" 4,125 24x24 busy checked=false
+          el #progress role=progressbar 8,129 16x16 value="65%"
+            el 8,129 16x16
+            el #fill 8,129 16x16
+      el #entry-action-0 4,262 24x24
+        el #action-0 role=button label="Settings" 4,262 24x24
+          text label="settings" "\u{F6A8}" 8,266 16x16
+  el 41,8 271x274
+    el 42,9 269x40
+      text role=heading "Explorer" 58,21 56x17 level=3
+      el 122,29 173x0
+    el 42,49 269x232
+      text "Workspace files" 54,61 245x16

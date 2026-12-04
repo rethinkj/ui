@@ -26,9 +26,9 @@ Pass `options().copy(app.clipboard())` to enable **Ctrl+C** and **Ctrl+Insert** 
 | Option | Description |
 | --- | --- |
 | `nullText(String)` | Text exported for `NULL` cells (default `""`) |
-| `copyLimit(cells)` | Max cells copied synchronously (default `100,000`) |
-| `onLargeCopy(handler)` | Called when a copy exceeds the limit or includes unloaded rows, so you can export in the background |
-| `copyLimit(cells, handler)` | Sets both limit and handler together |
+| `copyLimit(cells)` | Max cells copied synchronously (default `100,000`), leaving any existing large-copy handler intact |
+| `onLargeCopy((copy, limit) -> …)` | `ObjLongConsumer<Copy>` called with a `DataGrid.Copy(ranges, headers, cells)` and the effective cell limit when a copy exceeds the limit or includes unloaded rows, so you can export in the background |
+| `copyLimit(cells, copy -> …)` | Convenience overload taking a `Consumer<Copy>` that sets both limit and handler together |
 | `contextMenu(menuState, items)` | Adds Copy, Copy with headers, Paste, Set NULL, Insert/Delete row, and a `Column <title>` submenu before your custom items (a fixed list or `(row, column) -> items` for the cell the menu opened on, with column `-1` on a row number) |
 
 Use `DataGrid.copyText(columns, ranges, headers, nullText)` and `DataGrid.parseText(text)` to format or parse TSV directly.
@@ -46,9 +46,11 @@ Use `handle.canRun(command)` to enable/disable menu items and `handle.run(comman
 
 | Method | Description |
 | --- | --- |
-| `row()`, `column()` | Active cursor coordinates |
-| `ranges()` | Selected `Range`s (`top`, `left`, `bottom`, `right`, inclusive; `Range.ALL` for full rows) |
-| `select(row, column)`, `selectAll(rowCount)`, `clear()` | Update selection from handlers |
+| `mode()` | Selection mode (`Mode.ROWS` or `Mode.CELLS`) |
+| `row()`, `column()`, `anchorRow()`, `anchorColumn()` | Active cursor and range anchor coordinates (`-1` when none) |
+| `ranges()` | Selected `Range`s (`top`, `left`, `bottom`, `right`, inclusive; `Range.ALL` for full rows; `Range.wholeRows()` and `Range.contains(row, column)` inspect a range) |
+| `isEmpty()`, `contains(row, column)`, `isRowSelected(row)`, `rowCount()` | Query whether anything is selected, whether a cell or whole row is selected, and how many distinct rows have a selected cell |
+| `select(row, column)`, `extend(row, column)`, `toggle(row, column)`, `selectAll(rowCount)`, `clear()` | Update selection from handlers |
 | `reset()` | Clear selection and scroll back to top-left (call when loading a new dataset) |
 | `scrollToRow(row)` | Scroll `row` to the top on the next build (or as far as the end allows); keeps the selection |
 | `firstRowInView()`, `lastRowInView()` | First and last row fully in view (not covered by the horizontal scrollbar); `-1` before layout or when no full row fits |

@@ -1,6 +1,6 @@
 ---
 title: Images
-description: Decode and display PNG and JPEG images with HiDPI scaling and GPU memory management.
+description: Decode and display PNG, JPEG, and pure-Java SVG vector graphics with HiDPI scaling, image backgrounds, and GPU texture caching.
 ---
 
 Use [`Image.decode(bytes)`](/api/com/rethinkj/ui/Image.html) to decode PNG or JPEG bytes, `Image.of(pixels)` for generated pixel buffers, and `El.image(image)` to display an image in your view. Decoding works without `java.desktop`. For rounded corners and loading placeholders, see the kit's [Image](/docs/components/image) component.
@@ -39,7 +39,22 @@ To paint an image behind an element's content without giving it an intrinsic siz
 - Painted over `fill`, inside the border and clipped to its inner rounded corners, under the element's `El.image`, lines, text, and children.
 - Centered in the padding box and fitted with `Image.Fit.FILL`, `CONTAIN`, or `COVER`; transparent pixels and uncovered parts show `fill`.
 - Has no intrinsic size and no effect on layout or hit testing. Text over it gets the glyph correction for an unknown backdrop unless `textBackground(...)` names one.
-- For scalable vector graphics (such as parsed SVGs), [`Background.vector(vector, fit)`](/api/com/rethinkj/ui/Background.html) and `Background.vector(vector, fit, color)` paint a `Vector` the same way, rasterized on demand for the element's physical size and scale.
+- For scalable vector graphics, [`Background.vector(vector, fit)`](/api/com/rethinkj/ui/Background.html) and `Background.vector(vector, fit, color)` paint a `Vector` the same way (see [Vector graphics and SVG](#vector-graphics-and-svg)).
+
+## Vector graphics and SVG
+
+[`Vector`](/api/com/rethinkj/ui/Vector.html) represents a scalable graphic rasterized on demand for the element's physical pixel size and display scale. Display one with `El.vector(vector)` — sizing, `fit(...)`, rounded corners, borders, shadows, opacity, and motion work just like `El.image`, and `El.color(argb)` tints the graphic when `vector.usesCurrentColor()` is `true`. You can also paint a `Vector` behind content with `Background.vector(vector, fit)` or `Background.vector(vector, fit, color)`. Keep the same `Vector` instance in state so the renderer caches rasterized bitmaps by identity.
+
+The optional `rethinkj-ui-svg` module provides [`Svg`](/api/com/rethinkj/ui/svg/Svg.html), a pure-Java SVG parser and rasterizer with no native, `java.desktop`, or `java.xml` dependencies:
+
+```java snippet="vector-svg"
+```
+
+<Shot src="examples/docs/vector-svg/view-{theme}" alt="Three SVG vectors rendered via El.vector: a multi-color gradient badge and a monochrome currentColor icon tinted with primary text and accent colors" />
+
+- Parse an SVG with `Svg.parse(byte[])` or `Svg.parse(String)` (store the parsed `Svg` in state, never parse inside your view).
+- Call `svg.monochrome()` on single-color icons that hardcode a color (like `#212121`) so every non-transparent fill and stroke uses `currentColor` and inherits `El.color(argb)`. It returns the same cached instance on repeated calls.
+- **Supported SVG features:** `viewBox`, `<path>` (including elliptical arcs), `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<g>`, `<defs>`, `<use>`, `<clipPath>`, `<linearGradient>`, `<radialGradient>`, `transform`, inline and `<style>` CSS, `fill`, `stroke` (width, caps, joins, miter limit, dash arrays), `opacity`, and `currentColor`.
 
 ## GPU memory limit
 

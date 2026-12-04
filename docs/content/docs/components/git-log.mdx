@@ -3,7 +3,9 @@ title: GitLog
 description: Virtual commit history with a branch graph, ref pills, selection, and keyboard navigation.
 ---
 
-`GitLog.gitLog` shows a repository's commit history with a branch graph inside a flush [card](/docs/components/card): a header with its title, commit count, and the app's actions, a column header, a virtual list of commits (`El.rows`), and a footer with optional status text and branch and tag counts. It is in the optional module `rethinkj-ui-diagram`, package `com.rethinkj.ui.diagram.git`, and never runs git itself. Javadoc: [`GitLog`](/api/com/rethinkj/ui/diagram/git/GitLog.html).
+`GitLog.gitLog` shows a repository's commit history with a branch graph inside a flush [card](/docs/components/card): a header with its title, commit count, and the app's actions, a column header, a virtual list of commits (`El.rows`), and a footer with optional status text and branch and tag counts. It is in the optional module `rethinkj-ui-diagram`, package `com.rethinkj.ui.diagram.git`, and never runs git itself.
+
+Javadoc: [`GitLog`](/api/com/rethinkj/ui/diagram/git/GitLog.html), [`GitLog.State`](/api/com/rethinkj/ui/diagram/git/GitLog.State.html), [`GitLog.Options`](/api/com/rethinkj/ui/diagram/git/GitLog.Options.html), [`GitLog.Scope`](/api/com/rethinkj/ui/diagram/git/GitLog.Scope.html), [`Commit`](/api/com/rethinkj/ui/diagram/git/Commit.html), [`Ref`](/api/com/rethinkj/ui/diagram/git/Ref.html), [`Change`](/api/com/rethinkj/ui/diagram/git/Change.html), [`CommitGraph`](/api/com/rethinkj/ui/diagram/git/CommitGraph.html), [`GraphCell`](/api/com/rethinkj/ui/diagram/git/GraphCell.html), [`RefPills`](/api/com/rethinkj/ui/diagram/git/RefPills.html), [`GraphStyle`](/api/com/rethinkj/ui/diagram/git/GraphStyle.html), [`DiagramTexts`](/api/com/rethinkj/ui/diagram/DiagramTexts.html).
 
 <Shot src="examples/docs/git-log/view-{theme}" alt="A commit history card showing a multi-branch commit graph, colored ref pills, commit subjects, initials avatars, relative dates, short hashes, and a selected commit" />
 
@@ -20,7 +22,7 @@ Keep a `GitLog.State` in your app state and pass plain `Commit` and `Ref` record
 | `Ref` | `name`, `kind`, `commit` | `Ref.Kind`: `HEAD`, `BRANCH`, `REMOTE`, `TAG` |
 | `Change` | `status`, `path`, `oldPath`, `added`, `removed` | `Change.Status`: `ADDED`, `MODIFIED`, `DELETED`, `RENAMED`; `oldPath` is non-null only for `RENAMED` |
 
-`GitLog.State` caches the laid-out `CommitGraph` and appends only newly added tail commits when the list grows, rebuilding otherwise. Pass a fixed `java.time.Clock` to `new GitLog.State(clock)` for deterministic relative dates and tooltips in tests.
+`GitLog.State` caches the laid-out `CommitGraph` (accessible via `state.graph()`) and appends only newly added tail commits when the list grows, rebuilding otherwise. Pass a fixed `java.time.Clock` to `new GitLog.State(clock)` for deterministic relative dates and tooltips in tests.
 
 `GitLog.options()` sets `onOpen(Consumer<Commit>)` for Enter on the current commit and `status(String)` for the footer's leading text (such as `"1 ahead of origin/main"`). Trailing `El... actions` sit at the right of the header.
 
@@ -29,7 +31,7 @@ Keep a `GitLog.State` in your app state and pass plain `Commit` and `Ref` record
 Each row is `GraphStyle.rowHeight` tall (32 px by default) and shows:
 
 - **Graph**: `GraphCell` with smooth S-curves in `Theme.lanes()` colors, filled dots for commits, hollow rings for merges, a holed dot for `HEAD`, and an outer ring on the current commit. Hovering a row emphasizes its lane and fades all others.
-- **Message**: `RefPills` (`HEAD`, local branches, remote branches, and tags, with matching remotes folded into their local branch's pill), followed by the commit subject (muted for merge commits).
+- **Message**: `RefPills` (`HEAD`, local branches, remote branches, and tags, with matching remotes folded into their local branch's pill; at most three pills show before remaining refs collapse into a `+n` badge whose tooltip lists the hidden names), followed by the commit subject (muted for merge commits).
 - **Author**: a deterministic initials `Avatar` and the author's name.
 - **Date**: a relative time (`38 min ago`, `2 h ago`, `yesterday`, `3 days ago`, or a short date for older commits), with the full date and time in its tooltip.
 - **Commit**: the seven-character short hash in the theme's monospaced font.
@@ -40,7 +42,7 @@ Provide a custom `GraphStyle` with `app.provide(GraphStyle.CURRENT, ...)` to cha
 
 <Shot src="examples/docs/git-log/range-{theme}" alt="A commit history with a three-commit range selected between anchor and cursor" />
 
-Clicking a row selects it; Shift+click and Shift with navigation keys select a range between `state.anchor()` and `state.cursor()` (or ordered via `state.rangeStart()` and `state.rangeEnd()`) so your app can compare its two ends. While the list has the focus:
+Clicking a row selects it; Shift+click and Shift with navigation keys select a range between `state.anchor()` and `state.cursor()` (or ordered via `state.rangeStart()` and `state.rangeEnd()`) so your app can compare its two ends. Update selection programmatically with `state.select(row)`, `state.selectRange(anchor, cursor)`, and `state.clearSelection()`. While the list has the focus:
 
 | Key | Action |
 | --- | --- |
@@ -99,7 +101,9 @@ The app supplies the commit's body, changed files (`Change`), and chosen file on
 ```java snippet="git-log-details"
 ```
 
-Pressing a parent hash chip selects that parent in the log. When a range is selected (`state.hasRange()`), the panel shows a compare summary of the older (`From`) and newer (`To`) ends, the distinct authors, the app's actions, and any changes and diff supplied.
+Pressing a parent hash chip selects that parent in the log. Optional `El... actions` sit at the right of the header for a single commit, or below the range summary properties when comparing a range (`state.hasRange()`), which shows the older (`From`) and newer (`To`) ends, the distinct authors, and any changes and diff supplied. The details card is keyed `#details` (with `#empty` inside when no commit is selected).
+
+<Shot src="examples/docs/git-log-range-details/view-{theme}" alt="CommitDetails in range compare mode showing 4 commits, From and To hash chips, three author avatars, and changed files with diff bars" />
 
 ## In a tree dump
 

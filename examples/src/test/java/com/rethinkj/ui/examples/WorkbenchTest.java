@@ -34,12 +34,19 @@ class WorkbenchTest {
   void theScriptShowsTheStoredFrames() throws IOException {
     Snaps.check("workbench", Workbench::main);
     assertTrue(
-        Snaps.line("workbench", "workbench-completion", "#option-0")
+        Snaps.line("workbench", "workbench-completion-dark-2x", "#option-0")
                 .contains("label=\"customer_id\"")
-            && Snaps.line("workbench", "workbench-completion", "#option-0").contains(" selected"),
+            && Snaps.line("workbench", "workbench-completion-dark-2x", "#option-0")
+                .contains(" selected"),
         "the completions at the caret");
+    assertTrue(Snaps.line("workbench", "workbench-completion-dark-2x", "#position")
+        .contains("\"Ln 3, Col 9\""));
     assertTrue(
-        Snaps.line("workbench", "workbench-completion", "#position").contains("\"Ln 3, Col 9\""));
+        Snaps.line("workbench", "workbench-completion-light-2x", "#option-0")
+                .contains("label=\"customer_id\"")
+            && Snaps.line("workbench", "workbench-completion-light-2x", "#option-0")
+                .contains(" selected"),
+        "the completions at the caret in light theme");
     assertTrue(
         Snaps.line("workbench", "orders-workbench-torn", "#status")
             .contains("\"localhost/shop/public/orders · 5 rows\""),

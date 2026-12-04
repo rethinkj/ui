@@ -17,13 +17,13 @@ Javadoc: [`MenuBar`](/api/com/rethinkj/ui/kit/MenuBar.html), [`MenuBar.State`](/
 ```
 
 - Define each top-level menu with `Menu.submenu("&File", items)`. The `&` marks the Alt mnemonic letter (`&&` displays a literal `&`).
-- Store a `MenuBar.State` in your app state.
+- Store a `MenuBar.State` in your app state (`open()`, `title()`, `menu()`, and `close()` inspect or dismiss the active menu).
 - Attach `MenuBar.keys(menuBarState, menus)` and `MenuBar.keysUp(...)` on your root element to enable Alt/F10 activation, mnemonics, and item shortcuts (combine with other key handlers using `Predicate.or`).
 
 ## Interaction
 
 - Click a title to open or close its menu; while open, hovering another title switches directly to that menu.
-- Press and release **Alt** (or press **F10**) to focus the menu bar, navigate with **Left/Right/Home/End**, open with **Enter/Space/ArrowDown**, or press a mnemonic letter.
+- Press and release **Alt** (or press **F10**) to focus the menu bar, navigate with **Left/Right/Home/End**, open with **Enter/Space/ArrowDown** (or **ArrowUp** to highlight the last enabled item), or press a mnemonic letter.
 - **Alt+\<letter\>** opens that menu from anywhere in the window.
 - Inside an open menu, **Left/Right** moves between top-level menus, and **Escape** closes one level at a time and restores focus to your previous element (such as an editor).
 

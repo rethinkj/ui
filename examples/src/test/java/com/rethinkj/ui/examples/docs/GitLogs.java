@@ -190,6 +190,26 @@ final class GitLogs {
   }
   // docs:end git-log-details
 
+  static El rangeDetails(GitLogs state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start git-log-range-details
+    El details = CommitDetails.details(
+        state.log,
+        state.commits,
+        state.refs,
+        CommitDetails.options()
+            .changes(state.log.hasRange() ? sampleChanges() : List.of())
+            .chosen(state.chosen)
+            .onChoose(state::choose));
+    // docs:end git-log-range-details
+    return col()
+        .wFull()
+        .hFull()
+        .fill(theme.surface().window())
+        .padding(theme.space().l())
+        .child(details.grow(1));
+  }
+
   /** The selected commit, or null for none or a range. */
   Commit selected() {
     return log.cursor() < 0 || log.hasRange() ? null : commits.get(log.cursor());

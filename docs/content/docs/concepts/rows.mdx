@@ -1,6 +1,6 @@
 ---
 title: Lists of many rows
-description: Render lists of up to a million rows efficiently using virtual scrolling.
+description: Render virtual lists of up to a million fixed or variable-height rows with ScrollState, RowHeights, and end-following scroll.
 ---
 
 [`El.rows(count, rowHeight, row)`](/api/com/rethinkj/ui/El.html#rows(int,float,java.util.function.IntFunction)) turns a scrollable element into a virtual list. It only builds the visible rows (plus a small buffer), so rendering a million rows is just as fast as rendering twenty. When you scroll, it reuses rows that stay in view when possible instead of rebuilding them. If the list's width is animating with a spring, it rebuilds its rows on each frame so they match the new width. [DataGrid](/docs/components/data-grid), [Tree](/docs/components/tree), and [Markdown](/docs/components/markdown) all use this mechanism.
@@ -28,9 +28,10 @@ description: Render lists of up to a million rows efficiently using virtual scro
 | `onRowsBuilt((first, last) -> …)` | Notifies you which row indices were built (useful for lazy data loading) |
 | `onRowsInView((first, last) -> …)` | Notifies you when the first or last row fully in view changes (useful for a status line like "Rows 201–223") |
 | `scrollState(ScrollState)` | Preserves scroll position across view switches; couple two areas with `ScrollState.scrollWith`, or stay at the bottom with `ScrollState.followEnd()` |
-| `ScrollState.atEnd()` / `scrollToEnd()` | Checks whether the area is at its vertical end and scrolls it to the end on the next build |
+| `ScrollState.atStart()`, `atEnd()`, `topRow()` | Checks whether the area is at its top or bottom end, or reads the top visible row index (rebuilds when the answer changes) |
+| `ScrollState.scrollTo(x, y)`, `scrollToEnd()`, `x()`, `y()` | Sets scroll offsets for the next build, jumps to the vertical end, or reads the last scroll offsets |
 | `scrollbars(theme.scrollbars())` | Adds draggable scrollbars |
-| `app.scrollToRow(list, row)` | Programmatically scrolls to a row from a handler |
+| `app.scrollToRow(list, row)`, `app.scrollToRow(scrollState, row)` | Programmatically scrolls a virtual list to a row from a handler |
 | `coverY()` | After layout, returns how much of the list's bottom a horizontal scrollbar covers |
 
 Give the list a height (or `grow(1)`) and give each row a key (such as `row-<index>`). In headless scripts, scroll to a row before clicking it (`scroll #rows row 765432`), since only built rows appear in the tree. **Tab** and **Shift+Tab** still reach the focusable elements of rows that are not built: the list builds the row that holds the next one and scrolls it into view. Tab into a list goes to the row that last had the focus there, else to the first row in view. One press looks at up to 2,048 rows that are not built, so it passes a focusable element further away.

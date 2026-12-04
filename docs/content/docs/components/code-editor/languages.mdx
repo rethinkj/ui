@@ -5,11 +5,16 @@ description: Built-in SQL, JSON, JavaScript, TypeScript, and Java highlighters, 
 
 [CodeEditor](/docs/components/code-editor) accepts any [`Highlighter`](/api/com/rethinkj/ui/Highlighter.html) or [`Language`](/api/com/rethinkj/ui/editor/Language.html). Ready-made highlighters live in separate language modules so your app only depends on the languages it shows. All built-in highlighters read colors from `Theme.CURRENT`, so call `.of()` inside your view function.
 
-Javadoc: [`Highlighter`](/api/com/rethinkj/ui/Highlighter.html), [`Language`](/api/com/rethinkj/ui/editor/Language.html), [`Spans`](/api/com/rethinkj/ui/Spans.html), [`Decorator`](/api/com/rethinkj/ui/Decorator.html), [`Formatted`](/api/com/rethinkj/ui/Formatted.html).
+Javadoc: [`Highlighter`](/api/com/rethinkj/ui/Highlighter.html), [`Language`](/api/com/rethinkj/ui/editor/Language.html), [`Comments`](/api/com/rethinkj/ui/editor/Comments.html), [`DocComment`](/api/com/rethinkj/ui/editor/DocComment.html), [`Spans`](/api/com/rethinkj/ui/Spans.html), [`Decorator`](/api/com/rethinkj/ui/Decorator.html), [`Formatted`](/api/com/rethinkj/ui/Formatted.html).
 
 ## SQL
 
-`Sql.of()` highlights PostgreSQL SQL, and `Sql.of(Sql.Dialect.MYSQL)` highlights MySQL and MariaDB SQL. `Sql` lives in its own module, `rethinkj-ui-sql`, in package `com.rethinkj.ui.sql`:
+`Sql.of()` highlights PostgreSQL SQL (`Sql.Dialect.POSTGRES`), and `Sql.of(Sql.Dialect.MYSQL)` highlights MySQL and MariaDB SQL. Both highlight keywords, numbers, operators, strings, comments, and brackets outside strings, quoted identifiers, and comments (using `--` for Ctrl+/ line comments). `Sql.keywords()` returns the immutable uppercase set of highlighted keywords (useful for SQL completion).
+
+- **`Dialect.POSTGRES` (default):** Single-quoted strings (`'it''s'`), `E'...'` escape strings, dollar-quoted strings (`$$...$$`, `$fn$...$fn$`), double-quoted identifiers, `$1` parameters, `--` line comments, and nested `/* ... */` block comments.
+- **`Dialect.MYSQL`:** Backtick identifiers (`` `order` ``), single- and double-quoted strings with backslash escapes, `#` line comments and `--` line comments followed by whitespace/control/EOL, non-nested `/* ... */` block comments (including `/*! ... */` and `/*+ ... */`), and no dollar quotes.
+
+`Sql` lives in its own module, `rethinkj-ui-sql`, in package `com.rethinkj.ui.sql`:
 
 ```xml
 <dependency>
@@ -97,7 +102,11 @@ Implement `Highlighter` to support other languages. It processes one line at a t
 - Override `wordCharacters()` to specify extra characters that count as part of a word besides letters, digits, and `_` (such as `"$"` for JavaScript). Word-based features then treat `$gt` as a single word: Ctrl+Arrow, double-click, word-occurrence highlights, Ctrl+D (both the first selection and next matches), the find bar's word at the cursor and whole-word search, and [Completion](/docs/components/completion).
 - Override `marksBrackets()` to return `true` and call `out.bracket(at)` on code brackets so brackets inside strings or comments are ignored during bracket matching.
 
-To also report the ranges of comments and doc comments and parse doc comments into `DocComment` (used by [Rendered doc comments](/docs/components/code-editor/navigation-and-docs#rendered-doc-comments)), implement `Language` (as [`Java.of()`](#java) does), a `Highlighter` with these methods, and pass it to `codeEditor` in place of the highlighter. `Comments.scan` finds the ranges of at most 4,000 lines per call, so a text of many lines does not block a frame; the limit does not cover the work on one very long line. `Language.of(highlighter)` makes a language of a highlighter without comments, such as `Sql.of()` or `Json.of()`.
+To also report comment and doc-comment ranges and parse doc comments into [`DocComment`](/api/com/rethinkj/ui/editor/DocComment.html) (used by [Rendered doc comments](/docs/components/code-editor/navigation-and-docs#rendered-doc-comments)), implement [`Language`](/api/com/rethinkj/ui/editor/Language.html) (as [`Java.of()`](#java) does) and pass it to `codeEditor` in place of a plain `Highlighter`. `Language.of(highlighter)` adapts a plain highlighter with no comments.
+
+- **`Language.comments(line, state, out)`:** Uses the same line-by-line state protocol as `Highlighter.line`; report each comment range with `out.comment(from, to, doc, continued)` (`continued = true` joins multi-line block comments or consecutive `///` lines into one comment).
+- **[`Comments`](/api/com/rethinkj/ui/editor/Comments.html):** `Comments.scan(text, language, before)` incrementally scans at most 4,000 lines per call so large files do not block a frame (passing the previous `Comments` resumes where it stopped). Inspect `comments()` (`Comments.Comment(start, end, doc)`), `scannedLines()`, and `complete()`.
+- **`Language.docComment(text)` → [`DocComment`](/api/com/rethinkj/ui/editor/DocComment.html):** Parses one full doc comment into `DocComment(body, parameters, returns, exceptions, see, deprecated)`, where `parameters` and `exceptions` are lists of `DocComment.Entry(name, type, description)` (`type` may be `null`).
 
 ### Spans
 

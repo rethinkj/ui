@@ -1,6 +1,6 @@
 ---
 title: DiffView
-description: Two versions of a text side by side or unified, with changed lines and words tinted, unchanged lines collapsed, and F7 to go from change to change.
+description: Side-by-side and unified text diff viewer with line and word highlights, collapsed unchanged lines, review marks, and F7 hunk navigation.
 ---
 
 `DiffView` shows how two versions of a text differ, in the code editor's look. The app supplies both strings, such as a file and its version in the app's repository; the framework holds no version control. It lives in `rethinkj-ui-editor`, package `com.rethinkj.ui.editor`, beside [CodeEditor](/docs/components/code-editor).
@@ -9,7 +9,7 @@ Javadoc: [`DiffView`](/api/com/rethinkj/ui/editor/DiffView.html), [`DiffView.Sta
 
 - Added lines are tinted green and removed lines red. Side by side, lines that replace others are tinted blue on both sides; unified, they show as removed lines above added ones. The changed words inside them are stronger. The gutter's change lane and the scrollbar mark each change.
 - Unchanged lines more than three away from a change collapse into a row that expands on a press.
-- **F7** goes to the next change and **Shift+F7** to the one before. `DiffView.State.nextChange()` and `previousChange()` do the same from a button.
+- **F7** goes to the next change and **Shift+F7** to the one before. `DiffView.State.nextChange()` and `previousChange()` do the same from a button, while `currentChange()` (0-based index, or `-1` before navigating / when unchanged) and `changeCount()` report the current hunk and total hunks.
 - Both sides are read-only. `Diff.lines(oldText, newText)` gives the changes without a view.
 
 ## Side by side
@@ -39,8 +39,14 @@ One editor with the new text. Removed lines show above the lines that replace th
 ```java snippet="diff-view-review"
 ```
 
-In the unified view, `Side.NEW` marks apply directly to the editor, and `Side.OLD` marks on unchanged lines map onto their matching new lines. On removed lines, a `CodeEditor.Block` splits the removed lines right below its line, `Highlight.Tone.NOTE` tints the row and draws the gutter stripe, markers show in the gutter icon lane, and hovering a removed row reveals the gutter line action (dragging over removed rows stays within the same removed run). Because the keyboard cannot reach removed lines, the line action's context menu item acts on `Side.NEW` lines only.
+In the unified view, `Side.NEW` marks apply directly to the editor, and `Side.OLD` marks on unchanged lines map onto their matching new lines. On removed lines, a `CodeEditor.Block` splits the removed lines right below its line, `Highlight.Tone.NOTE` tints the row and draws the gutter stripe, `Highlight.Tone.OCCURRENCE` highlights matching character spans, markers show in the gutter icon lane, and hovering a removed row reveals the gutter line action (dragging over removed rows stays within the same removed run); `Diagnostic`, `InlayHint`, and `Change` marks on removed lines are not shown. Because the keyboard cannot reach removed lines, the line action's context menu item acts on `Side.NEW` lines only.
 
 <Shot src="examples/docs/diff-view-review-unified/view-{theme}" alt="A unified SQL diff with a hovered plus button on a removed line, a violet noted removed line with its gutter stripe, and a framed review card placed right below that removed line" />
 
 Keep one `DiffView.State` per view in the app's state. It holds which change is current, which unchanged lines are expanded, and the app's markup layers and line action, and it can be passed to either layout.
+
+## In a tree dump
+
+- **Side by side:** `#diff-side-by-side` containing `#old` and `#new` editors.
+- **Unified:** `#diff-unified` editor, with removed-line blocks keyed `#deleted-<oldLine>`, removed gutter rows `#old-line-<oldLine>`, and removed-line gutter actions `#action-old-line-<oldLine>`.
+- **Collapsed unchanged regions:** `#unchanged-<newLine>` in the code area (clickable to expand).

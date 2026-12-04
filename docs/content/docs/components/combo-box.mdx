@@ -29,11 +29,20 @@ Store a `ComboBox.State` in your app state for each combo box. Call `comboBoxSta
 | `comboBox(choices, selected, comboBoxState, onSelect)` | Pick one option by index |
 | `comboBox(entries, current, comboBoxState, onClear)` | Choices from a `FilterList.Entries` (fixed, on demand, or background) with groups, disabled entries, and an optional clear button |
 | `free(value, suggestions, comboBoxState, onChange)` | Free-text input with optional suggestion list |
-| `items(items, selected, comboBoxState, onSelect)` | Rich items built with `ComboBox.item(text).icon(symbol)`, `.image(image)`, `.leading(...)`, `.detail(text)`, `.font(supplier)` (loaded lazily for visible rows and the closed box, with fallback to the theme's body font) |
+| `items(items, selected, comboBoxState, onSelect)` | Rich items built with `ComboBox.item(text).icon(Icon)`, `.image(image)`, `.leading(...)`, `.detail(text)`, `.font(supplier)` (loaded lazily for visible rows and the closed box, with fallback to the theme's body font) |
 
 Passing a `null` `onSelect` or `onChange` (or `null` entries) disables the combo box; a `null` `onClear` only leaves out the clear button. Reuse the same choices list when unchanged so filter results stay cached.
 
 <Shot src="kit/combobox-items-{theme}-2x-open" alt="A combo box of database products with logos and details" />
+
+## Free-text suggestions
+
+Use `ComboBox.free` when users can enter any text while still getting autocomplete suggestions from a list:
+
+```java snippet="combo-free"
+```
+
+<Shot src="examples/docs/combo-free/open-{theme}" alt="A free-text ComboBox with db typed and its matching host suggestions open in a dropdown below" />
 
 ## Entries and clear button
 
@@ -73,7 +82,7 @@ While closed or disabled, the typed forms map only the selected value, or none i
 
 ## In a tree dump
 
-`role=combobox` with `expanded` or `expanded=false`. When open, contains `role=textbox` and `role=listbox` with `role=option` items (`selected` on the highlighted item). On `ComboBox.free`, the dropdown arrow is `role=button` `label="Open"`.
+`role=combobox` with `expanded` or `expanded=false`. When open, contains `role=textbox` and `role=listbox` with `role=option` items (`selected` on the highlighted item). On `ComboBox.free` and on open `comboBox`/`items`, the chevron button is `role=button` with `label="Open"` when closed and `label="Close"` when open.
 
 ```text file="examples/src/test/resources/golden/docs/combos/typed.tree.txt" start="overlay" count="4"
 ```

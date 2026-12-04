@@ -1,0 +1,11 @@
+el 0,0 212x100
+  el 12,12 176x65
+    el 12,12 48x65
+      vector role=img label="Verified badge" 12,12 48x48
+      text "Colored" 14,62 44x15
+    el 76,12 48x65
+      vector role=img label="Primary icon" 76,12 48x48
+      text "Primary" 78,62 44x15
+    el 140,12 48x65
+      vector role=img label="Accent icon" 140,12 48x48
+      text "Accent" 144,62 40x15

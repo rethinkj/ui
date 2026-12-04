@@ -1,0 +1,93 @@
+el 0,0 560x330
+  el #details label="Compare" 12,12 536x306
+    el 13,13 534x40
+      text role=heading "Compare" 29,25 62x17 level=3
+      el label="4 commits" 99,22 76x22
+        text "4 commits" 107,26 60x15
+      el 183,33 348x0
+    el role=separator 13,53 534x1
+    el #body-2f9b8d4..9d2e6b1 13,54 534x263
+      el #properties 29,70 502x82
+        el role=list 38,75 484x72
+          el role=listitem label="From" 38,75 484x24 value="2f9b8d4"
+            el 42,75 49x24
+              text "From" 42,79 49x16
+            el 97,73 423x28
+              el 99,77 149x20
+                el #from role=button label="commit 2f9b8d4" 99,77 81x20
+                  el 108,84 6x6
+                  text "2f9b8d4" 120,79 51x16
+                text "yesterday" 188,79 60x16
+          el role=listitem label="To" 38,99 484x24 value="9d2e6b1"
+            el 42,99 49x24
+              text "To" 42,103 49x16
+            el 97,97 423x28
+              el 99,101 135x20
+                el #to role=button label="commit 9d2e6b1" 99,101 81x20
+                  el 108,108 6x6
+                  text "9d2e6b1" 120,103 51x16
+                text "2 h ago" 188,103 46x16
+          el role=listitem label="Authors" 38,123 484x24 value="3 authors"
+            el 42,123 49x24
+              text "Authors" 42,127 49x16
+            el 97,121 423x28
+              el 99,125 130x20
+                el 99,125 64x20
+                  el role=img label="Jonas Weber" 99,125 20x20
+                    text "JW" 103,130 13x10
+                  el role=img label="Priya Raman" 121,125 20x20
+                    text "PR" 126,130 10x10
+                  el role=img label="Aiko Tanaka" 143,125 20x20
+                    text "AT" 148,130 10x10
+                text "3 authors" 171,127 58x16
+      el 29,164 502x110
+        el 29,164 502x18
+          text role=heading "Changes" 29,165 55x16 level=4
+          el label="3 files" 92,164 47x18
+            text "3 files" 98,166 35x15
+          el 147,173 332x0
+          text "+14" 487,165 22x16
+          text "−9" 517,165 14x16
+        el #files role=list label="Changes" 29,186 502x88
+          el #file-0 role=button label="modified console/src/main/java/com/example/history/QueryHistory.java, +4 −2" 29,186 502x28 selected
+            el label="M" 37,191 18x18
+              text "M" 41,193 11x15
+            text "QueryHistory.java" 63,192 111x16
+            text "console/…/example/history" 182,193 268x15
+            el 458,192 65x16
+              text "+4" 458,192 15x16
+              text "−2" 477,192 14x16
+              el 495,196 28x8
+                el 495,196 4x8
+                el 501,196 4x8
+                el 507,196 4x8
+                el 513,196 4x8
+                el 519,196 4x8
+          el #file-1 role=button label="added console/src/test/java/com/example/history/QueryHistoryTest.java, +10 −0" 29,216 502x28
+            el label="A" 37,221 18x18
+              text "A" 42,223 8x15
+            text "QueryHistoryTest.java" 63,222 138x16
+            text "console/…/example/history" 209,223 234x15
+            el 451,222 72x16
+              text "+10" 451,222 22x16
+              text "−0" 477,222 14x16
+              el 495,226 28x8
+                el 495,226 4x8
+                el 501,226 4x8
+                el 507,226 4x8
+                el 513,226 4x8
+                el 519,226 4x8
+          el #file-2 role=button label="deleted console/src/main/java/com/example/history/UnboundedLog.java, +0 −7" 29,246 502x28
+            el label="D" 37,251 18x18
+              text "D" 42,253 8x15
+            text "UnboundedLog.java" 63,252 124x16
+            text "console/…/example/history" 195,253 255x15
+            el 458,252 65x16
+              text "+0" 458,252 15x16
+              text "−7" 477,252 14x16
+              el 495,256 28x8
+                el 495,256 4x8
+                el 501,256 4x8
+                el 507,256 4x8
+                el 513,256 4x8
+                el 519,256 4x8

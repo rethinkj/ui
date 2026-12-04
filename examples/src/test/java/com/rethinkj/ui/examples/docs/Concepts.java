@@ -32,6 +32,7 @@ import com.rethinkj.ui.kit.Progress;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.motion.Spring;
 import com.rethinkj.ui.render.Pixels;
+import com.rethinkj.ui.svg.Svg;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.window.Window;
 import java.nio.file.Files;
@@ -64,6 +65,24 @@ final class Concepts {
   String message = "";
   Image photo;
   final Image backdrop = Image.of(backdropPixels());
+  final Svg badgeVector = Svg.parse("""
+      <svg viewBox="0 0 24 24">
+        <defs>
+          <linearGradient id="shield-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38BDF8"/>
+            <stop offset="100%" stop-color="#6366F1"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="20" height="20" rx="5" fill="url(#shield-grad)"/>
+        <path d="M8 12.5 11 15.5 16.5 9.5" fill="none" stroke="#FFFFFF" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>""");
+  final Svg sparkVector = Svg.parse("""
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v4M12 17v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M3 12h4M17 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>""");
   String opened = "";
 
   static El layout(Concepts state) {
@@ -713,6 +732,37 @@ final class Concepts {
     El cards = row().gap(theme.space().m()).children(cover, contain);
     // docs:end image-backgrounds
     return Frame.of(cards);
+  }
+
+  static El vectorSvg(Concepts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start vector-svg
+    El colored = El.vector(state.badgeVector).size(48, 48).label("Verified badge");
+    El primary = El.vector(state.sparkVector)
+        .size(48, 48)
+        .color(theme.text().primary())
+        .label("Primary icon");
+    El accent = El.vector(state.sparkVector)
+        .size(48, 48)
+        .color(theme.accent().color())
+        .label("Accent icon");
+    // docs:end vector-svg
+    return Frame.of(row()
+        .gap(theme.space().xl())
+        .align(Style.Align.CENTER)
+        .children(
+            col()
+                .gap(theme.space().xs())
+                .align(Style.Align.CENTER)
+                .children(colored, Label.label(Label.Variant.SMALL, "Colored")),
+            col()
+                .gap(theme.space().xs())
+                .align(Style.Align.CENTER)
+                .children(primary, Label.label(Label.Variant.SMALL, "Primary")),
+            col()
+                .gap(theme.space().xs())
+                .align(Style.Align.CENTER)
+                .children(accent, Label.label(Label.Variant.SMALL, "Accent"))));
   }
 
   /** A square 64 by 64 translucent geometric gradient for the image-background example. */

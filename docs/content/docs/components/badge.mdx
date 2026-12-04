@@ -1,13 +1,13 @@
 ---
 title: Badge
-description: Compact tinted tag for types, counts, labels, or removable filters.
+description: Compact tinted or solid badge for types, counts, status tags, and removable filters.
 ---
 
 `Badge.badge` displays a short label inside a compact tinted pill — useful for column types, tags (`PK`), counts, or removable filters. Supports `NEUTRAL`, `ACCENT`, `SUCCESS`, `WARNING`, and `DANGER` styles (subtle by default, or solid with `strong()`). For status indicators in a bottom bar, use `StatusBar.status` ([StatusBar](/docs/components/status-bar)).
 
 Javadoc: [`Badge`](/api/com/rethinkj/ui/kit/Badge.html), [`Badge.Options`](/api/com/rethinkj/ui/kit/Badge.Options.html).
 
-<Shot src="examples/docs/parts/view-{theme}" crop="bigint|status = paid" alt="Badges bigint, PK in the accent, and status = paid in the accent with a remove button" />
+<Shot src="kit/parts-badges-{theme}-2x" alt="All five badge kinds (neutral, accent, success, warning, and danger) in subtle, strong, icon, and toolbar styles, followed by row badges, removable filter badges, an Add filter button, and avatars" />
 
 ## Example
 
@@ -24,7 +24,7 @@ Javadoc: [`Badge`](/api/com/rethinkj/ui/kit/Badge.html), [`Badge.Options`](/api/
 | --- | --- |
 | `kind(Kind)` | Sets the color style |
 | `strong()` | Uses a solid fill instead of a subtle tint |
-| `icon(Symbol)` | Shows an icon before the text |
+| `icon(Icon)` | Shows an icon before the text |
 | `toolbar()` | Uses toolbar height instead of compact row height |
 | `onPress(Runnable)` | Makes the badge clickable (`role=button`, focusable with Tab) |
 | `onRemove(Runnable)` | Adds a remove (`×`) button with `role=button` `label="Remove <text>"` |

@@ -10,6 +10,7 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.examples.SchemaDiagram;
 import com.rethinkj.ui.examples.Snaps;
 import com.rethinkj.ui.kit.DatePicker;
+import com.rethinkj.ui.kit.Texts;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.TextRendering;
@@ -49,6 +50,8 @@ class DocsExamplesTest {
       Map.entry("layout", List.of("view")),
       Map.entry("backgrounds", List.of("view")),
       Map.entry("image-backgrounds", List.of("view")),
+      Map.entry("vector-svg", List.of("view")),
+      Map.entry("german-texts", List.of("view")),
       Map.entry("lines", List.of("view")),
       Map.entry("text", List.of("view")),
       Map.entry("line-height", List.of("view")),
@@ -79,10 +82,14 @@ class DocsExamplesTest {
       Map.entry("multi-select", List.of("open")),
       Map.entry("condition-builder", List.of("view")),
       Map.entry("combo-entries", List.of("open")),
+      Map.entry("combo-free", List.of("open")),
+      Map.entry("field-states", List.of("view")),
+      Map.entry("label-variants", List.of("view")),
       Map.entry("hue-button", List.of("open")),
       Map.entry("command-palette", List.of("tables")),
       Map.entry("filter-list", List.of("open", "typed")),
       Map.entry("filter-tree", List.of("open", "typed", "submenu")),
+      Map.entry("dialog", List.of("open")),
       Map.entry("dialog-confirm", List.of("view")),
       Map.entry("dialog-danger", List.of("view")),
       Map.entry("dialog-prompt", List.of("view")),
@@ -93,6 +100,7 @@ class DocsExamplesTest {
       Map.entry("properties-elements", List.of("view")),
       Map.entry("toolbar", List.of("view", "more")),
       Map.entry("rail", List.of("view")),
+      Map.entry("rail-states", List.of("view")),
       Map.entry("tooltip", List.of("shown")),
       Map.entry("tooltip-content", List.of("shown")),
       Map.entry("tooltip-kind", List.of("shown")),
@@ -107,6 +115,7 @@ class DocsExamplesTest {
       Map.entry("navigation-slots", List.of("view")),
       Map.entry("tabs", List.of("view")),
       Map.entry("tabs-line", List.of("view")),
+      Map.entry("tabs-features", List.of("view")),
       Map.entry("grid", List.of("selected")),
       Map.entry("grid-views", List.of("view")),
       Map.entry("grid-totals", List.of("selected")),
@@ -128,6 +137,7 @@ class DocsExamplesTest {
       Map.entry("code-editor-folding", List.of("folded")),
       Map.entry("code-editor-vision", List.of("view")),
       Map.entry("code-editor-gutter", List.of("view")),
+      Map.entry("code-editor-base-diff", List.of("open")),
       Map.entry("code-editor-line-action", List.of("view")),
       Map.entry("code-editor-scrollbar-marks", List.of("view")),
       Map.entry("code-editor-fixes", List.of("open")),
@@ -155,9 +165,11 @@ class DocsExamplesTest {
       Map.entry("canvas", List.of("view")),
       Map.entry("canvas-arrange", List.of("view")),
       Map.entry("canvas-edges", List.of("view")),
+      Map.entry("canvas-areas", List.of("view")),
       Map.entry("er-diagram", List.of("view", "selected", "skeleton", "names")),
       Map.entry("git-log", List.of("view", "range", "filtered")),
       Map.entry("git-log-details", List.of("view")),
+      Map.entry("git-log-range-details", List.of("view")),
       Map.entry("git-log-menus", List.of("menu")));
 
   /** An example: its app in a theme and the size of its window for the default script. */
@@ -177,6 +189,9 @@ class DocsExamplesTest {
     controls(all, "multi-select", Controls::multiSelect, 268, 168);
     controls(all, "condition-builder", Controls::conditionBuilder, 640, 244);
     controls(all, "combo-entries", Controls::comboEntries, 460, 240);
+    controls(all, "combo-free", Controls::comboFree, 268, 162);
+    controls(all, "field-states", Controls::fieldStates, 344, 154);
+    controls(all, "label-variants", Controls::labelVariants, 368, 262);
     controls(all, "typed", Controls::typed, 360, 420);
     controls(all, "fields", Controls::fields, 360, 400);
     controls(all, "growing-text-area", Controls::growingTextArea, 304, 82);
@@ -208,6 +223,7 @@ class DocsExamplesTest {
     layouts(all, "cards-window", Layouts::cardsWindow, 520, 280);
     layouts(all, "tabs", Layouts::tabs, 480, 220);
     layouts(all, "tabs-line", Layouts::tabsLine, 480, 180);
+    layouts(all, "tabs-features", Layouts::tabsFeatures, 520, 140);
     layouts(all, "status", Layouts::status, 460, 420);
     layouts(all, "meter", state -> Layouts.meter(), 520, 56);
     layouts(all, "meter-usage", state -> Layouts.meterUsage(), 720, 371);
@@ -220,12 +236,16 @@ class DocsExamplesTest {
     layouts(all, "properties-elements", Layouts::propertiesElements, 360, 150);
     layouts(all, "toolbar", Layouts::toolbar, 600, 100);
     layouts(all, "rail", Layouts::rail, 560, 260);
+    layouts(all, "rail-states", Layouts::railStates, 320, 290);
     all.put("canvas", new Example(t -> new App<>(new Diagrams(), Diagrams::view), 560, 280));
     all.put(
         "canvas-arrange", new Example(t -> new App<>(new Arranging(), Arranging::view), 560, 300));
     all.put(
         "canvas-edges",
         new Example(t -> new App<>(new DiagramEdges(), DiagramEdges::view), 560, 280));
+    all.put(
+        "canvas-areas",
+        new Example(t -> new App<>(new DiagramAreas(), DiagramAreas::view), 560, 200));
     all.put(
         "er-diagram",
         new Example(t -> new App<>(new SchemaDiagram(), SchemaDiagram::window), 1040, 720));
@@ -242,6 +262,16 @@ class DocsExamplesTest {
             920,
             880));
     all.put("git-log-menus", new Example(t -> new App<>(new GitLogs(), GitLogs::menus), 920, 507));
+    all.put(
+        "git-log-range-details",
+        new Example(
+            t -> {
+              GitLogs state = new GitLogs();
+              state.log.selectRange(1, 4);
+              return new App<>(state, GitLogs::rangeDetails);
+            },
+            560,
+            330));
     overlays(all, "menu", Overlays::menus, 360, 260);
     overlays(all, "context-menu", Overlays::menus, 360, 260);
     overlays(all, "menu-bar", Overlays::menuBar, 360, 200);
@@ -291,6 +321,7 @@ class DocsExamplesTest {
     editors(all, "code-editor-folding", Editors::folding, 520, 200);
     editors(all, "code-editor-vision", Editors::vision, 520, 236);
     editors(all, "code-editor-gutter", Editors::gutter, 520, 154);
+    editors(all, "code-editor-base-diff", Editors::baseDiff, 520, 176);
     editors(all, "code-editor-line-action", Editors::lineAction, 520, 122);
     editors(all, "code-editor-scrollbar-marks", Editors::scrollbarMarks, 520, 210);
     editors(all, "code-editor-fixes", Editors::fixes, 520, 200);
@@ -380,6 +411,19 @@ class DocsExamplesTest {
             150));
     concepts(all, "images", Concepts::images, 280, 120);
     concepts(all, "image-backgrounds", Concepts::imageBackgrounds, 352, 96);
+    concepts(all, "vector-svg", Concepts::vectorSvg, 212, 100);
+    all.put(
+        "german-texts",
+        new Example(
+            t -> {
+              GermanTextsDemo state = new GermanTextsDemo();
+              App<GermanTextsDemo> app = new App<>(state, GermanTextsDemo::view)
+                  .provide(Texts.CURRENT, s -> Languages.GERMAN);
+              state.app = app;
+              return app;
+            },
+            440,
+            248));
     concepts(all, "backgrounds", state -> Concepts.backgrounds(), 352, 96);
     concepts(all, "lines", state -> Concepts.lines(), 244, 104);
     concepts(all, "theme", Concepts::theme, 200, 80);

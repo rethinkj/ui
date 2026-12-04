@@ -1,9 +1,9 @@
 ---
 title: Elements and layout
-description: Build UI trees with boxes, rows, columns, and text using CSS-style flexbox layout.
+description: Build Java UI trees with El boxes, rows, columns, flexbox layout, backgrounds, shaders, lines, scrollbars, and custom measurement.
 ---
 
-Everything on screen is an `El`: a box (`el()`), a horizontal row (`row()`), a vertical column (`col()`), text (`text("…")`), or an image (`El.image(image)`). Builder methods chain fluently and layout follows CSS flexbox rules. For the full API, see [`El`](/api/com/rethinkj/ui/El.html) and [`Style`](/api/com/rethinkj/ui/Style.html).
+Everything on screen is an `El`: a box (`el()`), a horizontal row (`row()`), a vertical column (`col()`), text (`text("…")`), an image (`El.image(image)`), or a vector graphic (`El.vector(vector)`). Builder methods chain fluently and layout follows CSS flexbox rules. For the full API, see [`El`](/api/com/rethinkj/ui/El.html) and [`Style`](/api/com/rethinkj/ui/Style.html).
 
 ```java snippet="layout"
 ```
@@ -26,7 +26,7 @@ Note: `Len.pixelsOrZero()` returns a fixed pixel value, or `0` for percentages, 
 | Method | Description |
 | --- | --- |
 | `padding(all)`, `padding(vertical, horizontal)`, `padding(top, right, bottom, left)` | Inner spacing |
-| `margin(...)` | Outer spacing |
+| `margin(all)`, `margin(top, right, bottom, left)` | Outer spacing |
 | `gap(px)` | Space between child elements |
 | `align(Style.Align)`, `alignSelf(...)` | Cross-axis alignment (`START`, `CENTER`, `END`, `STRETCH`) |
 | `justify(Style.Content)` | Main-axis alignment (`START`, `CENTER`, `END`, `SPACE_BETWEEN`, …) |
@@ -79,6 +79,7 @@ For procedural or animated effects on the GPU, pass a [`Shader`](/api/com/rethin
 - Up to 16 floats passed in `values` are exposed through the framework-declared uniform `values: array<vec4f, 4>` (`values[0].x` is the first float; unused entries are `0`).
 - The renderer converts to linear light, premultiplies, mixes over `fill`, and masks to the element's rounded inner corners, border, clips, and opacity.
 - On `CpuRenderer` and in headless tests, the shader is skipped and `fallback` is drawn instead (`null` draws no background).
+- Your source is compiled together with the renderer's own WGSL, so prefix any helper names besides `shade` to avoid name collisions. Invalid WGSL throws [`GpuException`](/api/com/rethinkj/ui/gpu/GpuException.html) with the compiler message.
 
 ## Drawing lines
 
@@ -129,6 +130,8 @@ For flexbox properties not exposed as shorthand methods, configure `el.style()` 
 | `alignItems`, `alignSelf` | `START`, `END`, `FLEX_START`, `FLEX_END`, `CENTER`, `BASELINE`, `STRETCH` |
 | `justifyContent`, `alignContent` | `START`, `END`, `FLEX_START`, `FLEX_END`, `CENTER`, `STRETCH`, `SPACE_BETWEEN`, `SPACE_EVENLY`, `SPACE_AROUND` |
 | `overflowX`, `overflowY` | `VISIBLE`, `CLIP`, `HIDDEN`, `SCROLL` (any non-`VISIBLE` value clips both axes; `SCROLL` enables wheel scrolling) |
+| `scrollbarWidth` | Reserved scrollbar gutter width in logical pixels (default `0`; overlay scrollbars do not need it) |
+| `minYields` | When `true`, allows a shrinking flex item (`shrink > 0`) to shrink below its minimum main-axis size if the line would otherwise overflow (down to padding + border) |
 | `boxSizing` | `BORDER_BOX` (default) or `CONTENT_BOX` |
 | `display` | `FLEX` or `NONE` (excludes element from layout and rendering) |
 | `position`, `left`, `right`, `top`, `bottom` | `RELATIVE` or `ABSOLUTE` with edge offsets |

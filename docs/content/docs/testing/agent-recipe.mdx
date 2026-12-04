@@ -46,6 +46,8 @@ Verify roles, focus, and states in the `.tree.txt` file first:
 
 Here, the modal dialog is open, focus is inside the text field with the cursor at the end, and both buttons are enabled. Next, inspect the `.png` screenshot for visual issues: alignment, spacing, colors, clipped text, and overlaps. Check both dark and light themes at `scale 2`.
 
+<Shot src="examples/docs/dialog/open-{theme}" alt="The Rename table dialog open over the main view, with the text field focused and Rename enabled" />
+
 ## 6. Save it as a JUnit test
 
 Turn your script into a JUnit test using [Stored images as tests](/docs/testing/stored-images). Generate the reference files with `-Dgolden.update=true`, review them, and commit them with your view.

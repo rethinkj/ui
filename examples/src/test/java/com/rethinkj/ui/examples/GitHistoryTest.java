@@ -3,13 +3,18 @@ package com.rethinkj.ui.examples;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.rethinkj.ui.App;
+import com.rethinkj.ui.Script;
 import com.rethinkj.ui.diagram.git.Change;
 import com.rethinkj.ui.diagram.git.Commit;
 import com.rethinkj.ui.diagram.git.GitLog;
 import com.rethinkj.ui.diagram.git.Ref;
+import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -64,9 +69,21 @@ class GitHistoryTest {
   @Test
   void theFirstScreenShowsTheLogDetailsAndDiff() throws IOException {
     Snaps.check("git-history", args -> GitHistory.run(args, new Stored(), CLOCK));
-    assertTrue(Snaps.line("git-history", "git-history", "#row-0")
+    assertTrue(Snaps.line("git-history", "git-history-dark", "#row-0")
         .contains("Cache parsed templates by checksum"));
-    assertTrue(Snaps.line("git-history", "git-history", "#file-0").contains("TemplateCache.java"));
+    assertTrue(
+        Snaps.line("git-history", "git-history-dark", "#file-0").contains("TemplateCache.java"));
+
+    Path lightOut = Path.of("target/git-history-light");
+    Snaps.clear(lightOut);
+    GitHistory state = new GitHistory(new Stored(), CLOCK);
+    App<GitHistory> app =
+        new App<>(state, GitHistory::window).provide(Theme.CURRENT, s -> Theme.LIGHT);
+    state.app = app;
+    state.reload();
+    app.textRendering(TextRendering.LINUX);
+    Script.run(Snaps.script("git-history"), app, lightOut);
+    Snaps.comparePair(lightOut, "git-history-dark", "git-history-light");
   }
 
   @Test

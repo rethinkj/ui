@@ -40,15 +40,15 @@ Store the user's selected mode (Dark, Light, or System) and accent color in your
 | `surface()` | `window` (page background), `panel` (cards), `raised` (controls), `band` (toolbars/bars), `hover`, `pressed`, `scrim`, `popup`, `highlight` |
 | `text()` | `primary`, `muted`, `disabled`, `onAccent` |
 | `border()` | `subtle` (cards, grid lines), `divider` (separators), `control` (buttons, popups, inputs), `strong` (input bottom border, checkboxes), `track`, `trackOnAccent` |
-| `accent()` | `color`, `hover`, `pressed`, `selection`, `edge` (focus rings, grid cursor) |
+| `accent()` | `color`, `hover`, `pressed`, `selection`, `edge` (focus rings, grid cursor), `edgeMuted` |
 | `status()` | `danger`, `warning`, `success` |
 | `space()` | `xs`, `s`, `m`, `l`, `xl`, `xxl` |
 | `radius()` | `small` (4), `medium` (6), `large` (10) |
 | `type()` | `body` (13), `small` (12), `mono` (12), `strong` (13 medium), `heading` (14 semibold), `section` (16), `dialog` (16), `title` (20), `stat` (28 semibold); the fonts `icons` (an `Icon`'s symbols) and `count` (the count of `AppIcon.count`) |
 | `size()` | `control`, `field`, `icon`, `checkbox`, `stroke`, `tooltip`, … |
-| `motion()` | `feedback`, `move`, `fade` springs; tooltip/submenu delays; toast duration |
+| `motion()` | `feedback`, `move`, `fade` springs; tooltip/submenu delays; `toast`, `progress`, `spin`, and `confirm` durations |
 | `elevation()` | Shadows for `control`, `controlHover`, `card`, `popup`, `dialog` |
-| `grid()`, `scrollbars()`, `code()`, `prose()`, `badge()`, `caption()`, `danger()`, `callout()`, `series()` | Component-specific and data-series token groups |
+| `grid()`, `scrollbars()`, `code()`, `prose()`, `badge()`, `caption()`, `danger()`, `callout()`, `diff()`, `lanes()`, `chat()`, `series()` | Component-specific and data-series token groups |
 
 Each group has a `with…` method (`withSurface`, `withAccent`, `withSpace`, etc.) that returns a modified copy of the `Theme`. See [`Theme` Javadoc](/api/com/rethinkj/ui/kit/Theme.html) for every token.
 

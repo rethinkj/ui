@@ -1,0 +1,820 @@
+el 0,0 1000x600
+  el window=drag 0,0 1000x40
+    el 0,0 798x40
+      el 8,12 16x16
+        el 8,12 16x16
+          el 9,13 14x14
+            text "\u{F0D7}" 11,15 10x10
+      text "Workbench" 32,12 71x16
+      el #menubar role=menubar 111,8 176x24
+        el #title-0 role=menuitem label="File" 111,8 38x24 expanded=false
+          text "File" 119,12 22x16
+        el #title-1 role=menuitem label="Edit" 149,8 39x24 expanded=false
+          text "Edit" 157,12 23x16
+        el #title-2 role=menuitem label="View" 188,8 46x24 expanded=false
+          text "View" 196,12 30x16
+        el #title-3 role=menuitem label="Query" 234,8 53x24 expanded=false
+          text "Query" 242,12 37x16
+      el 287,0 511x40
+        el role=button label="Search commands" 414,8 257x24
+          text label="search" "\u{EA7C}" 423,12 16x16
+          text "Search commands" 447,12 114x16
+          el 569,8 93x24
+            el 569,8 0x24
+            text "Ctrl+Shift+P" 593,13 69x14
+    el 798,20 24x0
+    el 822,0 40x40
+      el 822,8 24x24
+        el role=button label="Dark theme" 822,8 24x24 checked=false
+          text label="weather_moon" "\u{EE44}" 826,12 16x16
+      el 846,20 16x0
+    el role=button label="Minimize" window=minimize 862,0 46x40
+      text label="subtract" "\u{EBCE}" 879,14 12x12
+    el role=button label="Maximize" window=maximize 908,0 46x40
+      text label="maximize" "\u{F533}" 925,14 12x12
+    el role=button label="Close" window=close 954,0 46x40
+      text label="dismiss" "\u{F367}" 971,14 12x12
+  el 0,40 1000x531
+    el role=toolbar label="Tool windows" 0,40 41x531
+      el #rail-items 0,40 40x531
+        el #entry-item-0 4,44 32x32
+          el #item-0 role=button label="Connections" 4,44 32x32 checked
+            text label="database" "\u{F0D7}" 12,52 16x16
+    el 49,40 943x523
+      el #first 49,40 260x523
+        el 49,40 260x523
+          el 50,41 258x40
+            text role=heading "Connections" 66,53 85x17 level=3
+            el 159,61 101x0
+            el role=button label="Add connection" 268,49 24x24
+              text label="add" "\u{F108}" 272,53 16x16
+          el 50,81 258x481
+            el #catalog role=tree label="Catalog" 54,85 250x473 rows 3-28/267 scroll 0,151 thumb-y 296,98.05 6x34.62
+              el #row-3 role=treeitem label="public" 54,6 250x24 expanded level=3 pos=1/2
+                el 66,6 1x24
+                el #mark-3 82,6 16x24
+                  text label="chevron_down" "\u{F2A2}" 82,10 16x16
+                text label="folder" "\u{E643}" 102,10 16x16
+                text "public" 122,10 37x16
+              el #row-4 role=treeitem label="accounts" 54,30 250x24 expanded=false level=4 pos=1/250
+                el 66,30 1x24
+                el #mark-4 94,30 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,34 16x16
+                text label="table" "\u{EBF4}" 114,34 16x16
+                text "accounts" 134,34 56x16
+              el #row-5 role=treeitem label="addresses" 54,54 250x24 expanded=false level=4 pos=2/250
+                el 66,54 1x24
+                el #mark-5 94,54 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,58 16x16
+                text label="table" "\u{EBF4}" 114,58 16x16
+                text "addresses" 134,58 63x16
+              el #row-6 role=treeitem label="audit_log" 54,78 250x24 expanded=false level=4 pos=3/250
+                el 66,78 1x24
+                el #mark-6 94,78 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,82 16x16
+                text label="table" "\u{EBF4}" 114,82 16x16
+                text "audit_log" 134,82 55x16
+              el #row-7 role=treeitem label="carts" 54,102 250x24 expanded=false level=4 pos=4/250
+                el 66,102 1x24
+                el #mark-7 94,102 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,106 16x16
+                text label="table" "\u{EBF4}" 114,106 16x16
+                text "carts" 134,106 31x16
+              el #row-8 role=treeitem label="categories" 54,126 250x24 expanded=false level=4 pos=5/250
+                el 66,126 1x24
+                el #mark-8 94,126 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,130 16x16
+                text label="table" "\u{EBF4}" 114,130 16x16
+                text "categories" 134,130 65x16
+              el #row-9 role=treeitem label="coupons" 54,150 250x24 expanded=false level=4 pos=6/250
+                el 66,150 1x24
+                el #mark-9 94,150 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,154 16x16
+                text label="table" "\u{EBF4}" 114,154 16x16
+                text "coupons" 134,154 53x16
+              el #row-10 role=treeitem label="customers" 54,174 250x24 selected expanded=false level=4 pos=7/250
+                el 66,174 1x24
+                el #mark-10 94,174 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,178 16x16
+                text label="table" "\u{EBF4}" 114,178 16x16
+                text "customers" 134,178 64x16
+                el 56,178 2x16
+              el #row-11 role=treeitem label="deliveries" 54,198 250x24 expanded=false level=4 pos=8/250
+                el 66,198 1x24
+                el #mark-11 94,198 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,202 16x16
+                text label="table" "\u{EBF4}" 114,202 16x16
+                text "deliveries" 134,202 59x16
+              el #row-12 role=treeitem label="employees" 54,222 250x24 expanded=false level=4 pos=9/250
+                el 66,222 1x24
+                el #mark-12 94,222 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,226 16x16
+                text label="table" "\u{EBF4}" 114,226 16x16
+                text "employees" 134,226 66x16
+              el #row-13 role=treeitem label="events" 54,246 250x24 expanded=false level=4 pos=10/250
+                el 66,246 1x24
+                el #mark-13 94,246 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,250 16x16
+                text label="table" "\u{EBF4}" 114,250 16x16
+                text "events" 134,250 40x16
+              el #row-14 role=treeitem label="invoices" 54,270 250x24 expanded=false level=4 pos=11/250
+                el 66,270 1x24
+                el #mark-14 94,270 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,274 16x16
+                text label="table" "\u{EBF4}" 114,274 16x16
+                text "invoices" 134,274 50x16
+              el #row-15 role=treeitem label="invoice_lines" 54,294 250x24 expanded=false level=4 pos=12/250
+                el 66,294 1x24
+                el #mark-15 94,294 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,298 16x16
+                text label="table" "\u{EBF4}" 114,298 16x16
+                text "invoice_lines" 134,298 78x16
+              el #row-16 role=treeitem label="orders" 54,318 250x24 expanded level=4 pos=13/250
+                el 66,318 1x24
+                el #mark-16 94,318 16x24
+                  text label="chevron_down" "\u{F2A2}" 94,322 16x16
+                text label="table" "\u{EBF4}" 114,322 16x16
+                text "orders" 134,322 40x16
+              el #row-17 role=treeitem label="id" 54,342 250x24 level=5 pos=1/9 value="bigint"
+                el 66,342 1x24
+                el 106,342 16x24
+                text label="key" "\u{E740}" 126,346 16x16
+                el 146,342 154x24
+                  el 146,342 0x24
+                  text "id" 146,346 11x16
+                  text "bigint" 161,346 139x16
+              el #row-18 role=treeitem label="customer_id" 54,366 250x24 level=5 pos=2/9 value="integer"
+                el 66,366 1x24
+                el 106,366 16x24
+                text label="column_single" "\u{F0116}" 126,370 16x16
+                el 146,366 154x24
+                  el 146,366 0x24
+                  text "customer_id" 146,370 75x16
+                  text "integer" 225,370 75x16
+              el #row-19 role=treeitem label="status" 54,390 250x24 level=5 pos=3/9 value="order_status"
+                el 66,390 1x24
+                el 106,390 16x24
+                text label="column_single" "\u{F0116}" 126,394 16x16
+                el 146,390 154x24
+                  el 146,390 0x24
+                  text "status" 146,394 37x16
+                  text "order_status" 187,394 113x16
+              el #row-20 role=treeitem label="amount" 54,414 250x24 level=5 pos=4/9 value="numeric(10,2)"
+                el 66,414 1x24
+                el 106,414 16x24
+                text label="column_single" "\u{F0116}" 126,418 16x16
+                el 146,414 154x24
+                  el 146,414 0x24
+                  text "amount" 146,418 46x16
+                  text "numeric(10,2)" 196,418 104x16
+              el #row-21 role=treeitem label="paid" 54,438 250x24 level=5 pos=5/9 value="boolean"
+                el 66,438 1x24
+                el 106,438 16x24
+                text label="column_single" "\u{F0116}" 126,442 16x16
+                el 146,438 154x24
+                  el 146,438 0x24
+                  text "paid" 146,442 26x16
+                  text "boolean" 176,442 124x16
+              el #row-22 role=treeitem label="email" 54,462 250x24 level=5 pos=6/9 value="varchar(255)"
+                el 66,462 1x24
+                el 106,462 16x24
+                text label="column_single" "\u{F0116}" 126,466 16x16
+                el 146,462 154x24
+                  el 146,462 0x24
+                  text "email" 146,466 32x16
+                  text "varchar(255)" 182,466 118x16
+              el #row-23 role=treeitem label="note" 54,486 250x24 level=5 pos=7/9 value="text"
+                el 66,486 1x24
+                el 106,486 16x24
+                text label="column_single" "\u{F0116}" 126,490 16x16
+                el 146,486 154x24
+                  el 146,486 0x24
+                  text "note" 146,490 27x16
+                  text "text" 177,490 123x16
+              el #row-24 role=treeitem label="created_at" 54,510 250x24 level=5 pos=8/9 value="timestamptz"
+                el 66,510 1x24
+                el 106,510 16x24
+                text label="column_single" "\u{F0116}" 126,514 16x16
+                el 146,510 154x24
+                  el 146,510 0x24
+                  text "created_at" 146,514 64x16
+                  text "timestamptz" 214,514 86x16
+              el #row-25 role=treeitem label="updated_at" 54,534 250x24 level=5 pos=9/9 value="timestamptz"
+                el 66,534 1x24
+                el 106,534 16x24
+                text label="column_single" "\u{F0116}" 126,538 16x16
+                el 146,534 154x24
+                  el 146,534 0x24
+                  text "updated_at" 146,538 68x16
+                  text "timestamptz" 218,538 82x16
+              el #row-26 role=treeitem label="order_items" 54,558 250x24 expanded=false level=4 pos=14/250
+                el 66,558 1x24
+                el #mark-26 94,558 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,562 16x16
+                text label="table" "\u{EBF4}" 114,562 16x16
+                text "order_items" 134,562 72x16
+              el #row-27 role=treeitem label="payments" 54,582 250x24 expanded=false level=4 pos=15/250
+                el 66,582 1x24
+                el #mark-27 94,582 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,586 16x16
+                text label="table" "\u{EBF4}" 114,586 16x16
+                text "payments" 134,586 60x16
+              el #row-28 role=treeitem label="prices" 54,606 250x24 expanded=false level=4 pos=16/250
+                el 66,606 1x24
+                el #mark-28 94,606 16x24
+                  text label="chevron_right" "\u{F2AF}" 94,610 16x16
+                text label="table" "\u{EBF4}" 114,610 16x16
+                text "prices" 134,610 38x16
+      el #rest 309,40 683x523
+        el #second 317,40 675x523
+          el #tabs 317,40 675x523
+            el #bar 318,41 673x33
+              el 318,41 673x33
+              el #tablist role=tablist 322,45 143x29
+                el #tab-0 role=tab label="Start" 322,45 47x29
+                  el 322,45 47x28
+                  text "Start" 331,52 29x16
+                el #tab-1 role=tab label="orders" 371,45 94x29 selected
+                  text label="table" "\u{EBF4}" 380,52 16x16
+                  text "orders" 400,52 40x16
+                  el 440,46 24x28
+                    el #close-1 role=button label="Close orders" 444,52 16x16
+                      text label="dismiss" "\u{F367}" 446,54 12x12
+                  el #indicator 377,45 82x2
+              el 469,50 20x20
+                el #add role=button label="New tab" 469,50 20x20
+                  text label="add" "\u{F108}" 471,52 16x16
+              el #room 489,60 24x0
+            el #panel role=tabpanel label="orders" 318,74 673x488
+              el #content-1 318,74 673x488
+                el 318,74 673x488
+                  el 318,74 673x459
+                    el 318,74 673x40
+                      text role=heading "orders" 334,86 44x17 level=3
+                      text "1,000,000 rows" 386,86 93x16
+                      el 487,94 410x0
+                      el #run role=button label="Run" 905,82 70x24
+                        text label="play" "\u{E990}" 918,86 16x16
+                        text "Run" 938,86 24x16
+                    el role=separator 318,114 673x1
+                    el 318,115 673x98
+                      text #query-localhost/shop/public/orders role=textbox label="Query" "SELECT *\nFROM shop.public.orders\nWHERE cu;" 330,123 649x82 lines 1-3/3 focused caret 41 (3:9)
+                        el #rail 331,124 72x80
+                        el #gutter 331,128 71x64
+                          el #line-0 331,128 71x16
+                            el 337,136 12x0
+                            el #marker-1 role=button label="Run statement" 353,130 12x12
+                              text label="play" "\u{E98F}" 353,130 12x12
+                            text "1" 369,128 7x16
+                            el 380,136 2x0
+                            el 386,136 12x0
+                          el #line-1 331,144 71x16
+                            el 337,152 12x0
+                            el 353,152 12x0
+                            text "2" 369,144 7x16
+                            el 380,152 2x0
+                            el 386,152 12x0
+                          el #line-2 331,160 71x16
+                            el 337,168 12x0
+                            el 353,168 12x0
+                            text "3" 369,160 7x16
+                            el 380,168 2x0
+                            el 386,168 12x0
+                    el role=separator 318,213 673x1
+                    el #grid-localhost/shop/public/orders role=grid label="orders" 318,214 673x319 thumb-x 320,525 308.38x6
+                      el #content 318,214 1460x319
+                        el #header 318,214 1460x25
+                          el #column-0 role=columnheader label="id" 318,214 99x24 pos=1/9
+                            text label="key" "\u{E740}" 344,218 16x16
+                            el 364,218 49x16
+                              text "id" 364,218 11x16
+                              text "bigint" 379,218 34x16
+                          el 417,214 1x24
+                          el #column-1 role=columnheader label="customer_id" 418,214 159x24 pos=2/9
+                            text label="link" "\u{F4E3}" 430,218 16x16
+                            el 450,218 123x16
+                              text "customer_id" 450,218 76x16
+                              text "integer" 530,218 43x16
+                          el 577,214 1x24
+                          el #column-2 role=columnheader label="status" 578,214 149x24 pos=3/9
+                            text label="tag" "\u{EC70}" 582,218 16x16
+                            el 602,218 118x16
+                              text "status" 602,218 38x16
+                              text "order_status" 644,218 76x16
+                            el #filter-2 role=button label="Filter status" 709,218 16x16
+                              text label="filter" "\u{E60A}" 709,218 16x16
+                          el 727,214 1x24
+                          el #column-3 role=columnheader label="amount" 728,214 169x24 pos=4/9
+                            text label="calculator" "\u{F06B}" 739,218 16x16
+                            el 759,218 134x16
+                              text "amount" 759,218 46x16
+                              text "numeric(10,2)" 809,218 84x16
+                            el #filter-3 role=button label="Filter amount" 730,218 16x16
+                              text label="filter" "\u{E60A}" 730,218 16x16
+                          el 897,214 1x24
+                          el #column-4 role=columnheader label="paid" 898,214 109x24 pos=5/9
+                            text label="checkbox_checked" "\u{F27C}" 902,218 16x16
+                            el 922,218 80x16
+                              text "paid" 922,218 27x16
+                              text "boolean" 953,218 49x16
+                            el #filter-4 role=button label="Filter paid" 989,218 16x16
+                              text label="filter" "\u{E60A}" 989,218 16x16
+                          el 1007,214 1x24
+                          el #column-5 role=columnheader label="email" 1008,214 219x24 pos=6/9
+                            text label="text_case_title" "\u{ECEC}" 1012,218 16x16
+                            el 1032,218 116x16
+                              text "email" 1032,218 33x16
+                              text "varchar(255)" 1069,218 79x16
+                            el #filter-5 role=button label="Filter email" 1209,218 16x16
+                              text label="filter" "\u{E60A}" 1209,218 16x16
+                          el 1227,214 1x24
+                          el #column-6 role=columnheader label="note" 1228,214 159x24 pos=7/9
+                            text label="text_case_title" "\u{ECEC}" 1232,218 16x16
+                            el 1252,218 54x16
+                              text "note" 1252,218 27x16
+                              text "text" 1283,218 23x16
+                            el #filter-6 role=button label="Filter note" 1369,218 16x16
+                              text label="filter" "\u{E60A}" 1369,218 16x16
+                          el 1387,214 1x24
+                          el #column-7 role=columnheader label="created_at" 1388,214 189x24 pos=8/9
+                            text label="calendar_clock" "\u{E243}" 1392,218 16x16
+                            el 1412,218 144x16
+                              text "created_at" 1412,218 65x16
+                              text "timestamptz" 1481,218 75x16
+                          el 1577,214 1x24
+                          el #column-8 role=columnheader label="updated_at" 1578,214 189x24 pos=9/9
+                            text label="calendar_clock" "\u{E243}" 1582,218 16x16
+                            el 1602,218 148x16
+                              text "updated_at" 1602,218 69x16
+                              text "timestamptz" 1675,218 75x16
+                          el 1767,214 1x24
+                          el #resize-0 role=separator label="Resize id" 415,214 6x24
+                          el #resize-1 role=separator label="Resize customer_id" 575,214 6x24
+                          el #resize-2 role=separator label="Resize status" 725,214 6x24
+                          el #resize-3 role=separator label="Resize amount" 895,214 6x24
+                          el #resize-4 role=separator label="Resize paid" 1005,214 6x24
+                          el #resize-5 role=separator label="Resize email" 1225,214 6x24
+                          el #resize-6 role=separator label="Resize note" 1385,214 6x24
+                          el #resize-7 role=separator label="Resize created_at" 1575,214 6x24
+                          el #resize-8 role=separator label="Resize updated_at" 1765,214 6x24
+                        el #rows 318,239 1460x294 rows 999985-999999/1000000 scroll 0,23999716 thumb-y 983,497 6x24
+                          el #row-999985 role=row 318,163 1460x24 pos=999986/1000000
+                            el #cell-999985-0 role=gridcell 318,163 99x23 pos=1/9
+                              text "999986" 370,167 43x16
+                            el 417,163 1x23
+                            el #cell-999985-1 role=gridcell 418,163 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,167 16x16
+                              text "31216" 537,167 36x16
+                            el 577,163 1x23
+                            el #cell-999985-2 role=gridcell 578,163 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,167 16x16
+                              text "refunded" 602,167 55x15
+                            el 727,163 1x23
+                            el #cell-999985-3 role=gridcell 728,163 169x23 pos=4/9
+                              text "165.05" 850,167 43x16
+                            el 897,163 1x23
+                            el #cell-999985-4 role=gridcell label="true" 898,163 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,167 16x16
+                            el 1007,163 1x23
+                            el #cell-999985-5 role=gridcell 1008,163 219x23 pos=6/9
+                              text "barbara.donald@example.com" 1012,167 187x15
+                            el 1227,163 1x23
+                            el #cell-999985-6 role=gridcell 1228,163 159x23 pos=7/9
+                              text "NULL" 1232,167 34x15
+                            el 1387,163 1x23
+                          el #row-999986 role=row 318,187 1460x24 pos=999987/1000000
+                            el #cell-999986-0 role=gridcell 318,187 99x23 pos=1/9
+                              text "999987" 370,191 43x16
+                            el 417,187 1x23
+                            el #cell-999986-1 role=gridcell 418,187 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,191 16x16
+                              text "39135" 537,191 36x16
+                            el 577,187 1x23
+                            el #cell-999986-2 role=gridcell 578,187 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,191 16x16
+                              text "shipped" 602,191 49x15
+                            el 727,187 1x23
+                            el #cell-999986-3 role=gridcell 728,187 169x23 pos=4/9
+                              text "554.18" 850,191 43x16
+                            el 897,187 1x23
+                            el #cell-999986-4 role=gridcell label="true" 898,187 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,191 16x16
+                            el 1007,187 1x23
+                            el #cell-999986-5 role=gridcell 1008,187 219x23 pos=6/9
+                              text "edsger.donald@example.com" 1012,191 181x15
+                            el 1227,187 1x23
+                            el #cell-999986-6 role=gridcell 1228,187 159x23 pos=7/9
+                              text "NULL" 1232,191 34x15
+                            el 1387,187 1x23
+                          el #row-999987 role=row 318,211 1460x24 pos=999988/1000000
+                            el #cell-999987-0 role=gridcell 318,211 99x23 pos=1/9
+                              text "999988" 370,215 43x16
+                            el 417,211 1x23
+                            el #cell-999987-1 role=gridcell 418,211 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,215 16x16
+                              text "47054" 537,215 36x16
+                            el 577,211 1x23
+                            el #cell-999987-2 role=gridcell 578,211 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,215 16x16
+                              text "pending" 602,215 50x15
+                            el 727,211 1x23
+                            el #cell-999987-3 role=gridcell 728,211 169x23 pos=4/9
+                              text "943.31" 850,215 43x16
+                            el 897,211 1x23
+                            el #cell-999987-4 role=gridcell label="false" 898,211 109x23 pos=5/9
+                              text label="subtract" "\u{EBCF}" 902,215 16x16
+                            el 1007,211 1x23
+                            el #cell-999987-5 role=gridcell 1008,211 219x23 pos=6/9
+                              text "frances.donald@example.com" 1012,215 186x15
+                            el 1227,211 1x23
+                            el #cell-999987-6 role=gridcell 1228,211 159x23 pos=7/9
+                              text "NULL" 1232,215 34x15
+                            el 1387,211 1x23
+                          el #row-999988 role=row 318,235 1460x24 pos=999989/1000000
+                            el #cell-999988-0 role=gridcell 318,235 99x23 pos=1/9
+                              text "999989" 370,239 43x16
+                            el 417,235 1x23
+                            el #cell-999988-1 role=gridcell 418,235 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 524,239 16x16
+                              text "4973" 544,239 29x16
+                            el 577,235 1x23
+                            el #cell-999988-2 role=gridcell 578,235 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,239 16x16
+                              text "paid" 602,239 26x15
+                            el 727,235 1x23
+                            el #cell-999988-3 role=gridcell 728,235 169x23 pos=4/9
+                              text "1332.44" 842,239 51x16
+                            el 897,235 1x23
+                            el #cell-999988-4 role=gridcell label="true" 898,235 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,239 16x16
+                            el 1007,235 1x23
+                            el #cell-999988-5 role=gridcell 1008,235 219x23 pos=6/9
+                              text "donald.donald@example.com" 1012,239 181x15
+                            el 1227,235 1x23
+                            el #cell-999988-6 role=gridcell 1228,235 159x23 pos=7/9
+                              text "NULL" 1232,239 34x15
+                            el 1387,235 1x23
+                          el #row-999989 role=row 318,259 1460x24 pos=999990/1000000
+                            el #cell-999989-0 role=gridcell 318,259 99x23 pos=1/9
+                              text "999990" 370,263 43x16
+                            el 417,259 1x23
+                            el #cell-999989-1 role=gridcell 418,259 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,263 16x16
+                              text "12892" 537,263 36x16
+                            el 577,259 1x23
+                            el #cell-999989-2 role=gridcell 578,259 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,263 16x16
+                              text "refunded" 602,263 55x15
+                            el 727,259 1x23
+                            el #cell-999989-3 role=gridcell 728,259 169x23 pos=4/9
+                              text "1721.57" 842,263 51x16
+                            el 897,259 1x23
+                            el #cell-999989-4 role=gridcell label="true" 898,259 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,263 16x16
+                            el 1007,259 1x23
+                            el #cell-999989-5 role=gridcell 1008,259 219x23 pos=6/9
+                              text "radia.donald@example.com" 1012,263 170x15
+                            el 1227,259 1x23
+                            el #cell-999989-6 role=gridcell 1228,259 159x23 pos=7/9
+                              text "NULL" 1232,263 34x15
+                            el 1387,259 1x23
+                          el #row-999990 role=row 318,283 1460x24 pos=999991/1000000
+                            el #cell-999990-0 role=gridcell 318,283 99x23 pos=1/9
+                              text "999991" 370,287 43x16
+                            el 417,283 1x23
+                            el #cell-999990-1 role=gridcell 418,283 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,287 16x16
+                              text "20811" 537,287 36x16
+                            el 577,283 1x23
+                            el #cell-999990-2 role=gridcell 578,283 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,287 16x16
+                              text "shipped" 602,287 49x15
+                            el 727,283 1x23
+                            el #cell-999990-3 role=gridcell 728,283 169x23 pos=4/9
+                              text "110.70" 850,287 43x16
+                            el 897,283 1x23
+                            el #cell-999990-4 role=gridcell label="true" 898,283 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,287 16x16
+                            el 1007,283 1x23
+                            el #cell-999990-5 role=gridcell 1008,283 219x23 pos=6/9
+                              text "ada.radia@example.com" 1012,287 151x15
+                            el 1227,283 1x23
+                            el #cell-999990-6 role=gridcell 1228,283 159x23 pos=7/9
+                              text "Leave at the door" 1232,287 107x15
+                            el 1387,283 1x23
+                          el #row-999991 role=row 318,307 1460x24 pos=999992/1000000
+                            el #cell-999991-0 role=gridcell 318,307 99x23 pos=1/9
+                              text "999992" 370,311 43x16
+                            el 417,307 1x23
+                            el #cell-999991-1 role=gridcell 418,307 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,311 16x16
+                              text "28730" 537,311 36x16
+                            el 577,307 1x23
+                            el #cell-999991-2 role=gridcell 578,307 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,311 16x16
+                              text "pending" 602,311 50x15
+                            el 727,307 1x23
+                            el #cell-999991-3 role=gridcell 728,307 169x23 pos=4/9
+                              text "499.83" 850,311 43x16
+                            el 897,307 1x23
+                            el #cell-999991-4 role=gridcell label="false" 898,307 109x23 pos=5/9
+                              text label="subtract" "\u{EBCF}" 902,311 16x16
+                            el 1007,307 1x23
+                            el #cell-999991-5 role=gridcell 1008,307 219x23 pos=6/9
+                              text "grace.radia@example.com" 1012,311 163x15
+                            el 1227,307 1x23
+                            el #cell-999991-6 role=gridcell 1228,307 159x23 pos=7/9
+                              text "NULL" 1232,311 34x15
+                            el 1387,307 1x23
+                          el #row-999992 role=row 318,331 1460x24 pos=999993/1000000
+                            el #cell-999992-0 role=gridcell 318,331 99x23 pos=1/9
+                              text "999993" 370,335 43x16
+                            el 417,331 1x23
+                            el #cell-999992-1 role=gridcell 418,331 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,335 16x16
+                              text "36649" 537,335 36x16
+                            el 577,331 1x23
+                            el #cell-999992-2 role=gridcell 578,331 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,335 16x16
+                              text "paid" 602,335 26x15
+                            el 727,331 1x23
+                            el #cell-999992-3 role=gridcell 728,331 169x23 pos=4/9
+                              text "888.96" 850,335 43x16
+                            el 897,331 1x23
+                            el #cell-999992-4 role=gridcell label="true" 898,331 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,335 16x16
+                            el 1007,331 1x23
+                            el #cell-999992-5 role=gridcell 1008,331 219x23 pos=6/9
+                              text "linus.radia@example.com" 1012,335 157x15
+                            el 1227,331 1x23
+                            el #cell-999992-6 role=gridcell 1228,331 159x23 pos=7/9
+                              text "NULL" 1232,335 34x15
+                            el 1387,331 1x23
+                          el #row-999993 role=row 318,355 1460x24 pos=999994/1000000
+                            el #cell-999993-0 role=gridcell 318,355 99x23 pos=1/9
+                              text "999994" 370,359 43x16
+                            el 417,355 1x23
+                            el #cell-999993-1 role=gridcell 418,355 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,359 16x16
+                              text "44568" 537,359 36x16
+                            el 577,355 1x23
+                            el #cell-999993-2 role=gridcell 578,355 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,359 16x16
+                              text "refunded" 602,359 55x15
+                            el 727,355 1x23
+                            el #cell-999993-3 role=gridcell 728,355 169x23 pos=4/9
+                              text "1277.09" 842,359 51x16
+                            el 897,355 1x23
+                            el #cell-999993-4 role=gridcell label="true" 898,355 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,359 16x16
+                            el 1007,355 1x23
+                            el #cell-999993-5 role=gridcell 1008,355 219x23 pos=6/9
+                              text "margaret.radia@example.com" 1012,359 183x15
+                            el 1227,355 1x23
+                            el #cell-999993-6 role=gridcell 1228,355 159x23 pos=7/9
+                              text "NULL" 1232,359 34x15
+                            el 1387,355 1x23
+                          el #row-999994 role=row 318,379 1460x24 pos=999995/1000000
+                            el #cell-999994-0 role=gridcell 318,379 99x23 pos=1/9
+                              text "999995" 370,383 43x16
+                            el 417,379 1x23
+                            el #cell-999994-1 role=gridcell 418,379 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 524,383 16x16
+                              text "2487" 544,383 29x16
+                            el 577,379 1x23
+                            el #cell-999994-2 role=gridcell 578,379 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,383 16x16
+                              text "shipped" 602,383 49x15
+                            el 727,379 1x23
+                            el #cell-999994-3 role=gridcell 728,379 169x23 pos=4/9
+                              text "1666.22" 842,383 51x16
+                            el 897,379 1x23
+                            el #cell-999994-4 role=gridcell label="true" 898,379 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,383 16x16
+                            el 1007,379 1x23
+                            el #cell-999994-5 role=gridcell 1008,379 219x23 pos=6/9
+                              text "ken.radia@example.com" 1012,383 150x15
+                            el 1227,379 1x23
+                            el #cell-999994-6 role=gridcell 1228,379 159x23 pos=7/9
+                              text "NULL" 1232,383 34x15
+                            el 1387,379 1x23
+                          el #row-999995 role=row 318,403 1460x24 pos=999996/1000000
+                            el #cell-999995-0 role=gridcell 318,403 99x23 pos=1/9
+                              text "999996" 370,407 43x16
+                            el 417,403 1x23
+                            el #cell-999995-1 role=gridcell 418,403 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,407 16x16
+                              text "10406" 537,407 36x16
+                            el 577,403 1x23
+                            el #cell-999995-2 role=gridcell 578,403 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,407 16x16
+                              text "pending" 602,407 50x15
+                            el 727,403 1x23
+                            el #cell-999995-3 role=gridcell 728,403 169x23 pos=4/9
+                              text "55.35" 857,407 36x16
+                            el 897,403 1x23
+                            el #cell-999995-4 role=gridcell label="false" 898,403 109x23 pos=5/9
+                              text label="subtract" "\u{EBCF}" 902,407 16x16
+                            el 1007,403 1x23
+                            el #cell-999995-5 role=gridcell 1008,403 219x23 pos=6/9
+                              text "barbara.radia@example.com" 1012,407 176x15
+                            el 1227,403 1x23
+                            el #cell-999995-6 role=gridcell 1228,403 159x23 pos=7/9
+                              text "NULL" 1232,407 34x15
+                            el 1387,403 1x23
+                          el #row-999996 role=row 318,427 1460x24 pos=999997/1000000
+                            el #cell-999996-0 role=gridcell 318,427 99x23 pos=1/9
+                              text "999997" 370,431 43x16
+                            el 417,427 1x23
+                            el #cell-999996-1 role=gridcell 418,427 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,431 16x16
+                              text "18325" 537,431 36x16
+                            el 577,427 1x23
+                            el #cell-999996-2 role=gridcell 578,427 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,431 16x16
+                              text "paid" 602,431 26x15
+                            el 727,427 1x23
+                            el #cell-999996-3 role=gridcell 728,427 169x23 pos=4/9
+                              text "444.48" 850,431 43x16
+                            el 897,427 1x23
+                            el #cell-999996-4 role=gridcell label="true" 898,427 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,431 16x16
+                            el 1007,427 1x23
+                            el #cell-999996-5 role=gridcell 1008,427 219x23 pos=6/9
+                              text "edsger.radia@example.com" 1012,431 170x15
+                            el 1227,427 1x23
+                            el #cell-999996-6 role=gridcell 1228,427 159x23 pos=7/9
+                              text "Leave at the door" 1232,431 107x15
+                            el 1387,427 1x23
+                          el #row-999997 role=row 318,451 1460x24 pos=999998/1000000
+                            el #cell-999997-0 role=gridcell 318,451 99x23 pos=1/9
+                              text "999998" 370,455 43x16
+                            el 417,451 1x23
+                            el #cell-999997-1 role=gridcell 418,451 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,455 16x16
+                              text "26244" 537,455 36x16
+                            el 577,451 1x23
+                            el #cell-999997-2 role=gridcell 578,451 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,455 16x16
+                              text "refunded" 602,455 55x15
+                            el 727,451 1x23
+                            el #cell-999997-3 role=gridcell 728,451 169x23 pos=4/9
+                              text "833.61" 850,455 43x16
+                            el 897,451 1x23
+                            el #cell-999997-4 role=gridcell label="true" 898,451 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,455 16x16
+                            el 1007,451 1x23
+                            el #cell-999997-5 role=gridcell 1008,451 219x23 pos=6/9
+                              text "frances.radia@example.com" 1012,455 175x15
+                            el 1227,451 1x23
+                            el #cell-999997-6 role=gridcell 1228,451 159x23 pos=7/9
+                              text "NULL" 1232,455 34x15
+                            el 1387,451 1x23
+                          el #row-999998 role=row 318,475 1460x24 pos=999999/1000000
+                            el #cell-999998-0 role=gridcell 318,475 99x23 pos=1/9
+                              text "999999" 370,479 43x16
+                            el 417,475 1x23
+                            el #cell-999998-1 role=gridcell 418,475 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,479 16x16
+                              text "34163" 537,479 36x16
+                            el 577,475 1x23
+                            el #cell-999998-2 role=gridcell 578,475 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,479 16x16
+                              text "shipped" 602,479 49x15
+                            el 727,475 1x23
+                            el #cell-999998-3 role=gridcell 728,475 169x23 pos=4/9
+                              text "1222.74" 842,479 51x16
+                            el 897,475 1x23
+                            el #cell-999998-4 role=gridcell label="true" 898,475 109x23 pos=5/9
+                              text label="checkmark" "\u{E305}" 902,479 16x16
+                            el 1007,475 1x23
+                            el #cell-999998-5 role=gridcell 1008,475 219x23 pos=6/9
+                              text "donald.radia@example.com" 1012,479 170x15
+                            el 1227,475 1x23
+                            el #cell-999998-6 role=gridcell 1228,475 159x23 pos=7/9
+                              text "NULL" 1232,479 34x15
+                            el 1387,475 1x23
+                          el #row-999999 role=row 318,499 1460x24 pos=1000000/1000000
+                            el #cell-999999-0 role=gridcell 318,499 99x23 selected current pos=1/9
+                              text "1000000" 362,503 51x16
+                            el 417,499 1x23
+                            el #cell-999999-1 role=gridcell 418,499 159x23 pos=2/9
+                              text label="link" "\u{F4E3}" 517,503 16x16
+                              text "42082" 537,503 36x16
+                            el 577,499 1x23
+                            el #cell-999999-2 role=gridcell 578,499 149x23 pos=3/9
+                              text label="record" "\u{F660}" 582,503 16x16
+                              text "pending" 602,503 50x15
+                            el 727,499 1x23
+                            el #cell-999999-3 role=gridcell 728,499 169x23 pos=4/9
+                              text "1611.87" 842,503 51x16
+                            el 897,499 1x23
+                            el #cell-999999-4 role=gridcell label="false" 898,499 109x23 pos=5/9
+                              text label="subtract" "\u{EBCF}" 902,503 16x16
+                            el 1007,499 1x23
+                            el #cell-999999-5 role=gridcell 1008,499 219x23 pos=6/9
+                              text "radia.radia@example.com" 1012,503 159x15
+                            el 1227,499 1x23
+                            el #cell-999999-6 role=gridcell 1228,499 159x23 pos=7/9
+                              text "NULL" 1232,503 34x15
+                            el 1387,499 1x23
+                  el 318,533 673x29
+                    text #status "localhost/shop/public/orders · 1,000,000 rows · row 1,000,000 selected" 334,540 434x16
+                    el 780,548 117x0
+                    text #position "Ln 3, Col 9" 909,540 66x16
+        el #divider role=separator label="Resize" 309,40 8x523 value="first 260"
+          el 309,40 8x523
+            el 313,40 1x523
+  el role=status label="Status bar" 0,571 1000x29
+    el 8,574 227x24
+      el role=group label="Servers" 8,574 227x24
+        el #server-localhost role=button label="localhost" 8,574 79x24 value="ok"
+          el 12,578 16x16
+            el 14,580 12x12
+              el 16,582 8x8
+          text "localhost" 32,579 51x14
+        el #server-staging role=button label="staging" 89,574 70x24 value="idle"
+          el 93,578 16x16
+            el 97,582 8x8
+          text "staging" 113,579 42x14
+        el #server-prod-eu role=button label="prod-eu" 161,574 74x24 value="idle"
+          el 165,578 16x16
+            el 169,582 8x8
+          text "prod-eu" 185,579 46x14
+    el 237,586 725x0
+    el 964,574 28x24
+      el #running label="Idle" 964,574 28x24
+        text "Idle" 968,579 20x14
+overlay bottom start gap 2 on #query-localhost/shop/public/orders role=textbox label="Query" 330,123 649x82
+  el #completions role=listbox label="Completions" 469,178 208x202 rows 0-11/12 thumb-y 668,181 6x132.86
+    el #option-0 role=option label="customer_id" 474,183 190x24 selected pos=1/12
+      el 474,183 190x24
+        el 482,187 16x16
+          text label="column_single" "\u{F0116}" 482,187 16x16
+        text "customer_id" 506,187 88x16
+        text "column" 614,188 42x14
+    el #option-1 role=option label="customers" 474,207 190x24 pos=2/12
+      el 474,207 190x24
+        el 482,211 16x16
+          text label="table" "\u{EBF4}" 482,211 16x16
+        text "customers" 506,211 102x16
+        text "table" 628,212 28x14
+    el #option-2 role=option label="customers_2025" 474,231 190x24 pos=3/12
+      el 474,231 190x24
+        el 482,235 16x16
+          text label="table" "\u{EBF4}" 482,235 16x16
+        text "customers_2025" 506,235 102x16
+        text "table" 628,236 28x14
+    el #option-3 role=option label="customers_2024" 474,255 190x24 pos=4/12
+      el 474,255 190x24
+        el 482,259 16x16
+          text label="table" "\u{EBF4}" 482,259 16x16
+        text "customers_2024" 506,259 102x16
+        text "table" 628,260 28x14
+    el #option-4 role=option label="customers_2023" 474,279 190x24 pos=5/12
+      el 474,279 190x24
+        el 482,283 16x16
+          text label="table" "\u{EBF4}" 482,283 16x16
+        text "customers_2023" 506,283 102x16
+        text "table" 628,284 28x14
+    el #option-5 role=option label="customers_2022" 474,303 190x24 pos=6/12
+      el 474,303 190x24
+        el 482,307 16x16
+          text label="table" "\u{EBF4}" 482,307 16x16
+        text "customers_2022" 506,307 102x16
+        text "table" 628,308 28x14
+    el #option-6 role=option label="customers_2021" 474,327 190x24 pos=7/12
+      el 474,327 190x24
+        el 482,331 16x16
+          text label="table" "\u{EBF4}" 482,331 16x16
+        text "customers_2021" 506,331 102x16
+        text "table" 628,332 28x14
+    el #option-7 role=option label="customers_2020" 474,351 190x24 pos=8/12
+      el 474,351 190x24
+        el 482,355 16x16
+          text label="table" "\u{EBF4}" 482,355 16x16
+        text "customers_2020" 506,355 102x16
+        text "table" 628,356 28x14
+    el #option-8 role=option label="customers_2019" 474,375 190x24 pos=9/12
+      el 474,375 190x24
+        el 482,379 16x16
+          text label="table" "\u{EBF4}" 482,379 16x16
+        text "customers_2019" 506,379 102x16
+        text "table" 628,380 28x14
+    el #option-9 role=option label="customers_2018" 474,399 190x24 pos=10/12
+      el 474,399 190x24
+        el 482,403 16x16
+          text label="table" "\u{EBF4}" 482,403 16x16
+        text "customers_2018" 506,403 102x16
+        text "table" 628,404 28x14
+    el #option-10 role=option label="customers_2017" 474,423 190x24 pos=11/12
+      el 474,423 190x24
+        el 482,427 16x16
+          text label="table" "\u{EBF4}" 482,427 16x16
+        text "customers_2017" 506,427 102x16
+        text "table" 628,428 28x14
+    el #option-11 role=option label="CURRENT" 474,447 190x24 pos=12/12
+      el 474,447 190x24
+        el 482,459 16x0
+        text "CURRENT" 506,451 82x16
+        text "keyword" 608,452 48x14

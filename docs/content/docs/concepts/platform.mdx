@@ -1,6 +1,6 @@
 ---
 title: Windows, icons and dialogs
-description: Configure frameless windows, save window placement, set icons, taskbar status and tray icons, detect dark/light mode, and use native file dialogs, web addresses, and desktop notifications.
+description: Configure frameless windows, icons, taskbar indicators, tray menus, system themes, native file dialogs, URLs, and desktop notifications.
 ---
 
 `Window` creates desktop windows on Windows and Linux, and `WindowLoop` runs your app inside them. For the full API, see [`Window`](/api/com/rethinkj/ui/window/Window.html) and [`WindowLoop`](/api/com/rethinkj/ui/window/WindowLoop.html).
@@ -13,6 +13,7 @@ description: Configure frameless windows, save window placement, set icons, task
 | `Window.options()` method | Description |
 | --- | --- |
 | `frameless()` | Removes the OS title bar so you can draw your own (e.g., with [TitleBar](/docs/components/title-bar)) |
+| `resizeMargin(pixels)` | Sets the edge grab margin in logical pixels for resizing a frameless window (default `6`; narrows to `2` px over `CONTROL` elements) |
 | `minimumSize(w, h)`, `fixedSize()` | Sets minimum resize bounds or disables resizing |
 | `icon(WindowIcon)` | Sets the window and taskbar icon |
 | `position(x, y)` | Sets the initial window position (otherwise `Window.open` leaves placement to the system and `Windows.open` centers on the frontmost visible window; ignored on Wayland) |
@@ -20,6 +21,8 @@ description: Configure frameless windows, save window placement, set icons, task
 | `underPointer()` | Suppresses focus activation and opening animation (combine with `position(x, y)` to place a tear-off window under the cursor) |
 
 See [`Window.Options`](/api/com/rethinkj/ui/window/Window.Options.html) for all options.
+
+Common runtime controls on `Window` include `title(title)`, `resize(width, height)`, `minimize()`, `maximize()`, `restore()`, `showSystemMenu()`, and the static `Window.systemAppearance()`. On `WindowLoop`, use `open(title, width, height, options, app)` to open additional windows, `listener(WindowListener)` to inspect raw events before the loop handles them, and `stop()` to end `run()` from any thread.
 
 Clicking an inactive window activates it and triggers the click immediately, just like in native apps. If you want the first click to only activate the window, start your app with the environment variable `SDL_MOUSE_FOCUS_CLICKTHROUGH=0`.
 
@@ -51,18 +54,16 @@ Inside your view, read `WindowState.CURRENT.get()` to check `active()` and `maxi
 
 Call `Window.identity(id, name)` before opening your first window. On Windows, this groups your windows under their own taskbar icon instead of `java.exe`; on Linux, it sets the app ID for Wayland and X11.
 
-Create icons with `WindowIcon.of(pixels...)` or `WindowIcon.of(size -> view)`. `AppIcon.appIcon(size, color, symbol)` creates a rounded-square icon from any kit symbol. For packaging, `icon.ico()` returns the icon as Windows `.ico` file bytes (see [Ship your app](/docs/get-started/ship#optional-app-icon)).
+Create icons with `WindowIcon.of(pixels...)` or `WindowIcon.of(size -> view)`. `AppIcon.appIcon(size, color, icon)` creates a rounded-square icon from any `Icon` (including `Symbol` and vector icons). Because `WindowIcon.of(size -> …)` renders outside the view, wrap it in `Theme.CURRENT.with(theme, () -> …)` when using a non-default theme. For packaging, `icon.ico()` returns the icon as Windows `.ico` file bytes (see [Ship your app](/docs/get-started/ship#optional-app-icon)).
 
-## Taskbar indicators (Windows)
+## Taskbar indicators and attention
 
 ```java snippet="taskbar"
 ```
 
-- `window.badge(icon, description)` adds a badge overlay to the taskbar button (`AppIcon.count` and `AppIcon.dot` generate common badges).
-- `window.progress(kind, value)` shows progress in the taskbar button (`NORMAL`, `PAUSED`, `ERROR` with `0.0`–`1.0`, `INDETERMINATE`, or `NONE`).
-- `window.attention(...)` flashes the taskbar button (`BRIEFLY` or `UNTIL_FOCUSED`).
-
-Taskbar badges and progress are Windows-only (no-op on Linux).
+- `window.badge(icon, description)` adds a badge overlay to the taskbar button (`AppIcon.count`, capping values above 99 at `"99+"`, and `AppIcon.dot` generate common badges). Windows-only (no-op on Linux).
+- `window.progress(kind, value)` shows progress in the taskbar button (`NORMAL`, `PAUSED`, `ERROR` with `0.0`–`1.0`, `INDETERMINATE`, or `NONE`). Windows-only (no-op on Linux).
+- `window.attention(Window.Attention)` requests user attention (`BRIEFLY`, `UNTIL_FOCUSED`, or `NONE` to cancel). Works on Windows (flashes the taskbar button) and Linux (marks the window urgent on X11 or requests `xdg_activation_v1` on Wayland).
 
 ## The system's appearance
 
@@ -84,10 +85,10 @@ On Windows, call `window.frameDark(boolean)` to match a standard framed window's
 | --- | --- |
 | `open(title)`, `.many()` | Pick one or multiple files |
 | `save(title)`, `.fileName("orders.csv")` | Pick a save location |
-| `chooseFolder(title)` | Pick a directory |
+| `chooseFolder(title)`, `.many()` | Pick one or multiple directories |
 | `.filter("SQL", "sql")`, `.in(folder)` | Add file extension filters and initial directory |
 
-The `Choice` result contains the selected paths (empty if canceled) and the index of the chosen filter (-1 if canceled or unknown, such as on Linux). On Linux, file dialogs use the XDG Desktop Portal (falling back to `zenity`).
+The `Choice` result exposes `paths()` (empty if canceled), `path()` (the first path, or `null` if canceled), `cancelled()`, and `filter()` (the chosen filter index, or `-1` if canceled or unknown, such as on Linux). On Linux, file dialogs use the XDG Desktop Portal (falling back to `zenity`).
 
 ## Native message boxes
 

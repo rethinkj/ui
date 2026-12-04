@@ -18,12 +18,13 @@ Elements respond to user interaction through event handlers on [`El`](/api/com/r
 | Method | Description |
 | --- | --- |
 | `onPress(Runnable)` | Runs when the element is clicked (mouse down + up on the same element), or when Enter/Space is pressed while focused |
-| `onPress((clicks, modifiers) -> …)` | Includes click count (`2` for double-click) and held modifier keys |
+| `onPress(clicks -> …)` | Includes click count (`1` for single click or Enter/Space, `2` for double-click, etc.) |
+| `onPress((clicks, modifiers) -> …)` | Includes click count and held modifier keys |
 | `onPress((clicks, modifiers, x, y) -> …)` | Also includes click coordinates inside the element |
 | `onSecondaryPress((x, y) -> …)` | Right-click handler (for example, to open a context menu) |
 | `onPointerDown(...)` | Runs immediately when the mouse button goes down |
 | `onDrag(drag -> …)` | Drag handler (starts once the pointer moves more than 4 pixels) |
-| `cursor(Cursor.POINTER)` | Sets the mouse cursor shape on hover |
+| `cursor(Cursor)` | Sets the mouse cursor shape on hover: `DEFAULT`, `POINTER`, `TEXT`, `NOT_ALLOWED`, `EW_RESIZE`, `NS_RESIZE`, `NWSE_RESIZE`, or `NESW_RESIZE` |
 
 Clicks go to the innermost element under the cursor that has an `onPress` or `onDrag` handler (so a child with `onDrag` prevents even a stationary click from reaching an ancestor's `onPress`).
 
@@ -49,7 +50,7 @@ A [`Drag`](/api/com/rethinkj/ui/Drag.html) provides `phase` (`START`, `MOVE`, `E
 | `autofocus()`, `autofocus(key)` | Focuses the element when it first appears; with a non-null `key`, re-triggers whenever `key` changes (e.g., focusing the first invalid field after Save) |
 | `takeFocus(key)` | Like `autofocus(key)`, but wins over the `autofocus` elements, opening overlays and rows that ask for the focus in the same build (e.g., a tab group's bar after a split) |
 | `defaultFocus()` | Marks the preferred focus target when `app.focus(container)` focuses an enclosing container (for example, focusing a page's data grid instead of its toolbar) |
-| `focusRing(argb)`, `focusRingGap(px)` | Customizes the keyboard focus ring color and gap |
+| `focusRing(argb)`, `focusRingGap(px)` | Customizes this element's keyboard focus ring color and gap (set the app-wide default with `app.focusRing(argb)`, or `0` for none) |
 
 **Key dispatch order** (stops at the first step that consumes the key):
 1. Focused element's `onKeyFirst` and `onKey` handlers.
@@ -72,6 +73,7 @@ Style an element dynamically based on hover, press, or focus state (combine with
 | Method | Description |
 | --- | --- |
 | `whenHovered(element -> …)` | Applies styles while hovered |
+| `onHover(hovered -> …)` | Runs with `true` when the pointer enters this element (or a child) and `false` when it leaves |
 | `whenPressed(element -> …)` | Applies styles while pressed |
 | `whenFocused(element -> …)`, `whenFocusWithin(element -> …)` | Applies styles while this element (or a child) is focused |
 | `onFocusIn(handler)` | Runs when keyboard focus moves from outside this element into it or a descendant (by pointer, Tab, or code) |

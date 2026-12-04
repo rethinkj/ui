@@ -148,9 +148,9 @@
               </configuration>
             </execution>
             <execution>
-              <!-- The HTML of core, kit, editor, the languages and diagram together, which the
+              <!-- The HTML of core, kit, editor, the languages, diagram and svg together, which the
                    site serves at /api/: mvn -P '!natives-linux-x64' -pl
-                   core,kit,editor,languages/java,languages/javascript,languages/json,languages/sql,diagram -am
+                   core,kit,editor,languages/java,languages/javascript,languages/json,languages/sql,diagram,svg -am
                    javadoc:aggregate, into target/reports/apidocs. kit has no module
                    descriptor, and an aggregate cannot mix a named module with unnamed ones: all
                    go on the class path, and without a source path, on which javadoc would find
@@ -183,7 +183,7 @@
                   </group>
                   <group>
                     <title>Diagram</title>
-                    <packages>com.rethinkj.ui.diagram</packages>
+                    <packages>com.rethinkj.ui.diagram:com.rethinkj.ui.diagram.er:com.rethinkj.ui.diagram.git</packages>
                   </group>
                   <group>
                     <title>SVG</title>

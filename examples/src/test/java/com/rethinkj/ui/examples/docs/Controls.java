@@ -1,5 +1,6 @@
 package com.rethinkj.ui.examples.docs;
 
+import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Button.State.BUSY;
 import static com.rethinkj.ui.kit.Button.State.DISABLED;
@@ -65,6 +66,10 @@ final class Controls {
   final ComboBox.State schemaBox = new ComboBox.State();
   String host = "localhost";
   final ComboBox.State hostBox = new ComboBox.State();
+  String freeHost = "";
+  final ComboBox.State freeHostBox = new ComboBox.State();
+  int portNumber = 5432;
+  final ValueField.Draft portDraft = new ValueField.Draft();
   int product;
   final ComboBox.State productBox = new ComboBox.State();
   List<String> schemas = List.of("public", "sales");
@@ -455,6 +460,14 @@ final class Controls {
     host = value;
   }
 
+  void freeHost(String value) {
+    freeHost = value;
+  }
+
+  void portNumber(int value) {
+    portNumber = value;
+  }
+
   void product(int value) {
     product = value;
   }
@@ -595,6 +608,64 @@ final class Controls {
             state::clearTable)
         .label("Selected table");
     return Frame.of(row().gap(theme.space().m()).children(table, closed));
+  }
+
+  static El comboFree(Controls state) {
+    // docs:start combo-free
+    El host = ComboBox.free(
+            state.freeHost,
+            List.of(
+                "localhost", "db.staging.internal", "db.prod-eu.internal", "db.analytics.internal"),
+            state.freeHostBox,
+            state::freeHost)
+        .label("Host")
+        .w(240);
+    // docs:end combo-free
+    return Frame.of(host);
+  }
+
+  static El fieldStates(Controls state) {
+    // docs:start field-states
+    El host = TextField.withIcon(
+        TextField.textField(state.host, "localhost", state::host), Symbol.SERVER);
+    El table = TextField.invalid(TextField.textField("2 orders", "Table name", state::table));
+    El port = NumberField.numberField(
+        "Port", state.portNumber, 1, 65535, 1, state.portDraft, state::portNumber);
+    El form = Form.form(
+        Form.Labels.BESIDE,
+        Form.field("Host", host),
+        Form.field("Table", table).error("Must start with a letter."),
+        Form.field("Port", port.w(120)));
+    // docs:end field-states
+    return Frame.of(form.w(320));
+  }
+
+  static El labelVariants(Controls state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start label-variants
+    El variants = col()
+        .gap(theme.space().s())
+        .children(
+            variantRow("TITLE", Label.label(Label.Variant.TITLE, "Database settings")),
+            variantRow("SECTION", Label.label(Label.Variant.SECTION, "Connections")),
+            variantRow("HEADING", Label.label(Label.Variant.HEADING, "Orders")),
+            variantRow("STRONG", Label.label(Label.Variant.STRONG, "Active cluster")),
+            variantRow(
+                "NORMAL", Label.label(Label.Variant.NORMAL, "Each order belongs to a customer.")),
+            variantRow("MUTED", Label.label(Label.Variant.MUTED, "1 000 000 rows")),
+            variantRow("SMALL", Label.label(Label.Variant.SMALL, "Updated 2m ago")),
+            variantRow("MONO", Label.label(Label.Variant.MONO, "postgres://localhost:5432/shop")),
+            variantRow("STAT", Label.label(Label.Variant.STAT, "98.4%")));
+    // docs:end label-variants
+    return Frame.of(variants);
+  }
+
+  private static El variantRow(String name, El sample) {
+    Theme theme = Theme.CURRENT.get();
+    return row()
+        .gap(theme.space().m())
+        .align(Style.Align.BASELINE)
+        .children(Label.label(Label.Variant.SMALL, name).w(64).shrink(0), sample);
   }
 
   void filter(String value) {

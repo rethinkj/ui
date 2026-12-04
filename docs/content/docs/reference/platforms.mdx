@@ -1,6 +1,6 @@
 ---
 title: Platforms and native libraries
-description: Supported operating systems, native libraries, troubleshooting, and platform differences.
+description: Supported Windows and Linux platforms, bundled SDL3, wgpu, FreeType, and HarfBuzz native libraries, troubleshooting, and OS differences.
 ---
 
 rethinkj UI supports **Windows 11+** and **Linux** (both x64) with **JDK 25**. On Linux, the native libraries require **glibc 2.38 or later** (for example, Ubuntu 24.04+, Debian 13+, or Fedora 39+). They do not load on Ubuntu 22.04 or Debian 12.
@@ -59,8 +59,11 @@ Required JVM flags:
 | --- | --- | --- | --- |
 | Frameless window snap layouts | Yes | Move and resize only | Move and resize only |
 | Window positioning and tear-off tabs following the cursor | Yes | Yes | No (compositor controls placement) |
-| Taskbar badge | Yes | No | No |
+| Taskbar badge and progress | Yes | No | No |
+| Dark/light window frame (`frameDark`) | Yes | No | No |
 | System accent color detection | Yes | No | No |
+| System tray | Win32 notification area (with tooltip) | AppIndicator (`libayatana-appindicator3`, no tooltip) | AppIndicator (`libayatana-appindicator3`, no tooltip) |
+| Desktop notifications | WinRT toast (requires `Window.identity`) | D-Bus (`org.freedesktop.Notifications`) | D-Bus (`org.freedesktop.Notifications`) |
 | Native file dialogs | Windows dialog | XDG portal or zenity | XDG portal or zenity |
 
 ## What a build needs

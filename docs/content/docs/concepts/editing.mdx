@@ -48,6 +48,7 @@ Bind each input to its `Prop` in the view, and check `editing.valid()` / `editin
 | `.required(part)` | Marks `part` as required: `valid()` is `false` while its value is `null` or empty, even before its field is built (e.g., on an unvisited tab) |
 | `.rule(part, test, message)` | Adds a validation rule; when `test` fails, `message` appears on `part` and `valid()` becomes `false` |
 | `editing.at(part)` | Returns the `Prop` for a field (value, writer, draft text, and error) |
+| `editing.root()` | Returns the `Prop<T>` for the whole edited value |
 | `value()`, `original()` | Returns the current edited value or the original/last-saved value |
 | `changed()` | Returns `true` if `value()` differs from `original()` (using `equals`) |
 | `valid()` | Returns `true` when there are no parse errors, no custom errors, no missing required fields, and all rules pass |
@@ -75,14 +76,16 @@ All of these kit components have an overload accepting a `Prop`. A read-only `Pr
 | --- | --- |
 | [TextField](/docs/components/text-field) | `textField(prop[, placeholder])`, `searchField(prop, placeholder)`, `passwordField(prop, placeholder)`, `textArea(prop, placeholder)`, `codeArea(prop, placeholder)` |
 | [ValueField](/docs/components/format) | `valueField(format, prop[, placeholder])` (draft stored in `Editing`) |
+| [DatePicker](/docs/components/date-picker) | `datePicker(format, prop, state)`, `dateTimePicker(format, prop, state)` (draft stored in `Editing`) |
 | [Checkbox](/docs/components/checkbox), [Toggle](/docs/components/toggle) | `checkbox(prop, text)`, `toggle(prop, text)` |
 | [Group](/docs/components/group) | `switchRow(title, description, prop)` |
-| [Select](/docs/components/select), [Radio](/docs/components/radio), [Segmented](/docs/components/segmented) | `select(values, prop, text, menuState)`, `radioGroup(values, prop, text)`, `segmented(values, prop, text)` |
+| [Select](/docs/components/select), [Radio](/docs/components/radio), [Segmented](/docs/components/segmented) | `select(values, prop, text, menuState)`, `radioGroup(values, prop, text)`, `swatches(values, prop, option)`, `segmented(values, prop, text)` |
 | [ComboBox](/docs/components/combo-box) | `comboBox(values, prop, text, comboBoxState)`, `items(values, prop, item, comboBoxState)`, `free(prop, suggestions, comboBoxState)` |
 | [MultiSelect](/docs/components/multi-select) | `multiSelect(choices, prop, multiSelectState)` |
 | [HuePicker](/docs/components/hue-picker) | `huePicker(prop, none)`, `button(prop, none, state)` |
 | [NumberField](/docs/components/number-field) | `numberField(prop, min, max, step)` (draft stored in `Editing`) |
 | [Slider](/docs/components/slider) | `slider(prop, min, max, step)` |
+| [Dialog](/docs/components/dialog) | `prompt(title, label, prop, action, onSubmit, onCancel)` |
 
 You can also create a standalone prop directly over state with `Prop.of(() -> state.dark, value -> state.dark = value)` (writes immediately, no draft or errors).
 

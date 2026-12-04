@@ -27,7 +27,7 @@ Pass `options().onResize((column, width) -> …)` to let users drag column heade
 
 ## Fitting columns
 
-Pass `options().fitColumns(fit)` (storing a `DataGrid.Fit` in your state alongside `onResize`) to auto-size all columns to fit their headers and loaded values once per dataset. Call `fit.reset()` when loading new results.
+Pass `options().fitColumns(fit)` (storing a `DataGrid.Fit` in your state alongside `onResize`) to auto-size all columns to fit their headers and loaded values once per dataset. Call `fit.reset()` when loading new results, and check `fit.isPending()` to see whether columns are still waiting to be fitted.
 
 ```java snippet="grid-fit"
 ```
@@ -59,7 +59,15 @@ When using `DataGrid.Layout`, keep the two index spaces in mind:
 - **Visible-column indexes:** Used by `Selection` (`column()`, `ranges()`) and tree dump keys (`#column-<i>`, `#cell-<row>-<i>`).
 - **Visible-column count:** `onFreeze` receives the number of visible columns to freeze (`0` to unfreeze) and passes directly to `frozen(count)`.
 
-Convert from visible index to all-column index with `layout.shownColumns()[selection.column()]`. Call `layout.toggleChooser()` to open/close the column chooser programmatically.
+Convert from visible index to all-column index with `layout.shownColumns()[selection.column()]`.
+
+| `DataGrid.Layout` method | Description |
+| --- | --- |
+| `shown(List<T>)`, `shownColumns()`, `shownCount()` | Visible items/column indexes in display order and their count |
+| `isHidden(int)`, `hide(int)`, `show(int)`, `showAll()` | Query or change visibility (`hide` keeps at least one column shown) |
+| `order()`, `moveBefore(int column, int before)` | Full column order (including hidden) and reordering (`before = -1` moves to end) |
+| `reset()` | Shows every column in the original order |
+| `toggleChooser()` | Opens or closes the column chooser popover on `DataGrid.columnsButton` |
 
 ## In a tree dump
 

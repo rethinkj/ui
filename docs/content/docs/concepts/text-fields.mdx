@@ -47,12 +47,14 @@ To let two multi-line fields scroll together, give each a `ScrollState` and call
 | `textAlign(Style.Align)` | Aligns each wrapped row (`START`, `CENTER`, `END`) in a wrapping multi-line field, with caret, selection, hit testing, marks, and range elements at the aligned positions |
 | `readOnly()`, `editable(null)` | Read-only (selectable/copyable) vs. disabled |
 | `maxLength(n)` | Maximum length in Unicode code points |
-| `masked()` | Password field (displays `•`) |
+| `masked()`, `masked(boolean)`, `revealed(boolean)` | Password field (displays `•`); `revealed(true)` shows plain text on screen while keeping tree dumps masked |
 | `placeholder(text, argb)` | Placeholder text shown when empty |
 | `codeWords()` | Treats letters, digits, `_`, and any extra characters from the highlighter (`Highlighter.wordCharacters()`, such as `$`) as word characters for Ctrl+Arrow and double-click |
-| `highlight(key, highlighter)` | Syntax highlighting (colors, fonts, backgrounds, underlines); a multi-line field keeps the highlighter's answers while `key` stays equal across builds, so pass a new key only when the highlighting changes, such as another language or theme |
-| `decorate(decorator)`, `alsoDecorate(decorator)` | Multi-line only: adds line highlights, search matches, or error underlines (`alsoDecorate` layers on top of an existing decorator) |
+| `highlight(key, highlighter)` | Syntax highlighting via [`Spans`](/api/com/rethinkj/ui/Spans.html) (`color`, `font`, `background`, `underline`, `squiggle`, `strike`, `guide`, `lineBackground`, `bracket`); a multi-line field keeps the highlighter's answers while `key` stays equal across builds, so pass a new key only when the highlighting changes, such as another language or theme |
+| `decorate(decorator)`, `alsoDecorate(decorator)` | Multi-line fields and selection scopes: adds dynamic [`Spans`](/api/com/rethinkj/ui/Spans.html) (`background`, `underline`, `squiggle`, `strike`, `guide`, `lineBackground`) for search matches, errors, or caret highlights (`alsoDecorate` layers on top of an existing decorator; colors and fonts are ignored) |
+| `outline(from, to, argb)` | Multi-line (non-wrapping) only: draws a thin outline behind the text around characters `[from, to)` |
 | `gutter(line -> cell)`, `gutter(cells, rail)` | Adds a left gutter (line numbers, markers) with an optional background rail |
+| `blockGutter(block -> cell)` | Multi-line only: builds a custom gutter cell spanning each block's height (overrides the default block gutter behavior; return `null` to keep the default) |
 | `folds(folds, unfold)`, `folds(folds, unfold, mark)` | Multi-line only: hides line ranges (`El.Fold(first, last)` keeps `first` shown with a placeholder mark and hides `first + 1` through `last`), calling `unfold` when the user clicks a mark, edits into a fold, or lands a selection/undo inside one |
 | `blocks(blocks, block, reveal)` | Multi-line only: inserts elements before a line (`El.Block.insert(line)`) or replaces a whole-line range (`El.Block.replace(first, last)`), calling `reveal` when an edit, find, undo/redo, or selection enters a replaced range |
 | `onTextPointerMove(handler)` | Multi-line only: calls `(position, modifiers)` when the character under the pointer or the held modifier keys change (`-1` when outside text, over a block band, past a line's end, or on a scrollbar) |
@@ -85,7 +87,7 @@ Pass `blocks(List<El.Block>, Function<El.Block, El>, Consumer<El.Block>)` on a m
 - Block elements are built only while in view, laid out at the field's content width, and keyed `block-<first>` (and `block-<first>-<n>` for further blocks at the same line) unless they set a key; explicit keys of `INSERT` blocks before the same line must differ. In a field that does not wrap, blocks scroll sideways with the text and are cut off at the content box, so they never cover the gutter; call `.pinned(true)` on a block to keep it at the content box's left edge with the content box's width while the text scrolls sideways (focusing a control inside a pinned block does not scroll the field horizontally). Like line-end elements, blocks do not widen the scroll range. An enclosing fold hides blocks inside it, and while an empty field shows its placeholder, `INSERT` blocks anchored to line 0 still show.
 - Up and Down step over blocks, Left and Right jump across replaced ranges, and Home/End never land inside one. Selections stay in source text, tint covered blocks, and copy hidden lines without revealing them.
 - Interactive elements inside a block take presses (without moving the focus, showing their `whenPressed` look while held), drags, keyboard focus (Tab and Shift+Tab visit focusable controls in order), and text input (editable fields take focus and typing without changing the outer field's caret or text). A look that makes a block higher moves the rows below it. Overlays opened from an element in a block take and restore the focus like other overlays. Pressing elsewhere in the block band places the caret at the start of the following line. An edit touching a replaced range, or a caret or selection end placed inside one by find, undo/redo, `app.select`, or `FieldState.select`, calls `reveal`.
-- Gutter line numbers stay source line numbers: inserted blocks get no gutter cell, and each replaced range gets one cell at the block's top spanning `first` through `last`, bounded and clipped to the block's band when the block is shorter than a row.
+- Gutter line numbers stay source line numbers: by default, inserted blocks get no gutter cell and each replaced range gets one cell at the block's top spanning `first` through `last` (bounded and clipped when the block is shorter than a row). Call `blockGutter(Function<El.Block, El>)` to override this with custom gutter cells spanning each block's height (returning `null` keeps the default). Call `app.scrollToBlock(field, block)` from a handler to scroll a block to the top of the view.
 
 ## Elements after a line's end
 
@@ -138,9 +140,28 @@ A read-only multi-line text field lets users select and copy paragraphs. To plac
 - The child receives clicks, hover and press styles (including `color(...)` to recolor the parent's glyphs inside the range), cursor shapes, and keyboard focus (Enter activates it) without passing clicks to the parent text field.
 - Combine `fitLines()` (auto-height) and `skipTab()` on the text field so Tab jumps cleanly from link to link. [Markdown](/docs/components/markdown) uses this pattern.
 
+## Field context menus (`FieldMenu`)
+
+Attach a context menu to an editable field with `El.fieldMenu(FieldMenu)`. It opens on right-click, the **Menu** key, or **Shift+F10** unless the field sets its own `onSecondaryPress`. Call `El.fieldMenuOf(field)` on an outer wrapper to forward right-clicks on surrounding padding or chrome to the field's menu.
+
+[`FieldMenu`](/api/com/rethinkj/ui/FieldMenu.html) receives `(field, open)` on each build while open and returns the menu overlay (or `null` once closed). [`FieldMenu.Open`](/api/com/rethinkj/ui/FieldMenu.Open.html) provides the open position (`x()`, `y()`), target checks (`openedOn(part)`), command availability (`canCut()`, `canCopy()`, `canPaste()`, `canSelectAll()`), built-in actions (`cut()`, `copy()`, `paste()`, `selectAll()`), and per-open state via `state(Supplier)`. Kit fields attach a standard Cut/Copy/Paste/Select all menu automatically.
+
+## Selection scopes
+
+Mark a container with `El.selectionScope()` to let users drag-select and copy across multiple read-only text fields inside it (including unbuilt rows of a virtual list), joining selected fields with newlines on **Ctrl+C**.
+
+To search or highlight across the entire scope as one combined string, read it with `app.scopeText(scope)`, highlight matches with `scope.decorate(Decorator)` (using line indices and offsets into `scopeText`), and jump to or select a range with `app.select(scope, caret, anchor)`.
+
+## Bracket matching and folding
+
+- `field.matchingBracket(caret)` returns 0, 1, or 2 character offsets for the bracket (`()`, `[]`, `{}`) immediately before or after `caret` and its matching partner.
+- `field.bracketFolds()` scans for foldable multi-line bracket pairs and returns an [`El.BracketFolds`](/api/com/rethinkj/ui/El.BracketFolds.html) (`folds()`, `scannedLines()`, `complete()`).
+
+When the field's highlighter marks code brackets with `Spans.bracket(at)`, brackets inside strings and comments are automatically ignored.
+
 ## Built-in keyboard and mouse shortcuts
 
-- **Navigation & selection:** Arrow keys, Home, End, Page Up/Down (with **Shift** to select and **Ctrl** to jump by word), double-click to select a word, triple-click to select a line.
+- **Navigation & selection:** Arrow keys, Home, End, Page Up/Down (with **Shift** to select and **Ctrl** to jump by word), double-click to select a word, triple-click to select all text in a single-line field or a line in a multi-line field, and quadruple-click to select all text in a multi-line field.
 - **Editing:** Backspace, Delete, **Ctrl+A** (select all), **Ctrl+C/X/V** (copy/cut/paste), **Ctrl+Z** (undo), **Ctrl+Y** / **Ctrl+Shift+Z** (redo).
 - **Multi-line:** **Enter** inserts a newline (auto-indenting when `tabIndents` is enabled). **Ctrl+Enter** bubbles to your app's `onKey` handlers, and **Enter** also bubbles in a read-only field.
 - **Read-only text:** A focused read-only field without a selection shows no caret and blinks none; with a selection, its caret shows and blinks. In a read-only multi-line field, **Home** and **End** without **Shift** (alone or with **Ctrl**) scroll the field, or the area around it, to its start or end, as in a browser, and the arrow keys without modifiers scroll it by a line (**Left** and **Right** only where it scrolls sideways), while **Shift** with an arrow key selects from where the hidden caret is; in a read-only `fitLines()` field, **Page Up/Down** scroll the area around it.

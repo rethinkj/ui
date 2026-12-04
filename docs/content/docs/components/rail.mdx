@@ -51,6 +51,8 @@ When both a dot and a count are set on an entry, a nonempty count pill replaces 
 | `surface(Rail.Surface)` | Background fill: `WINDOW` (default), `BAND` (for rails inside a card or popover), or `TRANSPARENT` (lets a parent glow or wash show through) |
 | `indicator(true)` | Draws a vertical accent bar along the rail's outer edge beside the open item |
 
+<Shot src="examples/docs/rail-states/view-{theme}" alt="A regular-sized icon rail with an active edge indicator bar, danger and neutral count pills, a busy spinner, and a 65 percent progress ring" />
+
 To select typed values instead of integer indexes (such as enum constants), use `Rail.rail(state, label, side, values, open, value -> item, onSelect)` (with an optional trailing `Rail.Options`). Equal values are deduplicated to their first occurrence, a `null` or missing `open` value leaves the rail closed, and closing the open item passes `null` to `onSelect`.
 
 ## Placement, styling, and overflow

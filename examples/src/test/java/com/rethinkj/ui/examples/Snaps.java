@@ -138,6 +138,23 @@ public final class Snaps {
     fail("Image " + kept + " changed: " + difference + ". See " + FAILED.toAbsolutePath());
   }
 
+  /** Compares a single snap's PNG and tree in {@code out} with {@code storedName} in golden. */
+  static void comparePair(Path out, String snapName, String storedName) throws IOException {
+    image(out.resolve(snapName + ".png"), STORED.resolve(storedName + ".png"));
+    Path writtenTree = out.resolve(snapName + ".tree.txt");
+    Path keptTree = STORED.resolve(storedName + ".tree.txt");
+    if (Boolean.getBoolean("golden.update")) {
+      Files.createDirectories(keptTree.getParent());
+      Files.copy(writtenTree, keptTree, StandardCopyOption.REPLACE_EXISTING);
+      return;
+    }
+    assertTrue(Files.exists(keptTree), "No stored " + keptTree + "; run with -Dgolden.update=true");
+    assertEquals(
+        Files.readString(keptTree),
+        Files.readString(writtenTree),
+        writtenTree.toAbsolutePath() + " differs from " + keptTree);
+  }
+
   /** The first line that contains {@code part} in the tree of a snap that {@link #check} wrote. */
   static String line(String name, String snap, String part) throws IOException {
     return Files.readAllLines(Path.of("target", name, snap + ".tree.txt")).stream()

@@ -16,7 +16,7 @@ Javadoc: [`FilterTree`](/api/com/rethinkj/ui/kit/FilterTree.html), [`FilterTree.
 ```java snippet="filter-tree"
 ```
 
-- Store a `FilterTree.State` in your app state. Pre-open branches with `new FilterTree.State().open("Local", "Local/feat/")`, read the query with `state.branchTree.text()`, and collapse all branches with `state.branchTree.collapseAll()`.
+- Store a `FilterTree.State` in your app state. Manage manual branch state with `open(keys...)`, `isOpen(key)`, `close(key)`, and `collapseAll()`, read the query with `text()`, and reset the query (restoring manual open state) with `clear()`.
 - Typing filters across both actions and nested tree rows with `Fuzzy`, revealing matching descendants with their ancestors expanded and highlighting matched characters in a heavier weight. Separators and non-matching rows are hidden while filtering.
 - Clearing the search query restores the user's exact manual open/closed branches, even if branches were toggled while filtering.
 - The element defaults to `size().palette()` width; override it with `.w(...)` or `.wFull()`. Inside a `Popover`, the search field receives focus automatically as the first focusable element.

@@ -30,6 +30,7 @@ class DocumentsTest {
     Files.deleteIfExists(Path.of("target/orders copy.sql"));
     Snaps.check("documents", Documents::main);
     assertTrue(Files.exists(Path.of("target/documents/query-documents-torn.png")));
+    assertTrue(Files.exists(Path.of("target/documents/query-documents-light-torn.png")));
     assertTrue(
         Snaps.line("documents", "documents-opened", "#tab-5").contains("\"orders.sql\""),
         "a file the dialog chose, read into a new tab");

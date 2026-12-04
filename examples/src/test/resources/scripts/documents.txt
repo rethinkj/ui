@@ -49,6 +49,18 @@ close                   # its tabs go back into the first window
 frame
 window main
 
+down role=tab label="Query"
+move 350,60
+move 350,160
+frame
+snap documents-light-torn
+up 350,160
+frame
+window Query
+close
+frame
+window main
+
 # File › Open… reads two files off the app's thread: one opens in a new tab, the other is not
 # there, which a toast says. The dialog is answered before the press whose handler opens it.
 dialog "src/test/resources/documents/orders.sql" "src/test/resources/documents/missing.md"

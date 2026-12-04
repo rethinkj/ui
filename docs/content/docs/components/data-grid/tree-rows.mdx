@@ -11,7 +11,7 @@ Javadoc: [`DataGrid.Options#tree`](/api/com/rethinkj/ui/kit/DataGrid.Options.htm
 
 ## Example
 
-Flatten your `Tree.Model` with `Tree.rows(model, isOpen)` during each build, pass `rows.count()` as the grid's row count, and look up the node for each row with `rows.node(row)`:
+Flatten your `Tree.Model` with `Tree.rows(model, isOpen)` during each build, pass `rows.count()` as the grid's row count, and look up each row's node with `rows.node(row)` or its 0-based nesting depth with `rows.depth(row)`:
 
 ```java snippet="grid-tree"
 ```

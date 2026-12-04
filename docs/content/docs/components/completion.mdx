@@ -1,6 +1,6 @@
 ---
 title: Completion
-description: Autocomplete popup anchored to the cursor of a text field or CodeEditor.
+description: Autocomplete popup anchored to the cursor of a text field or CodeEditor, with context, background loading, and documentation.
 ---
 
 `Completion.complete` attaches an autocomplete popup below the text cursor of a field (usually a [CodeEditor](/docs/components/code-editor)). Your callback receives the word prefix before the cursor and returns matching suggestions. Pressing **Enter** or **Tab** inserts the selected suggestion.
@@ -9,7 +9,7 @@ For picking from a fixed list in a form, use [ComboBox](/docs/components/combo-b
 
 For language-server completions that need the full text, trigger, detail labels, replace ranges, or additional edits, see [Code completion](/docs/components/code-editor/navigation-and-docs#code-completion).
 
-Javadoc: [`Completion`](/api/com/rethinkj/ui/kit/Completion.html), [`Completion.State`](/api/com/rethinkj/ui/kit/Completion.State.html).
+Javadoc: [`Completion`](/api/com/rethinkj/ui/kit/Completion.html), [`Completion.Context`](/api/com/rethinkj/ui/kit/Completion.Context.html), [`Completion.State`](/api/com/rethinkj/ui/kit/Completion.State.html).
 
 <Shot src="examples/docs/code-editor/completions-{theme}" alt="A SQL editor with the completion popup open below the caret, suggesting the tables orders and order_items" />
 
@@ -21,7 +21,7 @@ Javadoc: [`Completion`](/api/com/rethinkj/ui/kit/Completion.html), [`Completion.
 - Pass the editor element, its current cursor offset (`state.editor.caret()`), and a `Completion.State` stored in your app state.
 - `new Completion.Entry(text, symbol, kind)` displays an optional icon and muted kind label. Suggestions appear in the exact order you return. Use the 4-argument constructor `new Completion.Entry(text, symbol, kind, insert)` when the inserted text differs from the display label (for example, adding quotes).
 - **Async suggestions:** Keep synchronous callbacks fast. For slow lookups (like database metadata), use `Completion.completeInBackground(app, field, caret, completionState, name, suggest)` to run on a background thread and show a `"Loading…"` row until results arrive. You can also set `state.completion.loading(true)` manually if you manage background loading yourself.
-- The callback receives only the current word. Inspect your full text at `caret` if you need preceding context (like `orders.`).
+- **Full context:** `Completion.complete` and `completeInBackground` pass only the word prefix before `caret`. When you need surrounding text, word bounds, or the trigger (for example, after `orders.`), use `Completion.completeWithContext(app, field, caret, completionState, suggest)` or `completeWithContextInBackground(app, field, caret, completionState, name, suggest)`. Your callback receives a `Completion.Context` (`text`, `caret`, `wordFrom`, `wordTo`, `trigger`, `character`, and `word()`); see [Code completion](/docs/components/code-editor/navigation-and-docs#code-completion) for full code editor usage.
 
 Example headless script:
 

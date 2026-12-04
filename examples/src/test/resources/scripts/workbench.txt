@@ -38,7 +38,40 @@ type "u"                                   # a word's second character typed: co
 frame
 advance 0.25                               # past the list's fade
 frame
-snap workbench-completion                  # orders' column, then tables; Ln 3, Col 9
+size 1000 600 scale 2
+frame
+snap workbench-completion-dark-2x          # orders' column, then tables; Ln 3, Col 9
+key Escape                                 # close completions so the title bar button takes the press
+frame
+press role=button label="Dark theme"
+frame
+advance 1
+frame
+press #query-localhost/shop/public/orders
+key End control
+key ArrowLeft
+key Backspace
+type "u"
+frame
+advance 0.25
+frame
+snap workbench-completion-light-2x
+key Escape
+frame
+press role=button label="Dark theme"
+frame
+advance 1
+frame
+press #query-localhost/shop/public/orders
+key End control
+key ArrowLeft
+key Backspace
+type "u"
+frame
+advance 0.25
+frame
+size 1000 600
+frame
 key ArrowDown
 key ArrowUp
 key Tab                                    # takes customer_id in place of cu

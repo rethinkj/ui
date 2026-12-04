@@ -14,4 +14,4 @@ leave
 frame
 advance 0.2
 frame
-snap git-history
+snap git-history-dark

@@ -27,8 +27,9 @@ Javadoc: [`DataGrid`](/api/com/rethinkj/ui/kit/DataGrid.html), [`DataGrid.Column
 | Feature | Method |
 | --- | --- |
 | Basic column | `new Column(title, width, DataType, cell)` or `new Column(title, width, Align, mono, cell)` |
+| Replace cell text source | `.cell(IntFunction<String>)` (replaces the text supplier while preserving typed `GridTable` cells, e.g. `column.cell(changes.cell(c))`) |
 | Type subtitle in header | `.typeName("bigint")` |
-| Custom header icon | `.icon(Symbol)` or `.icon(Symbol, Icon.Variant)` |
+| Custom header icon | `.icon(Icon)` or `.icon(Icon, Icon.Variant)` |
 | Cell icons | `.cellIcon(row -> CellIcon)` using `CellIcon.before(...)` or `CellIcon.instead(...)` with optional `.tooltip(...)` |
 | Secondary text in cell | `.detail(row -> text)` (see [Details](#details)) |
 | Tooltip of a cell | `.cellTooltip(row -> text)` (see [Tooltips](#tooltips)) |
@@ -90,6 +91,7 @@ Enable features with `DataGrid.options()` (all features are off by default):
 | `rowNumbers()` | Adds a row-number gutter column that selects whole rows |
 | `columnLines(true)` | Draws a subtle vertical line between columns in the header, rows and footer |
 | `nullBadge(true)` | Shows `NULL` cells in a quiet rounded badge instead of plain muted text |
+| `noValueText(String)` | Muted text shown in new `GridChanges` cells without a value yet (default `"NULL"`, e.g. `"DEFAULT"`). See [Editing](/docs/components/data-grid/editing#built-in-cell-editors) |
 | `frozen(int columns)` | Keeps the first `N` columns fixed while scrolling horizontally |
 | `copy(Clipboard)`, `nullText(String)`, `copyLimit(cells)`, `onLargeCopy(handler)` | Enables Ctrl+C tab-separated copy. See [Copying](/docs/components/data-grid/selection#copying) |
 | `commands(Commands)` | Lets external menus trigger Copy, Paste, and Select All. See [Commands](/docs/components/data-grid/selection#commands-from-an-external-menu) |
@@ -140,7 +142,7 @@ With `appendRow()`, the grid still shows its append row when `rowCount` is `0` r
 
 `options().find(app, find)` adds a floating find bar at the top right of the grid (reusing [Find](/docs/components/find)'s controls: query field, Match case, Regular expression, match count, previous, next, and close). Press **Ctrl+F** while the grid has focus to open it without filtering rows. Matches are tinted behind the text in visible cells, and the current match is outlined, selected, and scrolled into view.
 
-Store a `DataGrid.Find` in your app state. You can also control it from menus or toolbars with `find.open()`, `find.close()`, `find.next()`, `find.previous()`, and `find.refresh()`.
+Store a `DataGrid.Find` in your app state. Inspect its state with `isOpen()`, `query()`, `matchCase()`, and `regex()`, and control it from menus or toolbars with `find.open()`, `find.close()`, `find.next()`, `find.previous()`, and `find.refresh()`.
 
 <Shot src="examples/docs/grid-find/found-{theme}" alt="A grid with the floating find bar open at the top right, matches tinted in cells, and the current match outlined and selected" />
 

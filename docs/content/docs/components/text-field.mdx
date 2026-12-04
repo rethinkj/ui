@@ -26,12 +26,14 @@ Javadoc: [`TextField`](/api/com/rethinkj/ui/kit/TextField.html).
 | `textField(value, placeholder, onChange)` | Single-line input (placeholder also serves as label unless `.label(...)` is set) |
 | `textField(value, onChange)` | Single-line input without placeholder |
 | `searchField(value, placeholder, onChange)` | Search input with a leading magnifier (`Symbol.SEARCH`), a clear button while filled, and **Escape** to empty (bubbles when empty) |
-| `withIcon(field, symbol)` | Adds a leading icon inside the input |
+| `withIcon(field, icon)` | Adds a leading `Icon` inside the input |
 | `invalid(field)` | Applies red danger border and `invalid` state |
 
 Chain core text methods like `.readOnly()`, `.maxLength(n)`, `.w(px)`, `.wFull()`, `.key(...)`, and `.label(...)` onto `textField(...)` **before** wrapping it in `withIcon(...)` or `revealable(...)`. On `searchField(...)`, chain layout methods like `.w(px)`, `.wFull()`, or `.grow(1)` directly on the result; its placeholder serves as the field's label.
 
 Passing a `null` handler disables the field. Your handler can also reject or transform edits (for example, keeping only digits). See [Text fields and editors](/docs/concepts/text-fields) for cursors, selection, undo, and IME support.
+
+<Shot src="examples/docs/field-states/view-{theme}" alt="A form showing TextField.withIcon with a leading server icon, an invalid TextField with an error message, and an out-of-range NumberField draft marked invalid" />
 
 ## Search
 

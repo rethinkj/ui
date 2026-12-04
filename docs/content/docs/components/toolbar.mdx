@@ -1,6 +1,6 @@
 ---
 title: Toolbar
-description: Responsive action bar of buttons, toggles, split buttons, and groups that moves overflowing items into a More menu.
+description: Responsive action bar of buttons, toggles, menus, split buttons, and groups that moves overflowing items into a More menu.
 ---
 
 `Toolbar.toolbar` arranges icon buttons, labeled buttons, toggles, menu buttons, split buttons, groups, and spacers in a single horizontal row. When the toolbar narrows, trailing items automatically move into a **More** overflow menu. For a simple card title bar with a few buttons, `Card.toolbar` ([Card](/docs/components/card)) is simpler.
@@ -14,7 +14,7 @@ Javadoc: [`Toolbar`](/api/com/rethinkj/ui/kit/Toolbar.html), [`Toolbar.Item`](/a
 ```java snippet="toolbar"
 ```
 
-Store a `Toolbar.State` in your app state.
+Store a `Toolbar.State` in your app state (`state.more()` returns the `Menu.State` of the overflow **More** menu).
 
 | Item helper | Description |
 | --- | --- |
@@ -23,10 +23,10 @@ Store a `Toolbar.State` in your app state.
 | `Toolbar.toggle(icon, label, on, onToggle)` | Toggle button (appears as a checked item in the More menu) |
 | `Toolbar.menu(icon, text, menu, items)` | Ghost button that opens a dropdown menu (appears as a submenu in the More menu) |
 | `Toolbar.split(variant, icon, text, onPress, menu, items)` | Split button (appears as a submenu in the More menu) |
-| `Toolbar.group(items...)` | Visually grouped tools (separated by dividers in the More menu) |
+| `Toolbar.group(items...)` | Visually grouped `button`, `text`, `toggle`, and `menu` items (no split button, spacer, or group; separated by dividers in the More menu) |
 | `Toolbar.spacer()` | Flexible space pushing following items to the right |
 
-Chain `.options(Button.options()...)` on buttons or split buttons to set busy/disabled states, danger tone, or shortcut tooltips ([Button options](/docs/components/button#options)).
+Chain `.options(Button.options()...)` on `button`, `text`, `menu`, or `split` items to set busy/disabled states, danger tone, or shortcut tooltips ([Button options](/docs/components/button#options)).
 
 <Shot src="examples/docs/toolbar/more-{theme}" alt="The same toolbar narrow: Run, the group with Wrap and Format, and the More menu open with Refresh, Export and Save" />
 

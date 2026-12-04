@@ -16,7 +16,7 @@ Javadoc: [`Menu`](/api/com/rethinkj/ui/kit/Menu.html), [`Menu.Item`](/api/com/re
 ```java snippet="menu"
 ```
 
-Store a `Menu.State` in your app state, toggle it from the button handler (`state.options.toggle()`), and attach `Menu.dropdown(button, menuState, items)`. Clicking an item closes the menu and runs its handler. Call `menuState.opens(Side.TOP)` to prefer opening above the anchor, or pass a `Side` and `Style.Align` directly with `Menu.dropdown(button, menuState, items, side, align)` (falling back to the opposite side where it does not fit).
+Store a `Menu.State` in your app state, toggle it from the button handler (`state.options.toggle()`), and attach `Menu.dropdown(button, menuState, items)`. Clicking an item closes the menu and runs its handler. Call `menuState.opens(Side.TOP)` to prefer opening above the anchor, or pass a `Side` and `Style.Align` directly with `Menu.dropdown(button, menuState, items, side, align)` (falling back to the opposite side where it does not fit). For custom placement, build the panel directly with `Menu.menu(menuState, items)` and attach it via `El.overlay`.
 
 ## Context menu
 
@@ -35,7 +35,7 @@ Store a `Menu.State` in your app state, toggle it from the button handler (`stat
 | `.shortcut(Key.CONTROL, "N")` | Binds and displays a platform-formatted shortcut (`Ctrl+N`) |
 | `.alsoShortcut(Key.CONTROL, "PageDown")` | Binds an additional hidden shortcut |
 | `.shortcut("Ctrl+Enter")` | Displays shortcut text without binding it |
-| `.icon(Symbol)` | Icon before the label |
+| `.icon(Icon)` | Icon before the label |
 | `.checked(boolean)` | Checkmark in the icon slot (or at the right if `.leading(...)` is used) |
 | `.danger()` | Red danger styling for destructive actions like Delete |
 | `.leading(() -> element)` | Custom leading element (up to 16×16 px, e.g., color swatch or avatar) |
@@ -57,7 +57,7 @@ Attach `Menu.shortcuts(items)` to your root element's `onKey` to run enabled men
 
 ## State API
 
-Keep one [`Menu.State`](/api/com/rethinkj/ui/kit/Menu.State.html) per menu: `isOpen()`, `open()`, `openAt(x, y)`, `close()`, `toggle()`, `opens(side)`, `active(level)`, and `submenu(level)`.
+Keep one [`Menu.State`](/api/com/rethinkj/ui/kit/Menu.State.html) per menu: `isOpen()`, `open()`, `openByKey()` (highlights the first enabled item), `openAt(x, y)`, `close()`, `toggle()`, `opens(side)`, `active()` / `active(level)`, and `submenu()` / `submenu(level)`.
 
 ## Keyboard
 

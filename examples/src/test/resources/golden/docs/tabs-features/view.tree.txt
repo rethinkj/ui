@@ -1,0 +1,33 @@
+el 0,0 520x140
+  el 12,12 496x116
+    el #bar 13,13 494x33
+      el 13,13 494x33
+      el #tablist role=tablist 17,17 363x29
+        el #tab-0 role=tab label="orders" 17,17 78x29 selected value="teal"
+          text label="table" "\u{EBF4}" 26,24 16x16
+          text "orders" 46,24 40x16
+          el #indicator 23,17 66x2
+        el #tab-1 role=tab label="staging" 97,17 93x29 modified value="amber"
+          el 97,17 93x28
+          text label="database" "\u{F0D7}" 106,24 16x16
+          text "staging" 126,24 45x16
+          el 175,29 6x6
+          el #hue-1 101,26 2x12
+        el #tab-2 role=tab label="export.sql" 192,17 98x29 busy
+          el 192,17 98x28
+          el 201,24 16x16
+            el role=progressbar label="Loading" 203,26 12x12
+              el 203,26 12x12
+              el 203,26 12x12
+              el 203,26 12x12
+              el 203,26 12x12
+              el 203,26 12x12
+          text "export.sql" 221,24 60x16
+        el #tab-3 role=tab label="prod-eu" 292,17 88x29 value="red"
+          el 292,17 88x28
+          text label="server" "\u{F1DC}" 301,24 16x16
+          text "prod-eu" 321,24 50x16
+          el #hue-3 296,26 2x12
+    el #panel role=tabpanel label="orders" 13,46 494x81
+      el 13,46 494x81
+        text "Connected to orders" 25,58 470x16

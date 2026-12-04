@@ -1,0 +1,22 @@
+el 0,0 360x240
+  el window=drag 0,0 360x32
+    el 0,0 198x32
+      el 8,8 16x16
+        el 8,8 16x16
+          el 9,9 14x14
+            text "\u{F0C40}" 11,11 10x10
+      text "Lights" 32,8 38x16
+    el 198,16 24x0
+    el role=button label="Minimize" window=minimize 222,0 46x32
+      text label="subtract" "\u{EBCE}" 239,10 12x12
+    el role=button label="Maximize" window=maximize 268,0 46x32
+      text label="maximize" "\u{F533}" 285,10 12x12
+    el role=button label="Close" window=close 314,0 46x32
+      text label="dismiss" "\u{F367}" 331,10 12x12
+  el 0,32 360x208
+    el 120,67 120x138
+      el #lamp 152,92 56x56
+      el role=switch label="Lamp" 141,162 78x20 checked
+        el 145,164 28x16
+          el 159,166 12x12
+        text "Lamp" 181,164 34x16

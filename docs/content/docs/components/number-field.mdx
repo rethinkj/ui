@@ -20,6 +20,8 @@ Call `NumberField.numberField(label, value, min, max, step, onChange)` (omit `la
 
 To allow users to temporarily clear the field or type a leading `-` (when `min < 0`), pass a `ValueField.Draft` from your state: `numberField(label, value, min, max, step, draft, onChange)`. Invalid drafts show as `invalid` while your state keeps the last valid integer.
 
+<Shot src="examples/docs/field-states/view-{theme}" alt="A form showing TextField.withIcon with a leading server icon, an invalid TextField with an error message, and an out-of-range NumberField draft marked invalid" />
+
 ## Keyboard
 
 **Up** / **Down** step by `step`; **Page Up** / **Page Down** step by `10 * step` within `[min, max]`.

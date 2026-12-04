@@ -1,9 +1,60 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
 import { Shot } from '@/components/shot';
 import { resolveFence } from '@/scripts/sources.mjs';
-import { repository } from '@/lib/shared';
+import { appName, repository, siteUrl } from '@/lib/shared';
+import { defaultOgImage, jsonLdScript } from '@/lib/seo';
+
+const homeTitle = 'rethinkj UI — Native GPU-Rendered Desktop UI Framework for Java';
+const homeDescription =
+  'A native, GPU-rendered desktop UI framework for Java 25. Draws everything itself and runs without a window for scripted tests and AI agents.';
+
+export const metadata: Metadata = {
+  title: { absolute: homeTitle },
+  description: homeDescription,
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    siteName: appName,
+    locale: 'en_US',
+    url: `${siteUrl}/`,
+    title: homeTitle,
+    description: homeDescription,
+    images: [defaultOgImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: homeTitle,
+    description: homeDescription,
+    images: [defaultOgImage],
+  },
+};
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: appName,
+      url: `${siteUrl}/`,
+      description: homeDescription,
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: appName,
+      description: homeDescription,
+      url: `${siteUrl}/`,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Windows 11, Linux',
+      programmingLanguage: 'Java',
+      license: 'https://opensource.org/licenses/MIT',
+      codeRepository: repository,
+      screenshot: `${siteUrl}${defaultOgImage.url}`,
+    },
+  ],
+};
 
 /** Code from a real file, as a page's fence names it: `snippet="…"` or `file="…"`. */
 function code(meta: string) {
@@ -40,6 +91,10 @@ function Button({ href, children, primary }: { href: string; children: ReactNode
 export default function HomePage() {
   return (
     <main className="mx-auto w-full max-w-[1120px] px-4 md:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(structuredData) }}
+      />
       <section className="pt-16 pb-10 md:pt-24 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="" width={56} height={56} className="mx-auto mb-6" />
@@ -108,7 +163,7 @@ export default function HomePage() {
       <Reason title="Minimal dependencies and simple architecture"
         aside={<Code meta='snippet="lights-app"' lang="java" title="Lights.java" />}>
         <p>
-          <code>core</code> and <code>kit</code> depend only on <code>java.base</code> — no AWT,
+          Every Java module depends only on <code>java.base</code> — no AWT,
           no Swing, and no reflection. Native libraries are packaged in one JAR per platform and
           called through Java&apos;s Foreign Function &amp; Memory API.
         </p>

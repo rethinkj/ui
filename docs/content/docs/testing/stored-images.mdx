@@ -11,7 +11,7 @@ You can test your views in JUnit by running a script and comparing each `snap` a
 ```
 
 - `app.textRendering(TextRendering.LINUX)` ensures identical text rendering on both Windows and Linux. You can also set the system property `rethinkj.ui.textRendering=linux` (or `windows`) globally for a test run, for example in Maven Surefire.
-- `Script.run` returns the generated files: `.png`, `.tree.txt`, `.clipboard.txt` (when clipboard text exists), `.opened.txt` (when the app opened web addresses), `.notifications.txt` (when the app showed desktop notifications), `.tray.txt` (when a window has a tray icon), and `.windows.txt` (when more than one window is open).
+- `Script.run` returns the generated files: `.png`, `.tree.txt`, `.clipboard.txt` (when clipboard text exists), `.opened.txt` (when the app opened web addresses), `.notifications.txt` (when the app showed desktop notifications), `.tray.txt` (when a window has a tray icon), and `.windows.txt` (when more than one window is open or any open window is hidden).
 - `Png.decode` loads a PNG into `Pixels` without needing `java.desktop`.
 - Pass `-Dgolden.update=true` to overwrite stored files after intentional UI changes, then inspect the updated images and tree diffs before committing.
 
@@ -22,7 +22,7 @@ Because text rendering requires the native libraries, skip image tests cleanly w
 
 ## Testing a single static view
 
-If a view needs no interaction, use `Headless.render` to lay out and render an `El` tree directly into pixels and a tree string:
+If a view needs no interaction, use `Headless.render` to lay out and render an `El` tree directly into pixels and a tree string. Pass a `TextRendering` (such as `TextRendering.LINUX`) to the 5-argument overload `Headless.render(root, width, height, scale, textRendering)` for deterministic cross-platform text rendering:
 
 ```java snippet="headless"
 ```

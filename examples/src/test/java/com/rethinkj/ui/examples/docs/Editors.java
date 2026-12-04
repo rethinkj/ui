@@ -925,6 +925,38 @@ final class Editors {
     return Frame.of(editor);
   }
 
+  // docs:start code-editor-base-diff
+  static final String BASE_SQL = """
+      SELECT id, customer_id, total
+      FROM orders
+      WHERE status = 'open'
+      ORDER BY created_at DESC;""";
+
+  String diffSql = """
+      SELECT id, customer_id, total
+      FROM orders
+      WHERE status = 'paid'
+        AND total >= 100
+      ORDER BY created_at DESC
+      LIMIT 50;""";
+
+  final CodeEditor.State baseDiffEditor = new CodeEditor.State().baseText(BASE_SQL);
+
+  void diffSql(String value) {
+    diffSql = value;
+  }
+
+  static El baseDiff(Editors state) {
+    El editor = CodeEditor.codeEditor(
+            state.app, state.diffSql, state.baseDiffEditor, Sql.of(), state::diffSql)
+        .key("baseDiffQuery")
+        .label("Query")
+        .lines(6)
+        .wFull();
+    return Frame.of(editor);
+  }
+  // docs:end code-editor-base-diff
+
   /** Marks lines the app knows as changed, such as from version control. */
   static El changes(El editor, int changeStart, int changeEnd) {
     // docs:start scroll-marks
