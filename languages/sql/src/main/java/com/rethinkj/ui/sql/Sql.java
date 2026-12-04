@@ -83,9 +83,6 @@ public record Sql(Theme.Code colors, Dialect dialect) implements Highlighter {
   private static final State IN_BACKTICK = new State(BACKTICK, 0, null);
   private static final State IN_ESCAPED = new State(ESCAPED, 0, null);
 
-  private static final String OPERATORS = "+-*/%<>=!~^&|#@:;,.()[]{}";
-  private static final String BRACKETS = "()[]{}";
-
   /** The keywords of SQL and PostgreSQL that queries and definitions use most, and the types. */
   static final Set<String> KEYWORDS = Set.of(
       "ADD",
@@ -239,6 +236,104 @@ public record Sql(Theme.Code colors, Dialect dialect) implements Highlighter {
 
   private static final int LONGEST = 12; // MATERIALIZED
 
+  private static final String[][] KEYWORDS_BY_FIRST = new String[26][];
+
+  static {
+    java.util.List<java.util.List<String>> buckets = new java.util.ArrayList<>(26);
+    for (int i = 0; i < 26; i++) {
+      buckets.add(new java.util.ArrayList<>());
+    }
+    for (String kw : KEYWORDS) {
+      buckets.get(kw.charAt(0) - 'A').add(kw);
+    }
+    for (int i = 0; i < 26; i++) {
+      var list = buckets.get(i);
+      if (!list.isEmpty()) {
+        KEYWORDS_BY_FIRST[i] = list.toArray(String[]::new);
+      }
+    }
+  }
+
+  private static boolean isKeyword(String line, int start, int len) {
+    if (len < 2 || len > LONGEST) {
+      return false;
+    }
+    char first = line.charAt(start);
+    if (first >= 'a' && first <= 'z') {
+      first = (char) (first & ~32);
+    }
+    if (first < 'A' || first > 'Z') {
+      return first >= 128
+          && KEYWORDS.contains(line.substring(start, start + len).toUpperCase(Locale.ROOT));
+    }
+    for (int k = 1; k < len; k++) {
+      if (line.charAt(start + k) >= 128) {
+        return KEYWORDS.contains(line.substring(start, start + len).toUpperCase(Locale.ROOT));
+      }
+    }
+    String[] bucket = KEYWORDS_BY_FIRST[first - 'A'];
+    if (bucket == null) {
+      return false;
+    }
+    for (String kw : bucket) {
+      if (kw.length() == len && matchesUpperAscii(line, start, kw, len)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean matchesUpperAscii(String line, int start, String upper, int len) {
+    for (int k = 1; k < len; k++) {
+      char c = line.charAt(start + k);
+      if (c >= 'a' && c <= 'z') {
+        c = (char) (c & ~32);
+      }
+      if (c != upper.charAt(k)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static boolean isOperator(char c) {
+    return switch (c) {
+      case '+',
+          '-',
+          '*',
+          '/',
+          '%',
+          '<',
+          '>',
+          '=',
+          '!',
+          '~',
+          '^',
+          '&',
+          '|',
+          '#',
+          '@',
+          ':',
+          ';',
+          ',',
+          '.',
+          '(',
+          ')',
+          '[',
+          ']',
+          '{',
+          '}' -> true;
+      default -> false;
+    };
+  }
+
+  private static boolean isBracket(char c) {
+    return switch (c) {
+      case '(', ')', '[', ']', '{', '}' -> true;
+      default -> false;
+    };
+  }
+
   /** The keywords this highlighter colors, in upper case, such as for completions. */
   public static Set<String> keywords() {
     return KEYWORDS;
@@ -297,6 +392,10 @@ public record Sql(Theme.Code colors, Dialect dialect) implements Highlighter {
           }
         }
         default -> {
+          if (c == ' ' || c == '\t') {
+            i++;
+            continue;
+          }
           start = i;
           char next = i + 1 < n ? line.charAt(i + 1) : 0;
           if (c == '-' && next == '-' && (!mysql || i + 2 == n || line.charAt(i + 2) <= ' ')
@@ -335,13 +434,12 @@ public record Sql(Theme.Code colors, Dialect dialect) implements Highlighter {
             while (i < n && isWordPart(line.charAt(i))) {
               i++;
             }
-            if (i - start <= LONGEST
-                && KEYWORDS.contains(line.substring(start, i).toUpperCase(Locale.ROOT))) {
+            if (isKeyword(line, start, i - start)) {
               out.color(start, i, colors.keyword());
             }
-          } else if (OPERATORS.indexOf(c) >= 0) {
+          } else if (isOperator(c)) {
             out.color(i, i + 1, colors.operator());
-            if (BRACKETS.indexOf(c) >= 0) {
+            if (isBracket(c)) {
               out.bracket(i);
             }
             i++;
