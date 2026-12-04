@@ -1,39 +1,45 @@
-el 0,0 560x420
-  el role=note label="Connected" 16,16 528x49
-    el 20,24 3x33
-    text label="checkmark_circle" "\u{F297}" 31,24 16x16
-    el 55,24 481x33
-      el 55,24 414x33
-        text "Connected" 55,24 414x16
-        text "The server answered in 12 ms." 55,42 414x15
-      el 477,29 59x24
-        el role=button label="Open" 477,29 59x24
-          text "Open" 490,33 33x15
-  el role=note label="Read only" 16,77 528x49
-    el 20,85 3x33
-    text label="info" "\u{F4A2}" 31,85 16x16
-    el 55,85 481x33
-      text "Read only" 55,85 481x16
-      text "This connection writes nothing." 55,103 481x15
-  el role=note label="Connection lost" 16,138 528x40
-    el 20,146 3x24
-    text label="error_circle" "\u{F3F0}" 31,146 16x16
-    el 55,146 481x24
-      el 55,146 414x24
-        text "Connection lost" 55,146 414x16
-      el 477,146 59x24
-        el role=button label="Retry" 477,146 59x24
-          text "Retry" 490,150 33x16
-  el 16,190 400x131
-    el #narrow role=note label="Unsaved changes" 33,207 366x97
-      el 37,215 3x81
-      text label="warning" "\u{F868}" 48,215 16x16
-      el 72,215 319x81
-        el 72,215 319x49
-          text "Unsaved changes" 72,215 319x16
-          text "Three rows of orders have changes that are not committed yet. Closing the tab discards them." 72,233 319x31
-        el 236,272 155x24
-          el role=button label="Discard" 236,272 73x24
-            text "Discard" 249,276 47x15
-          el role=button label="Commit" 317,272 74x24
-            text "Commit" 330,276 48x15
+el 0,0 560x480
+  el role=note label="Connected" 16,16 528x59
+    text label="checkmark_circle" "\u{F297}" 33,29 16x16
+    el 61,29 466x33
+      el 61,29 399x33
+        text "Connected" 61,29 399x16
+        text "The server answered in 12 ms." 61,47 399x15
+      el 468,34 59x24
+        el role=button label="Open" 468,34 59x24
+          text "Open" 481,38 33x15
+  el role=note label="Read only" 16,87 528x59
+    text label="info" "\u{F4A2}" 33,100 16x16
+    el 61,100 466x33
+      text "Read only" 61,100 466x16
+      text "This connection writes nothing." 61,118 466x15
+  el role=note label="Connection lost" 16,158 528x50
+    text label="error_circle" "\u{F3F0}" 33,175 16x16
+    el 61,171 466x24
+      el 61,175 399x16
+        text "Connection lost" 61,175 399x16
+      el 468,171 59x24
+        el role=button label="Retry" 468,171 59x24
+          text "Retry" 481,175 33x16
+  el role=note label="Sync paused" 16,220 528x59
+    el 33,233 24x24
+      text label="info" "\u{F4A2}" 37,237 16x16
+    el 69,233 458x33
+      el 69,233 382x33
+        text "Sync paused" 69,233 382x16
+        text "Changes stay local until you sign in again." 69,251 382x15
+      el 459,238 68x24
+        el role=button label="Sign in" 459,238 68x24
+          text "Sign in" 472,242 42x15
+  el 16,291 400x141
+    el #narrow role=note label="Unsaved changes" 33,308 366x107
+      text label="warning" "\u{F868}" 50,321 16x16
+      el 78,321 304x81
+        el 78,321 304x49
+          text "Unsaved changes" 78,321 304x16
+          text "Three rows of orders have changes that are not committed yet. Closing the tab discards them." 78,339 304x31
+        el 227,378 155x24
+          el role=button label="Discard" 227,378 73x24
+            text "Discard" 240,382 47x15
+          el role=button label="Commit" 308,378 74x24
+            text "Commit" 321,382 48x15

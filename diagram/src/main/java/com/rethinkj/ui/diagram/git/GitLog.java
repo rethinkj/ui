@@ -974,7 +974,7 @@ public final class GitLog {
     }
 
     if (isEndpoint) {
-      float barWidth = theme.callout().bar();
+      float barWidth = theme.size().indicator() + 1;
       float inset = theme.space().s();
       r.child(el().inert()
           .absolute(0, inset)

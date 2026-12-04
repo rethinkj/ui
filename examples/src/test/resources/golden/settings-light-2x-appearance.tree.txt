@@ -75,7 +75,7 @@ el 0,0 880x600
             el role=combobox label="Blue" 675,187 160x24 expanded=false
               text "Blue" 684,191 122x16
               text label="chevron_down" "\u{F2A2}" 810,191 16x16
-      el 240,249 608x185
+      el 240,249 608x195
         el 240,249 608x19
           text role=heading "Text and spacing" 240,249 608x19 level=2
         el 240,276 608x101
@@ -98,13 +98,12 @@ el 0,0 880x600
                 text "Compact" 659,344 55x15
               el #choice-1 role=radio label="Comfortable" 730,341 100x22 checked=false
                 text "Comfortable" 742,344 76x15
-        el role=note label="Restart to apply" 240,385 608x49
-          el 244,393 3x33
-          text label="warning" "\u{F868}" 255,393 16x16
-          el 279,393 561x33
-            el 279,393 494x33
-              text "Restart to apply" 279,393 494x16
-              text "The interface font size changes the next time the workbench starts." 279,411 494x15
-            el 781,398 59x24
-              el role=button label="Undo" 781,398 59x24
-                text "Undo" 794,402 33x15
+        el role=note label="Restart to apply" 240,385 608x59
+          text label="warning" "\u{F868}" 257,398 16x16
+          el 285,398 546x33
+            el 285,398 479x33
+              text "Restart to apply" 285,398 479x16
+              text "The interface font size changes the next time the workbench starts." 285,416 479x15
+            el 772,403 59x24
+              el role=button label="Undo" 772,403 59x24
+                text "Undo" 785,407 33x15

@@ -319,7 +319,7 @@ class DocsExamplesTest {
     editors(all, "markdown", Editors::markdown, 520, 320);
     editors(all, "markdown-fragment", Editors::markdownFragment, 520, 196);
     editors(all, "markdown-tasks", Editors::markdownTasks, 400, 132);
-    editors(all, "markdown-alerts", Editors::markdownAlerts, 520, 362);
+    editors(all, "markdown-alerts", Editors::markdownAlerts, 520, 446);
     editors(all, "markdown-blocks", Editors::markdownBlocks, 520, 238);
     editors(all, "chat", Editors::chat, 580, 416);
     editors(all, "chat-tool-group", Editors::chatToolGroup, 580, 396);

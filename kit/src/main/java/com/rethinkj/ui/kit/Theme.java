@@ -584,29 +584,36 @@ public record Theme(
   }
 
   /**
-   * The colors of a {@link Callout} of one kind.
+   * The colors of a {@link Callout} of one kind: in {@link Callout.Variant#TINTED}, the fill and
+   * hairline border of the whole callout; in {@link Callout.Variant#NEUTRAL}, the fill and border
+   * of the icon's badge, with {@code mark} for the icon in both.
    *
-   * @param fill opaque, the callout's background, a tint of the kind
-   * @param mark the bar at the callout's leading edge and its icon, 3:1 on {@code fill}
+   * @param fill opaque, the tinted callout's background
+   * @param border opaque, the tinted callout's hairline border
+   * @param mark the icon's color, 3:1 on {@code fill} and on {@code badge}
+   * @param badge opaque, the neutral callout's icon badge fill
+   * @param badgeBorder opaque, the neutral callout's icon badge hairline border
    */
-  public record CalloutTone(int fill, int mark) {}
+  public record CalloutTone(int fill, int border, int mark, int badge, int badgeBorder) {}
 
   /**
-   * How {@link Callout}s look: a tinted fill per kind with a bar and an icon in the kind's
-   * color. The fills are tints mixed with {@link Colors#over}: in the light theme the badges' quiet
-   * tints over the raised surface, in the dark theme each kind's darker shade over the window
-   * surface (6 % blue, 9 % amber, red and green), so that the four are about as light as each
-   * other, prose links and inline code keep 4.5:1, and secondary buttons keep their outline. {@code
-   * info} is the theme's blue, as links and the grid's selection are: it does not follow {@link
-   * #withAccent}.
+   * How {@link Callout}s look in their two variants: {@link Callout.Variant#TINTED} draws a soft
+   * tinted fill inside a matching hairline border ({@link CalloutTone#fill} and {@link
+   * CalloutTone#border}), and {@link Callout.Variant#NEUTRAL} draws a quiet neutral surface ({@code
+   * surface} inside {@code surfaceBorder}) with the icon in a tinted badge ({@link
+   * CalloutTone#badge} and {@link CalloutTone#badgeBorder}). The tints are mixed with {@link
+   * Colors#over} so primary text, body text, prose links and inline code keep 4.5:1, icons and
+   * focus rings keep 3:1, and secondary buttons keep their outline. {@code info} is the theme's
+   * blue, as links and the grid's selection are: it does not follow {@link #withAccent}.
    *
    * @param info something to know
    * @param warning something that needs attention
    * @param danger a failure
    * @param success something that went well
-   * @param text the text below the title, 4.5:1 on every fill and on inline code over it; the
-   *     title is the primary text
-   * @param bar the width of the bar at the leading edge, whose ends are round
+   * @param text the text below the title in a tinted callout, 4.5:1 on every fill and on inline
+   *     code over it; the title is the primary text
+   * @param surface opaque, the fill of a neutral callout
+   * @param surfaceBorder opaque, the hairline border of a neutral callout
    */
   public record Callouts(
       CalloutTone info,
@@ -614,25 +621,74 @@ public record Theme(
       CalloutTone danger,
       CalloutTone success,
       int text,
-      float bar) {
+      int surface,
+      int surfaceBorder) {
 
     /** For dark surfaces. */
     public static final Callouts DARK = new Callouts(
-        new CalloutTone(Colors.over(GRAY_047, alpha(BLUE_447, 0.06f)), BLUE_694),
-        new CalloutTone(Colors.over(GRAY_047, alpha(AMBER_384, 0.09f)), AMBER_745),
-        new CalloutTone(Colors.over(GRAY_047, alpha(RED_395, 0.09f)), RED_649),
-        new CalloutTone(Colors.over(GRAY_047, alpha(GREEN_389, 0.09f)), GREEN_735),
+        tone(
+            Colors.over(GRAY_083, alpha(BLUE_447, 0.035f)),
+            Colors.over(GRAY_083, alpha(BLUE_694, 0.16f)),
+            BLUE_694,
+            Colors.over(GRAY_099, alpha(BLUE_496, 0.12f)),
+            0.14f),
+        tone(
+            Colors.over(GRAY_083, alpha(AMBER_384, 0.045f)),
+            Colors.over(GRAY_083, alpha(AMBER_745, 0.16f)),
+            AMBER_745,
+            Colors.over(GRAY_099, alpha(AMBER_745, 0.08f)),
+            0.14f),
+        tone(
+            Colors.over(GRAY_083, alpha(RED_395, 0.045f)),
+            Colors.over(GRAY_083, alpha(RED_649, 0.16f)),
+            RED_649,
+            Colors.over(GRAY_099, alpha(RED_649, 0.09f)),
+            0.14f),
+        tone(
+            Colors.over(GRAY_083, alpha(GREEN_389, 0.05f)),
+            Colors.over(GRAY_083, alpha(GREEN_735, 0.16f)),
+            GREEN_735,
+            Colors.over(GRAY_099, alpha(GREEN_735, 0.08f)),
+            0.14f),
         GRAY_747,
-        3);
+        GRAY_099,
+        GRAY_157);
 
-    /** For a light raised surface. */
+    /** For light surfaces. */
     public static final Callouts LIGHT = new Callouts(
-        new CalloutTone(Colors.over(WHITE, Badges.LIGHT.accent().soft()), BLUE_447),
-        new CalloutTone(Colors.over(WHITE, Badges.LIGHT.warning().soft()), AMBER_384),
-        new CalloutTone(Colors.over(WHITE, Badges.LIGHT.danger().soft()), RED_395),
-        new CalloutTone(Colors.over(WHITE, Badges.LIGHT.success().soft()), GREEN_389),
+        tone(
+            Colors.over(WHITE, alpha(BLUE_447, 0.09f)),
+            Colors.over(WHITE, alpha(BLUE_447, 0.28f)),
+            BLUE_447,
+            Colors.over(WHITE, alpha(BLUE_447, 0.12f)),
+            0.18f),
+        tone(
+            Colors.over(WHITE, alpha(AMBER_622, 0.13f)),
+            Colors.over(WHITE, alpha(AMBER_622, 0.38f)),
+            AMBER_384,
+            Colors.over(WHITE, alpha(AMBER_622, 0.16f)),
+            0.18f),
+        tone(
+            Colors.over(WHITE, alpha(RED_395, 0.09f)),
+            Colors.over(WHITE, alpha(RED_395, 0.28f)),
+            RED_395,
+            Colors.over(WHITE, alpha(RED_395, 0.11f)),
+            0.18f),
+        tone(
+            Colors.over(WHITE, alpha(GREEN_389, 0.10f)),
+            Colors.over(WHITE, alpha(GREEN_389, 0.30f)),
+            GREEN_389,
+            Colors.over(WHITE, alpha(GREEN_389, 0.12f)),
+            0.18f),
         GRAY_375,
-        3);
+        WHITE,
+        GRAY_883);
+
+    private static CalloutTone tone(
+        int fill, int border, int mark, int badge, float badgeBorderAlpha) {
+      return new CalloutTone(
+          fill, border, mark, badge, Colors.over(badge, alpha(mark, badgeBorderAlpha)));
+    }
 
     /** The tone of a kind. */
     public CalloutTone of(Callout.Kind kind) {

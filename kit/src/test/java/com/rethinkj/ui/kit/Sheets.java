@@ -303,8 +303,9 @@ final class Sheets {
                 button(Variant.SECONDARY, "Clear filter", () -> presses++)));
   }
   /**
-   * Callouts: of every kind with room for their actions beside the text, and one with a longer
-   * text and two buttons in a card as narrow as a dialog of 400, whose actions go below the text.
+   * Callouts: every kind in {@link Callout.Variant#TINTED} (including one in a card as narrow as a
+   * dialog of 400 whose actions wrap below the text) and a quiet {@link Callout.Variant#NEUTRAL}
+   * notice beside them.
    */
   El callouts() {
     return col()
@@ -325,6 +326,12 @@ final class Sheets {
                 "Connection lost",
                 null,
                 button(Variant.SECONDARY, "Retry", () -> presses++)),
+            Callout.callout(
+                Callout.Variant.NEUTRAL,
+                Callout.Kind.INFO,
+                "Sync paused",
+                "Changes stay local until you sign in again.",
+                button(Variant.SECONDARY, "Sign in", () -> presses++)),
             card(Callout.callout(
                         Callout.Kind.WARNING,
                         "Unsaved changes",

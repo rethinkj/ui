@@ -510,18 +510,20 @@ class ThemeTest {
           4.5);
       check(failures, "strong badge text", tone.strongText(), Map.of("strong", tone.strong()), 4.5);
     }
-    // Callouts: the title and the text below it on each kind's fill, the bar and the icon on it,
-    // plus prose links and inline code for Markdown alerts; a ghost button's text under its
-    // overlays over the fill (a secondary one has its raised fill, checked above), the outline of a
-    // secondary one as far from the fill as its edge is from the surfaces it stands on elsewhere,
-    // and the focus ring of either.
+    // Callouts: the title and the text below it on each kind's tinted fill and on the neutral
+    // surface, the icon on each fill and on each neutral icon badge, plus prose links and inline
+    // code for Markdown alerts; a ghost button's text under its overlays over each fill (a
+    // secondary one has its raised fill, checked above), the outline of a secondary one as far from
+    // the fill as its edge is from the surfaces it stands on elsewhere, and the focus ring of
+    // either.
     Theme.Callouts callouts = t.callout();
     double edgeOnSurfaces = surfaces.values().stream()
         .mapToDouble(surface -> contrast(t.border().control(), surface))
         .min()
         .orElseThrow();
     for (Callout.Kind kind : Callout.Kind.values()) {
-      int fill = callouts.of(kind).fill();
+      Theme.CalloutTone tone = callouts.of(kind);
+      int fill = tone.fill();
       int hovered = over(fill, s.hover());
       int pressed = over(fill, s.pressed());
       int inlineCode = over(fill, prose.code());
@@ -533,7 +535,9 @@ class ThemeTest {
           callouts.text(),
           Map.of(kind + " callout", fill, kind + " callout inline code", inlineCode),
           4.5);
-      check(failures, "callout mark", callouts.of(kind).mark(), on, 3);
+      check(failures, "callout mark", tone.mark(), on, 3);
+      check(
+          failures, "neutral callout mark", tone.mark(), Map.of(kind + " badge", tone.badge()), 3);
       check(
           failures,
           "callout link",
@@ -564,6 +568,33 @@ class ThemeTest {
       }
       check(failures, "focus ring", t.accent().edge(), on, 3);
     }
+    int neutralSurface = callouts.surface();
+    int neutralHovered = over(neutralSurface, s.hover());
+    int neutralPressed = over(neutralSurface, s.pressed());
+    int neutralInlineCode = over(neutralSurface, prose.code());
+    Map<String, Integer> onNeutral = Map.of("neutral callout", neutralSurface);
+    check(failures, "neutral callout title", t.text().primary(), onNeutral, 4.5);
+    check(
+        failures,
+        "neutral callout text",
+        t.text().muted(),
+        Map.of("neutral callout", neutralSurface, "neutral callout inline code", neutralInlineCode),
+        4.5);
+    check(
+        failures,
+        "neutral callout ghost button text",
+        t.text().primary(),
+        Map.of(
+            "neutral callout hovered", neutralHovered, "neutral callout pressed", neutralPressed),
+        4.5);
+    double neutralOutline = Math.max(
+        contrast(t.border().control(), neutralSurface), contrast(s.raised(), neutralSurface));
+    if (neutralOutline < edgeOnSurfaces) {
+      failures.add(String.format(
+          "secondary button on neutral callout: %.2f:1, needs %.2f:1",
+          neutralOutline, edgeOnSurfaces));
+    }
+    check(failures, "neutral callout focus ring", t.accent().edge(), onNeutral, 3);
     // Avatars: each fill 3:1 on the surfaces, its initials 4.5:1 on it.
     for (int fill : badges.avatars()) {
       check(failures, "avatar " + Integer.toHexString(fill), fill, surfaces, 3);

@@ -1,20 +1,19 @@
 el 0,0 460x420
-  el role=note label="Restart needed" 12,12 420x50
-    el 16,20 3x34
-    text label="warning" "\u{F868}" 27,20 16x16
-    el 51,20 373x34
-      el 51,20 295x34
-        text "Restart needed" 51,20 295x16
-        text "The new font size applies after a restart." 51,38 295x16
-      el 354,25 70x24
-        el role=button label="Restart" 354,25 70x24
-          text "Restart" 367,29 44x16
-  el role=status label="No tables match" 12,70 152x260
-    text label="search" "\u{EA7E}" 64,134 48x48
-    text "No tables match" 36,190 104x16
-    text "Try another filter." 36,214 104x16
-    el role=button label="Clear filter" 43,242 90x24
-      text "Clear filter" 56,246 64x16
+  el role=note label="Restart needed" 12,12 420x60
+    text label="warning" "\u{F868}" 29,25 16x16
+    el 57,25 358x34
+      el 57,25 280x34
+        text "Restart needed" 57,25 280x16
+        text "The new font size applies after a restart." 57,43 280x16
+      el 345,30 70x24
+        el role=button label="Restart" 345,30 70x24
+          text "Restart" 358,34 44x16
+  el role=status label="No tables match" 12,80 152x250
+    text label="search" "\u{EA7E}" 64,139 48x48
+    text "No tables match" 36,195 104x16
+    text "Try another filter." 36,219 104x16
+    el role=button label="Clear filter" 43,247 90x24
+      text "Clear filter" 56,251 64x16
   el role=progressbar label="orders.csv" 12,338 240x22 value="42%"
     el 12,338 240x16
       text "orders.csv" 12,338 65x16
