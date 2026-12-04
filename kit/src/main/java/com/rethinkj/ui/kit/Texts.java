@@ -233,6 +233,11 @@ public interface Texts {
     return "Decrease";
   }
 
+  /** The button of a {@link FileField} that opens its file dialog. */
+  default String browse() {
+    return "Browse";
+  }
+
   // Date picker
 
   /** The first day of a week in the calendar's rows: {@link DayOfWeek#SUNDAY} in English. */

@@ -83,6 +83,7 @@ class DocsExamplesTest {
       Map.entry("growing-text-area", List.of("view")),
       Map.entry("calendar", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
+      Map.entry("file-field", List.of("view")),
       Map.entry("multi-select", List.of("open")),
       Map.entry("condition-builder", List.of("view")),
       Map.entry("combo-entries", List.of("open")),
@@ -220,6 +221,7 @@ class DocsExamplesTest {
                 .provide(DatePicker.CLOCK, state -> fixed),
             340,
             340));
+    controls(all, "file-field", Controls::fileFields, 224, 120);
     layouts(all, "cards", Layouts::cards, 420, 360);
     layouts(all, "groups", Layouts::groups, 460, 200);
     layouts(all, "sections", Layouts::sections, 520, 400);
@@ -486,7 +488,9 @@ class DocsExamplesTest {
         new Example(
             t -> {
               Controls state = new Controls();
-              return new App<>(state, view);
+              App<Controls> app = new App<>(state, view);
+              state.app = app;
+              return app;
             },
             width,
             height));

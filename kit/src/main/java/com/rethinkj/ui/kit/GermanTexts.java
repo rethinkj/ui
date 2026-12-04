@@ -223,6 +223,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String browse() {
+    return "Durchsuchen";
+  }
+
+  @Override
   public DayOfWeek firstDayOfWeek() {
     return DayOfWeek.MONDAY;
   }
