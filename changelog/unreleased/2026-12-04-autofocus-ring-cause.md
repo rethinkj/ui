@@ -1,0 +1,1 @@
+- Fixed: a focus move by `El.autofocus` shows the focus ring when a key caused it, whatever other input or timers share the frame. Enter that opens a cell editor in a virtual list shows the ring also when its release comes in the same frame, and an element that an `El.onShownFor` timer, an `App.after` action or an `El.onFocusIn` handler brings takes the focus without one.
