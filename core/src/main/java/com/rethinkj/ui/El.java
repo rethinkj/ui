@@ -5697,12 +5697,14 @@ public final class El {
         }
       }
     }
+    // What reaches no further than the children, such as a child's own children as wide as it,
+    // overflows as they do, decided before rounding.
     double overX = Math.max(
         childrenOver(extent[0] + padding(Side.RIGHT) + border(Side.RIGHT) - width, exactOverX),
-        out[0] + border(Side.RIGHT) - width);
+        out[0] > extent[0] ? out[0] + border(Side.RIGHT) - width : 0);
     double overY = Math.max(
         childrenOver(extent[1] + padding(Side.BOTTOM) + border(Side.BOTTOM) - height, exactOverY),
-        out[1] + border(Side.BOTTOM) - height);
+        out[1] > extent[1] ? out[1] + border(Side.BOTTOM) - height : 0);
     maxScrollX = style.overflowX == Style.Overflow.SCROLL && overX > 0 ? overX + coverX : 0;
     maxScrollY = style.overflowY == Style.Overflow.SCROLL && overY > 0 ? overY + coverY : 0;
   }

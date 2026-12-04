@@ -210,6 +210,26 @@ class ScrollbarTest {
         "the whole width without a vertical bar");
   }
 
+  @Test
+  void contentAsWideAsItsChildOverflowsAsTheChildDoesBeforeRounding() {
+    // 1/128 px wider than the area, from just under half a pixel: the child and its own child,
+    // as wide as it, round one pixel past the area's end, and neither scrolls.
+    float wide = 100 + 1 / 128f;
+    App<Object> app = new App<>(
+        new Object(),
+        s -> row()
+            .child(col()
+                .key("area")
+                .margin(0, 0, 0, 0.495f)
+                .size(100, 50)
+                .scrollBoth()
+                .scrollbars(LOOK)
+                .child(col().size(wide, 20).child(el().size(wide, 20)))));
+    app.resize(200, 100, 1);
+    app.frame();
+    assertNull(app.tree().children().get(0).horizontalBar());
+  }
+
   /**
    * A scroll area of 100 by 100 along both axes over content of 300 by 200 that takes presses,
    * at 0,0 in a window of the same size.

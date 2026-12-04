@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Button.button;
 import static com.rethinkj.ui.kit.Workbench.dumpLine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -809,6 +811,50 @@ class DataGridTest {
     app.frame();
     assertEquals(find(app, "column-1").width(), find(app, "total-1").width());
     assertEquals(x(app, find(app, "column-2")), x(app, find(app, "total-2")));
+  }
+
+  @Test
+  void footerKeepsRoomForTheBarBelowItOnlyWhileTheGridScrollsSideways() throws IOException {
+    Orders orders = Orders.typed(T, 2);
+    orders.more = o -> o.footer(column -> new DataGrid.Total(null, "1")).empty(col());
+    App<Orders> app = start(orders);
+    float strip = T.scrollbars().strip();
+    // The content is as wide as the columns and the strip for the rows' bar on the right.
+    float fits = find(app, "orders").width() - orders.widths[0] - strip;
+    for (float width : new float[] {fits, fits + 1}) {
+      orders.widths[1] = width;
+      app.invalidate();
+      app.frame();
+      boolean scrolls = width > fits;
+      El grid = find(app, "orders");
+      assertEquals(scrolls, grid.horizontalBar() != null, "bar at " + width);
+      El footer = find(app, "footer");
+      assertEquals(T.grid().rowHeight() + T.size().stroke(), footer.height(), "as the header");
+      float below = y(app, grid) + grid.height() - y(app, footer) - footer.height();
+      assertEquals(scrolls ? strip : 0, below, "room below the footer at " + width);
+      orders.count = 0;
+      app.invalidate();
+      app.frame();
+      El empty = find(app, "empty");
+      assertEquals(y(app, find(app, "footer")), y(app, empty) + empty.height(), "empty view");
+      orders.count = 1_000_000;
+    }
+    // Given less height than its header, footer and room, the grid is as tall as them.
+    Script.run("size 560 60\nframe", app, out);
+    assertTrue(
+        y(app, find(app, "footer")) + find(app, "footer").height()
+            <= y(app, find(app, "footer-room")),
+        "the footer above its room");
+    // A grid of no height of its own is as tall as its rows: in a column, in a row, and alone.
+    orders.count = 3;
+    List<Function<El, El>> places =
+        List.of(grid -> col().child(grid), grid -> row().child(grid), grid -> grid);
+    for (var place : places) {
+      App<Orders> small =
+          new App<>(orders, o -> place.apply(o.grid())).provide(Theme.CURRENT, o -> o.theme);
+      run(small, "frame");
+      assertEquals(3 * T.grid().rowHeight(), find(small, "rows").height());
+    }
   }
 
   private static Theme theme(String name) {

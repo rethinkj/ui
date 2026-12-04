@@ -2986,6 +2986,11 @@ public final class DataGrid {
       this.room = bars.strip();
     }
 
+    /** The content's width: the columns and the strip for the rows' bar on the right. */
+    float contentWidth() {
+      return xs[columns.size()] + room;
+    }
+
     float fixedWidth() {
       return xs[frozen];
     }
@@ -3140,7 +3145,7 @@ public final class DataGrid {
       body.onDrag(d -> drag(b, d));
     }
 
-    El content = col().key("content").w(b.xs[columns.size()] + b.room);
+    El content = col().key("content").w(b.contentWidth());
     if (b.edits && sel.isEditing()) {
       GridEdit.anchor(b, content); // first, so that what lies over it takes the presses
     }
@@ -3150,35 +3155,53 @@ public final class DataGrid {
       content.child(el().key("find-room").h(findStrip).shrink(0));
     }
     content.child(body);
-    if (options.totals != null) {
-      content.child(footer(b));
+    El footer = options.totals == null ? null : footer(b);
+    if (footer != null) {
+      content.child(footer);
     }
     if (options.fit != null) {
       fitting(b, content);
     }
     content.style().minWidth = Len.percent(1); // the rows reach across a grid wider than them
     // Header and rows scroll sideways together in the grid; the rows scroll up and down alone.
-    El grid = row()
+    El grid = (footer == null ? row() : col())
         .role("grid")
         .scrollBoth()
         .scrollbars(theme.scrollbars())
         .fill(g.row())
         .child(content);
+    if (footer != null) {
+      // In a column the content is as tall as the grid, or as its rows in a grid without a
+      // height, and shrinks by the room below the footer. The grid then scrolls only sideways, as
+      // an area does not shrink its children along the axis it scrolls on, and is at least as tall
+      // as the header, the footer and the room.
+      float bands = header.style().height.pixelsOrZero()
+          + findStrip
+          + footer.style().height.pixelsOrZero();
+      content.style().basis = Len.percent(1);
+      content.style().minHeight = Len.px(bands);
+      grid.style().overflowY = Style.Overflow.VISIBLE;
+      grid.style().minHeight = Len.px(bands + b.room);
+      grid.child(footerRoom(b));
+    }
     if (b.rows == 0 && options.empty != null) {
       // Over the empty body and pinned sideways to the visible grid, so wider columns do not
       // push the view off-center while the header still scrolls above it. It scrolls where it is
       // taller than the room, as in a short grid under rows of filters.
       El middle = col().center().child(options.empty);
       middle.style().minHeight = Len.percent(1);
-      El empty =
-          col().key("empty").scroll().scrollbars(theme.scrollbars()).fixedX().child(middle);
-      Style s = empty.style();
+      El empty = col().key("empty").scroll().scrollbars(theme.scrollbars()).child(middle);
+      El pane = empty;
+      if (footer != null) { // above the footer and the room below it, where that shows
+        pane = col().child(empty.grow(1)).child(barRoom(b));
+      }
+      Style s = pane.fixedX().style();
       s.position = Style.Position.ABSOLUTE;
       s.left = Len.px(0);
       s.right = Len.px(0);
       s.top = Len.px(g.rowHeight() + theme.size().stroke());
-      s.bottom = Len.px(options.totals == null ? 0 : footerHeight(b));
-      grid.child(empty);
+      s.bottom = Len.px(footer == null ? 0 : footer.style().height.pixelsOrZero());
+      grid.child(pane);
     }
     b.grid = grid;
     if (options.commands != null) {
@@ -3240,17 +3263,28 @@ public final class DataGrid {
 
   private static El footer(Build b) {
     List<El> pinned = new ArrayList<>();
-    // Below its values the strip of the grid's bar along the bottom, which would lie over them.
     El footer = band(b, "footer", true, "footer-numbers", c -> footerCell(b, c), null, pinned)
-        .role("row")
-        .h(footerHeight(b))
-        .padding(0, 0, b.room, b.fixedWidth());
+        .role("row");
     pinned.forEach(footer::child);
     return footer;
   }
 
-  private static float footerHeight(Build b) {
-    return b.g.rowHeight() + b.theme.size().stroke() + b.room;
+  /**
+   * Below the footer the strip of the grid's bar along the bottom, which would lie over the
+   * totals, only while the grid scrolls sideways, as a Markdown table keeps room for its bar: the
+   * two parts of the content's width no longer share a line once they overflow the grid by more
+   * than the 1/64 px a scroll area lets pass, and the row gap between the two lines is the strip.
+   */
+  private static El footerRoom(Build b) {
+    return barRoom(b).key("footer-room").fill(b.g.header()).fixedX();
+  }
+
+  /** As tall as the strip while the grid scrolls sideways, else 0, in a box as wide as the grid. */
+  private static El barRoom(Build b) {
+    float width = b.contentWidth();
+    El room = row().wrap().shrink(0).child(col().w(width - 1)).child(col().w(1 - 1 / 64f));
+    room.style().rowGap = Len.px(b.room);
+    return room;
   }
 
   /**

@@ -1,6 +1,6 @@
 el 0,0 560x240
   el #orders role=grid label="Orders" 8,8 544x224 scroll 360,0 thumb-x 168.31,224 239.22x6
-    el #content -352,8 1228x224
+    el #content -352,8 1228x214
       el #header -352,8 1228x25
         el #column-1 role=columnheader label="customer_id" -172,8 127x24 pos=2/8
           text label="link" "\u{F4E3}" -168,12 16x16
@@ -453,7 +453,7 @@ el 0,0 560x240
           el #cell-29-0 role=gridcell 68,249 119x23 pos=1/8
             text "30" 169,253 14x16
           el 187,249 1x23
-      el #footer role=row -352,197 1228x35
+      el #footer role=row -352,197 1228x25
         el #total-1 role=gridcell label="customer_id" -172,198 127x24 pos=2/8
           text "AVG" -121,203 25x14
           text "2500.5" -92,202 43x16
@@ -478,3 +478,6 @@ el 0,0 560x240
           text "COUNT" 85,203 43x14
           text "1000000" 132,202 51x16
         el 187,198 1x24
+    el #footer-room 8,222 544x10
+      el 8,222 544x0
+      el 8,232 1x0
