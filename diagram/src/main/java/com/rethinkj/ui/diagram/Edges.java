@@ -147,7 +147,7 @@ final class Edges {
     // The boxes over bends and markers first, under every edge's runs, so that a run's band takes
     // the pointer where they overlap.
     for (Drawn shown : drawn) {
-      bendHovers(canvas, shown, view);
+      bendHovers(canvas, shown);
       markerHovers(canvas, shown, view, style);
     }
     for (Drawn shown : drawn) {
@@ -306,9 +306,6 @@ final class Edges {
     boolean legible = marker >= style.smallestMarker();
     Marker fromMarker = legible ? edge.fromMarker() : Marker.NONE;
     Marker toMarker = legible ? edge.toMarker() : Marker.NONE;
-    float vw = view.width();
-    float vh = view.height();
-    float markerPad = legible ? REACH * marker + stroke : 0;
     List<El> circles = null;
     for (int k = 0; k + 1 < n; k++) {
       float[] a = points[k];
@@ -331,16 +328,6 @@ final class Edges {
       float originY = vertical ? low : across - before;
       float bandW = vertical ? before + after : length;
       float bandH = vertical ? length : before + after;
-      // Always keep the first run (k == 0) because it carries the edge's key, role and label;
-      // skip later runs that lie completely outside the viewport.
-      float pad = k == n - 2 ? markerPad : 0;
-      if (k > 0
-          && (originX + bandW + pad < 0
-              || originY + bandH + pad < 0
-              || originX - pad > vw
-              || originY - pad > vh)) {
-        continue;
-      }
       float lineAt = Math.min(start, end) - low;
       float lineLength = Math.abs(end - start);
       El band = el().absolute(originX, originY).size(bandW, bandH);
@@ -363,27 +350,13 @@ final class Edges {
         if (fromMarker != Marker.NONE) {
           marks = new ArrayList<>(2);
           if (circles == null) circles = new ArrayList<>(2);
-          marker(
-              fromMarker,
-              a,
-              b,
-              marker,
-              stroke,
-              color,
-              theme,
-              marks,
-              circles,
-              originX,
-              originY,
-              vw,
-              vh);
+          marker(fromMarker, a, b, marker, stroke, color, theme, marks, circles, originX, originY);
         }
       }
       if (k == n - 2 && toMarker != Marker.NONE) {
         if (marks == null) marks = new ArrayList<>(2);
         if (circles == null) circles = new ArrayList<>(2);
-        marker(
-            toMarker, b, a, marker, stroke, color, theme, marks, circles, originX, originY, vw, vh);
+        marker(toMarker, b, a, marker, stroke, color, theme, marks, circles, originX, originY);
       }
       if (marks != null && !marks.isEmpty()) {
         band.segments(marks);
@@ -395,10 +368,7 @@ final class Edges {
     }
     for (int k = 1; k + 1 < n; k++) {
       if (radii[k] > 0) {
-        El arc = bend(points[k - 1], points[k], points[k + 1], radii[k], width, color, vw, vh);
-        if (arc != null) {
-          canvas.child(arc);
-        }
+        canvas.child(bend(points[k - 1], points[k], points[k + 1], radii[k], width, color));
       }
     }
     if (circles != null) {
@@ -460,22 +430,20 @@ final class Edges {
     float stroke = Math.clamp(marker / 5, 1, shown.width);
     float[][] points = shown.points;
     int n = points.length;
-    hover(canvas, shown, shown.edge.fromMarker(), points[0], points[1], marker, stroke, view);
-    hover(canvas, shown, shown.edge.toMarker(), points[n - 1], points[n - 2], marker, stroke, view);
+    hover(canvas, shown, shown.edge.fromMarker(), points[0], points[1], marker, stroke);
+    hover(canvas, shown, shown.edge.toMarker(), points[n - 1], points[n - 2], marker, stroke);
   }
 
   /**
    * Under the runs, a box over each bend too wide for the bands of its runs to reach its middle,
    * which shows the edge's tooltip there.
    */
-  private static void bendHovers(El canvas, Drawn shown, View view) {
+  private static void bendHovers(El canvas, Drawn shown) {
     Edge edge = shown.edge;
     if (edge.label() == null) {
       return;
     }
     float[][] points = shown.points;
-    float vw = view.width();
-    float vh = view.height();
     for (int k = 1; k + 1 < points.length; k++) {
       float radius = shown.radii[k];
       // The bands of its runs as narrowed beside other runs.
@@ -495,15 +463,11 @@ final class Edges {
       float y1 = corner[1] - inY * radius;
       float x2 = corner[0] + outX * radius;
       float y2 = corner[1] + outY * radius;
-      float bx = Math.min(x1, x2);
-      float by = Math.min(y1, y2);
-      float bw = Math.abs(x2 - x1);
-      float bh = Math.abs(y2 - y1);
-      if (bx + bw < 0 || by + bh < 0 || bx > vw || by > vh) {
-        continue;
-      }
-      canvas.child(
-          Tooltip.tooltip(el().absolute(bx, by).size(bw, bh), edge.label(), shown.tooltipOptions));
+      canvas.child(Tooltip.tooltip(
+          el().absolute(Math.min(x1, x2), Math.min(y1, y2))
+              .size(Math.abs(x2 - x1), Math.abs(y2 - y1)),
+          edge.label(),
+          shown.tooltipOptions));
     }
   }
 
@@ -513,14 +477,7 @@ final class Edges {
    * the others.
    */
   private static void hover(
-      El canvas,
-      Drawn shown,
-      Marker marker,
-      float[] end,
-      float[] next,
-      float size,
-      float width,
-      View view) {
+      El canvas, Drawn shown, Marker marker, float[] end, float[] next, float size, float width) {
     if (marker == Marker.NONE) {
       return;
     }
@@ -528,12 +485,10 @@ final class Edges {
     float length = reach(marker) * size + width / 2 + 1; // and the pixel a bar may round to
     float half = SPREAD * size + width / 2;
     float left = direction < 0 ? end[0] - length : end[0];
-    float top = end[1] - half;
-    if (left + length < 0 || top + 2 * half < 0 || left > view.width() || top > view.height()) {
-      return;
-    }
     canvas.child(Tooltip.tooltip(
-        el().absolute(left, top).size(length, 2 * half), shown.edge.label(), shown.tooltipOptions));
+        el().absolute(left, end[1] - half).size(length, 2 * half),
+        shown.edge.label(),
+        shown.tooltipOptions));
   }
 
   /** How far a run stops short of a bend with this radius: a pixel under it. */
@@ -551,29 +506,22 @@ final class Edges {
   }
 
   /** A quarter of a ring whose middle runs from one run's end to the next run's start. */
-  private static El bend(
-      float[] a, float[] b, float[] c, float radius, float width, int color, float vw, float vh) {
+  private static El bend(float[] a, float[] b, float[] c, float radius, float width, int color) {
     float inX = Math.signum(b[0] - a[0]);
     float inY = Math.signum(b[1] - a[1]);
     float outX = Math.signum(c[0] - b[0]);
     float outY = Math.signum(c[1] - b[1]);
     float centerX = b[0] - inX * radius + outX * radius;
     float centerY = b[1] - inY * radius + outY * radius;
-    float outer = radius + width / 2;
-    float x = centerX - outer;
-    float y = centerY - outer;
-    float size = 2 * outer;
-    if (x + size < 0 || y + size < 0 || x > vw || y > vh) {
-      return null;
-    }
     // From the center, the arc runs between the directions back along the outgoing run and along
     // the incoming one.
     float first = turn(-outX, -outY);
     float second = turn(inX, inY);
     float start = (first + 0.25f) % 1 == second ? first : second;
+    float outer = radius + width / 2;
     return el().inert()
-        .absolute(x, y)
-        .size(size, size)
+        .absolute(centerX - outer, centerY - outer)
+        .size(2 * outer, 2 * outer)
         .radius(outer)
         .border(width, color)
         .arc(start, 0.25f);
@@ -605,9 +553,7 @@ final class Edges {
       List<Segment> marks,
       List<El> circles,
       float originX,
-      float originY,
-      float vw,
-      float vh) {
+      float originY) {
     float direction = Math.signum(next[0] - end[0]);
     if (direction == 0) {
       direction = 1; // a run of no length: the line leaves to the right
@@ -623,9 +569,7 @@ final class Edges {
       }
       case ZERO_OR_ONE -> {
         bar(marks, x + direction * NEAR * size, y, spread, width, color);
-        El ring =
-            circle(end[0] + direction * CIRCLE * size, end[1], size, width, color, theme, vw, vh);
-        if (ring != null) circles.add(ring);
+        circles.add(circle(end[0] + direction * CIRCLE * size, end[1], size, width, color, theme));
       }
       case ONE_OR_MANY -> {
         foot(marks, x, y, direction * size, spread, width, color);
@@ -633,9 +577,7 @@ final class Edges {
       }
       case ZERO_OR_MANY -> {
         foot(marks, x, y, direction * size, spread, width, color);
-        El ring =
-            circle(end[0] + direction * CIRCLE * size, end[1], size, width, color, theme, vw, vh);
-        if (ring != null) circles.add(ring);
+        circles.add(circle(end[0] + direction * CIRCLE * size, end[1], size, width, color, theme));
       }
       case ARROW -> {
         marks.add(new Segment(x, y, x + direction * size, y - spread, width, color));
@@ -657,12 +599,8 @@ final class Edges {
     marks.add(new Segment(x + length, y, x, y + spread, width, color));
   }
 
-  private static El circle(
-      float x, float y, float size, float width, int color, Theme theme, float vw, float vh) {
+  private static El circle(float x, float y, float size, float width, int color, Theme theme) {
     float radius = CIRCLE_RADIUS * size + width / 2;
-    if (x + radius < 0 || y + radius < 0 || x - radius > vw || y - radius > vh) {
-      return null;
-    }
     return el().inert()
         .absolute(x - radius, y - radius)
         .size(2 * radius, 2 * radius)
