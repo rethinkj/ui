@@ -279,6 +279,26 @@ final class Overlays {
   }
   // docs:end toasts-handlers
 
+  void openExport() {
+    said = "open-export";
+  }
+
+  void showInFolder() {
+    said = "show-in-folder";
+  }
+
+  // docs:start toasts-structured
+  void exported() {
+    toasts.show(
+        Callout.Kind.SUCCESS,
+        "Export finished",
+        Toasts.options()
+            .text("Wrote 4,280 rows to customers.csv in the exports folder.")
+            .action("Open", this::openExport)
+            .action("Show in folder", this::showInFolder));
+  }
+  // docs:end toasts-structured
+
   void format() {
     said = "format";
   }
@@ -639,7 +659,13 @@ final class Overlays {
                 Button.button(SECONDARY, "Fail", state::failed)))
         .overlay(state.toasts.view());
     // docs:end toasts
-    return root;
+    return root.onKey(key -> {
+      if (key.name().equals("F6") && key.modifiers() == 0) {
+        state.exported();
+        return true;
+      }
+      return false;
+    });
   }
 
   /** A model an app offers, as the filter list's example lists them. */
