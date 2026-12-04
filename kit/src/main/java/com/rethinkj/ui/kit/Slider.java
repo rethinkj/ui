@@ -46,7 +46,7 @@ public final class Slider {
 
   /** Optional snap detents, value readout and leading or trailing slots of a {@link Slider}. */
   public static final class Options {
-    private int[] detents;
+    private int[] detents = {};
     private IntFunction<String> readout;
     private El leading;
     private El trailing;
@@ -58,7 +58,7 @@ public final class Slider {
      * {@code [min, max]} are ignored, and a detent need not lie on the step grid.
      */
     public Options detents(int... values) {
-      this.detents = values == null || values.length == 0 ? null : values.clone();
+      this.detents = values == null ? new int[0] : values.clone();
       return this;
     }
 
@@ -167,22 +167,20 @@ public final class Slider {
         .radius(track / 2)
         .fill(enabled ? theme.border().strong() : theme.border().divider())
         .child(done);
-    if (detents != null) {
-      float tickW = theme.size().stroke();
-      float tickH = track + 2 * theme.space().xs();
-      for (int detent : detents) {
-        float detentShare = (float) ((double) ((long) detent - min) / range);
-        int tickColor = !enabled
-            ? theme.border().divider()
-            : detent <= at ? theme.accent().color() : theme.border().strong();
-        El tick = el().size(tickW, tickH).radius(tickW / 2).fill(tickColor);
-        Style tickPlace = tick.style();
-        tickPlace.position = Style.Position.ABSOLUTE;
-        tickPlace.left = Len.percent(detentShare);
-        tickPlace.top = Len.px((track - tickH) / 2);
-        tickPlace.marginLeft = Len.px(-tickW * detentShare);
-        rail.child(tick);
-      }
+    float tickW = theme.size().stroke();
+    float tickH = track + 2 * theme.space().xs();
+    for (int detent : detents) {
+      float detentShare = (float) ((double) ((long) detent - min) / range);
+      int tickColor = !enabled
+          ? theme.border().divider()
+          : detent <= at ? theme.accent().color() : theme.border().strong();
+      El tick = el().size(tickW, tickH).radius(tickW / 2).fill(tickColor);
+      Style tickPlace = tick.style();
+      tickPlace.position = Style.Position.ABSOLUTE;
+      tickPlace.left = Len.percent(detentShare);
+      tickPlace.top = Len.px((track - tickH) / 2);
+      tickPlace.marginLeft = Len.px(-tickW * detentShare);
+      rail.child(tick);
     }
     rail.child(thumb);
 
@@ -286,7 +284,7 @@ public final class Slider {
         }
       }
       // On a detent, only in the key's direction: one above the last stop must not drop back to it.
-      boolean onDetent = detents != null && Arrays.binarySearch(detents, at) >= 0;
+      boolean onDetent = Arrays.binarySearch(detents, at) >= 0;
       boolean up = switch (k.name()) {
         case "ArrowRight", "ArrowUp", "PageUp", "End" -> true;
         default -> false;
@@ -329,21 +327,17 @@ public final class Slider {
     return text == null ? "" : text;
   }
 
-  /** Sorted, distinct detents inside {@code [min, max]}, or null when none remain. */
+  /** Sorted, distinct detents inside {@code [min, max]}. */
   private static int[] validDetents(int[] raw, int min, int max) {
-    if (raw == null || raw.length == 0) {
-      return null;
-    }
-    int[] filtered =
-        Arrays.stream(raw).filter(v -> v >= min && v <= max).distinct().sorted().toArray();
-    return filtered.length == 0 ? null : filtered;
+    return Arrays.stream(raw)
+        .filter(v -> v >= min && v <= max)
+        .distinct()
+        .sorted()
+        .toArray();
   }
 
   /** The nearest detent in {@code dir} ({@code +1} up, {@code -1} down) from {@code at}, or null. */
   private static Integer nextDetent(int[] detents, int at, int dir) {
-    if (detents == null) {
-      return null;
-    }
     if (dir > 0) {
       for (int d : detents) {
         if (d > at) {
@@ -367,7 +361,7 @@ public final class Slider {
   private static int snapWithDetents(
       double railX, double railW, int min, int max, int step, int[] detents, double radius) {
     long range = (long) max - min;
-    if (detents != null && railW > 0) {
+    if (railW > 0) {
       int best = 0;
       double bestDist = Double.POSITIVE_INFINITY;
       for (int d : detents) {
