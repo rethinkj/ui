@@ -203,6 +203,175 @@ final class Search {
   }
 
   /**
+   * The matches of {@code query} (compiled as {@code pattern}) from {@code from} to {@code to}, at
+   * most {@code limit} of them, searched until the deadline. Plain literal queries bypass regex
+   * evaluation while preserving exact grapheme-boundary and Unicode simple case-folding semantics.
+   */
+  static Matches scan(
+      Query query, Pattern pattern, String text, int from, int to, int limit, long deadline) {
+    if (!query.regex() && !query.wholeWord() && !query.text().isEmpty()) {
+      String needle = query.text();
+      if (query.matchCase()) {
+        return scanLiteralExact(needle, text, from, to, limit, deadline);
+      }
+      if (isAscii(needle)) {
+        return scanLiteralAsciiIgnoreCase(needle, text, from, to, limit, deadline);
+      }
+    }
+    return scan(pattern, text, from, to, limit, deadline);
+  }
+
+  private static boolean isAscii(String s) {
+    for (int i = 0; i < s.length(); i++) {
+      if (s.charAt(i) >= 128) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static Matches scanLiteralExact(
+      String needle, String text, int from, int to, int limit, long deadline) {
+    int len = needle.length();
+    int lastStart = to - len;
+    if (lastStart < from) {
+      return Matches.NONE;
+    }
+    int[] starts = new int[16];
+    int[] ends = new int[16];
+    int n = 0;
+    Graphemes graphemes = new Graphemes(text);
+    int pos = from;
+    int checks = 0;
+    while (pos <= lastStart) {
+      int at = text.indexOf(needle, pos, to);
+      if (at < 0) {
+        break;
+      }
+      if ((++checks & 0x3F) == 0
+          && (System.nanoTime() - deadline > 0 || Thread.currentThread().isInterrupted())) {
+        return new Matches(starts, ends, n, false, true);
+      }
+      int end = at + len;
+      if (graphemes.boundary(at) && graphemes.boundary(end)) {
+        if (n == limit) {
+          return new Matches(starts, ends, n, true, false);
+        }
+        if (n == starts.length) {
+          starts = Arrays.copyOf(starts, n * 2);
+          ends = Arrays.copyOf(ends, n * 2);
+        }
+        starts[n] = at;
+        ends[n] = end;
+        n++;
+        pos = end;
+      } else {
+        pos = at + 1;
+      }
+    }
+    return n == 0 ? Matches.NONE : new Matches(starts, ends, n, false, false);
+  }
+
+  private static Matches scanLiteralAsciiIgnoreCase(
+      String needle, String text, int from, int to, int limit, long deadline) {
+    int len = needle.length();
+    int lastStart = to - len;
+    if (lastStart < from) {
+      return Matches.NONE;
+    }
+    char[] lower = new char[len];
+    for (int i = 0; i < len; i++) {
+      char c = needle.charAt(i);
+      lower[i] = (c >= 'A' && c <= 'Z') ? (char) (c | 32) : c;
+    }
+    int[] shift = null;
+    if (len >= 2) {
+      shift = new int[128];
+      Arrays.fill(shift, len);
+      for (int i = 0; i < len - 1; i++) {
+        char c = lower[i];
+        int step = len - 1 - i;
+        shift[c] = step;
+        if (c >= 'a' && c <= 'z') {
+          shift[c & ~32] = step;
+        }
+      }
+    }
+    char lastCh = lower[len - 1];
+    char lastUpper = (lastCh >= 'a' && lastCh <= 'z') ? (char) (lastCh & ~32) : lastCh;
+    boolean lastSpecial = lastCh == 'i' || lastCh == 'k' || lastCh == 's';
+    int[] starts = new int[16];
+    int[] ends = new int[16];
+    int n = 0;
+    Graphemes graphemes = new Graphemes(text);
+    int nextDeadlineCheck = from + 4096;
+    int i = from;
+    while (i <= lastStart) {
+      if (i >= nextDeadlineCheck) {
+        nextDeadlineCheck = i + 4096;
+        if (System.nanoTime() - deadline > 0 || Thread.currentThread().isInterrupted()) {
+          return new Matches(starts, ends, n, false, true);
+        }
+      }
+      char tail = text.charAt(i + len - 1);
+      if (tail != lastCh
+          && tail != lastUpper
+          && (!lastSpecial || tail < 128 || !matchesSpecialAscii(tail, lastCh))) {
+        i += (shift != null && tail < 128) ? shift[tail] : 1;
+        continue;
+      }
+      boolean matched = true;
+      for (int j = len - 2; j >= 0; j--) {
+        if (!matchesAsciiLower(text.charAt(i + j), lower[j])) {
+          matched = false;
+          break;
+        }
+      }
+      if (!matched) {
+        i += (shift != null && tail < 128) ? shift[tail] : 1;
+        continue;
+      }
+      int end = i + len;
+      if (graphemes.boundary(i) && graphemes.boundary(end)) {
+        if (n == limit) {
+          return new Matches(starts, ends, n, true, false);
+        }
+        if (n == starts.length) {
+          starts = Arrays.copyOf(starts, n * 2);
+          ends = Arrays.copyOf(ends, n * 2);
+        }
+        starts[n] = i;
+        ends[n] = end;
+        n++;
+        i = end;
+      } else {
+        i++;
+      }
+    }
+    return n == 0 ? Matches.NONE : new Matches(starts, ends, n, false, false);
+  }
+
+  private static boolean matchesAsciiLower(char c, char lowerNeedle) {
+    if (c == lowerNeedle) {
+      return true;
+    }
+    if (c >= 'A' && c <= 'Z') {
+      return (c | 32) == lowerNeedle;
+    }
+    return c >= 128 && matchesSpecialAscii(c, lowerNeedle);
+  }
+
+  // Only U+0130/U+0131 ('i'), U+212A ('k') and U+017F ('s') fold to ASCII under UNICODE_CASE.
+  private static boolean matchesSpecialAscii(char c, char lowerNeedle) {
+    return switch (lowerNeedle) {
+      case 'i' -> c == '\u0130' || c == '\u0131';
+      case 'k' -> c == '\u212A';
+      case 's' -> c == '\u017F';
+      default -> false;
+    };
+  }
+
+  /**
    * The matches of {@code pattern} from {@code from} to {@code to}, at most {@code limit} of them,
    * searched until the deadline.
    */

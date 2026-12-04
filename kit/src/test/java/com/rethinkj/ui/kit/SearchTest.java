@@ -21,7 +21,7 @@ class SearchTest {
 
   private static List<String> found(String text, Search.Query query) {
     Pattern p = query.compile();
-    Search.Matches m = Search.scan(p, text, 0, text.length(), 1000, Search.deadline(5000));
+    Search.Matches m = Search.scan(query, p, text, 0, text.length(), 1000, Search.deadline(5000));
     List<String> out = new ArrayList<>();
     for (int i = 0; i < m.count(); i++) {
       out.add(m.starts()[i] + ":" + text.substring(m.starts()[i], m.ends()[i]));
@@ -50,6 +50,12 @@ class SearchTest {
         "ß finds the capital ẞ, but not the two letters SS");
     assertEquals(2, found(text, plain("σίσυφος")).size());
     assertEquals(List.of("6:ärger"), found(text, new Search.Query("ärger", true, false, false)));
+    assertEquals(
+        List.of("0:İ", "2:ı", "4:I"),
+        found("\u0130 \u0131 I", plain("i")),
+        "ASCII i matches dotted and dotless Turkish I");
+    assertEquals(List.of("0:K", "2:k"), found("\u212A k", plain("k")));
+    assertEquals(List.of("0:ſ", "2:S"), found("\u017F S", plain("s")));
   }
 
   @Test

@@ -633,7 +633,13 @@ public final class Find {
     if (text.length() <= SYNC_CHARS) {
       state.cancel();
       state.matches = Search.scan(
-          pattern, text, target.from(), target.to(), LIMIT, Search.deadline(SYNC_MILLIS));
+          target.query(),
+          pattern,
+          text,
+          target.from(),
+          target.to(),
+          LIMIT,
+          Search.deadline(SYNC_MILLIS));
       state.searched = text;
       state.searchedFor = target;
       return;
@@ -649,7 +655,13 @@ public final class Find {
     state.work = app.background(
         "Find",
         () -> Search.scan(
-            pattern, text, target.from(), target.to(), LIMIT, Search.deadline(BACKGROUND_MILLIS)),
+            target.query(),
+            pattern,
+            text,
+            target.from(),
+            target.to(),
+            LIMIT,
+            Search.deadline(BACKGROUND_MILLIS)),
         matches -> {
           state.work = null;
           state.working = null;
@@ -1110,7 +1122,8 @@ public final class Find {
           int from = Math.max(start, target.from());
           int to = Math.min(end, target.to());
           if (from < to) {
-            Search.Matches here = Search.scan(pattern, text, from, to, LIMIT, Search.deadline(1));
+            Search.Matches here =
+                Search.scan(state.search(), pattern, text, from, to, LIMIT, Search.deadline(1));
             state.slow |= here.stopped();
             for (int i = 0; i < here.count(); i++) {
               mark(out, start, end, here.starts()[i], here.ends()[i], s, e, code, edge);
