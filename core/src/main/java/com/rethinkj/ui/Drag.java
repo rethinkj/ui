@@ -7,16 +7,27 @@ import com.rethinkj.ui.window.Windows;
  * element and moved more than {@link #THRESHOLD} logical pixels from there along either axis with
  * the button held.
  *
+ * <p>Position and size refer to different trees when input queues within one frame. {@code x}
+ * and {@code y} are measured in the tree the step goes to, the one that hit testing and the other
+ * handlers of the moment see: {@link App} builds the view again between queued inputs, so after
+ * an earlier input of the same frame changed the layout, that tree was never drawn. This keeps
+ * the position consistent with the geometry a handler reads from that tree, not with what it kept
+ * from the press or an earlier step, and with a handler that moves its own element. {@code
+ * width} and {@code height} are those of the last drawn frame, what the user aims at, for a
+ * handler that maps the pointer onto a value; they catch up at the end of each frame. Where a
+ * layout change puts the two apart, they stay apart for the rest of that frame's queued steps, and
+ * the first step of the next frame agrees again.
+ *
  * @param phase which step this is
  * @param dx how far the pointer is from where it went down, in logical pixels, positive to the
  *     right
  * @param dy the same downwards
  * @param x where the pointer is in the element's content, in logical pixels: from the left of its
- *     border box as the last frame shows it, plus its own horizontal scroll offset; so in a scroll
- *     area, which content is under the pointer, also when the area scrolled during the drag. The
- *     wheel's scrolling of the frame that runs this step comes after it. NaN once the element has
- *     left the tree: for a cancel, and for the steps of a drag with a {@link El#dragPayload
- *     payload}, which goes on without it.
+ *     border box in the tree this step goes to, plus its own horizontal scroll offset; so in a
+ *     scroll area, which content is under the pointer, also when the area scrolled during the
+ *     drag. The wheel's scrolling of the frame that runs this step comes after it. NaN once the
+ *     element has left the tree: for a cancel, and for the steps of a drag with a {@link
+ *     El#dragPayload payload}, which goes on without it.
  * @param y the same downwards; a double, exact in a list of rows millions of pixels tall
  * @param screenX where the pointer is on the screen, in the units of {@link
  *     com.rethinkj.ui.window.Window#moveTo}: physical pixels on Windows and X11, on Wayland its
@@ -34,8 +45,9 @@ import com.rethinkj.ui.window.Windows;
  * @param outsideAll whether the pointer is outside every open window of the runner, also one that
  *     is no drop target; false without a runner, and on Wayland, whose windows' places nobody knows,
  *     outside the drag's own window alone
- * @param width the width of the element's border box as the last frame shows it, in logical pixels;
- *     NaN once the element has left the tree, as for {@code x}
+ * @param width the width of the element's border box as the last drawn frame shows it, in logical
+ *     pixels; until the end of the frame the pointer went down in, as the tree of the press shows
+ *     it. NaN once the element has left the tree, as for {@code x}
  * @param height the same for its height
  */
 public record Drag(

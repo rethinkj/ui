@@ -46,6 +46,8 @@ frame
 snap choices
 
 key Escape
+frame
+advance 1
 key Insert                         # a new row after the cursor's
 key ArrowDown
 key ArrowDown

@@ -9,6 +9,8 @@ el 0,0 520x300
         text "Commit" 430,25 48x16
     el #orders role=grid label="Orders" 13,53 494x234 focused
       el #content 13,53 494x234
+        el #edit-layer 13,53 494x234
+          el #edit-anchor 13,53 0x0
         el #header 13,53 494x25
           el #column-0 role=columnheader label="id" 13,53 79x24 pos=1/4
             text label="number_symbol" "\u{F57C}" 57,57 16x16

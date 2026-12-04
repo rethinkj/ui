@@ -71,6 +71,12 @@ final class GridEdit {
     String refused;
     int refusedRow = -1;
     int refusedColumn = -1;
+    // Where the edit popup anchor last stood, kept while closed so a leaving popup does not jump.
+    float anchorX;
+    float anchorY;
+    float anchorWidth;
+    float anchorHeight;
+    boolean anchorFixed;
 
     /** Closes the editor without handing on what it holds. */
     void cancel() {
@@ -1272,32 +1278,49 @@ final class GridEdit {
   }
 
   /**
-   * For the list of an enumeration and the field of several lines, which are overlays that take
-   * the focus and so cannot lie in a row: an element over the cell, first in the grid's content,
-   * that they hang on. It moves sideways with the content; up and down it is where the cell was
-   * when the view was built.
+   * For the list of an enumeration, the calendar and the field of several lines, which are overlays
+   * that take the focus and so cannot lie in a row: an element over the cell, first in the grid's
+   * content, that they hang on. Kept mounted across open and close so the overlays enter and leave
+   * with their fade and slide; while closed it stays where it last stood so a leaving popup does
+   * not jump. It moves sideways with the content; up and down it is where the cell was when the
+   * view was built.
    */
   static void anchor(Build b, El content) {
     Selection sel = b.sel;
-    Column c = b.columns.get(sel.edit.column);
-    float stroke = b.theme.size().stroke();
-    float height = b.g.rowHeight() - stroke;
-    El overlay = sel.edit.mode.overlay(b, c, height);
-    if (overlay == null) {
-      return;
+    El overlay = null;
+    if (sel.isEditing()) {
+      Column c = b.columns.get(sel.edit.column);
+      float stroke = b.theme.size().stroke();
+      float height = b.g.rowHeight() - stroke;
+      overlay = sel.edit.mode.overlay(b, c, height);
+      if (overlay != null) {
+        double top = b.g.rowHeight()
+            + stroke
+            + GridFind.strip(b)
+            + (double) sel.edit.row * b.g.rowHeight()
+            - sel.rowsScroll.y();
+        sel.edit.anchorX = b.xs[sel.edit.column];
+        sel.edit.anchorY = (float) top;
+        sel.edit.anchorWidth = Math.max(c.width() - stroke, 1);
+        sel.edit.anchorHeight = height;
+        sel.edit.anchorFixed = sel.edit.column < b.frozen;
+      }
     }
-    double top = b.g.rowHeight()
-        + stroke
-        + GridFind.strip(b)
-        + (double) sel.edit.row * b.g.rowHeight()
-        - sel.rowsScroll.y();
     El anchor = el().key("edit-anchor")
-        .absolute(b.xs[sel.edit.column], (float) top)
-        .size(Math.max(c.width() - stroke, 1), height);
-    if (sel.edit.column < b.frozen) {
+        .absolute(sel.edit.anchorX, sel.edit.anchorY)
+        .size(sel.edit.anchorWidth, sel.edit.anchorHeight);
+    if (sel.edit.anchorFixed) {
       anchor.fixedX();
     }
-    content.child(anchor.overlay(overlay));
+    if (overlay != null) {
+      anchor.overlay(overlay);
+    }
+    // In a clipping layer over the content, so that where it last stood scrolls the grid no further
+    // once a column is hidden or the grid shrinks; overlays lie outside its clip.
+    El layer = el().key("edit-layer").absolute(0, 0).clip().child(anchor);
+    layer.style().width = Len.percent(1);
+    layer.style().height = Len.percent(1);
+    content.child(layer);
   }
 
   /** The choices of an enumeration, and NULL where the column allows it, after a line. */
@@ -1381,13 +1404,17 @@ final class GridEdit {
     Theme theme = b.theme;
     List<FilterList.Entry> entries = searchEntries(b, c);
     FilterList.Shown shown = FilterList.shown(sel.edit.search, FilterList.Entries.of(entries));
-    return Popup.frame(theme, col())
-        .key("choices")
-        .minSize(theme.size().field(), 0) // as a combo box's, wider than a narrow column
-        .padding(theme.space().s())
-        .keepFocus()
-        .dismissGroup(sel.edit.search)
-        .side(Side.BOTTOM, Style.Align.STRETCH, theme.space().xs())
+    return Popup.side(
+            theme,
+            Popup.frame(theme, col())
+                .key("choices")
+                .minSize(theme.size().field(), 0) // as a combo box's, wider than a narrow column
+                .padding(theme.space().s())
+                .keepFocus()
+                .dismissGroup(sel.edit.search),
+            Side.BOTTOM,
+            Style.Align.STRETCH,
+            theme.space().xs())
         .onDismiss(sel::cancelEdit)
         .child(FilterList.list(
             theme,
@@ -1436,7 +1463,8 @@ final class GridEdit {
   private static El choices(Build b, Column c) {
     Selection sel = b.sel;
     List<Menu.Item> items = choiceItems(b, c);
-    El menu = Menu.menu(sel.edit.choices, items).side(Side.BOTTOM, Style.Align.STRETCH, 0);
+    El menu = Popup.side(
+        b.theme, Menu.menu(sel.edit.choices, items), Side.BOTTOM, Style.Align.STRETCH, 0);
     Predicate<Key> own = menu.onKey();
     return menu.onDismiss(sel::cancelEdit).onKey(k -> {
       int mods = k.modifiers();
@@ -1509,15 +1537,18 @@ final class GridEdit {
           .label(sel.edit.error)
           .color(theme.status().danger()));
     }
-    return panel
-        .child(row()
+    return Popup.side(
+        theme,
+        panel.child(row()
             .align(Style.Align.CENTER)
             .gap(theme.space().s())
             .children(
                 Label.label(Label.Variant.MUTED, b.texts.toSave(b.texts.keys("Ctrl", "Enter")))
                     .grow(1),
                 Button.button(Button.Variant.SECONDARY, b.texts.cancel(), sel::cancelEdit),
-                Button.button(Button.Variant.PRIMARY, b.texts.save(), () -> commit(b, Move.NONE))))
-        .side(Side.BOTTOM, Style.Align.START, -height);
+                Button.button(Button.Variant.PRIMARY, b.texts.save(), () -> commit(b, Move.NONE)))),
+        Side.BOTTOM,
+        Style.Align.START,
+        -height);
   }
 }

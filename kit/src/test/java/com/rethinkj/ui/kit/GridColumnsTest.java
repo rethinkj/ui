@@ -260,6 +260,70 @@ class GridColumnsTest {
     assertEquals(List.of(), ledger.sort, "a drag sorts nothing");
   }
 
+  /**
+   * The chooser opened from a header cell fades and slides in and out without jumping, and its
+   * anchor widens nothing once that column is hidden.
+   */
+  @Test
+  void theHeadersColumnChooserFadesAndSlidesInAndOut() throws IOException {
+    float offset = T.space().s();
+    Ledger ledger = new Ledger(T, 40);
+    App<Ledger> app = start(ledger, out);
+    Script.run("""
+        size 1000 420 scale 2
+        frame
+        press #column-7 right
+        frame
+        advance 0.25
+        frame
+        press label="Columns…"
+        frame""", app, out);
+    com.rethinkj.ui.El chooser = chooserOverlay(app);
+    assertEquals(0, chooser.opacity(), "starts transparent");
+    assertEquals(-offset, chooser.shownSlideY(), "starts slid toward the header");
+
+    Script.run("advance 0.05\nframe", app, out);
+    chooser = chooserOverlay(app);
+    assertTrue(chooser.opacity() > 0 && chooser.opacity() < 1, "mid-enter: " + chooser.opacity());
+    assertTrue(
+        chooser.shownSlideY() > -offset && chooser.shownSlideY() < 0,
+        "mid-enter slide: " + chooser.shownSlideY());
+
+    Script.run("advance 0.25\nframe", app, out);
+    chooser = chooserOverlay(app);
+    assertEquals(1, chooser.opacity());
+    assertEquals(0.0f, chooser.shownSlideY());
+    float restX = chooser.x();
+    float restY = chooser.y();
+
+    Script.run("key Escape\nframe\nadvance 0.05\nframe", app, out);
+    chooser = chooserOverlay(app);
+    assertTrue(chooser.isExiting(), "fading out");
+    assertTrue(chooser.opacity() > 0 && chooser.opacity() < 1, "mid-exit: " + chooser.opacity());
+    assertTrue(
+        chooser.shownSlideY() > -offset && chooser.shownSlideY() < 0,
+        "mid-exit slide: " + chooser.shownSlideY());
+    assertEquals(restX, chooser.x(), "leaving chooser stays at its header");
+    assertEquals(restY, chooser.y(), "leaving chooser stays below the header");
+
+    Script.run("advance 0.25\nframe", app, out);
+    assertTrue(app.tree().shownOverlays().isEmpty());
+
+    app.post(() -> ledger.layout.hide(7));
+    run(app, "await\nframe");
+    String dump = app.tree().dump();
+    assertTrue(
+        dump.lines().anyMatch(line -> line.contains("#chooser-anchor") && line.endsWith(" 0x0")),
+        dump);
+  }
+
+  private static com.rethinkj.ui.El chooserOverlay(App<?> app) {
+    return app.tree().shownOverlays().stream()
+        .filter(e -> "chooser".equals(e.key()))
+        .findFirst()
+        .orElseThrow(() -> new AssertionError("no #chooser in\n" + app.tree().dump()));
+  }
+
   /** columns.txt: the chooser open, and a column dragged along the header with its line. */
   @ParameterizedTest
   @ValueSource(strings = {"dark", "light"})

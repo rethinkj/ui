@@ -36,6 +36,7 @@ el 0,0 520x300
           el #resize-1 role=separator label="Resize customer" 210,53 6x24
           el #resize-2 role=separator label="Resize amount" 310,53 6x24
           el #resize-3 role=separator label="Resize status" 410,53 6x24
+          el #chooser-anchor 13,77 0x0
         el #rows 13,78 494x209 rows 0-11/1000 thumb-y 499,80 6x24
           el #row-0 role=row 13,78 494x24 pos=1/1000
             el #cell-0-0 role=gridcell 13,78 79x23 pos=1/4
