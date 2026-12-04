@@ -200,7 +200,10 @@ public final class App<S> {
   private final S state;
   private Function<S, El> view;
   // The queue of input, posted tasks, background work and timers.
-  final Scheduler scheduler = new Scheduler(() -> handled = true);
+  final Scheduler scheduler = new Scheduler(() -> {
+    settleKeyRows(); // a task or timer after a key in its frame: the key's rows ask first
+    handled = true;
+  });
   // The El#onResize handlers the last layout told a new size, by the element's identity, which
   // rebuild runs before the frame draws, and how many times a frame builds again for them. What
   // they ask for, such as a focus, runs first in the next frame, in the order asked (Scheduler).
@@ -1995,9 +1998,8 @@ public final class App<S> {
         }
       }
       List<El> path = focusPath();
-      if (keyRows && rowsPending && path.stream().anyMatch(el -> el.onKeyUp() != null)) {
-        settle(); // the key-down's rows ask before a release handler changes what they read
-        path = focusPath();
+      if (path.stream().anyMatch(el -> el.onKeyUp() != null) && settleKeyRows()) {
+        path = focusPath(); // the key-down's rows asked before a release handler changes them
       }
       boolean called = false;
       for (El el : path.reversed()) {
@@ -4270,8 +4272,8 @@ public final class App<S> {
         // reaches onSelect, onFocusIn and onUserScroll as a handler's input would, before the next
         // input: what the handler asks for and changes comes first.
         scheduler.addFirst(() -> {
-          if (keyRows && rowsPending && focusMoved()) {
-            settle(); // the key's rows ask before an onFocusIn handler changes what they read
+          if (focusMoved()) {
+            settleKeyRows(); // not for a selection alone: typing keeps the rows deferred
           }
           boolean told = tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
           rowsKept |= told;
@@ -4304,8 +4306,6 @@ public final class App<S> {
     if (keyChanged && time >= shownDue) {
       build(false, false); // the key's own build: what a timer due now brings is not the key's
       drawn = true;
-    } else if (keyRows && rowsPending && time >= shownDue) {
-      drawn |= settle(); // the key's rows, which a build between inputs left
     }
     stale |= shownFor();
     ran |= handled;
@@ -4583,6 +4583,16 @@ public final class App<S> {
    *
    * @return whether there was anything to build or place
    */
+  /**
+   * Builds the rows that a build between inputs left out for what a key changed, before a handler
+   * that is not the key's changes what they read: what they ask for is the key's.
+   *
+   * @return whether there were such rows
+   */
+  private boolean settleKeyRows() {
+    return keyRows && rowsPending && settle();
+  }
+
   private boolean settle() {
     if (!scrolled && !rowsPending && !rowsWanted) {
       return false;
@@ -8895,6 +8905,7 @@ public final class App<S> {
       }
       double due = s.due(el.shownDelay()); // infinite while paused or once it ran
       if (due <= time) {
+        settleKeyRows(); // the key's rows ask before the handler changes what they read
         s.done(); // once per appearance
         handled = ran = true; // before it runs, as for a task
         el.onShownFor().run();
