@@ -200,7 +200,10 @@ public final class App<S> {
   private final S state;
   private Function<S, El> view;
   // The queue of input, posted tasks, background work and timers.
-  final Scheduler scheduler = new Scheduler(() -> handled = true);
+  final Scheduler scheduler = new Scheduler(() -> {
+    settleKeyRows(); // a task or timer after a key in its frame: the key's rows ask first
+    handled = true;
+  });
   // The El#onResize handlers the last layout told a new size, by the element's identity, which
   // rebuild runs before the frame draws, and how many times a frame builds again for them. What
   // they ask for, such as a focus, runs first in the next frame, in the order asked (Scheduler).
@@ -214,6 +217,8 @@ public final class App<S> {
   private boolean keyUntaken; // nothing took the key that keyDownAt dispatched last
   private boolean keyScroll; // the input last run was a key-down: its reveals are the user's
   private boolean focusByKey; // a key moved the focus, or asked to: revealing it is the user's
+  private boolean keyChanged; // a key-down that something took ran since the last build
+  private boolean keyRows; // the build whose rows and field parts are built now was a key's
   private final List<Object> revealedScrolls = new ArrayList<>(); // areas such a reveal moved
   // The focused element took text when the last key was dispatched: its text goes in (keyText).
   private boolean keyToText;
@@ -1992,8 +1997,12 @@ public final class App<S> {
           keyPressed = null; // in the frame that pressed, the look never showed
         }
       }
+      List<El> path = focusPath();
+      if (path.stream().anyMatch(el -> el.onKeyUp() != null) && settleKeyRows()) {
+        path = focusPath(); // the key-down's rows asked before a release handler changes them
+      }
       boolean called = false;
-      for (El el : focusPath().reversed()) {
+      for (El el : path.reversed()) {
         if (el.onKeyUp() != null) {
           called = true;
           if (el.onKeyUp().test(key)) {
@@ -4220,7 +4229,7 @@ public final class App<S> {
       keyPressed = null; // the look of a key that is up ends; wanted() then differs from shown
     }
     ran = false;
-    keyScroll = false;
+    keyScroll = keyChanged = keyRows = false; // also after a frame that threw
     revealedScrolls.clear();
     Object wasFocused = focus.id();
     boolean hadRing = focus.ring();
@@ -4263,6 +4272,9 @@ public final class App<S> {
         // reaches onSelect, onFocusIn and onUserScroll as a handler's input would, before the next
         // input: what the handler asks for and changes comes first.
         scheduler.addFirst(() -> {
+          if (focusMoved()) {
+            settleKeyRows(); // not for a selection alone: typing keeps the rows deferred
+          }
           boolean told = tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
           rowsKept |= told;
           return told;
@@ -4272,6 +4284,7 @@ public final class App<S> {
       keyScroll = false; // the build above was the last input's; keyDown sets it for its own
       try {
         stale |= scheduler.poll().getAsBoolean();
+        keyChanged |= keyScroll && handled; // a key that something took, not one only offered
         stale |= tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
       } catch (RuntimeException | Error e) {
         handled = true; // it may have changed the state: the next input gets a tree built anew
@@ -4290,6 +4303,10 @@ public final class App<S> {
       drawn = true;
     }
     stale |= focus.askHeld(time); // the rebuild then finds the element that took the focus
+    if (keyChanged && time >= shownDue) {
+      build(false, false); // the key's own build: what a timer due now brings is not the key's
+      drawn = true;
+    }
     stale |= shownFor();
     ran |= handled;
     stale |= handled || !Objects.equals(focus.id(), wasFocused) || focus.ring() != hadRing;
@@ -4530,6 +4547,9 @@ public final class App<S> {
     handled = false;
     changedOutside = false;
     scrolled = false;
+    // The rows that a build between inputs left out stay the key's until they are built.
+    keyRows = keyChanged || keyRows && rowsPending;
+    keyChanged = false;
     rowsPending = between
         && !rowsKept
         && !focus.claimed() // what the rows ask for waits for no later build, which has no claim
@@ -4550,6 +4570,7 @@ public final class App<S> {
     focus.openAndCloseParts(root, time);
     refocus();
     placeEditors(true, false);
+    keyRows = false;
     focus.endClaim(); // rows that scrolling builds later ask as usual
     El.placeBars(root);
   }
@@ -4562,6 +4583,16 @@ public final class App<S> {
    *
    * @return whether there was anything to build or place
    */
+  /**
+   * Builds the rows that a build between inputs left out for what a key changed, before a handler
+   * that is not the key's changes what they read: what they ask for is the key's.
+   *
+   * @return whether there were such rows
+   */
+  private boolean settleKeyRows() {
+    return keyRows && rowsPending && settle();
+  }
+
   private boolean settle() {
     if (!scrolled && !rowsPending && !rowsWanted) {
       return false;
@@ -4576,6 +4607,7 @@ public final class App<S> {
       refocus();
     }
     placeEditors(true, false);
+    keyRows = false;
     El.placeBars(root);
     if (editFirst(true, false, toldSizes)) {
       handled = true; // the frame builds its last tree for what the field's handler changed
@@ -5053,7 +5085,7 @@ public final class App<S> {
       field.dropPartCaches(again); // parts keep no look a later scroll of this tree would show
     }
     if (El.autofocuses() != asking) {
-      focus.ask(animator.autofocusInFieldParts(field, fieldId), keyScroll, time);
+      focus.ask(animator.autofocusInFieldParts(field, fieldId), keyRows, time);
     }
     animator.fieldParts(field, fieldId, relooked, time);
     return again;
@@ -8206,7 +8238,7 @@ public final class App<S> {
       }
       // As openAndClose for the rest, where a row asked for the focus.
       if (El.autofocuses() != asking) {
-        focus.ask(animator.autofocusInRows(el, id), keyScroll, time);
+        focus.ask(animator.autofocusInRows(el, id), keyRows, time);
       }
       animator.rows(el, id, time);
       range = el.measuresRows()
@@ -8873,6 +8905,7 @@ public final class App<S> {
       }
       double due = s.due(el.shownDelay()); // infinite while paused or once it ran
       if (due <= time) {
+        settleKeyRows(); // the key's rows ask before the handler changes what they read
         s.done(); // once per appearance
         handled = ran = true; // before it runs, as for a task
         el.onShownFor().run();
@@ -8907,7 +8940,7 @@ public final class App<S> {
     }
     openFieldMenu(tree);
     // After the looks, which may attach overlays, and before the focus look.
-    focus.openAndClose(tree, keyScroll, time);
+    focus.openAndClose(tree, keyChanged, time);
     El focus = this.focus.id() == null ? null : Animator.find(tree, this.focus.id());
     boolean focusLook = focus != null
         && focus.isFocusable() // or it loses the focus
