@@ -90,13 +90,11 @@ final class TranslucentMaterial {
 
   final Menu.State actions = new Menu.State();
 
-  void run() {}
+  String chosen;
 
-  void format() {}
-
-  void export() {}
-
-  void copy() {}
+  void choose(String action) {
+    chosen = action;
+  }
 
   static Theme theme(boolean dark) {
     // docs:start material
@@ -111,11 +109,13 @@ final class TranslucentMaterial {
   static El view(TranslucentMaterial state) {
     Theme theme = Theme.CURRENT.get();
     List<Menu.Item> items = List.of(
-        Menu.item("Run query", state::run).icon(Symbol.PLAY).shortcut("Ctrl+Enter"),
-        Menu.item("Format SQL", state::format).icon(Symbol.CODE).shortcut("Ctrl+Shift+F"),
+        Menu.item("Run query", () -> state.choose("run")).icon(Symbol.PLAY).shortcut("Ctrl+Enter"),
+        Menu.item("Format SQL", () -> state.choose("format"))
+            .icon(Symbol.CODE)
+            .shortcut("Ctrl+Shift+F"),
         Menu.separator(),
-        Menu.item("Export CSV", state::export).icon(Symbol.ARROW_DOWNLOAD),
-        Menu.item("Copy link", state::copy).icon(Symbol.COPY));
+        Menu.item("Export CSV", () -> state.choose("export")).icon(Symbol.ARROW_DOWNLOAD),
+        Menu.item("Copy link", () -> state.choose("copy")).icon(Symbol.COPY));
     El trigger = Button.button(Button.Variant.SECONDARY, "Actions", state.actions::toggle)
         .key("actions");
     El tiles = row()
