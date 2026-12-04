@@ -14,6 +14,7 @@ import com.rethinkj.ui.Style;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.text.Atlas;
+import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.GlyphRun;
 import com.rethinkj.ui.text.TextRendering;
 import java.lang.foreign.Arena;
@@ -2161,11 +2162,34 @@ public final class Scene {
     boolean drawn = color >>> 24 != 0 || text.highlighted() || coloredRanges != null;
     int shareOf = color; // the color `share` is for: a highlighter colors glyphs one by one
     List<Text.Line> lines = drawn ? text.lines() : List.of();
+    double clipLeftPx = clipX * scale;
+    double clipRightPx = clipRight * scale;
+    double clipTopPx = clipY * scale;
+    double clipBottomPx = clipBottom * scale;
+    TextRendering.Hinting hinting = rendering.hinting();
     for (int l = 0; l < lines.size(); l++) {
       Text.Line line = lines.get(l);
       GlyphRun run = line.glyphs();
+      int count = run.count();
+      if (count == 0) {
+        continue;
+      }
+      double pad = Math.max(run.pixelSize() * 4.0, 64.0);
+      double lineBase = top + line.baseline();
+      if (lineBase + pad < clipTopPx || lineBase - pad > clipBottomPx) {
+        continue;
+      }
+      double lineOrigin = left + line.x() - scroll;
+      double minOrigin = clipLeftPx - pad;
+      double maxOrigin = clipRightPx + pad;
       int[] colors = text.placeholderShown() ? null : line.colors();
-      for (int i = 0; i < run.count(); i++) {
+      for (int i = 0; i < count; i++) {
+        // On the quarter grid, as the line's start is; a fallback such as the icons on whole
+        // pixels.
+        double origin = lineOrigin + run.x(i);
+        if (origin < minOrigin || origin > maxOrigin) {
+          continue;
+        }
         int glyphColor = colors == null ? color : colors[i];
         if (coloredRanges != null) {
           int at = text.glyphOffset(l, i);
@@ -2185,22 +2209,18 @@ public final class Scene {
           shareOf = glyphColor;
           share = lightShare(glyphColor, background);
         }
-        // On the quarter grid, as the line's start is; a fallback such as the icons on whole
-        // pixels.
-        double origin = left + line.x() + run.x(i) - scroll;
-        if (run.font(i).wholePixels()) {
+        Font glyphFont = run.font(i);
+        if (glyphFont.wholePixels()) {
           origin = Math.round(origin);
         }
         double whole = Math.floor(origin);
-        Atlas.Slot slot =
-            atlas.glyph(run.font(i), run.pixelSize(), rendering.hinting(), run.glyph(i), (int)
-                ((origin - whole) * 4));
+        Atlas.Slot slot = atlas.glyph(
+            glyphFont, run.pixelSize(), hinting, run.glyph(i), (int) ((origin - whole) * 4));
         if (slot.isEmpty()) {
           continue;
         }
         float glyphX = (float) ((whole + slot.left()) / scale);
-        float glyphY =
-            (float) ((Math.round(top + line.baseline() + run.y(i)) - slot.top()) / scale);
+        float glyphY = (float) ((Math.round(lineBase + run.y(i)) - slot.top()) / scale);
         float width = (float) (slot.width() / scale);
         float height = (float) (slot.height() / scale);
         if (glyphX < clipRight
