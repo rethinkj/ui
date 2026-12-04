@@ -79,6 +79,7 @@ class DocsExamplesTest {
       Map.entry("choices", List.of("view")),
       Map.entry("growing-text-area", List.of("view")),
       Map.entry("calendar", List.of("view")),
+      Map.entry("tile-grid", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
       Map.entry("multi-select", List.of("open")),
       Map.entry("condition-builder", List.of("view")),
@@ -200,6 +201,7 @@ class DocsExamplesTest {
     controls(all, "icon-own", Controls::ownIcons, 132, 48);
     controls(all, "icon-svg", Controls::svgIcons, 132, 48);
     controls(all, "values", Controls::values, 360, 240);
+    controls(all, "tile-grid", Controls::tileGrids, 442, 279);
     Clock fixed = Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC);
     all.put(
         "calendar",

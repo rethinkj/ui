@@ -372,6 +372,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String tileGrid() {
+    return "Kacheln";
+  }
+
+  @Override
   public String hue(Theme.Hue hue) {
     return switch (hue) {
       case BLUE -> "Blau";

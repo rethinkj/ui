@@ -1,0 +1,38 @@
+el 0,0 442x279
+  el 12,12 418x255
+    el 29,29 384x35
+      el 29,29 384x35
+        text role=heading "New workspace" 29,29 384x17 level=3
+        text "Pick a starting template" 29,48 384x16
+    el role=listbox label="Templates" 29,76 384x174
+      el 33,80 376x166
+        el #tile-0 role=option label="Blank" 33,80 120x79 pos=1/6
+          el 43,90 100x59
+            text label="document" "\u{F379}" 81,90 24x24
+            text "Blank" 76,116 34x16
+            text "Empty project" 54,134 79x15
+        el #tile-1 role=option label="SQL query" 161,80 120x79 selected pos=2/6
+          el 171,90 100x59
+            text label="database" "\u{E467}" 209,90 24x24
+            text "SQL query" 189,116 65x16
+            text "Tables & views" 179,134 84x15
+        el #tile-2 role=option label="REST API" 289,80 120x79 pos=3/6
+          el 299,90 100x59
+            text label="code" "\u{F2F0}" 337,90 24x24
+            text "REST API" 320,116 58x16
+            text "JSON endpoints" 303,134 92x15
+        el #tile-3 role=option label="Dashboard" 33,167 120x79 pos=4/6
+          el 43,177 100x59
+            text label="table" "\u{F75E}" 81,177 24x24
+            text "Dashboard" 59,203 68x16
+            text "Metrics & grid" 53,221 80x15
+        el #tile-4 role=option label="Report" 161,167 120x79 pos=5/6
+          el 171,177 100x59
+            text label="document_data" "\u{E4F8}" 209,177 24x24
+            text "Report" 200,203 42x16
+            text "Charts & export" 177,221 88x15
+        el #tile-5 role=option label="Extension" 289,167 120x79 pos=6/6
+          el 299,177 100x59
+            text label="apps" "\u{F134}" 337,177 24x24
+            text "Extension" 319,203 60x16
+            text "Custom plugin" 308,221 82x15
