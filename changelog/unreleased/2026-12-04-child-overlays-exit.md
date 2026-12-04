@@ -1,0 +1,1 @@
+- Fixed keyed overlays with `El.motion` attached inside a leaving overlay or element: they now fade and slide out alongside their parent without taking input instead of vanishing on the first frame (for example, an open submenu when its menu closes).

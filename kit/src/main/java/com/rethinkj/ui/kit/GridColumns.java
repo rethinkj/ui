@@ -38,6 +38,10 @@ final class GridColumns {
     int dragColumn = -1;
     int dropAt = -1;
     int[] shown; // the app's column of each one shown, as the last build had them
+    // Where the header chooser's anchor last stood, kept while closed so a leaving chooser stays.
+    float chooserX;
+    float chooserWidth;
+    boolean chooserFixed;
 
     /** Puts the menu on its column's new place, or closes it where its column is gone. */
     void onColumnsChanged(IntUnaryOperator to) {
@@ -86,17 +90,32 @@ final class GridColumns {
       Menu.contextMenu(header, sel.columns.menu, items(b, sel.columns.menuColumn));
     }
     Layout l = b.o.layout;
-    int at = l == null || !l.chooser.isOpen() || l.from < 0 ? -1 : l.shownNear(l.from, b.o.full);
-    if (at >= 0) {
-      // Under the header cell it was opened from, or the one in its place once that is hidden: on
-      // an element of its own, so that it and its focus stay while the columns change.
+    if (l != null) {
+      int at = !l.chooser.isOpen() || l.from < 0 ? -1 : l.shownNear(l.from, b.o.full);
+      if (at >= 0) {
+        sel.columns.chooserX = b.xs[at];
+        sel.columns.chooserWidth = b.columns.get(at).width();
+        sel.columns.chooserFixed = at < b.frozen;
+      }
+      // Within the columns there are now, so that it widens nothing once its column is hidden.
+      float end = b.xs[n];
+      sel.columns.chooserX = Math.min(sel.columns.chooserX, end);
+      sel.columns.chooserWidth = Math.min(sel.columns.chooserWidth, end - sel.columns.chooserX);
+      // Under the header cell it was opened from, or the one in its place once that is hidden:
+      // kept mounted so the chooser enters and leaves with its fade and slide.
       El anchor = el().key("chooser-anchor")
-          .absolute(b.xs[at], b.g.rowHeight())
-          .size(b.columns.get(at).width(), 0)
-          .overlay(chooser(b.theme, l)
-              .side(Side.BOTTOM, Style.Align.START, b.theme.space().xs()));
-      if (at < b.frozen) {
+          .absolute(sel.columns.chooserX, b.g.rowHeight())
+          .size(sel.columns.chooserWidth, 0);
+      if (sel.columns.chooserFixed) {
         anchor.fixedX();
+      }
+      if (at >= 0) {
+        anchor.overlay(Popup.side(
+            b.theme,
+            chooser(b.theme, l),
+            Side.BOTTOM,
+            Style.Align.START,
+            b.theme.space().xs()));
       }
       header.child(anchor);
     }

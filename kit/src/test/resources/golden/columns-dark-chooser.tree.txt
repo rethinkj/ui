@@ -7,6 +7,8 @@ el 0,0 640x260
       text "Columns" 565,12 54x16
   el #ledger role=grid label="Ledger" 8,36 624x216 thumb-x 10,244 509.05x6
     el #content 8,36 760x216
+      el #edit-layer 8,36 760x216
+        el #edit-anchor 8,36 0x0
       el #header 8,36 760x25
         el #column-1 role=columnheader label="customer" 88,36 139x24 pos=2/7
           text label="text_case_title" "\u{ECEC}" 92,40 16x16
@@ -67,6 +69,7 @@ el 0,0 640x260
             text label="filter" "\u{E60A}" 34,40 16x16
         el 87,36 1x24
         el #resize-0 role=separator label="Resize id" 85,36 6x24
+        el #chooser-anchor 8,60 0x0
       el #rows 8,61 760x191 rows 0-10/40 thumb-y 624,63 6x34.85
         el #row-0 role=row 8,61 760x24 pos=1/40
           el #cell-0-1 role=gridcell 88,61 139x23 selected current pos=2/7

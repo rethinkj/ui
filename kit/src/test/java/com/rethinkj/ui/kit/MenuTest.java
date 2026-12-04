@@ -561,6 +561,63 @@ class MenuTest {
     assertEquals(0.0f, menu.shownSlideY());
   }
 
+  @Test
+  void closingAMenuFadesAndSlidesItsOpenSubmenuOutWithIt() throws IOException {
+    Bench bench = new Bench(Theme.DARK);
+    App<Bench> app = bench.app();
+    Script.run("""
+        size 360 240 scale 2
+        frame
+        press #file
+        frame
+        advance 0.25
+        frame
+        press label="Export"
+        frame
+        advance 0.25
+        frame
+        """, app, out);
+    assertEquals(2, app.tree().shownOverlays().size());
+    assertFalse(app.isMoving());
+    String jsonLine = null;
+    for (String line : app.tree().dump().split("\n")) {
+      if (line.contains("label=\"JSON\"") && jsonLine == null) {
+        jsonLine = line;
+      }
+    }
+    float[] json = rect(jsonLine);
+
+    // Tab closes the whole menu with its open submenu; both fade and slide out together.
+    Script.run("key Tab\nframe\nadvance 0.05\nframe\n", app, out);
+    assertFalse(bench.file.isOpen());
+    assertTrue(app.isMoving());
+    List<El> overlays = app.tree().shownOverlays();
+    assertEquals(2, overlays.size());
+    El menu = overlays.get(0);
+    El submenu = overlays.get(1);
+    assertEquals("menu", menu.key());
+    assertEquals("submenu", submenu.key());
+    assertTrue(menu.isExiting());
+    assertTrue(submenu.isExiting());
+    assertTrue(menu.opacity() > 0 && menu.opacity() < 1, "menu fading: " + menu.opacity());
+    assertTrue(
+        submenu.opacity() > 0 && submenu.opacity() < 1, "submenu fading: " + submenu.opacity());
+    assertTrue(menu.shownSlideY() < 0, "menu sliding out: " + menu.shownSlideY());
+    assertTrue(submenu.shownSlideX() < 0, "submenu sliding out: " + submenu.shownSlideX());
+
+    // Neither takes input while leaving.
+    app.pointerDown(json[0] + 10, json[1] + 10);
+    app.pointerUp(json[0] + 10, json[1] + 10);
+    app.frame();
+    assertEquals("Ready", bench.status, "pressing the leaving submenu chose nothing");
+
+    app.advance(0.25);
+    assertTrue(app.frame(), "the end of the fade");
+    assertFalse(app.isMoving());
+    assertTrue(app.tree().shownOverlays().isEmpty());
+    assertFalse(app.frame(), "and then nothing is drawn");
+  }
+
   /** The first {@code overlay} line and the line of the overlay's root right after it. */
   private static String[] overlayLines(String dump) {
     String[] lines = dump.split("\n");

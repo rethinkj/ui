@@ -480,7 +480,7 @@ class GridEditTest {
 
     run(app, "type \"r\"\nframe\nadvance 1\nframe"); // typing opens it at what it starts with
     assertTrue(line(app, "item-3").contains(" current"), app.tree().dump());
-    run(app, "key Escape\nframe");
+    run(app, "key Escape\nframe\nadvance 1\nframe");
     assertFalse(app.tree().dump().contains("role=menu"));
     assertEquals("commit 0,5 pending", ledger.log.getLast(), "Escape changed nothing");
   }
@@ -562,7 +562,7 @@ class GridEditTest {
 
     run(app, "type \"ho\"\nframe\nadvance 1\nframe"); // typing opens it with the text
     assertTrue(line(app, "option-0").contains("label=\"on hold\""), app.tree().dump());
-    run(app, "key Escape\nframe");
+    run(app, "key Escape\nframe\nadvance 1\nframe");
     assertFalse(app.tree().dump().contains("role=listbox"));
     assertEquals("commit 0,5 delivered", ledger.log.getLast(), "Escape changed nothing");
     run(app, "key Enter\nframe\nadvance 1\nframe\nkey ArrowDown\nkey Tab\nframe");
@@ -1087,5 +1087,59 @@ class GridEditTest {
         press role=gridcell label="2026-11-25"
         frame""");
     assertEquals("2026-11-25 00:00", changes.cell(1, 0));
+  }
+
+  /** A cell editor popup fades and slides in and out, and stays at its cell while it leaves. */
+  @Test
+  void cellEditorPopupsFadeAndSlideInAndOut() throws IOException {
+    float offset = T.space().s();
+
+    App<Ledger> app = new Ledger(T, 40).app();
+    Script.run(
+        "size 640 260 scale 2\nframe\nfocus #ledger\nframe\npress #cell-1-5\nframe", app, out);
+    Script.run("key Enter\nframe", app, out);
+    El menu = overlay(app, "menu");
+    assertEquals(0, menu.opacity(), "starts transparent");
+    assertEquals(-offset, menu.shownSlideY(), "starts slid toward the cell");
+
+    Script.run("advance 0.05\nframe\nsnap enter", app, out);
+    menu = overlay(app, "menu");
+    assertTrue(menu.opacity() > 0 && menu.opacity() < 1, "mid-enter opacity: " + menu.opacity());
+    assertTrue(
+        menu.shownSlideY() > -offset && menu.shownSlideY() < 0,
+        "mid-enter slide: " + menu.shownSlideY());
+
+    Script.run("advance 0.25\nframe", app, out);
+    menu = overlay(app, "menu");
+    assertEquals(1, menu.opacity());
+    assertEquals(0.0f, menu.shownSlideY());
+    float restX = menu.x();
+    float restY = menu.y();
+
+    Script.run("key Escape\nframe\nadvance 0.05\nframe\nsnap exit", app, out);
+    menu = overlay(app, "menu");
+    assertTrue(menu.isExiting(), "fading out");
+    assertTrue(menu.opacity() > 0 && menu.opacity() < 1, "mid-exit opacity: " + menu.opacity());
+    assertTrue(
+        menu.shownSlideY() > -offset && menu.shownSlideY() < 0,
+        "mid-exit slide: " + menu.shownSlideY());
+    assertEquals(restX, menu.x(), "leaving popup stays at its column");
+    assertEquals(restY, menu.y(), "leaving popup stays at its row");
+
+    String enterTree = Files.readString(out.resolve("enter.tree.txt"));
+    String exitTree = Files.readString(out.resolve("exit.tree.txt"));
+    assertTrue(enterTree.contains("role=menu") && !enterTree.contains(" exiting"), enterTree);
+    assertTrue(exitTree.contains("role=menu") && exitTree.contains(" exiting"), exitTree);
+    Script.run("advance 0.25\nframe", app, out);
+    assertTrue(app.tree().shownOverlays().isEmpty());
+    assertFalse(app.isMoving());
+  }
+
+  private static El overlay(App<?> app, String key) {
+    return app.tree().shownOverlays().stream()
+        .filter(e -> key.equals(e.key()))
+        .findFirst()
+        .orElseThrow(
+            () -> new AssertionError("no overlay #" + key + " in\n" + app.tree().dump()));
   }
 }

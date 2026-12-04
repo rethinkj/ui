@@ -4634,7 +4634,8 @@ public final class El {
    * {@link #centerInWindow} or {@link #atWindowEdge} say, beside this element's rectangle as shown,
    * moved by the scroll offsets above it; its margins stay outside its box, so they are neither
    * drawn nor hit, and it follows the element from frame to frame. It shows only while this element
-   * does: not while this element is clipped away entirely, invisible or leaving. Overlays are drawn
+   * does: not while this element is clipped away entirely, invisible or leaving, except that one
+   * with a key and {@link #motion} leaves with it, fading out on its own. Overlays are drawn
    * in the order they opened, a submenu above its menu, each over everything opened before.
    *
    * <p>A press outside the overlays that are open calls the {@link #onDismiss} handlers of those

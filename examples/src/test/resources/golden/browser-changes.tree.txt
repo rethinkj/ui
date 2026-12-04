@@ -41,6 +41,8 @@ el 0,0 900x520
       el role=separator 9,73 882x1
       el #orders role=grid label="Orders" 9,74 882x408 thumb-x 11,474 469.9x6 focused
         el #content 9,74 1648x408
+          el #edit-layer 9,74 1648x408
+            el #edit-anchor 9,74 0x0
           el #header 9,74 1648x25
             el #column-1 role=columnheader label="customer" 189,74 139x24 pos=2/12
               text label="text_case_title" "\u{ECEC}" 193,78 16x16
@@ -120,6 +122,7 @@ el 0,0 900x520
               text "id" 173,78 11x16
             el 188,74 1x24
             el #resize-0 role=separator label="Resize id" 186,74 6x24
+            el #chooser-anchor 9,98 0x0
           el #rows 9,99 1648x348 rows 0-17/1000001 thumb-y 883,101 6x24
             el #row-0 role=row 9,99 1648x24 pos=1/1000001 value="changed"
               el #cell-0-1 role=gridcell 189,99 139x23 pos=2/12 value="changed"

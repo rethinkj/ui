@@ -2,6 +2,8 @@ el 0,0 520x300
   el 12,12 496x276
     el #orders role=grid label="Orders" 13,13 494x274 thumb-x 15,279 474.63x6 focused
       el #content 13,13 510x274
+        el #edit-layer 13,13 510x274
+          el #edit-anchor 13,13 0x0
         el #header 13,13 510x25
           el #column-0 role=columnheader label="id" 13,13 79x24 pos=1/5
             text label="number_symbol" "\u{F57C}" 57,17 16x16
