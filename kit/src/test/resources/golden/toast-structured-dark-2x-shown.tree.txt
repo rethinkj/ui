@@ -1,0 +1,18 @@
+el 0,0 300x260
+  text #input role=textbox label="Query" "" 12,12 200x24
+overlay edge bottom center gap 16 on 0,0 300x260
+  el #toasts 16,97 268x147
+    el #toast-1 role=status label="Export of monthly_orders_2026.csv finished" 16,97 268x147
+      el 29,106 16x24
+        text label="arrow_download" "\u{F14F}" 29,110 16x16
+      el 53,106 190x129
+        text "Export of monthly_orders_2026.csv finished" 53,110 190x47
+        text "Wrote 4,280 rows to the exports folder. Open the file now or inspect its location." 53,159 190x46
+        el 53,211 190x24
+          el #action-0 role=button label="Open" 53,211 59x24
+            text "Open" 66,215 33x16
+          el #action-1 role=button label="Show in folder" 114,211 115x24
+            text "Show in folder" 127,215 89x16
+      el #buttons 251,106 24x24
+        el #close-1 role=button label="Close" 251,106 24x24
+          text label="dismiss" "\u{F368}" 255,110 16x16

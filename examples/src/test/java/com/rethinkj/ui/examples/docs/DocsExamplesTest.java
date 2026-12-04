@@ -107,7 +107,7 @@ class DocsExamplesTest {
       Map.entry("tooltip", List.of("shown")),
       Map.entry("tooltip-content", List.of("shown")),
       Map.entry("tooltip-kind", List.of("shown")),
-      Map.entry("toasts", List.of("shown")),
+      Map.entry("toasts", List.of("shown", "structured")),
       Map.entry("dividers", List.of("view")),
       Map.entry("groups", List.of("view")),
       Map.entry("parts", List.of("view")),
