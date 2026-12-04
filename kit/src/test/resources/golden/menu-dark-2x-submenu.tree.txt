@@ -45,20 +45,24 @@ overlay bottom start gap 2 on #file role=button label="File" 12,12 48x24
       el 17,43 182x24
         el 25,55 16x0
         text "New query" 49,47 67x16
-        el label="Ctrl+N" 136,46 55x18
-          el label="Ctrl" 136,46 32x18
-            text "Ctrl" 142,48 20x14
-          el label="N" 170,46 21x18
-            text "N" 176,48 9x14
+        el 124,43 67x24
+          el 124,43 0x24
+          el label="Ctrl+N" 136,46 55x18
+            el label="Ctrl" 136,46 32x18
+              text "Ctrl" 142,48 20x14
+            el label="N" 170,46 21x18
+              text "N" 176,48 9x14
     el #item-1 role=menuitem label="Open…" 17,67 182x24
       el 17,67 182x24
         el 25,79 16x0
         text "Open…" 49,71 66x16
-        el label="Ctrl+O" 135,70 56x18
-          el label="Ctrl" 135,70 33x18
-            text "Ctrl" 141,72 21x14
-          el label="O" 170,70 21x18
-            text "O" 176,72 9x14
+        el 123,67 68x24
+          el 123,67 0x24
+          el label="Ctrl+O" 135,70 56x18
+            el label="Ctrl" 135,70 33x18
+              text "Ctrl" 141,72 21x14
+            el label="O" 170,70 21x18
+              text "O" 176,72 9x14
     el 17,93 182x1
     el #item-3 role=menuitem label="Export" 17,96 182x24 current expanded
       el 17,96 182x24

@@ -49,7 +49,7 @@ class FilterListTest {
         s -> FilterList.list(
                 t, s, FilterList.shown(s, entries), 4, t.size().control(), "Connections", e -> {})
             .wFull());
-    String tree = run(app, "size 260 40");
+    String tree = run(app, "size 460 40");
     float[] lead = StructureTest.rect(StructureTest.line(tree, "#lead "));
     float[] name = StructureTest.rect(StructureTest.line(tree, "text \"A connection"));
     float[] detail = StructureTest.rect(StructureTest.line(tree, "text \"driver\""));
@@ -59,8 +59,35 @@ class FilterListTest {
     assertEquals(3 * t.size().icon(), lead[2], tree);
     assertTrue(name[0] >= lead[0] + lead[2] + t.space().m(), tree);
     assertTrue(name[2] > 0 && name[0] + name[2] <= detail[0] - t.space().m(), tree);
-    assertTrue(shortcut[0] + shortcut[2] < check[0], tree);
+    assertTrue(shortcut[0] + shortcut[2] < check[0] && shortcut[1] < option[1] + option[3], tree);
     assertTrue(check[0] + check[2] <= option[0] + option[2] - t.space().m(), tree);
+  }
+
+  @Test
+  void aLongShortcutHidesWholeSoTheNameAndRowActionsStayInsideANarrowList() throws IOException {
+    TextLibraries.assumeLoaded();
+    Theme t = Theme.DARK;
+    boolean[] removed = {false};
+    FilterList.Entries entries =
+        FilterList.Entries.of(List.of(FilterList.entry("Open Command Palette", () -> {})
+            .shortcut("Strg+Umschalt+P")
+            .actions(List.of(
+                new FilterList.Action(Symbol.PIN, "Pin", () -> {}),
+                new FilterList.Action(Symbol.DELETE, "Remove", () -> removed[0] = true)))));
+    App<FilterList.State> app = new App<>(
+        new FilterList.State(),
+        s -> FilterList.list(
+                t, s, FilterList.shown(s, entries), 4, t.size().control(), "Commands", e -> {})
+            .wFull());
+    String tree = run(app, "size 200 40 scale 2\nframe\npress role=button label=\"Remove\"");
+    float[] option = StructureTest.rect(StructureTest.line(tree, "#option-0 "));
+    float[] name = StructureTest.rect(StructureTest.line(tree, "text \"Open Command"));
+    float[] remove = StructureTest.rect(StructureTest.line(tree, "role=button label=\"Remove\""));
+    float[] caps = StructureTest.rect(StructureTest.line(tree, "label=\"Strg+Umschalt+P\""));
+    assertTrue(name[2] > 0, tree);
+    assertTrue(remove[0] + remove[2] <= option[0] + option[2], tree);
+    assertTrue(caps[1] >= option[1] + option[3], "keycaps wrapped outside the row clip\n" + tree);
+    assertTrue(removed[0], tree);
   }
 
   @Test

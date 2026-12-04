@@ -712,8 +712,8 @@ public final class Menu {
         PassiveContent.leading(theme, leading),
         label(item.label()).color(text).ellipsis().minSize(0, 0),
         !opens && item.shortcut() != null
-            ? Kbd.shortcut(theme, item.shortcut(), enabled)
-                .margin(0, 0, 0, theme.space().l())
+            ? Kbd.fitting(
+                theme, item.shortcut(), enabled, theme.space().l(), theme.size().control())
             : null,
         checkAtEnd ? icon(CHECKED).color(text) : null,
         opens ? icon(SUBMENU).color(quiet) : null);

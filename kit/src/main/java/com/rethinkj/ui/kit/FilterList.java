@@ -1187,7 +1187,7 @@ public final class FilterList {
             rowHeight,
             i -> i == count
                 ? PassiveList.loading(theme)
-                : option(theme, s, shown, i, strong, choose))
+                : option(theme, s, shown, i, rowHeight, strong, choose))
         .key("options")
         .role("listbox")
         .label(label)
@@ -1208,7 +1208,13 @@ public final class FilterList {
   }
 
   private static El option(
-      Theme theme, State s, Shown shown, int i, Font strong, Consumer<Entry> choose) {
+      Theme theme,
+      State s,
+      Shown shown,
+      int i,
+      float rowHeight,
+      Font strong,
+      Consumer<Entry> choose) {
     Entry entry = shown.entry(i);
     if (entry == null) {
       String group = shown.groups()[-1 - shown.rows()[i]];
@@ -1268,8 +1274,7 @@ public final class FilterList {
             ? label(entry.detail()).color(quiet).minSize(0, 0).shrink(2).ellipsis()
             : null,
         entry.shortcut() != null
-            ? Kbd.shortcut(theme, entry.shortcut(), enabled)
-                .margin(0, 0, 0, theme.space().s())
+            ? Kbd.fitting(theme, entry.shortcut(), enabled, theme.space().s(), rowHeight)
             : null,
         entry.checked() ? icon(Menu.CHECKED).color(quiet) : null,
         actions);

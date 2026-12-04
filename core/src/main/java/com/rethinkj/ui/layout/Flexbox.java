@@ -60,6 +60,9 @@ import java.util.List;
  */
 final class Flexbox {
 
+  /** A length items may exceed their line by and still stay on it, far below a device pixel. */
+  private static final float WRAP_SLACK = 1e-3f;
+
   // An item's node, style and limits go by the same names as the container's, which it reads
   // only as Flexbox.this where it needs them.
   @SuppressWarnings("java:S9396")
@@ -640,7 +643,8 @@ final class Flexbox {
         int end = start;
         for (; end < count; end++) {
           length += items.get(end).hypotheticalOuterM + (end == start ? 0 : gapM);
-          if (length > space && end != start) {
+          // A rounding error of a scaled, content-sized parent does not break a line.
+          if (length > space + WRAP_SLACK && end != start) {
             break;
           }
         }

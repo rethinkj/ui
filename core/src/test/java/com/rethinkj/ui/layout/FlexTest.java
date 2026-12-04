@@ -282,6 +282,17 @@ class FlexTest {
     assertEquals(20, item.height());
   }
 
+  // A parent sized to its content at a fractional scale can come out a hair narrower than it.
+  @Test
+  void aRoundingErrorDoesNotWrapTheLastItem() {
+    El last = el().size(30, 10);
+    El line = row().w(50 - 2e-5f).h(10).child(el().size(20, 10)).child(last);
+    line.style().wrap = Style.Wrap.WRAP;
+    Flex.layout(line, 100, 100);
+
+    assertEquals(0, last.y());
+  }
+
   // space-between falls back to flex-start, which under wrap-reverse is the bottom edge.
   @Test
   void spaceBetweenWithoutRoomFallsBackToFlexStart() {

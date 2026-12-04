@@ -800,8 +800,7 @@ public final class FilterTree {
         rowHeight);
 
     if (row.shortcut() != null) {
-      r.child(Kbd.shortcut(theme, row.shortcut(), enabled)
-          .margin(0, 0, 0, theme.space().s()));
+      r.child(Kbd.fitting(theme, row.shortcut(), enabled, theme.space().s(), rowHeight));
     }
     El trailing = row.trailing() != null ? row.trailing().get() : null;
     if (trailing == null && row.hasSubmenu()) {

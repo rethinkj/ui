@@ -49,18 +49,22 @@ overlay at 121,109 bottom start on #tables role=list label="Tables" 12,44 218x16
       el 126,134 185x24
         el 134,146 16x0
         text "Rename…" 158,138 99x16
-        el label="F2" 277,137 26x18
+        el 265,134 38x24
+          el 265,134 0x24
           el label="F2" 277,137 26x18
-            text "F2" 283,139 14x14
+            el label="F2" 277,137 26x18
+              text "F2" 283,139 14x14
     el #item-2 role=menuitem label="Copy name" 126,158 185x24
       el 126,158 185x24
         el 134,170 16x0
         text "Copy name" 158,162 70x16
-        el label="Ctrl+C" 248,161 55x18
-          el label="Ctrl" 248,161 32x18
-            text "Ctrl" 254,163 20x14
-          el label="C" 282,161 21x18
-            text "C" 288,163 9x14
+        el 236,158 67x24
+          el 236,158 0x24
+          el label="Ctrl+C" 248,161 55x18
+            el label="Ctrl" 248,161 32x18
+              text "Ctrl" 254,163 20x14
+            el label="C" 282,161 21x18
+              text "C" 288,163 9x14
     el 126,184 185x1
     el #item-4 role=menuitem label="Duplicate" 126,187 185x24
       el 126,187 185x24

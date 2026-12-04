@@ -1,9 +1,11 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
+import com.rethinkj.ui.Style;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -61,6 +63,24 @@ public final class Kbd {
   static El shortcut(Theme theme, String text, boolean enabled) {
     El row = caps(theme, split(Objects.requireNonNull(text, "text")));
     return enabled ? row : row.opacity(Icon.Picture.DISABLED_OPACITY);
+  }
+
+  /**
+   * Keycaps that hide whole where a row runs out of room, so the controls after them stay in the
+   * row: where the keycaps no longer fit beside the zero-width spacer, they wrap onto a second
+   * line that the clip cuts away. The slot gives way before anything else in the row, so the
+   * text before it keeps its width while the keycaps hide.
+   */
+  static El fitting(Theme theme, String text, boolean enabled, float gap, float line) {
+    return row()
+        .wrap()
+        .h(line)
+        .minSize(0, 0)
+        .shrink(1e9f) // so dominant a share of a row's shortfall that the rest keep their width
+        .align(Style.Align.CENTER)
+        .clip()
+        .child(el().h(line))
+        .child(shortcut(theme, text, enabled).margin(0, 0, 0, gap));
   }
 
   /** Splits a formatted shortcut on {@code '+'} between non-empty parts so {@code "+"} and {@code "Num +"} stay whole. */

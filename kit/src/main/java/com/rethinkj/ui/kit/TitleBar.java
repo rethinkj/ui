@@ -237,18 +237,10 @@ public final class TitleBar {
     if (shortcut != null) {
       // Where the shortcut does not fit, it wraps onto a second line, which the field cuts away;
       // then the field cuts the placeholder.
-      float line = theme.size().control();
-      field.child(row()
-          .wrap()
-          .grow(1)
-          .minSize(0, 0)
-          .h(line)
-          .justify(Style.Content.END)
-          .align(Style.Align.CENTER)
-          .clip()
-          .child(el().h(line))
-          .child(
-              Kbd.shortcut(theme, shortcut, true).margin(0, 0, 0, theme.space().xxl())));
+      field.child(
+          Kbd.fitting(theme, shortcut, true, theme.space().xxl(), theme.size().control())
+              .grow(1)
+              .justify(Style.Content.END));
     }
     return field;
   }

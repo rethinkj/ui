@@ -1,0 +1,1 @@
+- In a menu, `FilterList` or `FilterTree` row too narrow for everything, a shortcut's keycaps now hide whole before the name is cut, instead of pushing the row actions, check mark or submenu chevron out of the row.

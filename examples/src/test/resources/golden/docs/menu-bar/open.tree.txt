@@ -13,11 +13,13 @@ overlay bottom start gap 2 on #title-0 role=menuitem label="File" 4,4 37x24
         el 17,39 16x16
           text label="add" "\u{F108}" 17,39 16x16
         text "New query" 41,39 67x16
-        el label="Ctrl+N" 128,38 55x18
-          el label="Ctrl" 128,38 32x18
-            text "Ctrl" 134,40 20x15
-          el label="N" 162,38 21x18
-            text "N" 168,40 9x15
+        el 116,35 67x24
+          el 116,35 0x24
+          el label="Ctrl+N" 128,38 55x18
+            el label="Ctrl" 128,38 32x18
+              text "Ctrl" 134,40 20x15
+            el label="N" 162,38 21x18
+              text "N" 168,40 9x15
     el #item-1 role=menuitem label="Exit" 9,59 182x24
       el 9,59 182x24
         el 17,71 16x0

@@ -380,11 +380,13 @@ overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 737,746 
                     text label="star" "\u{F70E}" 469,477 16x16
                   text "Atlas 3" 493,477 98x16
                   text "200k" 599,477 31x16
-                  el label="Alt+1" 642,476 47x18
-                    el label="Alt" 642,476 28x18
-                      text "Alt" 648,478 16x14
-                    el label="1" 672,476 17x18
-                      text "1" 678,478 5x14
+                  el 638,471 51x28
+                    el 638,471 0x28
+                    el label="Alt+1" 642,476 47x18
+                      el label="Alt" 642,476 28x18
+                        text "Alt" 648,478 16x14
+                      el label="1" 672,476 17x18
+                        text "1" 678,478 5x14
                   text label="checkmark" "\u{E305}" 697,477 16x16
               el #option-2 role=option label="Atlas 3 Mini" 461,499 260x28 pos=3/9
                 el 461,499 260x28
@@ -392,11 +394,13 @@ overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 737,746 
                     text label="star" "\u{F70E}" 469,505 16x16
                   text "Atlas 3 Mini" 493,505 120x16
                   text "200k" 621,505 31x16
-                  el label="Alt+2" 664,504 49x18
-                    el label="Alt" 664,504 28x18
-                      text "Alt" 670,506 16x14
-                    el label="2" 694,504 19x18
-                      text "2" 700,506 7x14
+                  el 660,499 53x28
+                    el 660,499 0x28
+                    el label="Alt+2" 664,504 49x18
+                      el label="Alt" 664,504 28x18
+                        text "Alt" 670,506 16x14
+                      el label="2" 694,504 19x18
+                        text "2" 700,506 7x14
               el #group-3 role=group label="Solstice" 461,527 260x28 pos=4/9
                 text "Solstice" 469,535 48x16
               el #option-4 role=option label="Comet Pro" 461,555 260x28 pos=5/9
@@ -405,11 +409,13 @@ overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 737,746 
                     text label="lightbulb" "\u{F4D5}" 469,561 16x16
                   text "Comet Pro" 493,561 134x16
                   text "1M" 635,561 17x16
-                  el label="Alt+3" 664,560 49x18
-                    el label="Alt" 664,560 28x18
-                      text "Alt" 670,562 16x14
-                    el label="3" 694,560 19x18
-                      text "3" 700,562 7x14
+                  el 660,555 53x28
+                    el 660,555 0x28
+                    el label="Alt+3" 664,560 49x18
+                      el label="Alt" 664,560 28x18
+                        text "Alt" 670,562 16x14
+                      el label="3" 694,560 19x18
+                        text "3" 700,562 7x14
               el #option-5 role=option label="Comet Flash" 461,583 260x28 pos=6/9
                 el 461,583 260x28
                   el 469,589 16x16
@@ -424,11 +430,13 @@ overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 737,746 
                     text label="cube" "\u{F334}" 469,645 16x16
                   text "Pine 32B" 493,645 127x16
                   text "64k" 628,645 23x16
-                  el label="Alt+4" 663,644 50x18
-                    el label="Alt" 663,644 28x18
-                      text "Alt" 669,646 16x14
-                    el label="4" 693,644 20x18
-                      text "4" 699,646 8x14
+                  el 659,639 54x28
+                    el 659,639 0x28
+                    el label="Alt+4" 663,644 50x18
+                      el label="Alt" 663,644 28x18
+                        text "Alt" 669,646 16x14
+                      el label="4" 693,644 20x18
+                        text "4" 699,646 8x14
               el #option-8 role=option label="Pine 8B" 461,667 260x28 pos=9/9
                 el 461,667 260x28
                   el 469,673 16x16
