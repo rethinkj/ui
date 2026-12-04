@@ -54,6 +54,32 @@ public final class Kbd {
     return caps(theme, Menu.shortcutKeys(key));
   }
 
+  /**
+   * Keycaps for an already-formatted shortcut text (as {@link Menu#shortcutText} or {@link
+   * Texts#keys} writes it), without translating again; dimmed when {@code enabled} is false.
+   */
+  static El shortcut(Theme theme, String text, boolean enabled) {
+    El row = caps(theme, split(Objects.requireNonNull(text, "text")));
+    return enabled ? row : row.opacity(Icon.Picture.DISABLED_OPACITY);
+  }
+
+  /** Splits a formatted shortcut on {@code '+'} between non-empty parts so {@code "+"} and {@code "Num +"} stay whole. */
+  static List<String> split(String text) {
+    if (text.isEmpty()) {
+      return List.of();
+    }
+    List<String> parts = new ArrayList<>();
+    int start = 0;
+    for (int i = 0; i < text.length(); i++) {
+      if (text.charAt(i) == '+' && i > start && i + 1 < text.length()) {
+        parts.add(text.substring(start, i));
+        start = i + 1;
+      }
+    }
+    parts.add(text.substring(start));
+    return parts;
+  }
+
   private static El caps(Theme theme, List<String> keys) {
     El row = row().gap(theme.space().xs()).shrink(0);
     if (!keys.isEmpty()) {

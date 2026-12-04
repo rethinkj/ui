@@ -93,6 +93,28 @@ class ShortcutFieldTest {
     assertNull(state.shortcut);
   }
 
+  @Test
+  void splitsFormattedShortcutsWithoutRetranslating() {
+    assertEquals(List.of("Ctrl", "N"), Kbd.split("Ctrl+N"));
+    assertEquals(List.of("Ctrl", "+"), Kbd.split("Ctrl++"));
+    assertEquals(List.of("+"), Kbd.split("+"));
+    assertEquals(List.of("Num +"), Kbd.split("Num +"));
+    assertEquals(List.of("Ctrl", "Num +"), Kbd.split("Ctrl+Num +"));
+    assertEquals(List.of("Strg", "Umschalt", "N"), Kbd.split("Strg+Umschalt+N"));
+    assertEquals(List.of(), Kbd.split(""));
+
+    var german = Kbd.shortcut(Theme.DARK, "Strg+Umschalt+N", true);
+    assertEquals("Strg+Umschalt+N", german.label());
+    assertEquals(3, german.children().size());
+    assertEquals(1f, german.opacity());
+
+    var dimmed = Kbd.shortcut(Theme.DARK, "Ctrl++", false);
+    assertEquals("Ctrl++", dimmed.label());
+    assertEquals(
+        List.of("Ctrl", "+"), dimmed.children().stream().map(c -> c.label()).toList());
+    assertEquals(Icon.Picture.DISABLED_OPACITY, dimmed.opacity());
+  }
+
   private static String line(String dump, String token) {
     return dump.lines().filter(l -> l.contains(token)).findFirst().orElseThrow().strip();
   }

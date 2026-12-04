@@ -490,7 +490,7 @@ final class GridFind {
                 theme,
                 Symbol.ARROW_UP,
                 texts.previousMatch(),
-                texts.keys("Shift", "Enter"),
+                new Key("Enter", Key.SHIFT, false),
                 null,
                 searchable ? () -> go(f, -1) : null)
             .key("previous"))
@@ -498,12 +498,12 @@ final class GridFind {
                 theme,
                 Symbol.ARROW_DOWN,
                 texts.nextMatch(),
-                texts.keys("Enter"),
+                new Key("Enter"),
                 null,
                 searchable ? () -> go(f, 1) : null)
             .key("next"))
         .child(Find.tool(
-                theme, Symbol.DISMISS, texts.close(), texts.keys("Escape"), null, () -> dismiss(f))
+                theme, Symbol.DISMISS, texts.close(), new Key("Escape"), null, () -> dismiss(f))
             .key("close"));
     El panel = Find.panel(theme).child(findRow);
     // Float below the header at the top right, clear of the vertical scrollbar.

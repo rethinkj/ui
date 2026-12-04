@@ -81,7 +81,7 @@ public final class FilterList {
    * @param text what the entry shows, and what a typed text is matched against
    * @param symbol an icon before the text, or null
    * @param detail a muted text at the right, such as a table's path, or null
-   * @param shortcut a key combination at the right, in muted text, or null
+   * @param shortcut a key combination shown at the right as keycaps, or null
    * @param group the name of the group the entry belongs to, shown above the group's entries; null
    *     for none. The groups follow each other in the order their first entries have
    * @param onChoose runs when the entry is chosen; null disables it
@@ -1240,9 +1240,7 @@ public final class FilterList {
             ? label(entry.detail()).color(quiet).minSize(0, 0).shrink(2).ellipsis()
             : null,
         entry.shortcut() != null
-            ? label(entry.shortcut())
-                .color(quiet)
-                .shrink(0)
+            ? Kbd.shortcut(theme, entry.shortcut(), enabled)
                 .margin(0, 0, 0, theme.space().s())
             : null,
         entry.checked() ? icon(Menu.CHECKED).color(quiet) : null,

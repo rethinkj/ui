@@ -202,8 +202,8 @@ public final class TitleBar {
   /**
    * A field for the middle of a title bar that searches or runs the app's commands, such as by
    * opening a {@link CommandPalette}: a search icon and {@code placeholder} in muted text, and the
-   * shortcut that does the same at the right. In a tree dump it is {@code role=button} with the
-   * placeholder as its label.
+   * shortcut that does the same as keycaps at the right. In a tree dump it is {@code role=button}
+   * with the placeholder as its label.
    *
    * @param shortcut the key combination that does the same, such as {@code "Ctrl+Shift+P"}; null
    *     for none
@@ -248,7 +248,7 @@ public final class TitleBar {
           .clip()
           .child(el().h(line))
           .child(
-              label(Label.Variant.SMALL, shortcut).margin(0, 0, 0, theme.space().xxl())));
+              Kbd.shortcut(theme, shortcut, true).margin(0, 0, 0, theme.space().xxl())));
     }
     return field;
   }

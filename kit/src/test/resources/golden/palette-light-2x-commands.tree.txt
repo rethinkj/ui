@@ -28,20 +28,32 @@ overlay edge top center gap 72 on 0,0 720x400
         el 89,117 534x28
           el 97,123 16x16
             text label="add" "\u{F108}" 97,123 16x16
-          text "File: New query" 121,123 442x16
-          text "Ctrl+N" 575,123 40x16
+          text "File: New query" 121,123 426x16
+          el label="Ctrl+N" 559,122 56x18
+            el label="Ctrl" 559,122 33x18
+              text "Ctrl" 565,124 21x14
+            el label="N" 594,122 21x18
+              text "N" 600,124 9x14
       el #option-1 role=option label="File: Open…" 89,145 534x28 pos=2/22
         el 89,145 534x28
           el 97,151 16x16
             text label="folder_open" "\u{F42D}" 97,151 16x16
-          text "File: Open…" 121,151 442x16
-          text "Ctrl+O" 575,151 40x16
+          text "File: Open…" 121,151 426x16
+          el label="Ctrl+O" 559,150 56x18
+            el label="Ctrl" 559,150 33x18
+              text "Ctrl" 565,152 21x14
+            el label="O" 594,150 21x18
+              text "O" 600,152 9x14
       el #option-2 role=option label="File: Save" 89,173 534x28 pos=3/22
         el 89,173 534x28
           el 97,179 16x16
             text label="save" "\u{EA43}" 97,179 16x16
-          text "File: Save" 121,179 443x16
-          text "Ctrl+S" 576,179 39x16
+          text "File: Save" 121,179 428x16
+          el label="Ctrl+S" 561,178 54x18
+            el label="Ctrl" 561,178 32x18
+              text "Ctrl" 567,180 20x14
+            el label="S" 595,178 20x18
+              text "S" 601,180 8x14
       el #option-3 role=option label="File: Export › CSV" 89,201 534x28 pos=4/22
         el 89,201 534x28
           el 97,215 16x0
@@ -65,28 +77,50 @@ overlay edge top center gap 72 on 0,0 720x400
       el #option-8 role=option label="File: Close" 89,341 534x28 disabled pos=9/22
         el 89,341 534x28
           el 97,355 16x0
-          text "File: Close" 121,347 440x16
-          text "Ctrl+W" 573,347 42x16
+          text "File: Close" 121,347 423x16
+          el label="Ctrl+W" 556,346 59x18
+            el label="Ctrl" 556,346 33x18
+              text "Ctrl" 562,348 21x14
+            el label="W" 591,346 24x18
+              text "W" 597,348 12x14
       el #option-9 role=option label="File: Quit" 89,369 534x28 pos=10/22
         el 89,369 534x28
           el 97,383 16x0
-          text "File: Quit" 121,375 442x16
-          text "Ctrl+Q" 575,375 40x16
+          text "File: Quit" 121,375 426x16
+          el label="Ctrl+Q" 559,374 56x18
+            el label="Ctrl" 559,374 33x18
+              text "Ctrl" 565,376 21x14
+            el label="Q" 594,374 21x18
+              text "Q" 600,376 9x14
       el #option-10 role=option label="Edit: Undo" 89,397 534x28 pos=11/22
         el 89,397 534x28
           el 97,403 16x16
             text label="arrow_undo" "\u{E126}" 97,403 16x16
-          text "Edit: Undo" 121,403 444x16
-          text "Ctrl+Z" 577,403 38x16
+          text "Edit: Undo" 121,403 428x16
+          el label="Ctrl+Z" 561,402 54x18
+            el label="Ctrl" 561,402 32x18
+              text "Ctrl" 567,404 20x14
+            el label="Z" 595,402 20x18
+              text "Z" 601,404 8x14
       el #option-11 role=option label="Edit: Redo" 89,425 534x28 pos=12/22
         el 89,425 534x28
           el 97,431 16x16
             text label="arrow_redo" "\u{E0E4}" 97,431 16x16
-          text "Edit: Redo" 121,431 408x16
-          text "Ctrl+Shift+Z" 541,431 74x16
+          text "Edit: Redo" 121,431 387x16
+          el label="Ctrl+Shift+Z" 520,430 95x18
+            el label="Ctrl" 520,430 33x18
+              text "Ctrl" 526,432 21x14
+            el label="Shift" 555,430 38x18
+              text "Shift" 561,432 26x14
+            el label="Z" 595,430 20x18
+              text "Z" 601,432 8x14
       el #option-12 role=option label="Edit: Cut" 89,453 534x28 pos=13/22
         el 89,453 534x28
           el 97,459 16x16
             text label="cut" "\u{F038C}" 97,459 16x16
-          text "Edit: Cut" 121,459 443x16
-          text "Ctrl+X" 576,459 39x16
+          text "Edit: Cut" 121,459 427x16
+          el label="Ctrl+X" 560,458 55x18
+            el label="Ctrl" 560,458 33x18
+              text "Ctrl" 566,460 21x14
+            el label="X" 595,458 20x18
+              text "X" 601,460 8x14

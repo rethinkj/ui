@@ -32,9 +32,9 @@ Store a `Menu.State` in your app state, toggle it from the button handler (`stat
 | Method | Description |
 | --- | --- |
 | `Menu.item(label, onChoose)` | Action item (`null` handler disables it) |
-| `.shortcut(Key.CONTROL, "N")` | Binds and displays a platform-formatted shortcut (`Ctrl+N`) |
+| `.shortcut(Key.CONTROL, "N")` | Binds and displays a platform-formatted shortcut as keycaps (`Ctrl+N`) |
 | `.alsoShortcut(Key.CONTROL, "PageDown")` | Binds an additional hidden shortcut |
-| `.shortcut("Ctrl+Enter")` | Displays shortcut text without binding it |
+| `.shortcut("Ctrl+Enter")` | Displays a shortcut as keycaps without binding it |
 | `.icon(Icon)` | Icon before the label |
 | `.checked(boolean)` | Checkmark in the icon slot (or at the right if `.leading(...)` is used) |
 | `.danger()` | Red danger styling for destructive actions like Delete |

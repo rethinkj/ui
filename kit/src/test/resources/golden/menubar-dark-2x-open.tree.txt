@@ -19,39 +19,59 @@ el 0,0 360x240
     text #query role=textbox label="Query" "SELECT * FROM orders" 12,44 336x24
     text #status "Ready · wrap" 12,76 336x16
 overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,4 37x24
-  el #menu role=menu 28,30 177x164 focused
-    el #item-0 role=menuitem label="New query" 33,35 167x24
-      el 33,35 167x24
+  el #menu role=menu 28,30 192x164 focused
+    el #item-0 role=menuitem label="New query" 33,35 182x24
+      el 33,35 182x24
         el 41,39 16x16
           text label="add" "\u{F108}" 41,39 16x16
         text "New query" 65,39 67x16
-        text "Ctrl+N" 152,39 40x16
-    el #item-1 role=menuitem label="Open…" 33,59 167x24
-      el 33,59 167x24
+        el label="Ctrl+N" 152,38 55x18
+          el label="Ctrl" 152,38 32x18
+            text "Ctrl" 158,40 20x14
+          el label="N" 186,38 21x18
+            text "N" 192,40 9x14
+    el #item-1 role=menuitem label="Open…" 33,59 182x24
+      el 33,59 182x24
         el 41,63 16x16
           text label="folder_open" "\u{F42D}" 41,63 16x16
         text "Open…" 65,63 66x16
-        text "Ctrl+O" 151,63 41x16
-    el #item-2 role=menuitem label="Save" 33,83 167x24
-      el 33,83 167x24
+        el label="Ctrl+O" 151,62 56x18
+          el label="Ctrl" 151,62 33x18
+            text "Ctrl" 157,64 21x14
+          el label="O" 186,62 21x18
+            text "O" 192,64 9x14
+    el #item-2 role=menuitem label="Save" 33,83 182x24
+      el 33,83 182x24
         el 41,87 16x16
           text label="save" "\u{EA43}" 41,87 16x16
         text "Save" 65,87 68x16
-        text "Ctrl+S" 153,87 39x16
-    el 33,109 167x1
-    el #item-4 role=menuitem label="Export" 33,112 167x24 expanded=false
-      el 33,112 167x24
+        el label="Ctrl+S" 153,86 54x18
+          el label="Ctrl" 153,86 33x18
+            text "Ctrl" 159,88 21x14
+          el label="S" 188,86 19x18
+            text "S" 194,88 7x14
+    el 33,109 182x1
+    el #item-4 role=menuitem label="Export" 33,112 182x24 expanded=false
+      el 33,112 182x24
         el 41,124 16x0
-        text "Export" 65,116 103x16
-        text label="chevron_right" "\u{F2AF}" 176,116 16x16
-    el 33,138 167x1
-    el #item-6 role=menuitem label="Close" 33,141 167x24 disabled
-      el 33,141 167x24
+        text "Export" 65,116 118x16
+        text label="chevron_right" "\u{F2AF}" 191,116 16x16
+    el 33,138 182x1
+    el #item-6 role=menuitem label="Close" 33,141 182x24 disabled
+      el 33,141 182x24
         el 41,153 16x0
         text "Close" 65,145 64x16
-        text "Ctrl+W" 149,145 43x16
-    el #item-7 role=menuitem label="Quit" 33,165 167x24
-      el 33,165 167x24
+        el label="Ctrl+W" 149,144 58x18
+          el label="Ctrl" 149,144 32x18
+            text "Ctrl" 155,146 20x14
+          el label="W" 183,144 24x18
+            text "W" 189,146 12x14
+    el #item-7 role=menuitem label="Quit" 33,165 182x24
+      el 33,165 182x24
         el 41,177 16x0
         text "Quit" 65,169 66x16
-        text "Ctrl+Q" 151,169 41x16
+        el label="Ctrl+Q" 151,168 56x18
+          el label="Ctrl" 151,168 33x18
+            text "Ctrl" 157,170 21x14
+          el label="Q" 186,168 21x18
+            text "Q" 192,170 9x14

@@ -1251,7 +1251,7 @@ public final class Find {
                 theme,
                 state.mode == Mode.REPLACE ? Symbol.CHEVRON_DOWN : Symbol.CHEVRON_RIGHT,
                 texts.toggleReplace(),
-                texts.keys("Ctrl", "H"),
+                new Key("H", Key.CONTROL, false),
                 null,
                 () -> {
                   state.mode = state.mode == Mode.REPLACE ? Mode.FIND : Mode.REPLACE;
@@ -1272,7 +1272,7 @@ public final class Find {
               theme,
               Symbol.SELECT_ALL_ON,
               texts.findInSelection(),
-              texts.keys("Alt", "L"),
+              new Key("L", Key.ALT, false),
               state.inSelection(),
               state.scopeTo > state.scopeFrom
                   ? () -> {
@@ -1287,7 +1287,7 @@ public final class Find {
                 theme,
                 Symbol.ARROW_UP,
                 texts.previousMatch(),
-                texts.keys("Shift", "Enter"),
+                new Key("Enter", Key.SHIFT, false),
                 null,
                 searchable ? () -> go(state, -1) : null)
             .key("previous"))
@@ -1295,11 +1295,11 @@ public final class Find {
                 theme,
                 Symbol.ARROW_DOWN,
                 texts.nextMatch(),
-                texts.keys("Enter"),
+                new Key("Enter"),
                 null,
                 searchable ? () -> go(state, 1) : null)
             .key("next"))
-        .child(tool(theme, Symbol.DISMISS, texts.close(), texts.keys("Escape"), null, state::close)
+        .child(tool(theme, Symbol.DISMISS, texts.close(), new Key("Escape"), null, state::close)
             .key("close"));
     panel.child(findRow);
     state.replaceField = null;
@@ -1387,7 +1387,7 @@ public final class Find {
                 theme,
                 Symbol.TEXT_CASE_TITLE,
                 texts.matchCase(),
-                texts.keys("Alt", "C"),
+                new Key("C", Key.ALT, false),
                 matchCase,
                 onMatchCase)
             .key("match-case")
@@ -1398,7 +1398,7 @@ public final class Find {
               theme,
               Symbol.TEXT_WHOLE_WORD,
               texts.wholeWord(),
-              texts.keys("Alt", "W"),
+              new Key("W", Key.ALT, false),
               wholeWord,
               onWholeWord)
           .key("whole-word")
@@ -1409,7 +1409,7 @@ public final class Find {
             theme,
             Symbol.TEXT_PERIOD_ASTERISK,
             texts.regularExpression(),
-            texts.keys("Alt", "R"),
+            new Key("R", Key.ALT, false),
             regex,
             onRegex)
         .key("regex")
@@ -1519,16 +1519,17 @@ public final class Find {
             .shrink(0)
             .fontFeatures("+tnum")
             .margin(0, theme.space().s(), 0, theme.space().s()))
-        .child(tool(theme, Symbol.DISMISS, texts.close(), texts.keys("Escape"), null, state::close)
+        .child(tool(theme, Symbol.DISMISS, texts.close(), new Key("Escape"), null, state::close)
             .key("close"));
   }
 
   /**
    * A small square button with an icon in the bar: a switch when {@code checked} is not null. It
-   * leaves the focus where it is when pressed, and Tab reaches it; its tooltip names its keys.
+   * leaves the focus where it is when pressed, and Tab reaches it; its tooltip shows its shortcut
+   * as keycaps.
    */
   static El tool(
-      Theme theme, Symbol symbol, String label, String keys, Boolean checked, Runnable onPress) {
+      Theme theme, Symbol symbol, String label, Key shortcut, Boolean checked, Runnable onPress) {
     El button = FieldActions.button(theme, symbol, label, checked, onPress)
         .size(theme.size().control(), theme.size().control())
         .shrink(0);
@@ -1536,7 +1537,7 @@ public final class Find {
       return button;
     }
     button.focusable().focusRing(theme.accent().edge());
-    return Tooltip.tooltip(button, label + " (" + keys + ")");
+    return Tooltip.tooltip(button, label, Tooltip.options().shortcut(shortcut));
   }
 
   /** The text as a regular expression that finds it. */

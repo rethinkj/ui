@@ -1,0 +1,1 @@
+- Menus, the command palette, `FilterList`, `FilterTree`, `TitleBar.search` and the find bars' tooltips show shortcuts as `Kbd` keycaps instead of muted text; a disabled item's keycaps are dimmed.

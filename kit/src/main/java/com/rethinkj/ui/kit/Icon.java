@@ -84,7 +84,7 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
      * The opacity of a picture icon while disabled: 40 %, as {@link Theme.Danger#disabled} is its
      * color at 40 %.
      */
-    private static final float DISABLED_OPACITY = 0.4f;
+    static final float DISABLED_OPACITY = 0.4f;
 
     public Picture {
       Objects.requireNonNull(image, "image");

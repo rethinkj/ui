@@ -96,7 +96,7 @@ public final class Menu {
    * One entry of a menu: an item, or a separator when its text is null.
    *
    * @param label the text, also the item's label; null for a separator
-   * @param shortcut shown at the right in muted text, such as {@code Ctrl+C}; null for none
+   * @param shortcut shown at the right as keycaps, such as {@code Ctrl+C}; null for none
    * @param keys the key combination that chooses the item through {@link #shortcuts} or a {@link
    *     MenuBar}, with its modifiers; null for none
    * @param checked whether the item shows a check mark
@@ -712,7 +712,8 @@ public final class Menu {
         PassiveContent.leading(theme, leading),
         label(item.label()).color(text).ellipsis().minSize(0, 0),
         !opens && item.shortcut() != null
-            ? label(item.shortcut()).color(quiet).margin(0, 0, 0, theme.space().l())
+            ? Kbd.shortcut(theme, item.shortcut(), enabled)
+                .margin(0, 0, 0, theme.space().l())
             : null,
         checkAtEnd ? icon(CHECKED).color(text) : null,
         opens ? icon(SUBMENU).color(quiet) : null);

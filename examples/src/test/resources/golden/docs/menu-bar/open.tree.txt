@@ -7,14 +7,18 @@ el 0,0 360x200
         text "Edit" 49,8 23x16
   el 0,32 360x168
 overlay bottom start gap 2 on #title-0 role=menuitem label="File" 4,4 37x24
-  el #menu role=menu 4,30 177x58 focused
-    el #item-0 role=menuitem label="New query" 9,35 167x24
-      el 9,35 167x24
+  el #menu role=menu 4,30 192x58 focused
+    el #item-0 role=menuitem label="New query" 9,35 182x24
+      el 9,35 182x24
         el 17,39 16x16
           text label="add" "\u{F108}" 17,39 16x16
         text "New query" 41,39 67x16
-        text "Ctrl+N" 128,39 40x16
-    el #item-1 role=menuitem label="Exit" 9,59 167x24
-      el 9,59 167x24
+        el label="Ctrl+N" 128,38 55x18
+          el label="Ctrl" 128,38 32x18
+            text "Ctrl" 134,40 20x15
+          el label="N" 162,38 21x18
+            text "N" 168,40 9x15
+    el #item-1 role=menuitem label="Exit" 9,59 182x24
+      el 9,59 182x24
         el 17,71 16x0
-        text "Exit" 41,63 127x16
+        text "Exit" 41,63 142x16

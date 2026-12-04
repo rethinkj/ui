@@ -19,75 +19,95 @@ el 0,0 480x280
     text #query role=textbox label="Query" "SELECT * FROM orders" 12,44 456x24
     text #status "Ready · wrap" 12,76 456x16
 overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,4 37x24
-  el #menu role=menu 28,30 177x164
-    el #item-0 role=menuitem label="New query" 33,35 167x24
-      el 33,35 167x24
+  el #menu role=menu 28,30 192x164
+    el #item-0 role=menuitem label="New query" 33,35 182x24
+      el 33,35 182x24
         el 41,39 16x16
           text label="add" "\u{F108}" 41,39 16x16
         text "New query" 65,39 67x16
-        text "Ctrl+N" 152,39 40x16
-    el #item-1 role=menuitem label="Open…" 33,59 167x24
-      el 33,59 167x24
+        el label="Ctrl+N" 152,38 55x18
+          el label="Ctrl" 152,38 32x18
+            text "Ctrl" 158,40 20x14
+          el label="N" 186,38 21x18
+            text "N" 192,40 9x14
+    el #item-1 role=menuitem label="Open…" 33,59 182x24
+      el 33,59 182x24
         el 41,63 16x16
           text label="folder_open" "\u{F42D}" 41,63 16x16
         text "Open…" 65,63 66x16
-        text "Ctrl+O" 151,63 41x16
-    el #item-2 role=menuitem label="Save" 33,83 167x24
-      el 33,83 167x24
+        el label="Ctrl+O" 151,62 56x18
+          el label="Ctrl" 151,62 33x18
+            text "Ctrl" 157,64 21x14
+          el label="O" 186,62 21x18
+            text "O" 192,64 9x14
+    el #item-2 role=menuitem label="Save" 33,83 182x24
+      el 33,83 182x24
         el 41,87 16x16
           text label="save" "\u{EA43}" 41,87 16x16
         text "Save" 65,87 68x16
-        text "Ctrl+S" 153,87 39x16
-    el 33,109 167x1
-    el #item-4 role=menuitem label="Export" 33,112 167x24 current expanded
-      el 33,112 167x24
+        el label="Ctrl+S" 153,86 54x18
+          el label="Ctrl" 153,86 33x18
+            text "Ctrl" 159,88 21x14
+          el label="S" 188,86 19x18
+            text "S" 194,88 7x14
+    el 33,109 182x1
+    el #item-4 role=menuitem label="Export" 33,112 182x24 current expanded
+      el 33,112 182x24
         el 41,124 16x0
-        text "Export" 65,116 103x16
-        text label="chevron_right" "\u{F2AF}" 176,116 16x16
-    el 33,138 167x1
-    el #item-6 role=menuitem label="Close" 33,141 167x24 disabled
-      el 33,141 167x24
+        text "Export" 65,116 118x16
+        text label="chevron_right" "\u{F2AF}" 191,116 16x16
+    el 33,138 182x1
+    el #item-6 role=menuitem label="Close" 33,141 182x24 disabled
+      el 33,141 182x24
         el 41,153 16x0
         text "Close" 65,145 64x16
-        text "Ctrl+W" 149,145 43x16
-    el #item-7 role=menuitem label="Quit" 33,165 167x24
-      el 33,165 167x24
+        el label="Ctrl+W" 149,144 58x18
+          el label="Ctrl" 149,144 32x18
+            text "Ctrl" 155,146 20x14
+          el label="W" 183,144 24x18
+            text "W" 189,146 12x14
+    el #item-7 role=menuitem label="Quit" 33,165 182x24
+      el 33,165 182x24
         el 41,177 16x0
         text "Quit" 65,169 66x16
-        text "Ctrl+Q" 151,169 41x16
-overlay right start gap 5 on #item-4 role=menuitem label="Export" 33,112 167x24
-  el #submenu role=menu 205,112 99x82
-    el #subitem-0 role=menuitem label="CSV" 210,117 89x24
-      el 210,117 89x24
-        el 218,129 16x0
-        text "CSV" 242,121 49x16
-    el #subitem-1 role=menuitem label="JSON" 210,141 89x24
-      el 210,141 89x24
-        el 218,153 16x0
-        text "JSON" 242,145 49x16
-    el #subitem-2 role=menuitem label="SQL" 210,165 89x24 current expanded
-      el 210,165 89x24
-        el 218,177 16x0
-        text "SQL" 242,169 25x16
-        text label="chevron_right" "\u{F2AF}" 275,169 16x16
-overlay right start gap 5 on #subitem-2 role=menuitem label="SQL" 210,165 89x24
-  el #submenu role=menu 304,165 110x58
-    el #subitem-0 role=menuitem label="Inserts" 309,170 100x24
-      el 309,170 100x24
-        el 317,182 16x0
-        text "Inserts" 341,174 60x16
-    el #subitem-1 role=menuitem label="Script" 309,194 100x24 current expanded
-      el 309,194 100x24
-        el 317,206 16x0
-        text "Script" 341,198 36x16
-        text label="chevron_right" "\u{F2AF}" 385,198 16x16
-overlay right start gap 5 on #subitem-1 role=menuitem label="Script" 309,194 100x24
-  el #submenu role=menu 148,194 156x58 focused
-    el #subitem-0 role=menuitem label="Schema" 153,199 146x24 current
-      el 153,199 146x24
-        el 161,211 16x0
-        text "Schema" 185,203 106x16
-    el #subitem-1 role=menuitem label="Schema and data" 153,223 146x24
-      el 153,223 146x24
-        el 161,235 16x0
-        text "Schema and data" 185,227 106x16
+        el label="Ctrl+Q" 151,168 56x18
+          el label="Ctrl" 151,168 33x18
+            text "Ctrl" 157,170 21x14
+          el label="Q" 186,168 21x18
+            text "Q" 192,170 9x14
+overlay right start gap 5 on #item-4 role=menuitem label="Export" 33,112 182x24
+  el #submenu role=menu 220,112 99x82
+    el #subitem-0 role=menuitem label="CSV" 225,117 89x24
+      el 225,117 89x24
+        el 233,129 16x0
+        text "CSV" 257,121 49x16
+    el #subitem-1 role=menuitem label="JSON" 225,141 89x24
+      el 225,141 89x24
+        el 233,153 16x0
+        text "JSON" 257,145 49x16
+    el #subitem-2 role=menuitem label="SQL" 225,165 89x24 current expanded
+      el 225,165 89x24
+        el 233,177 16x0
+        text "SQL" 257,169 25x16
+        text label="chevron_right" "\u{F2AF}" 290,169 16x16
+overlay right start gap 5 on #subitem-2 role=menuitem label="SQL" 225,165 89x24
+  el #submenu role=menu 319,165 110x58
+    el #subitem-0 role=menuitem label="Inserts" 324,170 100x24
+      el 324,170 100x24
+        el 332,182 16x0
+        text "Inserts" 356,174 60x16
+    el #subitem-1 role=menuitem label="Script" 324,194 100x24 current expanded
+      el 324,194 100x24
+        el 332,206 16x0
+        text "Script" 356,198 36x16
+        text label="chevron_right" "\u{F2AF}" 400,198 16x16
+overlay right start gap 5 on #subitem-1 role=menuitem label="Script" 324,194 100x24
+  el #submenu role=menu 163,194 156x58 focused
+    el #subitem-0 role=menuitem label="Schema" 168,199 146x24 current
+      el 168,199 146x24
+        el 176,211 16x0
+        text "Schema" 200,203 106x16
+    el #subitem-1 role=menuitem label="Schema and data" 168,223 146x24
+      el 168,223 146x24
+        el 176,235 16x0
+        text "Schema and data" 200,227 106x16

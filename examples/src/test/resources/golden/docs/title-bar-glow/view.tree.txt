@@ -7,12 +7,18 @@ el 0,0 640x200
             text "\u{F0D7}" 11,15 10x10
       text "shop — staging" 32,12 96x16
       el 128,0 310x40
-        el role=button label="Search commands" 154,8 258x24
-          text label="search" "\u{EA7C}" 163,12 16x16
-          text "Search commands" 187,12 114x16
-          el 309,8 94x24
-            el 309,8 0x24
-            text "Ctrl+Shift+P" 333,13 70x15
+        el role=button label="Search commands" 142,8 283x24
+          text label="search" "\u{EA7C}" 151,12 16x16
+          text "Search commands" 175,12 114x16
+          el 297,8 119x24
+            el 297,8 0x24
+            el label="Ctrl+Shift+P" 321,11 95x18
+              el label="Ctrl" 321,11 33x18
+                text "Ctrl" 327,13 21x15
+              el label="Shift" 356,11 38x18
+                text "Shift" 362,13 26x15
+              el label="P" 396,11 20x18
+                text "P" 402,13 8x15
     el 438,20 24x0
     el 462,0 40x40
       el 462,8 24x24

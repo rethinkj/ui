@@ -29,23 +29,35 @@ overlay top end gap -32 on #notes role=textbox label="Notizen" 12,12 416x74
         el #close role=button label="Schließen" 391,17 24x24
           text label="dismiss" "\u{F368}" 395,21 16x16
 overlay bottom start gap 2 on role=button label="Bearbeiten" 12,94 113x24
-  el #menu role=menu 12,120 286x87 focused
-    el #item-0 role=menuitem label="Kopieren" 17,125 276x24
-      el 17,125 276x24
+  el #menu role=menu 12,120 304x87 focused
+    el #item-0 role=menuitem label="Kopieren" 17,125 294x24
+      el 17,125 294x24
         el 25,129 16x16
           text label="copy" "\u{F32A}" 25,129 16x16
-        text "Kopieren" 49,129 173x16
-        text "Strg+C" 242,129 43x16
-    el #item-1 role=menuitem label="Speichern unter…" 17,149 276x24
-      el 17,149 276x24
+        text "Kopieren" 49,129 176x16
+        el label="Strg+C" 245,128 58x18
+          el label="Strg" 245,128 35x18
+            text "Strg" 251,130 23x15
+          el label="C" 282,128 21x18
+            text "C" 288,130 9x15
+    el #item-1 role=menuitem label="Speichern unter…" 17,149 294x24
+      el 17,149 294x24
         el 25,153 16x16
           text label="save" "\u{EA43}" 25,153 16x16
         text "Speichern unter…" 49,153 108x16
-        text "Strg+Umschalt+S" 177,153 108x16
-    el 17,175 276x1
-    el #item-3 role=menuitem label="Löschen" 17,178 276x24
-      el 17,178 276x24
+        el label="Strg+Umschalt+S" 177,152 126x18
+          el label="Strg" 177,152 36x18
+            text "Strg" 183,154 24x15
+          el label="Umschalt" 215,152 66x18
+            text "Umschalt" 221,154 54x15
+          el label="S" 283,152 20x18
+            text "S" 289,154 8x15
+    el 17,175 294x1
+    el #item-3 role=menuitem label="Löschen" 17,178 294x24
+      el 17,178 294x24
         el 25,182 16x16
           text label="delete" "\u{E47B}" 25,182 16x16
-        text "Löschen" 49,182 192x16
-        text "Entf" 261,182 24x16
+        text "Löschen" 49,182 199x16
+        el label="Entf" 268,181 35x18
+          el label="Entf" 268,181 35x18
+            text "Entf" 274,183 23x15

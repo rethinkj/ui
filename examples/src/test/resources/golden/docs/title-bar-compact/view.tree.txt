@@ -13,12 +13,18 @@ el 0,0 880x200
         text "feat/compact-header" 201,12 132x16
         text label="chevron_down" "\u{F2A2}" 337,12 16x16
       el 366,0 312x40
-        el role=button label="Search commands" 393,8 258x24
-          text label="search" "\u{EA7C}" 402,12 16x16
-          text "Search commands" 426,12 114x16
-          el 548,8 94x24
-            el 548,8 0x24
-            text "Ctrl+Shift+P" 572,13 70x15
+        el role=button label="Search commands" 381,8 282x24
+          text label="search" "\u{EA7C}" 390,12 16x16
+          text "Search commands" 414,12 114x16
+          el 536,8 118x24
+            el 536,8 0x24
+            el label="Ctrl+Shift+P" 560,11 94x18
+              el label="Ctrl" 560,11 32x18
+                text "Ctrl" 566,13 20x15
+              el label="Shift" 594,11 39x18
+                text "Shift" 600,13 27x15
+              el label="P" 635,11 19x18
+                text "P" 641,13 7x15
     el 678,20 24x0
     el 702,0 40x40
       el 702,8 24x24

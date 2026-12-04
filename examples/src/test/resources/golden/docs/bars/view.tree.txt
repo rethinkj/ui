@@ -7,12 +7,18 @@ el 0,0 720x160
             text "\u{F0D7}" 11,15 10x10
       text "Workbench" 32,12 71x16
       el 103,0 415x40
-        el role=button label="Search commands" 182,8 258x24
-          text label="search" "\u{EA7C}" 191,12 16x16
-          text "Search commands" 215,12 114x16
-          el 337,8 94x24
-            el 337,8 0x24
-            text "Ctrl+Shift+P" 361,13 70x15
+        el role=button label="Search commands" 169,8 283x24
+          text label="search" "\u{EA7C}" 178,12 16x16
+          text "Search commands" 202,12 114x16
+          el 324,8 119x24
+            el 324,8 0x24
+            el label="Ctrl+Shift+P" 348,11 95x18
+              el label="Ctrl" 348,11 33x18
+                text "Ctrl" 354,13 21x15
+              el label="Shift" 383,11 38x18
+                text "Shift" 389,13 26x15
+              el label="P" 423,11 20x18
+                text "P" 429,13 8x15
     el 518,20 24x0
     el 542,0 40x40
       el 542,8 24x24

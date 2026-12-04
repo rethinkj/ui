@@ -81,7 +81,7 @@ public final class FilterTree {
    *
    * @param text what the row shows and what a typed query matches against; null for a separator
    * @param icon an icon before the text, or null
-   * @param shortcut a key combination shown muted at the right, or null
+   * @param shortcut a key combination shown at the right as keycaps, or null
    * @param detail muted secondary text after the label, or null
    * @param meta builds a passive, non-shrinking element right after the label (such as a {@link
    *     Badge}), or null
@@ -800,9 +800,7 @@ public final class FilterTree {
         rowHeight);
 
     if (row.shortcut() != null) {
-      r.child(label(row.shortcut())
-          .color(quiet)
-          .shrink(0)
+      r.child(Kbd.shortcut(theme, row.shortcut(), enabled)
           .margin(0, 0, 0, theme.space().s()));
     }
     El trailing = row.trailing() != null ? row.trailing().get() : null;

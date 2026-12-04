@@ -17,8 +17,12 @@ overlay bottom start gap 2 on #trigger role=button label="main" 12,12 76x24
         el #row-update role=treeitem label="Update project" 25,86 300x28 level=1 pos=1/5
           el 29,92 16x16
             text label="arrow_sync" "\u{E110}" 29,92 16x16
-          text "Update project" 49,92 223x16
-          text "Ctrl+T" 280,92 37x16
+          text "Update project" 49,92 206x16
+          el label="Ctrl+T" 263,91 54x18
+            el label="Ctrl" 263,91 32x18
+              text "Ctrl" 269,93 20x15
+            el label="T" 297,91 20x18
+              text "T" 303,93 8x15
         el #row-commit role=treeitem label="Commit…" 25,114 300x28 level=1 pos=2/5
           el 29,120 16x16
             text label="checkmark" "\u{E305}" 29,120 16x16

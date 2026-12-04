@@ -9,8 +9,12 @@ overlay edge top center gap 72 on 0,0 640x360
       el #option-0 role=option label="Query: Run" 49,117 542x28 selected pos=1/2
         el 49,117 542x28
           el 57,131 16x0
-          text "Query: Run" 81,123 428x16
-          text "Ctrl+Enter" 521,123 62x16
+          text "Query: Run" 81,123 413x16
+          el label="Ctrl+Enter" 506,122 77x18
+            el label="Ctrl" 506,122 33x18
+              text "Ctrl" 512,124 21x15
+            el label="Enter" 541,122 42x18
+              text "Enter" 547,124 30x15
       el #option-1 role=option label="Query: Format" 49,145 542x28 pos=2/2
         el 49,145 542x28
           el 57,159 16x0

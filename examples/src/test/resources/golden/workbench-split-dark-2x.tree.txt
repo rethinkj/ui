@@ -16,12 +16,18 @@ el 0,0 1000x600
         el #title-3 role=menuitem label="Query" 234,8 53x24 expanded=false
           text "Query" 242,12 37x16
       el 287,0 511x40
-        el role=button label="Search commands" 414,8 257x24
-          text label="search" "\u{EA7C}" 423,12 16x16
-          text "Search commands" 447,12 114x16
-          el 569,8 93x24
-            el 569,8 0x24
-            text "Ctrl+Shift+P" 593,13 69x14
+        el role=button label="Search commands" 401,8 283x24
+          text label="search" "\u{EA7C}" 410,12 16x16
+          text "Search commands" 434,12 114x16
+          el 556,8 119x24
+            el 556,8 0x24
+            el label="Ctrl+Shift+P" 580,11 95x18
+              el label="Ctrl" 580,11 33x18
+                text "Ctrl" 586,13 21x14
+              el label="Shift" 615,11 38x18
+                text "Shift" 621,13 26x14
+              el label="P" 655,11 20x18
+                text "P" 661,13 8x14
     el 798,20 24x0
     el 822,0 40x40
       el 822,8 24x24
