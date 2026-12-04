@@ -1,0 +1,1 @@
+- `ErDiagram` and `Canvas` build, pan, select, filter and drag faster in large diagrams: `ErDiagram.State` caches the model, table geometry and edges across frames, `Canvas` culls off-screen edge segments and bends, and edge routing speeds up obstacle queries, detour search and lane spreading.
