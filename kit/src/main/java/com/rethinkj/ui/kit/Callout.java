@@ -172,11 +172,13 @@ public final class Callout {
     return callout(kind, title, options().variant(variant).text(text).actions(actions));
   }
 
-  /** A callout configured through {@code options}. */
+  /** A callout configured through {@code options}; null for the defaults. */
   public static El callout(Kind kind, String title, Options options) {
     Objects.requireNonNull(kind, "kind");
     Objects.requireNonNull(title, "title");
-    Objects.requireNonNull(options, "options");
+    if (options == null) { // callout(kind, title, null) resolves here, meaning no text
+      options = options();
+    }
     Theme theme = Theme.CURRENT.get();
     El body = options.body != null
         ? options.body
@@ -274,7 +276,11 @@ public final class Callout {
           .children(words.basis(theme.size().field()), buttons));
     }
     if (onClose != null) {
-      callout.child(Button.close(onClose, Button.Size.SMALL).shrink(0));
+      El close = Button.close(onClose, Button.Size.SMALL).shrink(0);
+      if (present.length > 0) { // stays at the top when the actions wrap below the title
+        close.alignSelf(Style.Align.START);
+      }
+      callout.child(close);
     }
     return callout;
   }

@@ -192,7 +192,15 @@ class StructureTest {
                                 null,
                                 Button.button(Button.Variant.SECONDARY, "Retry now", () -> {})))
                     .key("rich"),
+                Callout.callout(
+                        Callout.Kind.INFO,
+                        "Sync paused",
+                        Callout.options()
+                            .onClose(() -> {})
+                            .actions(Button.button(Button.Variant.SECONDARY, "Sign in", () -> {})))
+                    .key("bare"),
                 Callout.callout(Callout.Kind.INFO, "Empty body", "", (El) null).key("empty"),
+                Callout.callout(Callout.Kind.INFO, "Empty body", null).key("none"),
                 Callout.callout(Callout.Kind.INFO, "Empty body").key("plain"),
                 Card.flush(
                     Card.toolbar(
@@ -200,9 +208,9 @@ class StructureTest {
                     Card.header("Sub", null, (El) null),
                     Card.footer(null, (El) null))));
     Script.run("""
-        size 300 400
+        size 300 560
         frame
-        press role=button label="Close"
+        press role=button label="Close" in #rich
         frame
         snap options
         """, app, out);
@@ -216,9 +224,19 @@ class StructureTest {
     float[] retry = rect(line(tree, "label=\"Retry now\""));
     assertTrue(retry[1] > title[1] + title[3], "action wrapped below title: " + tree);
     assertTrue(close[1] < retry[1], "close stays pinned at top right: " + tree);
+    // Without a body too, the close button stays at the top when the action wraps.
+    float[] bare = rect(line(tree, "#bare role=note"));
+    float[] bareClose = rect(tree.lines()
+        .dropWhile(l -> !l.contains("#bare role=note"))
+        .filter(l -> l.contains("label=\"Close\""))
+        .findFirst()
+        .orElseThrow());
+    assertTrue(bareClose[1] - bare[1] < 16, "close at the top without a body: " + tree);
     // Empty text and null actions leave the same height as a title-only callout.
     assertEquals(
         height(line(tree, "#plain role=note")), height(line(tree, "#empty role=note")), 0.5f, tree);
+    assertEquals(
+        height(line(tree, "#plain role=note")), height(line(tree, "#none role=note")), 0.5f, tree);
   }
 
   static String line(String tree, String part) {
