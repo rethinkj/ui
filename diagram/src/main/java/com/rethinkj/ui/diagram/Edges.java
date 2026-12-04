@@ -74,7 +74,9 @@ final class Edges {
       El canvas, List<Edge> edges, List<Routing.Route> routes, View view, EdgeStyle style) {
     Theme theme = Theme.CURRENT.get();
     DiagramTexts texts = DiagramTexts.CURRENT.get();
+    // A bend's arc cuts its corner, at most a radius from both runs.
     double reachDiag = (REACH * style.marker() * view.zoom()
+            + style.radius() * view.zoom()
             + style.hit()
             + Math.max(style.width(), style.highlightedWidth()) / 2
             + 2)
@@ -212,7 +214,7 @@ final class Edges {
     float width = highlighted ? style.highlightedWidth() : style.width();
     float[][] points = points(route, view, width);
     int n = points.length;
-    float reach = REACH * style.marker() * view.zoom() + style.hit() + width / 2;
+    float reach = (REACH * style.marker() + style.radius()) * view.zoom() + style.hit() + width / 2;
     float vw = view.width();
     float vh = view.height();
     boolean visible = false;
