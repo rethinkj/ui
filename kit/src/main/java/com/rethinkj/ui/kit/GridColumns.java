@@ -210,7 +210,12 @@ final class GridColumns {
         .expanded(l.chooser.isOpen() && l.from < 0);
     return button.overlay(
         l.chooser.isOpen() && l.from < 0
-            ? chooser(theme, l).side(Side.BOTTOM, Style.Align.END, theme.space().xs())
+            ? Popup.side(
+                theme,
+                chooser(theme, l),
+                Side.BOTTOM,
+                Style.Align.END,
+                theme.space().xs())
             : null);
   }
 

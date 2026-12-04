@@ -10,6 +10,7 @@ import com.rethinkj.ui.FieldMenu;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Scrollbars;
+import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.WindowState;
 import java.util.ArrayList;
@@ -316,14 +317,16 @@ public final class TextField {
         keys.put(item.keys(), item);
       }
     }
-    return Menu.menu(state, items).atPoint(open.x(), open.y()).onKeyFirst(k -> {
-      Menu.Item item = keys.get(new Key(k.name(), k.modifiers(), false));
-      if (item != null && item.onChoose() != null) {
-        state.close();
-        item.onChoose().run();
-      }
-      return item != null;
-    });
+    return Popup.slide(
+            Theme.CURRENT.get(), Menu.menu(state, items).atPoint(open.x(), open.y()), Side.BOTTOM)
+        .onKeyFirst(k -> {
+          Menu.Item item = keys.get(new Key(k.name(), k.modifiers(), false));
+          if (item != null && item.onChoose() != null) {
+            state.close();
+            item.onChoose().run();
+          }
+          return item != null;
+        });
   }
 
   /** An item of the menu, with the key that does the same with Control; disabled unless it can. */

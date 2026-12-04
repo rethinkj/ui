@@ -1131,8 +1131,8 @@ final class Animator {
         channel(el.text() == null ? 0 : el.text().color(), index - TEXT);
       case OPACITY -> el.opacity();
       case SWEEP -> el.arcSweep();
-      case SLIDE -> el.shownSlideX();
-      case SLIDE + 1 -> el.shownSlideY();
+      case SLIDE -> el.rawShownSlideX();
+      case SLIDE + 1 -> el.rawShownSlideY();
       case SCALE -> el.shownScale();
       default -> throw new IndexOutOfBoundsException(index);
     };

@@ -836,8 +836,9 @@ public final class FilterTree {
     }
 
     if (row.hasSubmenu() && state.submenu.isOpen() && id.equals(state.submenu.anchor)) {
-      El menu = Menu.menu(state.submenu, row.submenu())
-          .onKeyFirst(k -> {
+      El menu = Popup.side(
+          theme,
+          Menu.menu(state.submenu, row.submenu()).onKeyFirst(k -> {
             if (k.name().equals("ArrowLeft")
                 && (k.modifiers() & ~Key.SHIFT) == 0
                 && state.submenu.submenu(0) < 0) {
@@ -845,8 +846,10 @@ public final class FilterTree {
               return true;
             }
             return false;
-          })
-          .side(Side.RIGHT, Style.Align.START, theme.space().xs());
+          }),
+          Side.RIGHT,
+          Style.Align.START,
+          theme.space().xs());
       r.overlay(menu);
     }
     return r;

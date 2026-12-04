@@ -730,14 +730,18 @@ public final class ComboBox {
     }
     El list = FilterList.list(
         theme, state.list, shown, ROWS, theme.size().control(), value, e -> choose(state, e));
-    El panel = Popup.frame(theme, col())
-        .key("choices")
-        .padding(theme.space().s())
-        .keepFocus()
-        .dismissGroup(state)
-        // Clear of the field's focus ring, which lies its gap apart from it; whole pixels, since
-        // the overlay's place is rounded.
-        .side(state.opens, Style.Align.STRETCH, (float) Math.ceil(Dialog.ring(theme)))
+    El panel = Popup.side(
+            theme,
+            Popup.frame(theme, col())
+                .key("choices")
+                .padding(theme.space().s())
+                .keepFocus()
+                .dismissGroup(state),
+            state.opens,
+            Style.Align.STRETCH,
+            // Clear of the field's focus ring, which lies its gap apart from it; whole pixels,
+            // since the overlay's place is rounded.
+            (float) Math.ceil(Dialog.ring(theme)))
         .onDismiss(state::close)
         .child(list);
     return box.dismissGroup(state).overlay(panel);

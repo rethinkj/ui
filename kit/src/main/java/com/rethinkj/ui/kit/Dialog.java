@@ -210,6 +210,7 @@ public final class Dialog {
         .border(theme.size().stroke(), theme.border().control())
         .shadow(theme.elevation().dialog())
         .motion(theme.motion().fade())
+        .slide(0, theme.space().l())
         .children(body, head);
     // The head comes last in the tree, so that the focus opens in the content and Tab reaches a
     // close button in the head after the buttons; drawn at the top all the same.

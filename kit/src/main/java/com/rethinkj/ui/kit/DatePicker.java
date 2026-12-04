@@ -369,20 +369,24 @@ public final class DatePicker {
 
     El content = Calendar.content(theme, texts, clock, state.calendar, chosen, onPick, true)
         .children(Divider.divider(), footer);
-    return Popover.panel(state.popover, texts.chooseDate(), content)
-        .key("calendar")
-        .keepFocus()
-        .holdFocus()
-        .dismissGroup(state)
-        .onDismiss(state::close)
-        .onKey(k -> {
-          if (k.modifiers() == 0 && k.name().equals("Escape")) {
-            state.close();
-            return true;
-          }
-          return false;
-        })
-        .side(Side.BOTTOM, Style.Align.START, theme.space().xs());
+    return Popup.side(
+        theme,
+        Popover.panel(state.popover, texts.chooseDate(), content)
+            .key("calendar")
+            .keepFocus()
+            .holdFocus()
+            .dismissGroup(state)
+            .onDismiss(state::close)
+            .onKey(k -> {
+              if (k.modifiers() == 0 && k.name().equals("Escape")) {
+                state.close();
+                return true;
+              }
+              return false;
+            }),
+        Side.BOTTOM,
+        Style.Align.START,
+        theme.space().xs());
   }
 
   /** Extracts a valid leading ISO date from a date or date-time text, or null. */

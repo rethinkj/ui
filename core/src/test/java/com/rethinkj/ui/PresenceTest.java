@@ -437,6 +437,75 @@ class PresenceTest {
   }
 
   @Test
+  void aFlippedOverlayMirrorsItsSlideAlongItsSideAxis() {
+    boolean[] shown = {false};
+    App<boolean[]> app = new App<>(shown, s -> {
+      El anchor = el().key("anchor").absolute(160, 90).size(30, 20);
+      El root = el().size(200, 120).onPress(() -> s[0] = !s[0]).child(anchor);
+      if (s[0]) {
+        anchor.overlay(el().key("below")
+            .size(40, 30)
+            .fill(0xFF3B82F6)
+            .side(Side.BOTTOM, Style.Align.START, 4)
+            .motion(Spring.SETTLE)
+            .slide(2, -8));
+        anchor.overlay(el().key("beside")
+            .size(40, 20)
+            .fill(0xFF22C55E)
+            .side(Side.RIGHT, Style.Align.START, 4)
+            .motion(Spring.SETTLE)
+            .slide(-6, 0));
+      }
+      return root;
+    });
+    app.resize(200, 120, 1);
+    app.frame();
+
+    // First frame: both overlays flipped to the opposite side and slide from the anchor.
+    press(app, 10, 10);
+    app.frame();
+    El below = find(app, "below");
+    El beside = find(app, "beside");
+    assertEquals(56, below.y(), "flipped above anchor");
+    assertEquals(64, drawnY(below), "vertical slide mirrored from -8 to +8 on frame 1");
+    assertEquals(2, below.shownSlideX(), "perpendicular axis is not mirrored");
+    assertEquals(116, beside.x(), "flipped left of anchor");
+    assertEquals(122, beside.x() + beside.shownSlideX(), "horizontal slide mirrored from -6 to +6");
+
+    // Mid-enter: moving away from the anchor into their flipped places, drawn at mirrored offsets.
+    app.advance(0.05);
+    app.frame();
+    assertTrue(drawnY(below) > 56 && drawnY(below) < 64, "below mid-enter at " + drawnY(below));
+    float besideX = beside.x() + beside.shownSlideX();
+    assertTrue(besideX > 116 && besideX < 122, "beside mid-enter at " + besideX);
+    Scene scene = app.scene();
+    assertEquals(2, scene.count());
+    assertEquals(
+        drawnY(below), scene.get(0, Scene.Y), 1e-4f, "scene draws flipped overlay at mirrored y");
+    assertEquals(
+        besideX, scene.get(1, Scene.X), 1e-4f, "scene draws flipped overlay at mirrored x");
+
+    // At rest: slide is zero (and positive zero, not -0.0f).
+    settle(app);
+    assertEquals(0.0f, below.shownSlideY());
+    assertEquals(0.0f, beside.shownSlideX());
+    assertEquals(56, drawnY(below));
+    assertEquals(116, beside.x() + beside.shownSlideX());
+
+    // Mid-exit: sliding back toward the anchor along the flipped side.
+    press(app, 10, 10);
+    app.frame();
+    app.advance(0.05);
+    app.frame();
+    assertTrue(below.isExiting() && drawnY(below) > 56, "below mid-exit at " + drawnY(below));
+    float exitX = beside.x() + beside.shownSlideX();
+    assertTrue(beside.isExiting() && exitX > 116, "beside mid-exit at " + exitX);
+    settle(app);
+    assertNull(find(app, "below"));
+    assertNull(find(app, "beside"));
+  }
+
+  @Test
   void aScaledElementSpringsFromItsScaleLeavesTowardsItAndTurnsBackMidWay() {
     assertThrows(IllegalArgumentException.class, () -> el().scale(0));
     assertThrows(IllegalArgumentException.class, () -> el().scale(-0.5f));

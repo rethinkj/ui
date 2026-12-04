@@ -74,15 +74,20 @@ public final class Toast {
     return toast;
   }
 
-  /** A toast's box: popup surface with fade, status role, label, focus kept and Escape to close. */
+  /** A toast's box: popup surface with fade and slide, status role, label, focus kept and Escape to close. */
   static El frame(Theme theme, El content, String message, Runnable onClose) {
-    return Popup.frame(theme, content).role("status").label(message).keepFocus().onKey(k -> {
-      if (!k.name().equals("Escape") || k.modifiers() != 0) {
-        return false;
-      }
-      onClose.run();
-      return true;
-    });
+    return Popup.frame(theme, content)
+        .slide(0, theme.space().m())
+        .role("status")
+        .label(message)
+        .keepFocus()
+        .onKey(k -> {
+          if (!k.name().equals("Escape") || k.modifiers() != 0) {
+            return false;
+          }
+          onClose.run();
+          return true;
+        });
   }
 
   /** Places a toast or stack at the bottom center of the window, clear of {@code above}. */

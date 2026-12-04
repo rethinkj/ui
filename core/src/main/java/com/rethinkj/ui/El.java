@@ -4217,9 +4217,11 @@ public final class El {
    * Offsets this element's enter and exit transition by {@code x, y} logical pixels when it also
    * has {@link #motion}: an element that fades in starts that far away from where layout puts it
    * and springs there with the same spring; a keyed element that leaves slides that far away from
-   * where it was while it fades out; coming back mid-way goes on from where it is. The slide only
-   * moves what is drawn: pointer input, focus and overlays take the place layout gave. Without
-   * {@link #motion} it does nothing.
+   * where it was while it fades out; coming back mid-way goes on from where it is. For an overlay
+   * placed beside its anchor ({@link #side}), if placement flips it to the opposite side because it
+   * does not fit, the slide is mirrored along that side's axis so it still slides from its anchor.
+   * The slide only moves what is drawn: pointer input, focus and overlays take the place layout
+   * gave. Without {@link #motion} it does nothing.
    *
    * @param x horizontal offset in logical pixels
    * @param y vertical offset in logical pixels
@@ -5403,12 +5405,31 @@ public final class El {
    * frame shown. It only moves what is drawn: input, focus and overlays take the place layout gave.
    */
   public float shownSlideX() {
-    return shownSlideX;
+    return shownSlideX != 0 && flippedAlong(true) ? -shownSlideX : shownSlideX;
   }
 
   /** Like {@link #shownSlideX}, along y. */
   public float shownSlideY() {
+    return shownSlideY != 0 && flippedAlong(false) ? -shownSlideY : shownSlideY;
+  }
+
+  /** Unmirrored horizontal slide offset written by {@link Animator}. */
+  float rawShownSlideX() {
+    return shownSlideX;
+  }
+
+  /** Unmirrored vertical slide offset written by {@link Animator}. */
+  float rawShownSlideY() {
     return shownSlideY;
+  }
+
+  private boolean flippedAlong(boolean horizontal) {
+    if (layer == null || !layer.flipped) {
+      return false;
+    }
+    return horizontal
+        ? layer.side == Side.LEFT || layer.side == Side.RIGHT
+        : layer.side == Side.TOP || layer.side == Side.BOTTOM;
   }
 
   /** Writes the slide offset {@link Animator} shows in this frame. */

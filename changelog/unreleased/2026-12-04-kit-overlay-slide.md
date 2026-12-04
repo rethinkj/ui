@@ -1,0 +1,1 @@
+- Popovers, menus, select and completion lists, dialogs, the command palette, drawers and toasts now slide a few pixels in and out with their fade: popups from their anchor, dialogs and toasts from below, drawers from their window edge. An overlay placed with `El.side` that flips to the other side of its anchor mirrors its `El.slide`.

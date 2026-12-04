@@ -536,30 +536,37 @@ public final class Completion {
       describe(theme, app, state, state.highlight < count ? entries.get(state.highlight) : null);
     }
     int rows = count + (loading ? 1 : 0);
-    El list = PassiveList.view(
+    El list = Popup.side(
             theme,
-            rows,
-            ROWS,
-            state.highlight,
-            theme.space().s(),
-            theme.size().control(),
-            i -> i == count
-                ? PassiveList.loading(theme)
-                : option(theme, entries.get(i), i, state, take))
-        .key("completions")
-        .role("listbox")
-        .label(Texts.CURRENT.get().completions())
-        .atCaret()
-        .side(Side.BOTTOM, Style.Align.START, theme.space().xs())
+            PassiveList.view(
+                    theme,
+                    rows,
+                    ROWS,
+                    state.highlight,
+                    theme.space().s(),
+                    theme.size().control(),
+                    i -> i == count
+                        ? PassiveList.loading(theme)
+                        : option(theme, entries.get(i), i, state, take))
+                .key("completions")
+                .role("listbox")
+                .label(Texts.CURRENT.get().completions())
+                .atCaret(),
+            Side.BOTTOM,
+            Style.Align.START,
+            theme.space().xs())
         .keepFocus()
         .onDismiss(state::close);
     list.style().minWidth = Len.px(width(theme, entries) + PassiveList.gutter(theme, rows, ROWS));
     list.style().maxHeight = Len.px(
         ROWS * theme.size().control() + 2 * (theme.space().s() + theme.size().stroke()));
     if (state.doc != null) {
-      list.overlay(Markdown.documentation(state.doc)
-          .keepFocus()
-          .side(Side.RIGHT, Style.Align.START, theme.space().xs())
+      list.overlay(Popup.side(
+              theme,
+              Markdown.documentation(state.doc).keepFocus(),
+              Side.RIGHT,
+              Style.Align.START,
+              theme.space().xs())
           .avoidAnchor()); // below or above the list where neither side has room
     }
     return field.overlay(Popup.frame(theme, list));
