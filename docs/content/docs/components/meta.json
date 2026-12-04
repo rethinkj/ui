@@ -51,6 +51,7 @@
     "radio",
     "segmented",
     "hue-picker",
+    "calendar",
     "date-picker",
     "number-field",
     "slider",

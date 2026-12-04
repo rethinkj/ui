@@ -1,0 +1,120 @@
+el 0,0 250x284
+  el 12,12 226x260
+    el 29,29 192x17
+      el 29,29 192x17
+        text role=heading "Schedule" 29,29 192x17 level=3
+    el 29,58 192x197
+      el 29,58 192x20
+        text #month role=heading "November 2026" 29,60 148x16 level=3
+        el #previous-month role=button label="Previous month" 179,58 20x20
+          text label="chevron_left" "\u{F2A9}" 181,60 16x16
+        el #next-month role=button label="Next month" 201,58 20x20
+          text label="chevron_right" "\u{F2AF}" 203,60 16x16
+      el 29,82 192x15
+        el role=columnheader label="Sunday" 29,82 24x15
+          text "Su" 34,82 14x15
+        el role=columnheader label="Monday" 57,82 24x15
+          text "Mo" 60,82 18x15
+        el role=columnheader label="Tuesday" 85,82 24x15
+          text "Tu" 90,82 14x15
+        el role=columnheader label="Wednesday" 113,82 24x15
+          text "We" 116,82 18x15
+        el role=columnheader label="Thursday" 141,82 24x15
+          text "Th" 146,82 14x15
+        el role=columnheader label="Friday" 169,82 24x15
+          text "Fr" 175,82 12x15
+        el role=columnheader label="Saturday" 197,82 24x15
+          text "Sa" 202,82 14x15
+      el #days role=grid label="November 2026" 29,101 192x154
+        el 29,101 192x24
+          el role=gridcell label="2026-11-01" 29,101 24x24
+            text "1" 38,105 6x16
+          el role=gridcell label="2026-11-02" 57,101 24x24
+            text "2" 65,105 8x16
+          el role=gridcell label="2026-11-03" 85,101 24x24
+            text "3" 93,105 8x16
+          el role=gridcell label="2026-11-04" 113,101 24x24
+            text "4" 121,105 8x16
+          el role=gridcell label="2026-11-05" 141,101 24x24
+            text "5" 149,105 8x16
+          el role=gridcell label="2026-11-06" 169,101 24x24
+            text "6" 177,105 8x16
+          el role=gridcell label="2026-11-07" 197,101 24x24
+            text "7" 205,105 8x16
+        el 29,127 192x24
+          el role=gridcell label="2026-11-08" 29,127 24x24
+            text "8" 37,131 8x16
+          el role=gridcell label="2026-11-09" 57,127 24x24
+            text "9" 65,131 8x16
+          el role=gridcell label="2026-11-10" 85,127 24x24
+            text "10" 90,131 14x16
+          el role=gridcell label="2026-11-11" 113,127 24x24
+            text "11" 120,131 10x16
+          el role=gridcell label="2026-11-12" 141,127 24x24
+            text "12" 146,131 14x16
+          el role=gridcell label="2026-11-13" 169,127 24x24
+            text "13" 174,131 14x16
+          el role=gridcell label="2026-11-14" 197,127 24x24
+            text "14" 202,131 14x16
+        el 29,153 192x24
+          el role=gridcell label="2026-11-15" 29,153 24x24
+            text "15" 35,157 13x16
+          el role=gridcell label="2026-11-16" 57,153 24x24
+            text "16" 62,157 14x16
+          el role=gridcell label="2026-11-17" 85,153 24x24
+            text "17" 91,157 12x16
+          el role=gridcell label="2026-11-18" 113,153 24x24
+            text "18" 118,157 14x16
+          el role=gridcell label="2026-11-19" 141,153 24x24
+            text "19" 146,157 14x16
+          el role=gridcell label="2026-11-20" 169,153 24x24
+            text "20" 173,157 16x16
+          el role=gridcell label="2026-11-21" 197,153 24x24
+            text "21" 202,157 14x16
+        el 29,179 192x24
+          el role=gridcell label="2026-11-22" 29,179 24x24 current
+            text "22" 33,183 16x16
+            el 39,198 4x4
+          el role=gridcell label="2026-11-23" 57,179 24x24
+            text "23" 61,183 16x16
+          el role=gridcell label="2026-11-24" 85,179 24x24
+            text "24" 89,183 16x16
+          el role=gridcell label="2026-11-25" 113,179 24x24
+            text "25" 117,183 16x16
+          el role=gridcell label="2026-11-26" 141,179 24x24
+            text "26" 145,183 16x16
+          el role=gridcell label="2026-11-27" 169,179 24x24
+            text "27" 173,183 16x16
+          el role=gridcell label="2026-11-28" 197,179 24x24 selected
+            text "28" 201,183 16x16
+            el 194,176 30x30
+        el 29,205 192x24
+          el role=gridcell label="2026-11-29" 29,205 24x24
+            text "29" 33,209 16x16
+          el role=gridcell label="2026-11-30" 57,205 24x24
+            text "30" 61,209 16x16
+          el role=gridcell label="2026-12-01" 85,205 24x24
+            text "1" 94,209 6x16
+          el role=gridcell label="2026-12-02" 113,205 24x24
+            text "2" 121,209 8x16
+          el role=gridcell label="2026-12-03" 141,205 24x24
+            text "3" 149,209 8x16
+          el role=gridcell label="2026-12-04" 169,205 24x24
+            text "4" 177,209 8x16
+          el role=gridcell label="2026-12-05" 197,205 24x24
+            text "5" 205,209 8x16
+        el 29,231 192x24
+          el role=gridcell label="2026-12-06" 29,231 24x24
+            text "6" 37,235 8x16
+          el role=gridcell label="2026-12-07" 57,231 24x24
+            text "7" 65,235 8x16
+          el role=gridcell label="2026-12-08" 85,231 24x24
+            text "8" 93,235 8x16
+          el role=gridcell label="2026-12-09" 113,231 24x24
+            text "9" 121,235 8x16
+          el role=gridcell label="2026-12-10" 141,231 24x24
+            text "10" 146,235 14x16
+          el role=gridcell label="2026-12-11" 169,231 24x24
+            text "11" 176,235 10x16
+          el role=gridcell label="2026-12-12" 197,231 24x24
+            text "12" 202,235 14x16

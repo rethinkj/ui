@@ -1,0 +1,44 @@
+---
+title: Calendar
+description: Standalone, keyboard-navigable month calendar for cards, popovers, and sidebars.
+---
+
+`Calendar.calendar` renders a month header with previous/next navigation, localized weekday headers, and a 6-week day grid that embeds directly inside a [Card](/docs/components/card), [Popover](/docs/components/popover), or sidebar. Selection is controlled: when the passed `LocalDate` changes from what `Calendar.State` last saw, the calendar moves its cursor to that date and displays its month.
+
+[DatePicker](/docs/components/date-picker) embeds the same calendar inside its popover.
+
+Javadoc: [`Calendar`](/api/com/rethinkj/ui/kit/Calendar.html), [`Calendar.State`](/api/com/rethinkj/ui/kit/Calendar.State.html).
+
+<Shot src="examples/docs/calendar/view-{theme}" alt="A Schedule card containing a standalone month calendar for November 2026, with a dot on today and the chosen day highlighted" />
+
+## Example
+
+Store the selected day and a `Calendar.State` in your app state:
+
+```java snippet="calendar-state"
+```
+
+```java snippet="calendar"
+```
+
+| Method | Description |
+| --- | --- |
+| `calendar(value, state, onChange)` | Standalone month calendar (`null` handler disables choosing days while keeping month navigation active) |
+| `calendar(prop, state)` | Binds to a [`Prop`](/docs/concepts/editing#components-that-take-a-prop); a read-only prop disables choosing days |
+| `state.shown()` | Currently displayed `YearMonth`, or `null` until first built or set via `show` |
+| `state.show(month)` | Switches the displayed month, keeping the cursor's day of the month where it fits |
+| `DatePicker.CLOCK` | `Context<Clock>` that decides which day is marked as today (defaults to `Clock.systemDefaultZone()`) |
+
+Month names, weekday headers, and the first day of the week come from `Texts.CURRENT` (Sunday in English, Monday in `GermanTexts`). Unlike `DatePicker`'s popover, a standalone `Calendar` does not steal focus on mount.
+
+## Keyboard
+
+- The day grid is one **Tab** stop: **Arrow keys** move by a day or week, **Home** / **End** jump to the first or last day of the week, **PageUp** / **PageDown** step by a month, and **Shift+PageUp** / **Shift+PageDown** step by a year.
+- **Enter** or **Space** chooses the focused day.
+
+## In a tree dump
+
+The header holds a `role=heading` month title and previous/next `role=button` controls. The day grid is `role=grid` labeled with the month and year, containing `role=gridcell` days labeled with their ISO date (`selected` on the chosen day, `current` on today):
+
+```text file="examples/src/test/resources/golden/docs/calendar/view.tree.txt" start="role=grid label=\"November 2026\"" count="2"
+```
