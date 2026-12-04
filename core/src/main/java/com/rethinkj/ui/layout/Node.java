@@ -71,6 +71,11 @@ final class Node {
 
   private In performed;
   private Out performedOut;
+  // Most nodes are measured once or twice; avoid allocating a HashMap unless a third input arrives.
+  private In measuredIn0;
+  private Out measuredOut0;
+  private In measuredIn1;
+  private Out measuredOut1;
   private Map<In, Out> measured;
 
   Node(El el) {
@@ -109,10 +114,18 @@ final class Node {
       if (in.equals(performed)) {
         return performedOut;
       }
-    } else if (measured != null) {
-      Out out = measured.get(in);
-      if (out != null) {
-        return out;
+    } else {
+      if (in.equals(measuredIn0)) {
+        return measuredOut0;
+      }
+      if (in.equals(measuredIn1)) {
+        return measuredOut1;
+      }
+      if (measured != null) {
+        Out out = measured.get(in);
+        if (out != null) {
+          return out;
+        }
       }
     }
     Out out = children.length == 0 ? leaf(in) : new Flexbox(this, in).layout();
@@ -122,9 +135,15 @@ final class Node {
       padding = Edges.padding(style, in.parentWidth);
       border = Edges.border(style, in.parentWidth);
       margin = Edges.margin(style, in.parentWidth);
+    } else if (measuredIn0 == null) {
+      measuredIn0 = in;
+      measuredOut0 = out;
+    } else if (measuredIn1 == null) {
+      measuredIn1 = in;
+      measuredOut1 = out;
     } else {
       if (measured == null) {
-        measured = new HashMap<>();
+        measured = new HashMap<>(4);
       }
       measured.put(in, out);
     }

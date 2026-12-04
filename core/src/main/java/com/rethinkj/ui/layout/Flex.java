@@ -102,10 +102,12 @@ public final class Flex {
     Edges b = node.border;
     Edges p = node.padding;
     Edges m = node.margin;
-    node.el.placeEdges(
-        p.bySide(x + b.left(), y + b.top(), w - b.horizontal(), h - b.vertical(), round),
-        b.bySide(x, y, w, h, round),
-        m.bySide(x - m.left(), y - m.top(), w + m.horizontal(), h + m.vertical(), round));
+    if (Edges.hasPercent(node.style)) {
+      node.el.placeEdges(
+          p.bySide(x + b.left(), y + b.top(), w - b.horizontal(), h - b.vertical(), round),
+          b.bySide(x, y, w, h, round),
+          m.bySide(x - m.left(), y - m.top(), w + m.horizontal(), h + m.vertical(), round));
+    }
     if (round) {
       node.el.place(
           round(x) - round(parentX),
