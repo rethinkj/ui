@@ -81,6 +81,7 @@ class DocsExamplesTest {
       Map.entry("slider-options", List.of("view")),
       Map.entry("choices", List.of("view")),
       Map.entry("growing-text-area", List.of("view")),
+      Map.entry("password-caps-lock", List.of("view")),
       Map.entry("calendar", List.of("view")),
       Map.entry("tile-grid", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
@@ -206,6 +207,7 @@ class DocsExamplesTest {
     controls(all, "typed", Controls::typed, 360, 420);
     controls(all, "fields", Controls::fields, 360, 400);
     controls(all, "growing-text-area", Controls::growingTextArea, 304, 82);
+    controls(all, "password-caps-lock", Controls::passwordCapsLock, 224, 48);
     controls(all, "parts", Controls::parts, 400, 200);
     controls(all, "icon-own", Controls::ownIcons, 132, 48);
     controls(all, "icon-svg", Controls::svgIcons, 132, 48);

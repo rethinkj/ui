@@ -795,6 +795,14 @@ final class Controls {
     return Frame.of(composer);
   }
 
+  static El passwordCapsLock(Controls state) {
+    El password = TextField.revealable(
+        TextField.passwordField(state.password, "Password", state::password).key("password"),
+        state.revealed,
+        state::toggleRevealed);
+    return Frame.of(password);
+  }
+
   static El fields(Controls state) {
     // docs:start text-field
     El filter = TextField.searchField(state.filter, "Filter tables", state::filter);

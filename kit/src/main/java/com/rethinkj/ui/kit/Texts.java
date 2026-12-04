@@ -225,6 +225,11 @@ public interface Texts {
     return "Hide password";
   }
 
+  /** The indicator in a password field while Caps Lock is on. */
+  default String capsLockOn() {
+    return "Caps Lock is on";
+  }
+
   default String increase() {
     return "Increase";
   }

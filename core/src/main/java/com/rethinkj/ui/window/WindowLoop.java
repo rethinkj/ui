@@ -944,6 +944,7 @@ public final class WindowLoop {
     // An app is active until told otherwise, and a window shown without the focus (underPointer)
     // gets no event that says it lost it: its caret would blink.
     app.windowActive(e.window.isFocused());
+    app.capsLock(capsLockOn());
     e.window.listener(event -> event(e, event));
     e.window.parts(app::windowPart);
     app.onPost(
@@ -1132,9 +1133,14 @@ public final class WindowLoop {
             wheel.dx() * WHEEL_STEP,
             -wheel.dy() * WHEEL_STEP,
             wheel.modifiers());
-      case KeyDown down ->
+      case KeyDown down -> {
+        app.capsLock(capsLockOn());
         app.keyDown(down.key(), opensSystemMenu(down.key()) ? e.window::showSystemMenu : null);
-      case KeyUp up -> app.keyUp(up.key());
+      }
+      case KeyUp up -> {
+        app.capsLock(capsLockOn());
+        app.keyUp(up.key());
+      }
       case KeyText text -> app.keyText(text.text()); // its key may have taken the focus to a field
       case TextInput text -> app.textInput(text.text());
       case TextEditing editing -> app.textComposition(editing.text(), editing.cursor());
@@ -1153,6 +1159,7 @@ public final class WindowLoop {
       case FocusChanged focus -> {
         app.windowActive(focus.focused());
         if (focus.focused()) {
+          app.capsLock(capsLockOn());
           toFront(e);
         }
       }
@@ -1218,11 +1225,13 @@ public final class WindowLoop {
       // gives up the drag that opened it.
       case KeyDown down -> {
         to.input = true;
+        to.app.capsLock(capsLockOn());
         to.app.keyDown(down.key());
         return true;
       }
       case KeyUp up -> {
         to.input = true;
+        to.app.capsLock(capsLockOn());
         to.app.keyUp(up.key());
         return true;
       }
@@ -1437,5 +1446,9 @@ public final class WindowLoop {
   private void refreshRate(Entry e) {
     double hertz = refreshRates.applyAsDouble(e.window);
     e.frameNanos = (long) (1e9 / (hertz >= 20 && hertz <= 1000 ? hertz : 60));
+  }
+
+  private static boolean capsLockOn() {
+    return (Sdl.getModState() & Sdl.KMOD_CAPS) != 0;
   }
 }

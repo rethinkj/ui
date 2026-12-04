@@ -1,5 +1,5 @@
-el 0,0 800x1036
-  el 0,0 800x28
+el 0,0 896x1036
+  el 0,0 896x28
     text "variants" 8,6 49x16
     text label="warning" "\u{F868}" 65,6 16x16
     text "normal" 89,6 42x16
@@ -15,567 +15,571 @@ el 0,0 800x1036
     text "success" 473,6 50x16
     text label="warning" "\u{F868}" 531,6 16x16
     text "accent" 555,6 42x16
-  el 0,28 200x28
+  el 0,28 224x28
     text label="add" "\u{F108}" 8,34 16x16
     text label="add" "\u{F109}" 32,32 20x20
     text "add" 60,34 23x16
-  el 200,28 200x28
-    text label="alert" "\u{E014}" 208,34 16x16
-    text label="alert" "\u{F114}" 232,32 20x20
-    text "alert" 260,34 27x16
-  el 400,28 200x28
-    text label="alert_off" "\u{F117}" 408,34 16x16
-    text label="alert_off" "\u{F118}" 432,32 20x20
-    text "alert_off" 460,34 50x16
-  el 600,28 200x28
-    text label="apps" "\u{F132}" 608,34 16x16
-    text label="apps" "\u{F133}" 632,32 20x20
-    text "apps" 660,34 30x16
-  el 0,56 200x28
+  el 224,28 224x28
+    text label="alert" "\u{E014}" 232,34 16x16
+    text label="alert" "\u{F114}" 256,32 20x20
+    text "alert" 284,34 27x16
+  el 448,28 224x28
+    text label="alert_off" "\u{F117}" 456,34 16x16
+    text label="alert_off" "\u{F118}" 480,32 20x20
+    text "alert_off" 508,34 50x16
+  el 672,28 224x28
+    text label="apps" "\u{F132}" 680,34 16x16
+    text label="apps" "\u{F133}" 704,32 20x20
+    text "apps" 732,34 30x16
+  el 0,56 224x28
     text label="arrow_clockwise" "\u{E0AA}" 8,62 16x16
     text label="arrow_clockwise" "\u{F13D}" 32,60 20x20
     text "arrow_clockwise" 60,62 102x16
-  el 200,56 200x28
-    text label="arrow_down" "\u{F147}" 208,62 16x16
-    text label="arrow_down" "\u{F148}" 232,60 20x20
-    text "arrow_down" 260,62 75x16
-  el 400,56 200x28
-    text label="arrow_download" "\u{F14F}" 408,62 16x16
-    text label="arrow_download" "\u{F150}" 432,60 20x20
-    text "arrow_download" 460,62 101x16
-  el 600,56 200x28
-    text label="arrow_export_ltr" "\u{E0C6}" 608,62 16x16
-    text label="arrow_export_ltr" "\u{E0C7}" 632,60 20x20
-    text "arrow_export_ltr" 660,62 99x16
-  el 0,84 200x28
+  el 224,56 224x28
+    text label="arrow_down" "\u{F147}" 232,62 16x16
+    text label="arrow_down" "\u{F148}" 256,60 20x20
+    text "arrow_down" 284,62 75x16
+  el 448,56 224x28
+    text label="arrow_download" "\u{F14F}" 456,62 16x16
+    text label="arrow_download" "\u{F150}" 480,60 20x20
+    text "arrow_download" 508,62 101x16
+  el 672,56 224x28
+    text label="arrow_export_ltr" "\u{E0C6}" 680,62 16x16
+    text label="arrow_export_ltr" "\u{E0C7}" 704,60 20x20
+    text "arrow_export_ltr" 732,62 99x16
+  el 0,84 224x28
     text label="arrow_import" "\u{F0384}" 8,90 16x16
     text label="arrow_import" "\u{F159}" 32,88 20x20
     text "arrow_import" 60,90 81x16
-  el 200,84 200x28
-    text label="arrow_left" "\u{F184}" 208,90 16x16
-    text label="arrow_left" "\u{F15B}" 232,88 20x20
-    text "arrow_left" 260,90 61x16
-  el 400,84 200x28
-    text label="arrow_maximize" "\u{F15E}" 408,90 16x16
-    text label="arrow_maximize" "\u{F15F}" 432,88 20x20
-    text "arrow_maximize" 460,90 99x16
-  el 600,84 200x28
-    text label="arrow_minimize" "\u{F164}" 608,90 16x16
-    text label="arrow_minimize" "\u{F165}" 632,88 20x20
-    text "arrow_minimize" 660,90 96x16
-  el 0,112 200x28
+  el 224,84 224x28
+    text label="arrow_left" "\u{F184}" 232,90 16x16
+    text label="arrow_left" "\u{F15B}" 256,88 20x20
+    text "arrow_left" 284,90 61x16
+  el 448,84 224x28
+    text label="arrow_maximize" "\u{F15E}" 456,90 16x16
+    text label="arrow_maximize" "\u{F15F}" 480,88 20x20
+    text "arrow_maximize" 508,90 99x16
+  el 672,84 224x28
+    text label="arrow_minimize" "\u{F164}" 680,90 16x16
+    text label="arrow_minimize" "\u{F165}" 704,88 20x20
+    text "arrow_minimize" 732,90 96x16
+  el 0,112 224x28
     text label="arrow_redo" "\u{E0E4}" 8,118 16x16
     text label="arrow_redo" "\u{F16E}" 32,116 20x20
     text "arrow_redo" 60,118 69x16
-  el 200,112 200x28
-    text label="arrow_right" "\u{E0EB}" 208,118 16x16
-    text label="arrow_right" "\u{F181}" 232,116 20x20
-    text "arrow_right" 260,118 69x16
-  el 400,112 200x28
-    text label="arrow_sort" "\u{F1AB}" 408,118 16x16
-    text label="arrow_sort" "\u{F18A}" 432,116 20x20
-    text "arrow_sort" 460,118 65x16
-  el 600,112 200x28
-    text label="arrow_sort_down" "\u{F1AC}" 608,118 16x16
-    text label="arrow_sort_down" "\u{F805}" 632,116 20x20
-    text "arrow_sort_down" 660,118 104x16
-  el 0,140 200x28
+  el 224,112 224x28
+    text label="arrow_right" "\u{E0EB}" 232,118 16x16
+    text label="arrow_right" "\u{F181}" 256,116 20x20
+    text "arrow_right" 284,118 69x16
+  el 448,112 224x28
+    text label="arrow_sort" "\u{F1AB}" 456,118 16x16
+    text label="arrow_sort" "\u{F18A}" 480,116 20x20
+    text "arrow_sort" 508,118 65x16
+  el 672,112 224x28
+    text label="arrow_sort_down" "\u{F1AC}" 680,118 16x16
+    text label="arrow_sort_down" "\u{F805}" 704,116 20x20
+    text "arrow_sort_down" 732,118 104x16
+  el 0,140 224x28
     text label="arrow_sort_up" "\u{F1B3}" 8,146 16x16
     text label="arrow_sort_up" "\u{F812}" 32,144 20x20
     text "arrow_sort_up" 60,146 86x16
-  el 200,140 200x28
-    text label="arrow_sync" "\u{E110}" 208,146 16x16
-    text label="arrow_sync" "\u{F190}" 232,144 20x20
-    text "arrow_sync" 260,146 70x16
-  el 400,140 200x28
-    text label="arrow_trending" "\u{F196}" 408,146 16x16
-    text label="arrow_trending" "\u{F197}" 432,144 20x20
-    text "arrow_trending" 460,146 91x16
-  el 600,140 200x28
-    text label="arrow_trending_down" "\u{E119}" 608,146 16x16
-    text label="arrow_trending_down" "\u{E11A}" 632,144 20x20
-    text "arrow_trending_down" 660,146 131x16
-  el 0,168 200x28
+  el 224,140 224x28
+    text label="arrow_sync" "\u{E110}" 232,146 16x16
+    text label="arrow_sync" "\u{F190}" 256,144 20x20
+    text "arrow_sync" 284,146 70x16
+  el 448,140 224x28
+    text label="arrow_trending" "\u{F196}" 456,146 16x16
+    text label="arrow_trending" "\u{F197}" 480,144 20x20
+    text "arrow_trending" 508,146 91x16
+  el 672,140 224x28
+    text label="arrow_trending_down" "\u{E119}" 680,146 16x16
+    text label="arrow_trending_down" "\u{E11A}" 704,144 20x20
+    text "arrow_trending_down" 732,146 131x16
+  el 0,168 224x28
     text label="arrow_undo" "\u{E126}" 8,174 16x16
     text label="arrow_undo" "\u{F199}" 32,172 20x20
     text "arrow_undo" 60,174 72x16
-  el 200,168 200x28
-    text label="arrow_up" "\u{F1B4}" 208,174 16x16
-    text label="arrow_up" "\u{F19B}" 232,172 20x20
-    text "arrow_up" 260,174 56x16
-  el 400,168 200x28
-    text label="arrow_upload" "\u{E131}" 408,174 16x16
-    text label="arrow_upload" "\u{F1A4}" 432,172 20x20
-    text "arrow_upload" 460,174 83x16
-  el 600,168 200x28
-    text label="bluetooth" "\u{F59C}" 608,174 16x16
-    text label="bluetooth" "\u{F1DE}" 632,172 20x20
-    text "bluetooth" 660,174 58x16
-  el 0,196 200x28
+  el 224,168 224x28
+    text label="arrow_up" "\u{F1B4}" 232,174 16x16
+    text label="arrow_up" "\u{F19B}" 256,172 20x20
+    text "arrow_up" 284,174 56x16
+  el 448,168 224x28
+    text label="arrow_upload" "\u{E131}" 456,174 16x16
+    text label="arrow_upload" "\u{F1A4}" 480,172 20x20
+    text "arrow_upload" 508,174 83x16
+  el 672,168 224x28
+    text label="bluetooth" "\u{F59C}" 680,174 16x16
+    text label="bluetooth" "\u{F1DE}" 704,172 20x20
+    text "bluetooth" 732,174 58x16
+  el 0,196 224x28
     text label="book_number" "\u{F1F1}" 8,202 16x16
     text label="book_number" "\u{F1F2}" 32,200 20x20
     text "book_number" 60,202 84x16
-  el 200,196 200x28
-    text label="braces" "\u{EE90}" 208,202 16x16
-    text label="braces" "\u{E1D5}" 232,200 20x20
-    text "braces" 260,202 42x16
-  el 400,196 200x28
-    text label="branch" "\u{F0A6}" 408,202 16x16
-    text label="branch" "\u{E1D9}" 432,200 20x20
-    text "branch" 460,202 43x16
-  el 600,196 200x28
-    text label="brightness_high" "\u{E1F6}" 608,202 16x16
-    text label="brightness_high" "\u{E1F6}" 632,200 20x20
-    text "brightness_high" 660,202 97x16
-  el 0,224 200x28
+  el 224,196 224x28
+    text label="braces" "\u{EE90}" 232,202 16x16
+    text label="braces" "\u{E1D5}" 256,200 20x20
+    text "braces" 284,202 42x16
+  el 448,196 224x28
+    text label="branch" "\u{F0A6}" 456,202 16x16
+    text label="branch" "\u{E1D9}" 480,200 20x20
+    text "branch" 508,202 43x16
+  el 672,196 224x28
+    text label="brightness_high" "\u{E1F6}" 680,202 16x16
+    text label="brightness_high" "\u{E1F6}" 704,200 20x20
+    text "brightness_high" 732,202 97x16
+  el 0,224 224x28
     text label="calculator" "\u{F06B}" 8,230 16x16
     text label="calculator" "\u{F20A}" 32,228 20x20
     text "calculator" 60,230 60x16
-  el 200,224 200x28
-    text label="calendar_clock" "\u{E243}" 208,230 16x16
-    text label="calendar_clock" "\u{F21D}" 232,228 20x20
-    text "calendar_clock" 260,230 92x16
-  el 400,224 200x28
-    text label="calendar_ltr" "\u{E24D}" 408,230 16x16
-    text label="calendar_ltr" "\u{E24E}" 432,228 20x20
-    text "calendar_ltr" 460,230 72x16
-  el 600,224 200x28
-    text label="checkbox_checked" "\u{F27C}" 608,230 16x16
-    text label="checkbox_checked" "\u{F28D}" 632,228 20x20
-    text "checkbox_checked" 660,230 117x16
-  el 0,252 200x28
+  el 224,224 224x28
+    text label="calendar_clock" "\u{E243}" 232,230 16x16
+    text label="calendar_clock" "\u{F21D}" 256,228 20x20
+    text "calendar_clock" 284,230 92x16
+  el 448,224 224x28
+    text label="calendar_ltr" "\u{E24D}" 456,230 16x16
+    text label="calendar_ltr" "\u{E24E}" 480,228 20x20
+    text "calendar_ltr" 508,230 72x16
+  el 672,224 224x28
+    text label="checkbox_checked" "\u{F27C}" 680,230 16x16
+    text label="checkbox_checked" "\u{F28D}" 704,228 20x20
+    text "checkbox_checked" 732,230 117x16
+  el 0,252 224x28
     text label="checkmark" "\u{E305}" 8,258 16x16
     text label="checkmark" "\u{F294}" 32,256 20x20
     text "checkmark" 60,258 68x16
-  el 200,252 200x28
-    text label="checkmark_circle" "\u{F297}" 208,258 16x16
-    text label="checkmark_circle" "\u{F298}" 232,256 20x20
-    text "checkmark_circle" 260,258 107x16
-  el 400,252 200x28
-    text label="chevron_double_down" "\u{F284}" 408,258 16x16
-    text label="chevron_double_down" "\u{E329}" 432,256 20x20
-    text "chevron_double_down" 460,258 137x16
-  el 600,252 200x28
-    text label="chevron_double_up" "\u{E32C}" 608,258 16x16
-    text label="chevron_double_up" "\u{E32D}" 632,256 20x20
-    text "chevron_double_up" 660,258 119x16
-  el 0,280 200x28
+  el 224,252 224x28
+    text label="checkmark_circle" "\u{F297}" 232,258 16x16
+    text label="checkmark_circle" "\u{F298}" 256,256 20x20
+    text "checkmark_circle" 284,258 107x16
+  el 448,252 224x28
+    text label="chevron_double_down" "\u{F284}" 456,258 16x16
+    text label="chevron_double_down" "\u{E329}" 480,256 20x20
+    text "chevron_double_down" 508,258 137x16
+  el 672,252 224x28
+    text label="chevron_double_up" "\u{E32C}" 680,258 16x16
+    text label="chevron_double_up" "\u{E32D}" 704,256 20x20
+    text "chevron_double_up" 732,258 119x16
+  el 0,280 224x28
     text label="chevron_down" "\u{F2A2}" 8,286 16x16
     text label="chevron_down" "\u{F2A3}" 32,284 20x20
     text "chevron_down" 60,286 89x16
-  el 200,280 200x28
-    text label="chevron_left" "\u{F2A9}" 208,286 16x16
-    text label="chevron_left" "\u{F2AA}" 232,284 20x20
-    text "chevron_left" 260,286 75x16
-  el 400,280 200x28
-    text label="chevron_right" "\u{F2AF}" 408,286 16x16
-    text label="chevron_right" "\u{F2B0}" 432,284 20x20
-    text "chevron_right" 460,286 84x16
-  el 600,280 200x28
-    text label="chevron_up" "\u{F2B5}" 608,286 16x16
-    text label="chevron_up" "\u{F2B6}" 632,284 20x20
-    text "chevron_up" 660,286 71x16
-  el 0,308 200x28
+  el 224,280 224x28
+    text label="chevron_left" "\u{F2A9}" 232,286 16x16
+    text label="chevron_left" "\u{F2AA}" 256,284 20x20
+    text "chevron_left" 284,286 75x16
+  el 448,280 224x28
+    text label="chevron_right" "\u{F2AF}" 456,286 16x16
+    text label="chevron_right" "\u{F2B0}" 480,284 20x20
+    text "chevron_right" 508,286 84x16
+  el 672,280 224x28
+    text label="chevron_up" "\u{F2B5}" 680,286 16x16
+    text label="chevron_up" "\u{F2B6}" 704,284 20x20
+    text "chevron_up" 732,286 71x16
+  el 0,308 224x28
     text label="circle" "\u{F2BA}" 8,314 16x16
     text label="circle" "\u{F2BA}" 32,312 20x20
     text "circle" 60,314 33x16
-  el 200,308 200x28
-    text label="clipboard_paste" "\u{E35A}" 208,314 16x16
-    text label="clipboard_paste" "\u{F2D5}" 232,312 20x20
-    text "clipboard_paste" 260,314 97x16
-  el 400,308 200x28
-    text label="clock" "\u{F2DC}" 408,314 16x16
-    text label="clock" "\u{F2DD}" 432,312 20x20
-    text "clock" 460,314 33x16
-  el 600,308 200x28
-    text label="cloud" "\u{E382}" 608,314 16x16
-    text label="cloud" "\u{F2E4}" 632,312 20x20
-    text "cloud" 660,314 34x16
-  el 0,336 200x28
+  el 224,308 224x28
+    text label="clipboard_paste" "\u{E35A}" 232,314 16x16
+    text label="clipboard_paste" "\u{F2D5}" 256,312 20x20
+    text "clipboard_paste" 284,314 97x16
+  el 448,308 224x28
+    text label="clock" "\u{F2DC}" 456,314 16x16
+    text label="clock" "\u{F2DD}" 480,312 20x20
+    text "clock" 508,314 33x16
+  el 672,308 224x28
+    text label="cloud" "\u{E382}" 680,314 16x16
+    text label="cloud" "\u{F2E4}" 704,312 20x20
+    text "cloud" 732,314 34x16
+  el 0,336 224x28
     text label="code" "\u{F339}" 8,342 16x16
     text label="code" "\u{F2EF}" 32,340 20x20
     text "code" 60,342 31x16
-  el 200,336 200x28
-    text label="column_single" "\u{F0116}" 208,342 16x16
-    text label="column_single" "\u{F0116}" 232,340 20x20
-    text "column_single" 260,342 87x16
-  el 400,336 200x28
-    text label="copy" "\u{F32A}" 408,342 16x16
-    text label="copy" "\u{F32B}" 432,340 20x20
-    text "copy" 460,342 30x16
-  el 600,336 200x28
-    text label="cube" "\u{F334}" 608,342 16x16
-    text label="cube" "\u{F335}" 632,340 20x20
-    text "cube" 660,342 30x16
-  el 0,364 200x28
+  el 224,336 224x28
+    text label="column_single" "\u{F0116}" 232,342 16x16
+    text label="column_single" "\u{F0116}" 256,340 20x20
+    text "column_single" 284,342 87x16
+  el 448,336 224x28
+    text label="copy" "\u{F32A}" 456,342 16x16
+    text label="copy" "\u{F32B}" 480,340 20x20
+    text "copy" 508,342 30x16
+  el 672,336 224x28
+    text label="cube" "\u{F334}" 680,342 16x16
+    text label="cube" "\u{F335}" 704,340 20x20
+    text "cube" 732,342 30x16
+  el 0,364 224x28
     text label="cut" "\u{F038C}" 8,370 16x16
     text label="cut" "\u{F33A}" 32,368 20x20
     text "cut" 60,370 19x16
-  el 200,364 200x28
-    text label="database" "\u{F0D7}" 208,370 16x16
-    text label="database" "\u{E466}" 232,368 20x20
-    text "database" 260,370 56x16
-  el 400,364 200x28
-    text label="delete" "\u{E47B}" 408,370 16x16
-    text label="delete" "\u{F34C}" 432,368 20x20
-    text "delete" 460,370 38x16
-  el 600,364 200x28
-    text label="desktop" "\u{F358}" 608,370 16x16
-    text label="desktop" "\u{F359}" 632,368 20x20
-    text "desktop" 660,370 49x16
-  el 0,392 200x28
+  el 224,364 224x28
+    text label="database" "\u{F0D7}" 232,370 16x16
+    text label="database" "\u{E466}" 256,368 20x20
+    text "database" 284,370 56x16
+  el 448,364 224x28
+    text label="delete" "\u{E47B}" 456,370 16x16
+    text label="delete" "\u{F34C}" 480,368 20x20
+    text "delete" 508,370 38x16
+  el 672,364 224x28
+    text label="desktop" "\u{F358}" 680,370 16x16
+    text label="desktop" "\u{F359}" 704,368 20x20
+    text "desktop" 732,370 49x16
+  el 0,392 224x28
     text label="dismiss" "\u{F368}" 8,398 16x16
     text label="dismiss" "\u{F369}" 32,396 20x20
     text "dismiss" 60,398 46x16
-  el 200,392 200x28
-    text label="dismiss_circle" "\u{F36C}" 208,398 16x16
-    text label="dismiss_circle" "\u{F36D}" 232,396 20x20
-    text "dismiss_circle" 260,398 85x16
-  el 400,392 200x28
-    text label="document" "\u{E4D7}" 408,398 16x16
-    text label="document" "\u{F378}" 432,396 20x20
-    text "document" 460,398 61x16
-  el 600,392 200x28
-    text label="document_data" "\u{F0DD}" 608,398 16x16
-    text label="document_data" "\u{E4F7}" 632,396 20x20
-    text "document_data" 660,398 94x16
-  el 0,420 200x28
+  el 224,392 224x28
+    text label="dismiss_circle" "\u{F36C}" 232,398 16x16
+    text label="dismiss_circle" "\u{F36D}" 256,396 20x20
+    text "dismiss_circle" 284,398 85x16
+  el 448,392 224x28
+    text label="document" "\u{E4D7}" 456,398 16x16
+    text label="document" "\u{F378}" 480,396 20x20
+    text "document" 508,398 61x16
+  el 672,392 224x28
+    text label="document_data" "\u{F0DD}" 680,398 16x16
+    text label="document_data" "\u{E4F7}" 704,396 20x20
+    text "document_data" 732,398 94x16
+  el 0,420 224x28
     text label="document_table" "\u{E54A}" 8,426 16x16
     text label="document_table" "\u{E54B}" 32,424 20x20
     text "document_table" 60,426 97x16
-  el 200,420 200x28
-    text label="edit" "\u{F3DC}" 208,426 16x16
-    text label="edit" "\u{F3DD}" 232,424 20x20
-    text "edit" 260,426 23x16
-  el 400,420 200x28
-    text label="error_circle" "\u{F3F0}" 408,426 16x16
-    text label="error_circle" "\u{F3F1}" 432,424 20x20
-    text "error_circle" 460,426 69x16
-  el 600,420 200x28
-    text label="eye" "\u{E5F1}" 608,426 16x16
-    text label="eye" "\u{E5F2}" 632,424 20x20
-    text "eye" 660,426 22x16
-  el 0,448 200x28
+  el 224,420 224x28
+    text label="edit" "\u{F3DC}" 232,426 16x16
+    text label="edit" "\u{F3DD}" 256,424 20x20
+    text "edit" 284,426 23x16
+  el 448,420 224x28
+    text label="error_circle" "\u{F3F0}" 456,426 16x16
+    text label="error_circle" "\u{F3F1}" 480,424 20x20
+    text "error_circle" 508,426 69x16
+  el 672,420 224x28
+    text label="eye" "\u{E5F1}" 680,426 16x16
+    text label="eye" "\u{E5F2}" 704,424 20x20
+    text "eye" 732,426 22x16
+  el 0,448 224x28
     text label="eye_off" "\u{E5F4}" 8,454 16x16
     text label="eye_off" "\u{E5F5}" 32,452 20x20
     text "eye_off" 60,454 44x16
-  el 200,448 200x28
-    text label="filter" "\u{E60A}" 208,454 16x16
-    text label="filter" "\u{F406}" 232,452 20x20
-    text "filter" 260,454 28x16
-  el 400,448 200x28
-    text label="filter_dismiss" "\u{E60C}" 408,454 16x16
-    text label="filter_dismiss" "\u{E60D}" 432,452 20x20
-    text "filter_dismiss" 460,454 80x16
-  el 600,448 200x28
-    text label="fingerprint" "\u{F03F9}" 608,454 16x16
-    text label="fingerprint" "\u{E611}" 632,452 20x20
-    text "fingerprint" 660,454 64x16
-  el 0,476 200x28
+  el 224,448 224x28
+    text label="filter" "\u{E60A}" 232,454 16x16
+    text label="filter" "\u{F406}" 256,452 20x20
+    text "filter" 284,454 28x16
+  el 448,448 224x28
+    text label="filter_dismiss" "\u{E60C}" 456,454 16x16
+    text label="filter_dismiss" "\u{E60D}" 480,452 20x20
+    text "filter_dismiss" 508,454 80x16
+  el 672,448 224x28
+    text label="fingerprint" "\u{F03F9}" 680,454 16x16
+    text label="fingerprint" "\u{E611}" 704,452 20x20
+    text "fingerprint" 732,454 64x16
+  el 0,476 224x28
     text label="flash" "\u{E617}" 8,482 16x16
     text label="flash" "\u{E618}" 32,480 20x20
     text "flash" 60,482 30x16
-  el 200,476 200x28
-    text label="folder" "\u{E643}" 208,482 16x16
-    text label="folder" "\u{F418}" 232,480 20x20
-    text "folder" 260,482 36x16
-  el 400,476 200x28
-    text label="folder_open" "\u{F42D}" 408,482 16x16
-    text label="folder_open" "\u{F42E}" 432,480 20x20
-    text "folder_open" 460,482 72x16
-  el 600,476 200x28
-    text label="globe" "\u{E6B1}" 608,482 16x16
-    text label="globe" "\u{F45A}" 632,480 20x20
-    text "globe" 660,482 34x16
-  el 0,504 200x28
+  el 224,476 224x28
+    text label="folder" "\u{E643}" 232,482 16x16
+    text label="folder" "\u{F418}" 256,480 20x20
+    text "folder" 284,482 36x16
+  el 448,476 224x28
+    text label="folder_open" "\u{F42D}" 456,482 16x16
+    text label="folder_open" "\u{F42E}" 480,480 20x20
+    text "folder_open" 508,482 72x16
+  el 672,476 224x28
+    text label="globe" "\u{E6B1}" 680,482 16x16
+    text label="globe" "\u{F45A}" 704,480 20x20
+    text "globe" 732,482 34x16
+  el 0,504 224x28
     text label="history" "\u{E705}" 8,510 16x16
     text label="history" "\u{F47E}" 32,508 20x20
     text "history" 60,510 42x16
-  el 200,504 200x28
-    text label="image" "\u{F487}" 208,510 16x16
-    text label="image" "\u{F488}" 232,508 20x20
-    text "image" 260,510 37x16
-  el 400,504 200x28
-    text label="info" "\u{F4A2}" 408,510 16x16
-    text label="info" "\u{F4A3}" 432,508 20x20
-    text "info" 460,510 23x16
-  el 600,504 200x28
-    text label="key" "\u{E740}" 608,510 16x16
-    text label="key" "\u{F4B6}" 632,508 20x20
-    text "key" 660,510 21x16
-  el 0,532 200x28
+  el 224,504 224x28
+    text label="image" "\u{F487}" 232,510 16x16
+    text label="image" "\u{F488}" 256,508 20x20
+    text "image" 284,510 37x16
+  el 448,504 224x28
+    text label="info" "\u{F4A2}" 456,510 16x16
+    text label="info" "\u{F4A3}" 480,508 20x20
+    text "info" 508,510 23x16
+  el 672,504 224x28
+    text label="key" "\u{E740}" 680,510 16x16
+    text label="key" "\u{F4B6}" 704,508 20x20
+    text "key" 732,510 21x16
+  el 0,532 224x28
     text label="key_multiple" "\u{F0274}" 8,538 16x16
     text label="key_multiple" "\u{E745}" 32,536 20x20
     text "key_multiple" 60,538 75x16
-  el 200,532 200x28
-    text label="lightbulb" "\u{F4D5}" 208,538 16x16
-    text label="lightbulb" "\u{F4D6}" 232,536 20x20
-    text "lightbulb" 260,538 53x16
-  el 400,532 200x28
-    text label="link" "\u{F4E3}" 408,538 16x16
-    text label="link" "\u{F4E4}" 432,536 20x20
-    text "link" 460,538 21x16
-  el 600,532 200x28
-    text label="location" "\u{F4F7}" 608,538 16x16
-    text label="location" "\u{F4F8}" 632,536 20x20
-    text "location" 660,538 48x16
-  el 0,560 200x28
-    text label="lock_closed" "\u{E78E}" 8,566 16x16
-    text label="lock_closed" "\u{E78F}" 32,564 20x20
-    text "lock_closed" 60,566 72x16
-  el 200,560 200x28
-    text label="lock_open" "\u{E794}" 208,566 16x16
-    text label="lock_open" "\u{E795}" 232,564 20x20
-    text "lock_open" 260,566 62x16
-  el 400,560 200x28
-    text label="mail" "\u{E7A1}" 408,566 16x16
-    text label="mail" "\u{F506}" 432,564 20x20
-    text "mail" 460,566 25x16
-  el 600,560 200x28
-    text label="math_formula" "\u{E7E1}" 608,566 16x16
-    text label="math_formula" "\u{E7E2}" 632,564 20x20
-    text "math_formula" 660,566 83x16
-  el 0,588 200x28
-    text label="maximize" "\u{F533}" 8,594 16x16
-    text label="maximize" "\u{E7EB}" 32,592 20x20
-    text "maximize" 60,594 58x16
-  el 200,588 200x28
-    text label="mic" "\u{E7F8}" 208,594 16x16
-    text label="mic" "\u{E7F9}" 232,592 20x20
-    text "mic" 260,594 22x16
-  el 400,588 200x28
-    text label="mic_off" "\u{F540}" 408,594 16x16
-    text label="mic_off" "\u{E7FE}" 432,592 20x20
-    text "mic_off" 460,594 45x16
-  el 600,588 200x28
-    text label="money" "\u{F54E}" 608,594 16x16
-    text label="money" "\u{F54F}" 632,592 20x20
-    text "money" 660,594 41x16
-  el 0,616 200x28
-    text label="more_horizontal" "\u{E823}" 8,622 16x16
-    text label="more_horizontal" "\u{E823}" 32,620 20x20
-    text "more_horizontal" 60,622 98x16
-  el 200,616 200x28
-    text label="more_vertical" "\u{E829}" 208,622 16x16
-    text label="more_vertical" "\u{F556}" 232,620 20x20
-    text "more_vertical" 260,622 81x16
-  el 400,616 200x28
-    text label="navigation" "\u{E85F}" 408,622 16x16
-    text label="navigation" "\u{E85F}" 432,620 20x20
-    text "navigation" 460,622 63x16
-  el 600,616 200x28
-    text label="next" "\u{F568}" 608,622 16x16
-    text label="next" "\u{F569}" 632,620 20x20
-    text "next" 660,622 26x16
-  el 0,644 200x28
-    text label="number_circle_1" "\u{E884}" 8,650 16x16
-    text label="number_circle_1" "\u{E885}" 32,648 20x20
-    text "number_circle_1" 60,650 96x16
-  el 200,644 200x28
-    text label="number_symbol" "\u{F57C}" 208,650 16x16
-    text label="number_symbol" "\u{F57D}" 232,648 20x20
-    text "number_symbol" 260,650 97x16
-  el 400,644 200x28
-    text label="open" "\u{F581}" 408,650 16x16
-    text label="open" "\u{F582}" 432,648 20x20
-    text "open" 460,650 31x16
-  el 600,644 200x28
-    text label="panel_left" "\u{E8AF}" 608,650 16x16
-    text label="panel_left" "\u{E8B0}" 632,648 20x20
-    text "panel_left" 660,650 59x16
-  el 0,672 200x28
-    text label="panel_right" "\u{E8BC}" 8,678 16x16
-    text label="panel_right" "\u{E8BD}" 32,676 20x20
-    text "panel_right" 60,678 68x16
-  el 200,672 200x28
-    text label="pause" "\u{F5A0}" 208,678 16x16
-    text label="pause" "\u{F5A1}" 232,676 20x20
-    text "pause" 260,678 37x16
-  el 400,672 200x28
-    text label="people" "\u{F5A7}" 408,678 16x16
-    text label="people" "\u{F5A8}" 432,676 20x20
-    text "people" 460,678 42x16
-  el 600,672 200x28
-    text label="person" "\u{F5BC}" 608,678 16x16
-    text label="person" "\u{F5BD}" 632,676 20x20
-    text "person" 660,678 43x16
-  el 0,700 200x28
-    text label="pin" "\u{F600}" 8,706 16x16
-    text label="pin" "\u{F601}" 32,704 20x20
-    text "pin" 60,706 19x16
-  el 200,700 200x28
-    text label="play" "\u{E990}" 208,706 16x16
-    text label="play" "\u{F605}" 232,704 20x20
-    text "play" 260,706 25x16
-  el 400,700 200x28
-    text label="plug_connected" "\u{F0393}" 408,706 16x16
-    text label="plug_connected" "\u{E999}" 432,704 20x20
-    text "plug_connected" 460,706 97x16
-  el 600,700 200x28
-    text label="plug_disconnected" "\u{F0394}" 608,706 16x16
-    text label="plug_disconnected" "\u{F609}" 632,704 20x20
-    text "plug_disconnected" 660,706 115x16
-  el 0,728 200x28
-    text label="power" "\u{F60E}" 8,734 16x16
-    text label="power" "\u{F60E}" 32,732 20x20
-    text "power" 60,734 38x16
-  el 200,728 200x28
-    text label="previous" "\u{F627}" 208,734 16x16
-    text label="previous" "\u{F628}" 232,732 20x20
-    text "previous" 260,734 52x16
-  el 400,728 200x28
-    text label="prohibited" "\u{F705}" 408,734 16x16
-    text label="prohibited" "\u{F62D}" 432,732 20x20
-    text "prohibited" 460,734 62x16
-  el 600,728 200x28
-    text label="question_circle" "\u{F63C}" 608,734 16x16
-    text label="question_circle" "\u{F63D}" 632,732 20x20
-    text "question_circle" 660,734 92x16
-  el 0,756 200x28
-    text label="record" "\u{F660}" 8,762 16x16
-    text label="record" "\u{F661}" 32,760 20x20
-    text "record" 60,762 40x16
-  el 200,756 200x28
-    text label="record_stop" "\u{F759}" 208,762 16x16
-    text label="record_stop" "\u{F75A}" 232,760 20x20
-    text "record_stop" 260,762 72x16
-  el 400,756 200x28
-    text label="save" "\u{EA43}" 408,762 16x16
-    text label="save" "\u{F67F}" 432,760 20x20
-    text "save" 460,762 29x16
-  el 600,756 200x28
-    text label="search" "\u{EA7C}" 608,762 16x16
-    text label="search" "\u{F68F}" 632,760 20x20
-    text "search" 660,762 41x16
-  el 0,784 200x28
-    text label="select_all_on" "\u{F04B9}" 8,790 16x16
-    text label="select_all_on" "\u{EA86}" 32,788 20x20
-    text "select_all_on" 60,790 77x16
-  el 200,784 200x28
-    text label="server" "\u{F1DC}" 208,790 16x16
-    text label="server" "\u{F769}" 232,788 20x20
-    text "server" 260,790 39x16
-  el 400,784 200x28
-    text label="settings" "\u{F6A8}" 408,790 16x16
-    text label="settings" "\u{F6A9}" 432,788 20x20
-    text "settings" 460,790 48x16
-  el 600,784 200x28
-    text label="shapes" "\u{F6AC}" 608,790 16x16
-    text label="shapes" "\u{F6AD}" 632,788 20x20
-    text "shapes" 660,790 44x16
-  el 0,812 200x28
-    text label="shield" "\u{EAC3}" 8,818 16x16
-    text label="shield" "\u{F6BE}" 32,816 20x20
-    text "shield" 60,818 36x16
-  el 200,812 200x28
-    text label="sign_out" "\u{EAFA}" 208,818 16x16
-    text label="sign_out" "\u{EAFA}" 232,816 20x20
-    text "sign_out" 260,818 51x16
-  el 400,812 200x28
-    text label="speaker_2" "\u{EB41}" 408,818 16x16
-    text label="speaker_2" "\u{EB42}" 432,816 20x20
-    text "speaker_2" 460,818 63x16
-  el 600,812 200x28
-    text label="speaker_mute" "\u{EB49}" 608,818 16x16
-    text label="speaker_mute" "\u{EB4A}" 632,816 20x20
-    text "speaker_mute" 660,818 86x16
-  el 0,840 200x28
-    text label="split_horizontal" "\u{EB58}" 8,846 16x16
-    text label="split_horizontal" "\u{EB59}" 32,844 20x20
-    text "split_horizontal" 60,846 92x16
-  el 200,840 200x28
-    text label="split_vertical" "\u{EB5F}" 208,846 16x16
-    text label="split_vertical" "\u{EB60}" 232,844 20x20
-    text "split_vertical" 260,846 75x16
-  el 400,840 200x28
-    text label="square_multiple" "\u{EB95}" 408,846 16x16
-    text label="square_multiple" "\u{EB96}" 432,844 20x20
-    text "square_multiple" 460,846 96x16
-  el 600,840 200x28
-    text label="star" "\u{F70E}" 608,846 16x16
-    text label="star" "\u{F70F}" 632,844 20x20
-    text "star" 660,846 23x16
-  el 0,868 200x28
-    text label="stop" "\u{F729}" 8,874 16x16
-    text label="stop" "\u{F72A}" 32,872 20x20
-    text "stop" 60,874 27x16
-  el 200,868 200x28
-    text label="subtract" "\u{EBCF}" 208,874 16x16
-    text label="subtract" "\u{EBD0}" 232,872 20x20
-    text "subtract" 260,874 50x16
-  el 400,868 200x28
-    text label="table" "\u{EBF4}" 408,874 16x16
-    text label="table" "\u{F75D}" 432,872 20x20
-    text "table" 460,874 30x16
-  el 600,868 200x28
-    text label="table_simple" "\u{EC50}" 608,874 16x16
-    text label="table_simple" "\u{EC51}" 632,872 20x20
-    text "table_simple" 660,874 76x16
-  el 0,896 200x28
-    text label="tag" "\u{EC70}" 8,902 16x16
-    text label="tag" "\u{F77C}" 32,900 20x20
-    text "tag" 60,902 19x16
-  el 200,896 200x28
-    text label="text_asterisk" "\u{F03A7}" 208,902 16x16
-    text label="text_asterisk" "\u{F7A3}" 232,900 20x20
-    text "text_asterisk" 260,902 77x16
-  el 400,896 200x28
-    text label="text_bullet_list_ltr" "\u{ECD8}" 408,902 16x16
-    text label="text_bullet_list_ltr" "\u{ECD9}" 432,900 20x20
-    text "text_bullet_list_ltr" 460,902 105x16
-  el 600,896 200x28
-    text label="text_case_title" "\u{ECEC}" 608,902 16x16
-    text label="text_case_title" "\u{ECED}" 632,900 20x20
-    text "text_case_title" 660,902 86x16
-  el 0,924 200x28
-    text label="text_period_asterisk" "\u{ED4A}" 8,930 16x16
-    text label="text_period_asterisk" "\u{ED4A}" 32,928 20x20
-    text "text_period_asterisk" 60,930 122x16
-  el 200,924 200x28
-    text label="text_sort_ascending" "\u{ED5A}" 208,930 16x16
-    text label="text_sort_ascending" "\u{F802}" 232,928 20x20
-    text "text_sort_ascending" 260,930 122x16
-  el 400,924 200x28
-    text label="text_sort_descending" "\u{ED5C}" 408,930 16x16
-    text label="text_sort_descending" "\u{F803}" 432,928 20x20
-    text "text_sort_descending" 460,930 130x16
-  el 600,924 200x28
-    text label="text_t" "\u{ECAE}" 608,930 16x16
-    text label="text_t" "\u{ED63}" 632,928 20x20
-    text "text_t" 660,930 33x16
-  el 0,952 200x28
-    text label="text_whole_word" "\u{F03A4}" 8,958 16x16
-    text label="text_whole_word" "\u{ED68}" 32,956 20x20
-    text "text_whole_word" 60,958 102x16
-  el 200,952 200x28
-    text label="text_wrap" "\u{EF28}" 208,958 16x16
-    text label="text_wrap" "\u{ED69}" 232,956 20x20
-    text "text_wrap" 260,958 59x16
-  el 400,952 200x28
-    text label="timer" "\u{ED86}" 408,958 16x16
-    text label="timer" "\u{ED88}" 432,956 20x20
-    text "timer" 460,958 31x16
-  el 600,952 200x28
-    text label="warning" "\u{F868}" 608,958 16x16
-    text label="warning" "\u{F869}" 632,956 20x20
-    text "warning" 660,958 49x16
-  el 0,980 200x28
-    text label="weather_moon" "\u{EE44}" 8,986 16x16
-    text label="weather_moon" "\u{F87D}" 32,984 20x20
-    text "weather_moon" 60,986 90x16
-  el 200,980 200x28
-    text label="weather_sunny" "\u{EE4C}" 208,986 16x16
-    text label="weather_sunny" "\u{E1F7}" 232,984 20x20
-    text "weather_sunny" 260,986 92x16
-  el 400,980 200x28
-    text label="wifi_1" "\u{F8AC}" 408,986 16x16
-    text label="wifi_1" "\u{F8AC}" 432,984 20x20
-    text "wifi_1" 460,986 31x16
-  el 600,980 200x28
-    text label="window" "\u{EE5D}" 608,986 16x16
-    text label="window" "\u{F8B5}" 632,984 20x20
-    text "window" 660,986 47x16
-  el 0,1008 200x28
-    text label="window_console" "\u{EE6F}" 8,1014 16x16
-    text label="window_console" "\u{EE6F}" 32,1012 20x20
-    text "window_console" 60,1014 101x16
+  el 224,532 224x28
+    text label="keyboard_shift_uppercase" "\u{E752}" 232,538 16x16
+    text label="keyboard_shift_uppercase" "\u{E753}" 256,536 20x20
+    text "keyboard_shift_uppercase" 284,538 160x16
+  el 448,532 224x28
+    text label="lightbulb" "\u{F4D5}" 456,538 16x16
+    text label="lightbulb" "\u{F4D6}" 480,536 20x20
+    text "lightbulb" 508,538 53x16
+  el 672,532 224x28
+    text label="link" "\u{F4E3}" 680,538 16x16
+    text label="link" "\u{F4E4}" 704,536 20x20
+    text "link" 732,538 21x16
+  el 0,560 224x28
+    text label="location" "\u{F4F7}" 8,566 16x16
+    text label="location" "\u{F4F8}" 32,564 20x20
+    text "location" 60,566 48x16
+  el 224,560 224x28
+    text label="lock_closed" "\u{E78E}" 232,566 16x16
+    text label="lock_closed" "\u{E78F}" 256,564 20x20
+    text "lock_closed" 284,566 72x16
+  el 448,560 224x28
+    text label="lock_open" "\u{E794}" 456,566 16x16
+    text label="lock_open" "\u{E795}" 480,564 20x20
+    text "lock_open" 508,566 62x16
+  el 672,560 224x28
+    text label="mail" "\u{E7A1}" 680,566 16x16
+    text label="mail" "\u{F506}" 704,564 20x20
+    text "mail" 732,566 25x16
+  el 0,588 224x28
+    text label="math_formula" "\u{E7E1}" 8,594 16x16
+    text label="math_formula" "\u{E7E2}" 32,592 20x20
+    text "math_formula" 60,594 83x16
+  el 224,588 224x28
+    text label="maximize" "\u{F533}" 232,594 16x16
+    text label="maximize" "\u{E7EB}" 256,592 20x20
+    text "maximize" 284,594 58x16
+  el 448,588 224x28
+    text label="mic" "\u{E7F8}" 456,594 16x16
+    text label="mic" "\u{E7F9}" 480,592 20x20
+    text "mic" 508,594 22x16
+  el 672,588 224x28
+    text label="mic_off" "\u{F540}" 680,594 16x16
+    text label="mic_off" "\u{E7FE}" 704,592 20x20
+    text "mic_off" 732,594 45x16
+  el 0,616 224x28
+    text label="money" "\u{F54E}" 8,622 16x16
+    text label="money" "\u{F54F}" 32,620 20x20
+    text "money" 60,622 41x16
+  el 224,616 224x28
+    text label="more_horizontal" "\u{E823}" 232,622 16x16
+    text label="more_horizontal" "\u{E823}" 256,620 20x20
+    text "more_horizontal" 284,622 98x16
+  el 448,616 224x28
+    text label="more_vertical" "\u{E829}" 456,622 16x16
+    text label="more_vertical" "\u{F556}" 480,620 20x20
+    text "more_vertical" 508,622 81x16
+  el 672,616 224x28
+    text label="navigation" "\u{E85F}" 680,622 16x16
+    text label="navigation" "\u{E85F}" 704,620 20x20
+    text "navigation" 732,622 63x16
+  el 0,644 224x28
+    text label="next" "\u{F568}" 8,650 16x16
+    text label="next" "\u{F569}" 32,648 20x20
+    text "next" 60,650 26x16
+  el 224,644 224x28
+    text label="number_circle_1" "\u{E884}" 232,650 16x16
+    text label="number_circle_1" "\u{E885}" 256,648 20x20
+    text "number_circle_1" 284,650 96x16
+  el 448,644 224x28
+    text label="number_symbol" "\u{F57C}" 456,650 16x16
+    text label="number_symbol" "\u{F57D}" 480,648 20x20
+    text "number_symbol" 508,650 97x16
+  el 672,644 224x28
+    text label="open" "\u{F581}" 680,650 16x16
+    text label="open" "\u{F582}" 704,648 20x20
+    text "open" 732,650 31x16
+  el 0,672 224x28
+    text label="panel_left" "\u{E8AF}" 8,678 16x16
+    text label="panel_left" "\u{E8B0}" 32,676 20x20
+    text "panel_left" 60,678 59x16
+  el 224,672 224x28
+    text label="panel_right" "\u{E8BC}" 232,678 16x16
+    text label="panel_right" "\u{E8BD}" 256,676 20x20
+    text "panel_right" 284,678 68x16
+  el 448,672 224x28
+    text label="pause" "\u{F5A0}" 456,678 16x16
+    text label="pause" "\u{F5A1}" 480,676 20x20
+    text "pause" 508,678 37x16
+  el 672,672 224x28
+    text label="people" "\u{F5A7}" 680,678 16x16
+    text label="people" "\u{F5A8}" 704,676 20x20
+    text "people" 732,678 42x16
+  el 0,700 224x28
+    text label="person" "\u{F5BC}" 8,706 16x16
+    text label="person" "\u{F5BD}" 32,704 20x20
+    text "person" 60,706 43x16
+  el 224,700 224x28
+    text label="pin" "\u{F600}" 232,706 16x16
+    text label="pin" "\u{F601}" 256,704 20x20
+    text "pin" 284,706 19x16
+  el 448,700 224x28
+    text label="play" "\u{E990}" 456,706 16x16
+    text label="play" "\u{F605}" 480,704 20x20
+    text "play" 508,706 25x16
+  el 672,700 224x28
+    text label="plug_connected" "\u{F0393}" 680,706 16x16
+    text label="plug_connected" "\u{E999}" 704,704 20x20
+    text "plug_connected" 732,706 97x16
+  el 0,728 224x28
+    text label="plug_disconnected" "\u{F0394}" 8,734 16x16
+    text label="plug_disconnected" "\u{F609}" 32,732 20x20
+    text "plug_disconnected" 60,734 115x16
+  el 224,728 224x28
+    text label="power" "\u{F60E}" 232,734 16x16
+    text label="power" "\u{F60E}" 256,732 20x20
+    text "power" 284,734 38x16
+  el 448,728 224x28
+    text label="previous" "\u{F627}" 456,734 16x16
+    text label="previous" "\u{F628}" 480,732 20x20
+    text "previous" 508,734 52x16
+  el 672,728 224x28
+    text label="prohibited" "\u{F705}" 680,734 16x16
+    text label="prohibited" "\u{F62D}" 704,732 20x20
+    text "prohibited" 732,734 62x16
+  el 0,756 224x28
+    text label="question_circle" "\u{F63C}" 8,762 16x16
+    text label="question_circle" "\u{F63D}" 32,760 20x20
+    text "question_circle" 60,762 92x16
+  el 224,756 224x28
+    text label="record" "\u{F660}" 232,762 16x16
+    text label="record" "\u{F661}" 256,760 20x20
+    text "record" 284,762 40x16
+  el 448,756 224x28
+    text label="record_stop" "\u{F759}" 456,762 16x16
+    text label="record_stop" "\u{F75A}" 480,760 20x20
+    text "record_stop" 508,762 72x16
+  el 672,756 224x28
+    text label="save" "\u{EA43}" 680,762 16x16
+    text label="save" "\u{F67F}" 704,760 20x20
+    text "save" 732,762 29x16
+  el 0,784 224x28
+    text label="search" "\u{EA7C}" 8,790 16x16
+    text label="search" "\u{F68F}" 32,788 20x20
+    text "search" 60,790 41x16
+  el 224,784 224x28
+    text label="select_all_on" "\u{F04B9}" 232,790 16x16
+    text label="select_all_on" "\u{EA86}" 256,788 20x20
+    text "select_all_on" 284,790 77x16
+  el 448,784 224x28
+    text label="server" "\u{F1DC}" 456,790 16x16
+    text label="server" "\u{F769}" 480,788 20x20
+    text "server" 508,790 39x16
+  el 672,784 224x28
+    text label="settings" "\u{F6A8}" 680,790 16x16
+    text label="settings" "\u{F6A9}" 704,788 20x20
+    text "settings" 732,790 48x16
+  el 0,812 224x28
+    text label="shapes" "\u{F6AC}" 8,818 16x16
+    text label="shapes" "\u{F6AD}" 32,816 20x20
+    text "shapes" 60,818 44x16
+  el 224,812 224x28
+    text label="shield" "\u{EAC3}" 232,818 16x16
+    text label="shield" "\u{F6BE}" 256,816 20x20
+    text "shield" 284,818 36x16
+  el 448,812 224x28
+    text label="sign_out" "\u{EAFA}" 456,818 16x16
+    text label="sign_out" "\u{EAFA}" 480,816 20x20
+    text "sign_out" 508,818 51x16
+  el 672,812 224x28
+    text label="speaker_2" "\u{EB41}" 680,818 16x16
+    text label="speaker_2" "\u{EB42}" 704,816 20x20
+    text "speaker_2" 732,818 63x16
+  el 0,840 224x28
+    text label="speaker_mute" "\u{EB49}" 8,846 16x16
+    text label="speaker_mute" "\u{EB4A}" 32,844 20x20
+    text "speaker_mute" 60,846 86x16
+  el 224,840 224x28
+    text label="split_horizontal" "\u{EB58}" 232,846 16x16
+    text label="split_horizontal" "\u{EB59}" 256,844 20x20
+    text "split_horizontal" 284,846 92x16
+  el 448,840 224x28
+    text label="split_vertical" "\u{EB5F}" 456,846 16x16
+    text label="split_vertical" "\u{EB60}" 480,844 20x20
+    text "split_vertical" 508,846 75x16
+  el 672,840 224x28
+    text label="square_multiple" "\u{EB95}" 680,846 16x16
+    text label="square_multiple" "\u{EB96}" 704,844 20x20
+    text "square_multiple" 732,846 96x16
+  el 0,868 224x28
+    text label="star" "\u{F70E}" 8,874 16x16
+    text label="star" "\u{F70F}" 32,872 20x20
+    text "star" 60,874 23x16
+  el 224,868 224x28
+    text label="stop" "\u{F729}" 232,874 16x16
+    text label="stop" "\u{F72A}" 256,872 20x20
+    text "stop" 284,874 27x16
+  el 448,868 224x28
+    text label="subtract" "\u{EBCF}" 456,874 16x16
+    text label="subtract" "\u{EBD0}" 480,872 20x20
+    text "subtract" 508,874 50x16
+  el 672,868 224x28
+    text label="table" "\u{EBF4}" 680,874 16x16
+    text label="table" "\u{F75D}" 704,872 20x20
+    text "table" 732,874 30x16
+  el 0,896 224x28
+    text label="table_simple" "\u{EC50}" 8,902 16x16
+    text label="table_simple" "\u{EC51}" 32,900 20x20
+    text "table_simple" 60,902 76x16
+  el 224,896 224x28
+    text label="tag" "\u{EC70}" 232,902 16x16
+    text label="tag" "\u{F77C}" 256,900 20x20
+    text "tag" 284,902 19x16
+  el 448,896 224x28
+    text label="text_asterisk" "\u{F03A7}" 456,902 16x16
+    text label="text_asterisk" "\u{F7A3}" 480,900 20x20
+    text "text_asterisk" 508,902 77x16
+  el 672,896 224x28
+    text label="text_bullet_list_ltr" "\u{ECD8}" 680,902 16x16
+    text label="text_bullet_list_ltr" "\u{ECD9}" 704,900 20x20
+    text "text_bullet_list_ltr" 732,902 105x16
+  el 0,924 224x28
+    text label="text_case_title" "\u{ECEC}" 8,930 16x16
+    text label="text_case_title" "\u{ECED}" 32,928 20x20
+    text "text_case_title" 60,930 86x16
+  el 224,924 224x28
+    text label="text_period_asterisk" "\u{ED4A}" 232,930 16x16
+    text label="text_period_asterisk" "\u{ED4A}" 256,928 20x20
+    text "text_period_asterisk" 284,930 122x16
+  el 448,924 224x28
+    text label="text_sort_ascending" "\u{ED5A}" 456,930 16x16
+    text label="text_sort_ascending" "\u{F802}" 480,928 20x20
+    text "text_sort_ascending" 508,930 122x16
+  el 672,924 224x28
+    text label="text_sort_descending" "\u{ED5C}" 680,930 16x16
+    text label="text_sort_descending" "\u{F803}" 704,928 20x20
+    text "text_sort_descending" 732,930 130x16
+  el 0,952 224x28
+    text label="text_t" "\u{ECAE}" 8,958 16x16
+    text label="text_t" "\u{ED63}" 32,956 20x20
+    text "text_t" 60,958 33x16
+  el 224,952 224x28
+    text label="text_whole_word" "\u{F03A4}" 232,958 16x16
+    text label="text_whole_word" "\u{ED68}" 256,956 20x20
+    text "text_whole_word" 284,958 102x16
+  el 448,952 224x28
+    text label="text_wrap" "\u{EF28}" 456,958 16x16
+    text label="text_wrap" "\u{ED69}" 480,956 20x20
+    text "text_wrap" 508,958 59x16
+  el 672,952 224x28
+    text label="timer" "\u{ED86}" 680,958 16x16
+    text label="timer" "\u{ED88}" 704,956 20x20
+    text "timer" 732,958 31x16
+  el 0,980 224x28
+    text label="warning" "\u{F868}" 8,986 16x16
+    text label="warning" "\u{F869}" 32,984 20x20
+    text "warning" 60,986 49x16
+  el 224,980 224x28
+    text label="weather_moon" "\u{EE44}" 232,986 16x16
+    text label="weather_moon" "\u{F87D}" 256,984 20x20
+    text "weather_moon" 284,986 90x16
+  el 448,980 224x28
+    text label="weather_sunny" "\u{EE4C}" 456,986 16x16
+    text label="weather_sunny" "\u{E1F7}" 480,984 20x20
+    text "weather_sunny" 508,986 92x16
+  el 672,980 224x28
+    text label="wifi_1" "\u{F8AC}" 680,986 16x16
+    text label="wifi_1" "\u{F8AC}" 704,984 20x20
+    text "wifi_1" 732,986 31x16
+  el 0,1008 224x28
+    text label="window" "\u{EE5D}" 8,1014 16x16
+    text label="window" "\u{F8B5}" 32,1012 20x20
+    text "window" 60,1014 47x16
+  el 224,1008 224x28
+    text label="window_console" "\u{EE6F}" 232,1014 16x16
+    text label="window_console" "\u{EE6F}" 256,1012 20x20
+    text "window_console" 284,1014 101x16
