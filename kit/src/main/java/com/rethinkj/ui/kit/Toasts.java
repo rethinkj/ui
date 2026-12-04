@@ -269,9 +269,7 @@ public final class Toasts {
     boolean cut = entry.shown != null && entry.shown.text().shortened();
     El message = message(entry).onResize((width, height) -> {});
     entry.shown = message;
-    El close = Button.icon(
-            Button.Variant.GHOST, Symbol.DISMISS, Texts.CURRENT.get().close(), onClose)
-        .key("close-" + entry.id);
+    El close = Button.close(onClose).key("close-" + entry.id);
     // While the focus is in the toast, the whole of a cut message shows at once, in place of the
     // tooltip of Close, which would only name the button and cover the message's.
     El frame = Toast.frame(theme, row(), entry.message, onClose)

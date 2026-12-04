@@ -173,10 +173,11 @@ public final class Card {
     if (secondary != null) {
       bar.child(label(Label.Variant.MUTED, secondary).shrink(0));
     }
-    if (!Arrays.asList(actions).contains(SPACER)) {
+    El[] present = Section.present(actions);
+    if (!Arrays.asList(present).contains(SPACER)) {
       bar.child(el().grow(1));
     }
-    for (El action : actions) {
+    for (El action : present) {
       bar.child(action == SPACER ? el().grow(1) : action.shrink(0));
     }
     return bar;
@@ -243,7 +244,7 @@ public final class Card {
       row.child(start.shrink(START_SHRINK));
     }
     row.child(el().grow(1));
-    for (El part : end) {
+    for (El part : Section.present(end)) {
       // A status text, not a field or a link; one the app gives shrink(0) stays as it is.
       if (isStatusText(part) && part.style().shrink > 0) {
         if (Len.AUTO.equals(part.style().minWidth)) {
@@ -296,7 +297,7 @@ public final class Card {
       text.child(label(Label.Variant.MUTED, description).wrapText());
     }
     El header = row().gap(theme.space().m()).align(Style.Align.CENTER).child(text);
-    for (El action : actions) {
+    for (El action : Section.present(actions)) {
       header.child(action.shrink(0));
     }
     return header;

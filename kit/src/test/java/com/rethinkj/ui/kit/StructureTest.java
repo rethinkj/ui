@@ -171,6 +171,56 @@ class StructureTest {
     assertEquals(1, presses[1]);
   }
 
+  @Test
+  void calloutOptionsSupportCustomBodyIconPinnedCloseAndNullActions() throws IOException {
+    int[] closed = new int[1];
+    App<int[]> app = new App<>(
+        closed,
+        c -> El.col()
+            .w(260)
+            .gap(8)
+            .children(
+                Callout.callout(
+                        Callout.Kind.WARNING,
+                        "Sync paused",
+                        Callout.options()
+                            .variant(Callout.Variant.NEUTRAL)
+                            .icon(Symbol.ARROW_SYNC)
+                            .body(Label.label(Label.Variant.MONO, "retry in 30s"))
+                            .onClose(() -> c[0]++)
+                            .actions(
+                                null,
+                                Button.button(Button.Variant.SECONDARY, "Retry now", () -> {})))
+                    .key("rich"),
+                Callout.callout(Callout.Kind.INFO, "Empty body", "", (El) null).key("empty"),
+                Callout.callout(Callout.Kind.INFO, "Empty body").key("plain"),
+                Card.flush(
+                    Card.toolbar(
+                        "Title", null, null, Button.button(Button.Variant.GHOST, "Go", () -> {})),
+                    Card.header("Sub", null, (El) null),
+                    Card.footer(null, (El) null))));
+    Script.run("""
+        size 300 400
+        frame
+        press role=button label="Close"
+        frame
+        snap options
+        """, app, out);
+    String tree = Files.readString(out.resolve("options.tree.txt"));
+    assertEquals(1, closed[0]);
+    assertTrue(tree.contains("label=\"arrow_sync\""), tree);
+    assertTrue(tree.contains("text \"retry in 30s\""), tree);
+    // Close button stays anchored at the top right even when the action wraps below the body.
+    float[] close = rect(line(tree, "label=\"Close\""));
+    float[] title = rect(line(tree, "text \"Sync paused\""));
+    float[] retry = rect(line(tree, "label=\"Retry now\""));
+    assertTrue(retry[1] > title[1] + title[3], "action wrapped below title: " + tree);
+    assertTrue(close[1] < retry[1], "close stays pinned at top right: " + tree);
+    // Empty text and null actions leave the same height as a title-only callout.
+    assertEquals(
+        height(line(tree, "#plain role=note")), height(line(tree, "#empty role=note")), 0.5f, tree);
+  }
+
   static String line(String tree, String part) {
     return tree.lines().filter(l -> l.contains(part)).findFirst().orElseThrow().strip();
   }

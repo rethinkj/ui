@@ -111,6 +111,14 @@ final class Layouts {
     said = "restart";
   }
 
+  void dismissNotice() {
+    said = "dismiss";
+  }
+
+  void signIn() {
+    said = "sign-in";
+  }
+
   void encoding() {
     said = "encoding";
   }
@@ -688,6 +696,21 @@ final class Layouts {
         failed.w(240),
         running.w(240),
         row().gap(Theme.CURRENT.get().space().m()).children(spinner, ring));
+  }
+
+  static El calloutOptions(Layouts state) {
+    // docs:start callout-options
+    El sync = Callout.callout(
+        Callout.Kind.INFO,
+        "Sync paused",
+        Callout.options()
+            .variant(Callout.Variant.NEUTRAL)
+            .text("Changes stay local until you sign in again.")
+            .icon(Symbol.ARROW_SYNC)
+            .onClose(state::dismissNotice)
+            .actions(Button.button(SECONDARY, "Sign in", state::signIn)));
+    // docs:end callout-options
+    return sync;
   }
 
   static El meter() {

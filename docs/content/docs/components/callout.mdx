@@ -5,7 +5,7 @@ description: Highlighted info, warning, danger, or success banner with optional 
 
 `Callout.callout` displays a highlighted notice for information, warnings, errors, or success messages, with a title, optional body text, and optional action buttons. For temporary auto-dismissing notifications, use [Toast](/docs/components/toast). For empty views, use [EmptyState](/docs/components/empty-state).
 
-Javadoc: [`Callout`](/api/com/rethinkj/ui/kit/Callout.html).
+Javadoc: [`Callout`](/api/com/rethinkj/ui/kit/Callout.html), [`Callout.Options`](/api/com/rethinkj/ui/kit/Callout.Options.html).
 
 <Shot src="examples/docs/status/view-{theme}" crop="role=note" alt="A warning callout, Restart needed, with its text and a Restart button" />
 
@@ -14,16 +14,25 @@ Javadoc: [`Callout`](/api/com/rethinkj/ui/kit/Callout.html).
 ```java snippet="callout"
 ```
 
-Call `Callout.callout(kind, title, text, actions...)` or `Callout.callout(variant, kind, title, text, actions...)` with `Kind.INFO`, `WARNING`, `DANGER`, or `SUCCESS` (`text` may be `null`). Colors come from `theme.callout()`.
+Call `Callout.callout(kind, title)`, `Callout.callout(kind, title, text, actions...)`, `Callout.callout(variant, kind, title, text, actions...)`, or `Callout.callout(kind, title, options)` with `Kind.INFO`, `WARNING`, `DANGER`, or `SUCCESS` (`text` may be `null` or empty; `null` actions are left out). Colors come from `theme.callout()`.
 
-| Variant | Description |
+## Options
+
+```java snippet="callout-options"
+```
+
+| Option | Description |
 | --- | --- |
-| `TINTED` | Soft tint of the kind's color inside a matching hairline border (default) |
-| `NEUTRAL` | Quiet neutral surface with the card's lift and the icon in a tinted badge |
+| `variant(variant)` | `TINTED` (default, soft tint inside a matching hairline border) or `NEUTRAL` (quiet neutral surface with the card's lift and a tinted icon badge) |
+| `text(text)` | Plain wrapping body text below the title (`null` or empty for none); replaces any `body` |
+| `body(element)` | Custom body element below the title, such as links, monospace code, or a progress bar; replaces any `text` |
+| `icon(icon)` | Custom leading icon in place of the kind's default symbol |
+| `onClose(handler)` | Adds a close button (`Button.close`) anchored at the top right, even when actions wrap below the text |
+| `actions(buttons...)` | Action buttons at the right (`null` entries are left out) |
 
 Action buttons sit to the right of the text when there is enough space, and automatically wrap below the text in narrow containers. If they still do not fit side by side below the text, they stack vertically on the right.
 
-<Shot src="kit/structure-callouts-{theme}-2x" alt="Tinted callouts of the kinds success, info and danger, a neutral info callout with an icon badge, and a warning in a narrow card whose two buttons went below the text" />
+<Shot src="kit/structure-callouts-{theme}-2x" alt="Tinted callouts of the kinds success, info and danger, a neutral info callout with a custom icon, action and close button, and a warning in a narrow card whose two buttons went below the text" />
 
 ## In a tree dump
 

@@ -309,7 +309,11 @@ public final class Tooltip {
             options.kind == null
                 ? theme.surface().popup()
                 : theme.callout().of(options.kind).fill())
-        .border(theme.size().stroke(), theme.border().control())
+        .border(
+            theme.size().stroke(),
+            options.kind == null
+                ? theme.border().control()
+                : theme.callout().of(options.kind).border())
         .shadow(theme.elevation().card())
         .motion(theme.motion().fade())
         .side(options.side, options.align, theme.space().s());

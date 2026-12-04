@@ -226,6 +226,7 @@ public final class Markdown {
     private Function<String, com.rethinkj.ui.Image> images;
     private int textColor;
     private boolean virtual;
+    private Callout.Variant alertVariant = Callout.Variant.TINTED;
 
     private Options() {}
 
@@ -365,6 +366,12 @@ public final class Markdown {
       return this;
     }
 
+    /** Visual variant for GitHub-style alerts; {@link Callout.Variant#TINTED} by default. */
+    public Options alertVariant(Callout.Variant variant) {
+      this.alertVariant = Objects.requireNonNull(variant, "variant");
+      return this;
+    }
+
     private Button.Copied copied() {
       return copied != null ? copied : state != null ? state.copied : null;
     }
@@ -383,6 +390,7 @@ public final class Markdown {
       copy.images = images;
       copy.textColor = textColor;
       copy.virtual = virtual;
+      copy.alertVariant = alertVariant;
       return copy;
     }
   }
@@ -1389,12 +1397,16 @@ public final class Markdown {
       case WARNING -> Symbol.WARNING;
       case CAUTION -> Symbol.ERROR_CIRCLE;
     };
+    Callout.Variant variant = c.options.alertVariant;
     El body = null;
     if (!q.blocks().isEmpty()) {
       body = col().minSize(0, 0);
-      blocks(c.colored(c.theme.callout().text()), q.blocks(), false, body);
+      int color = variant == Callout.Variant.TINTED
+          ? c.theme.callout().text()
+          : c.theme.text().muted();
+      blocks(c.colored(color), q.blocks(), false, body);
     }
-    return Callout.frame(kind, icon, Texts.CURRENT.get().alert(alert), body);
+    return Callout.frame(variant, kind, icon, Texts.CURRENT.get().alert(alert), body);
   }
 
   /** A read-only field for a block of text: selectable, passed by Tab, as high as its rows. */

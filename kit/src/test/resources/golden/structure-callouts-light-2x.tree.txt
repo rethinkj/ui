@@ -23,14 +23,16 @@ el 0,0 560x480
           text "Retry" 481,175 33x16
   el role=note label="Sync paused" 16,220 528x59
     el 33,233 24x24
-      text label="info" "\u{F4A2}" 37,237 16x16
-    el 69,233 458x33
-      el 69,233 382x33
-        text "Sync paused" 69,233 382x16
-        text "Changes stay local until you sign in again." 69,251 382x15
-      el 459,238 68x24
-        el role=button label="Sign in" 459,238 68x24
-          text "Sign in" 472,242 42x15
+      text label="arrow_sync" "\u{E110}" 37,237 16x16
+    el 69,233 430x33
+      el 69,233 354x33
+        text "Sync paused" 69,233 354x16
+        text "Changes stay local until you sign in again." 69,251 354x15
+      el 431,238 68x24
+        el role=button label="Sign in" 431,238 68x24
+          text "Sign in" 444,242 42x15
+    el #close role=button label="Close" 511,233 20x20
+      text label="dismiss" "\u{F368}" 513,235 16x16
   el 16,291 400x141
     el #narrow role=note label="Unsaved changes" 33,308 366x107
       text label="warning" "\u{F868}" 50,321 16x16

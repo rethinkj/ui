@@ -120,7 +120,7 @@ public final class Dialog {
      * they come after the buttons (see {@link Dialog}), so the dialog still opens in its content.
      */
     public Options trailing(El... trailing) {
-      this.trailing = List.of(trailing);
+      this.trailing = List.of(Section.present(trailing));
       return this;
     }
 
@@ -130,7 +130,7 @@ public final class Dialog {
      * buttons, the row is there for them alone.
      */
     public Options start(El... start) {
-      this.start = List.of(start);
+      this.start = List.of(Section.present(start));
       return this;
     }
 

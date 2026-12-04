@@ -98,9 +98,7 @@ public final class Drawer {
     Objects.requireNonNull(onDismiss, "onDismiss");
     Objects.requireNonNull(options, "options");
     Theme theme = Theme.CURRENT.get();
-    Texts texts = Texts.CURRENT.get();
-    El close = Button.icon(Button.Variant.GHOST, Symbol.DISMISS, texts.close(), onDismiss)
-        .key("close");
+    El close = Button.close(onDismiss);
     El head = Dialog.head(theme, title, null, List.of(close));
     El body = Dialog.scrolling(theme, content).key("drawer-content").grow(1);
     El drawer = col()

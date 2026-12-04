@@ -327,11 +327,14 @@ final class Sheets {
                 null,
                 button(Variant.SECONDARY, "Retry", () -> presses++)),
             Callout.callout(
-                Callout.Variant.NEUTRAL,
                 Callout.Kind.INFO,
                 "Sync paused",
-                "Changes stay local until you sign in again.",
-                button(Variant.SECONDARY, "Sign in", () -> presses++)),
+                Callout.options()
+                    .variant(Callout.Variant.NEUTRAL)
+                    .text("Changes stay local until you sign in again.")
+                    .icon(Symbol.ARROW_SYNC)
+                    .onClose(() -> presses++)
+                    .actions(button(Variant.SECONDARY, "Sign in", () -> presses++))),
             card(Callout.callout(
                         Callout.Kind.WARNING,
                         "Unsaved changes",

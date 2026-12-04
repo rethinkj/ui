@@ -12,13 +12,31 @@ import java.util.Objects;
 
 /**
  * A note inside a view, such as "Restart to apply" below the settings it concerns: an icon, a
- * title, a text that wraps and optional actions at the right ({@link Theme#callout}). Two
- * appearances are offered through {@link Variant}: {@link Variant#TINTED} (the default), a soft
- * tint of the kind's color inside a matching hairline, and {@link Variant#NEUTRAL}, a quiet
- * neutral surface with the card's lift and the icon in a tinted badge. The actions stand beside
- * the text while that leaves the text at least {@link Theme.Sizes#field} wide, and below it at the
- * right otherwise, as in a narrow dialog, under each other where they do not fit in a row there.
- * In a tree dump it is {@code role=note} with the title as its label.
+ * title, optional body text or custom content, optional actions at the right and an optional close
+ * button ({@link Theme#callout}). Two appearances are offered through {@link Variant}: {@link
+ * Variant#TINTED} (the default), a soft tint of the kind's color inside a matching hairline, and
+ * {@link Variant#NEUTRAL}, a quiet neutral surface with the card's lift and the icon in a tinted
+ * badge.
+ *
+ * <p>The actions stand beside the text while that leaves the text at least {@link Theme.Sizes#field}
+ * wide, and below it at the right otherwise, as in a narrow dialog, under each other where they do
+ * not fit in a row there. A close button ({@link Options#onClose}) stays anchored at the trailing
+ * top corner even when the actions wrap below the text. What goes beyond kind, title, plain text
+ * and actions goes into {@link #options()}:
+ *
+ * <pre>{@code
+ * Callout.callout(
+ *     Callout.Kind.INFO,
+ *     "Sync paused",
+ *     Callout.options()
+ *         .variant(Callout.Variant.NEUTRAL)
+ *         .text("Changes stay local until you sign in again.")
+ *         .icon(Symbol.ARROW_SYNC)
+ *         .onClose(state::dismiss)
+ *         .actions(Button.button(SECONDARY, "Sign in", state::signIn)))
+ * }</pre>
+ *
+ * <p>In a tree dump it is {@code role=note} with the title as its label.
  */
 public final class Callout {
 
@@ -51,54 +69,146 @@ public final class Callout {
     NEUTRAL
   }
 
+  /**
+   * What a callout sets beyond its kind and title: visual variant, plain text or custom body,
+   * custom icon, close button and action buttons; {@link #options()} is a tinted callout with the
+   * kind's icon and no body, actions or close button.
+   */
+  public static final class Options {
+    private Variant variant = Variant.TINTED;
+    private String text;
+    private El body;
+    private Icon icon;
+    private Runnable onClose;
+    private El[] actions = new El[0];
+
+    private Options() {}
+
+    /** Visual appearance: {@link Variant#TINTED} (the default) or {@link Variant#NEUTRAL}. */
+    public Options variant(Variant variant) {
+      this.variant = Objects.requireNonNull(variant, "variant");
+      return this;
+    }
+
+    /**
+     * Plain wrapping text below the title; null or empty for none. Replaces any {@link #body(El)}
+     * previously set on these options.
+     */
+    public Options text(String text) {
+      this.text = text;
+      this.body = null;
+      return this;
+    }
+
+    /**
+     * Custom body element below the title, such as links, inline code or a progress bar; null for
+     * none. Replaces any {@link #text(String)} previously set on these options.
+     */
+    public Options body(El body) {
+      this.body = body;
+      this.text = null;
+      return this;
+    }
+
+    /** Custom leading icon in place of the kind's default symbol; null keeps the kind's icon. */
+    public Options icon(Icon icon) {
+      this.icon = icon;
+      return this;
+    }
+
+    /**
+     * Shows a close button ({@link Button#close}) anchored at the trailing top corner, staying
+     * there even when actions wrap below the text; null, the default, for none.
+     */
+    public Options onClose(Runnable onClose) {
+      this.onClose = onClose;
+      return this;
+    }
+
+    /**
+     * Action buttons at the right, in the order shown; null entries are left out, so conditional
+     * expressions like {@code canRetry ? button(...) : null} compose cleanly.
+     */
+    public Options actions(El... actions) {
+      this.actions = actions == null ? new El[0] : Section.present(actions);
+      return this;
+    }
+  }
+
   private Callout() {}
+
+  /** Default options: {@link Variant#TINTED}, the kind's icon, no body, actions or close button. */
+  public static Options options() {
+    return new Options();
+  }
+
+  /** A {@link Variant#TINTED} callout with a title alone. */
+  public static El callout(Kind kind, String title) {
+    return callout(kind, title, options());
+  }
 
   /**
    * A {@link Variant#TINTED} callout.
    *
-   * @param text below the title, wrapping; null for none
-   * @param actions buttons at the right, in the order shown: beside the text, or below it where
-   *     beside it the text would be narrower than {@link Theme.Sizes#field}, and under each other
-   *     where below it they do not fit in a row
+   * @param text below the title, wrapping; null or empty for none
+   * @param actions buttons at the right, in the order shown (null entries are left out): beside
+   *     the text, or below it where beside it the text would be narrower than {@link
+   *     Theme.Sizes#field}, and under each other where below it they do not fit in a row
    */
   public static El callout(Kind kind, String title, String text, El... actions) {
-    return callout(Variant.TINTED, kind, title, text, actions);
+    return callout(kind, title, options().text(text).actions(actions));
   }
 
   /**
    * A callout in the given visual {@link Variant}.
    *
    * @param variant {@link Variant#TINTED} or {@link Variant#NEUTRAL}
-   * @param text below the title, wrapping; null for none
-   * @param actions buttons at the right, in the order shown: beside the text, or below it where
-   *     beside it the text would be narrower than {@link Theme.Sizes#field}, and under each other
-   *     where below it they do not fit in a row
+   * @param text below the title, wrapping; null or empty for none
+   * @param actions buttons at the right, in the order shown (null entries are left out): beside
+   *     the text, or below it where beside it the text would be narrower than {@link
+   *     Theme.Sizes#field}, and under each other where below it they do not fit in a row
    */
   public static El callout(Variant variant, Kind kind, String title, String text, El... actions) {
-    Objects.requireNonNull(variant, "variant");
+    return callout(kind, title, options().variant(variant).text(text).actions(actions));
+  }
+
+  /** A callout configured through {@code options}. */
+  public static El callout(Kind kind, String title, Options options) {
     Objects.requireNonNull(kind, "kind");
+    Objects.requireNonNull(title, "title");
+    Objects.requireNonNull(options, "options");
     Theme theme = Theme.CURRENT.get();
-    El body = text == null
-        ? null
-        : label(Label.Variant.MUTED, text)
-            .color(
-                variant == Variant.TINTED
-                    ? theme.callout().text()
-                    : theme.text().muted())
-            .wrapText();
-    return frame(variant, kind, symbol(kind), title, body, actions);
+    El body = options.body != null
+        ? options.body
+        : options.text == null || options.text.isEmpty()
+            ? null
+            : label(Label.Variant.MUTED, options.text)
+                .color(
+                    options.variant == Variant.TINTED
+                        ? theme.callout().text()
+                        : theme.text().muted())
+                .wrapText();
+    Icon icon = options.icon != null ? options.icon : symbol(kind);
+    return frame(options.variant, kind, icon, title, body, options.onClose, options.actions);
   }
 
   /**
-   * The tinted callout's frame — icon, title, optional body element and optional actions — shared
-   * with {@link Markdown} alerts.
+   * The callout's frame — icon, title, optional body element and optional actions — shared with
+   * {@link Markdown} alerts.
    */
-  static El frame(Kind kind, Icon symbol, String title, El body, El... actions) {
-    return frame(Variant.TINTED, kind, symbol, title, body, actions);
+  static El frame(Variant variant, Kind kind, Icon symbol, String title, El body, El... actions) {
+    return frame(variant, kind, symbol, title, body, null, actions);
   }
 
-  /** The callout's frame in the given variant. */
-  static El frame(Variant variant, Kind kind, Icon symbol, String title, El body, El... actions) {
+  /** The callout's frame in the given variant, with optional close button and actions. */
+  static El frame(
+      Variant variant,
+      Kind kind,
+      Icon symbol,
+      String title,
+      El body,
+      Runnable onClose,
+      El... actions) {
     Theme theme = Theme.CURRENT.get();
     Theme.Callouts callouts = theme.callout();
     Theme.CalloutTone tone = callouts.of(kind);
@@ -122,10 +232,12 @@ public final class Callout {
             .fill(tone.badge())
             .border(theme.size().stroke(), tone.badgeBorder())
             .child(glyph);
+    float trailingPadding = onClose == null ? theme.space().xl() : theme.space().l();
     El callout = row()
         .role("note")
         .label(title)
-        .padding(theme.space().l(), theme.space().xl())
+        .padding(
+            theme.space().l(), trailingPadding, theme.space().l(), theme.space().xl())
         .gap(theme.space().l())
         .align(singleLine ? Style.Align.CENTER : Style.Align.START)
         .radius(
@@ -138,27 +250,33 @@ public final class Callout {
     if (variant == Variant.NEUTRAL) {
       callout.shadow(theme.elevation().card());
     }
-    if (actions.length == 0) {
-      return callout.child(words);
+    El[] present = actions == null ? new El[0] : Section.present(actions);
+    if (present.length == 0) {
+      callout.child(words);
+    } else {
+      // The text and the actions in a row that wraps: the text's basis is the least it may have
+      // beside them, so the actions go below it, at the right, exactly when it would get less.
+      // Below it, too narrow for them in a row, they shrink and wrap under each other.
+      El buttons = row()
+          .wrap()
+          .justify(Style.Content.END)
+          .gap(theme.space().m())
+          .align(Style.Align.CENTER)
+          .alignSelf(Style.Align.CENTER)
+          .children(present);
+      buttons.style().marginLeft = Len.AUTO;
+      callout.child(row()
+          .wrap()
+          .grow(1)
+          .minSize(0, 0)
+          .align(singleLine ? Style.Align.CENTER : Style.Align.START)
+          .gap(theme.space().m())
+          .children(words.basis(theme.size().field()), buttons));
     }
-    // The text and the actions in a row that wraps: the text's basis is the least it may have
-    // beside them, so the actions go below it, at the right, exactly when it would get less.
-    // Below it, too narrow for them in a row, they shrink and wrap under each other.
-    El buttons = row()
-        .wrap()
-        .justify(Style.Content.END)
-        .gap(theme.space().m())
-        .align(Style.Align.CENTER)
-        .alignSelf(Style.Align.CENTER)
-        .children(actions);
-    buttons.style().marginLeft = Len.AUTO;
-    return callout.child(row()
-        .wrap()
-        .grow(1)
-        .minSize(0, 0)
-        .align(singleLine ? Style.Align.CENTER : Style.Align.START)
-        .gap(theme.space().m())
-        .children(words.basis(theme.size().field()), buttons));
+    if (onClose != null) {
+      callout.child(Button.close(onClose, Button.Size.SMALL).shrink(0));
+    }
+    return callout;
   }
 
   /** The icon of a kind, also a {@link Tooltip}'s of that kind. */

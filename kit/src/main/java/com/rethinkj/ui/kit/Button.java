@@ -642,6 +642,28 @@ public final class Button {
         .onKey(k -> k.modifiers() == 0 && (k.name().equals("Enter") || k.name().equals("Space")));
   }
 
+  /**
+   * A quiet square button with the close icon ({@link Symbol#DISMISS}), keyed {@code "close"} and
+   * labeled with {@link Texts#close}, as used by {@link Callout}, {@link Drawer} and {@link
+   * Toasts}.
+   *
+   * @param onClose runs when the button is pressed; null disables it
+   */
+  public static El close(Runnable onClose) {
+    return close(onClose, Size.REGULAR);
+  }
+
+  /** As {@link #close(Runnable)}, at the given button size. */
+  static El close(Runnable onClose, Size size) {
+    return icon(
+            Variant.GHOST,
+            Symbol.DISMISS,
+            Texts.CURRENT.get().close(),
+            onClose,
+            options().size(size))
+        .key("close");
+  }
+
   /** What a {@link #copy} button copied last, which it confirms for a moment: the app keeps one. */
   public static final class Copied {
     private String what; // the label and text of the button that waits to be confirmed, or null
