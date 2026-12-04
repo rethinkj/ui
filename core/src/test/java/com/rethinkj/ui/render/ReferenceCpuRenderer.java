@@ -65,6 +65,8 @@ final class ReferenceCpuRenderer {
         line(scene, i, frame, width, height, scale, blends);
       } else if (kind == Scene.SQUIGGLE) {
         squiggle(scene, i, frame, width, height, scale, blends);
+      } else if (kind == Scene.BLUR) {
+        blur(scene, i, frame, width, height, scale);
       } else if (kind != Scene.STOPS
           && kind != Scene.SHADER) { // stops with gradient; shader GPU only
         rect(scene, i, frame, width, height, scale, blends);
@@ -496,6 +498,99 @@ final class ReferenceCpuRenderer {
         for (int c = 0; c < 4; c++) {
           double source = scene.get(i, Scene.COLOR + c * 4) * coverage;
           frame[at + c] = (float) (source + frame[at + c] * (1 - alpha));
+        }
+      }
+    }
+  }
+
+  /** Draws a backdrop blur: separable Gaussian over physical pixels, plain loop. */
+  private static void blur(Scene scene, int i, float[] frame, int width, int height, double scale) {
+    double w = scene.get(i, Scene.WIDTH);
+    double h = scene.get(i, Scene.HEIGHT);
+    // In floats, as the shader has it, so that both take the same kernel.
+    float s = Math.min(scene.get(i, Scene.SIGMA) * (float) scale, Scene.MAX_BLUR_SIGMA);
+    double opacity = Math.clamp(scene.get(i, Scene.FILL + 12), 0, 1);
+    if (!(w > 0 && h > 0 && s > 0 && opacity > 0)) {
+      return;
+    }
+    double halfW = w / 2;
+    double halfH = h / 2;
+    double centerX = scene.get(i, Scene.X) + halfW;
+    double centerY = scene.get(i, Scene.Y) + halfH;
+    double[] radii = radii(scene, i, halfW, halfH);
+    int left = first(centerX - halfW, scale, width);
+    int top = first(centerY - halfH, scale, height);
+    int right = end(centerX + halfW, scale, width);
+    int bottom = end(centerY + halfH, scale, height);
+    int clip = scene.clipOf(i);
+    if (clip != 0) {
+      double clipHalfW = scene.clipGet(clip, Scene.WIDTH) / 2;
+      double clipHalfH = scene.clipGet(clip, Scene.HEIGHT) / 2;
+      double clipX = scene.clipGet(clip, Scene.X) + clipHalfW;
+      double clipY = scene.clipGet(clip, Scene.Y) + clipHalfH;
+      left = Math.max(left, first(clipX - clipHalfW, scale, width));
+      top = Math.max(top, first(clipY - clipHalfH, scale, height));
+      right = Math.min(right, end(clipX + clipHalfW, scale, width));
+      bottom = Math.min(bottom, end(clipY + clipHalfH, scale, height));
+    }
+    if (left >= right || top >= bottom) {
+      return;
+    }
+    int n = (int) Math.ceil(3 * s);
+    double denom = 2 * s * s;
+    double[] weights = new double[n + 1];
+    weights[0] = 1;
+    double weightSum = 1;
+    for (int k = 1; k <= n; k++) {
+      double wk = StrictMath.exp(-(double) (k * k) / denom);
+      weights[k] = wk;
+      weightSum += 2 * wk;
+    }
+    int hTop = Math.max(top - n, 0);
+    int hBottom = Math.min(bottom + n, height);
+    int boxW = right - left;
+    double[] horiz = new double[boxW * (hBottom - hTop) * 4];
+    for (int py = hTop; py < hBottom; py++) {
+      for (int px = left; px < right; px++) {
+        int base = (py * width + px) * 4;
+        int out = ((py - hTop) * boxW + (px - left)) * 4;
+        for (int c = 0; c < 4; c++) {
+          double sum = frame[base + c];
+          for (int k = 1; k <= n; k++) {
+            int lx = Math.max(0, Math.min(px - k, width - 1));
+            int rx = Math.max(0, Math.min(px + k, width - 1));
+            sum += ((double) frame[(py * width + lx) * 4 + c] + frame[(py * width + rx) * 4 + c])
+                * weights[k];
+          }
+          horiz[out + c] = sum / weightSum;
+        }
+      }
+    }
+    for (int py = top; py < bottom; py++) {
+      for (int px = left; px < right; px++) {
+        double x = (px + 0.5) / scale - centerX;
+        double y = (py + 0.5) / scale - centerY;
+        double radius = radii[corner(x, y)];
+        double coverage = coverage(distance(x, y, halfW, halfH, radius, radius), scale);
+        if (clip != 0) {
+          coverage *= clipCoverage(scene, clip, (px + 0.5) / scale, (py + 0.5) / scale, scale);
+        }
+        double t = coverage * opacity;
+        if (!(t > 0)) {
+          continue;
+        }
+        int col = px - left;
+        int center = ((py - hTop) * boxW + col) * 4;
+        int at = (py * width + px) * 4;
+        for (int c = 0; c < 4; c++) {
+          double sum = horiz[center + c];
+          for (int k = 1; k <= n; k++) {
+            int uy = Math.max(0, Math.min(py - k, height - 1)) - hTop;
+            int dy = Math.max(0, Math.min(py + k, height - 1)) - hTop;
+            sum +=
+                (horiz[(uy * boxW + col) * 4 + c] + horiz[(dy * boxW + col) * 4 + c]) * weights[k];
+          }
+          frame[at + c] = (float) (frame[at + c] + (sum / weightSum - frame[at + c]) * t);
         }
       }
     }

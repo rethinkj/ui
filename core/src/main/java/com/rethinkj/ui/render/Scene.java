@@ -31,15 +31,15 @@ import java.util.Map;
  * reads this format. All numbers are 32 bits wide, in the byte order of the machine, and all
  * positions are window coordinates in logical pixels, x to the right and y down.
  *
- * <p>An instance is {@link #STRIDE} bytes, twenty-four 4-byte slots, and is one of ten kinds,
+ * <p>An instance is {@link #STRIDE} bytes, twenty-four 4-byte slots, and is one of eleven kinds,
  * told apart by the u32 at {@link #KIND}: a rounded rectangle ({@link #RECT}, 0), a glyph ({@link
  * #GLYPH}, 1), a shadow ({@link #SHADOW}, 2), an image ({@link #IMAGE}, 3), a line segment ({@link
  * #LINE}, 4), a squiggly underline ({@link #SQUIGGLE}, 5), a color glyph ({@link #COLOR_GLYPH}, 6),
  * a rounded rectangle with a gradient ({@link #GRADIENT}, 7), that gradient's stops ({@link
- * #STOPS}, 8) or a rounded rectangle whose fill is drawn by a custom {@link Shader} on the GPU
- * ({@link #SHADER}, 9). All kinds share one ordered list, so boxes, text, shadows, images, lines
- * and squiggles overlap in the order of the tree. The byte offsets are the constants below. A
- * rounded rectangle with a fill and a border:
+ * #STOPS}, 8), a rounded rectangle whose fill is drawn by a custom {@link Shader} on the GPU
+ * ({@link #SHADER}, 9) or a backdrop blur ({@link #BLUR}, 10). All kinds share one ordered list, so
+ * boxes, text, shadows, images, lines, squiggles and blurs overlap in the order of the tree. The
+ * byte offsets are the constants below. A rounded rectangle with a fill and a border:
  *
  * <pre>
  *  0  x            f32   left edge of the rectangle
@@ -236,6 +236,38 @@ import java.util.Map;
  * mirrored into the corner's quadrant ({@code x' = -x} at the left, {@code y' = -y} at the top),
  * {@code u = x' - (w - r)} and {@code v = y' - (h - r)}; at most 1. That is the same blur as the
  * crossed boxes, which renderers keep for four equal radii.
+ *
+ * <p>A backdrop blur ({@link El#backdropBlur}): blurs everything already drawn into the image
+ * behind a rounded rectangle with a separable Gaussian over physical pixels (in linear
+ * premultiplied RGBA). The slots are a rectangle's, with the deviation in {@link #SIGMA} and the
+ * element's and its ancestors' opacity in {@code fill.a} ({@code FILL + 12}):
+ *
+ * <pre>
+ *  0  x            f32   left edge of the shape: the element's border box as drawn
+ *  4  y            f32   top edge
+ *  8  width        f32
+ * 12  height       f32
+ * 16  radius       f32   the top left corner's radius; renderers clamp each to half the shorter
+ *                        side
+ * 20  sigma        f32   the Gaussian's standard deviation in logical pixels, half the blur radius
+ * 24  clip         u32   as for a rectangle
+ * 28  kind         u32   10, BLUR
+ * 32  fill        f32 x 4   0, 0, 0, opacity (the element's and its ancestors', from 0 to 1)
+ * 48  unused      f32 x 4   0
+ * 64  radii       f32 x 3   the other corners' radii, as for a rectangle
+ * 76  unused      f32 x 5   0
+ * </pre>
+ *
+ * <p>With physical deviation {@code s = min(sigma * scale, 64)} and kernel radius {@code n =
+ * ceil(3 s)}, both computed in 32-bit floats: if {@code s} or {@code opacity} is 0 or the shape is empty, renderers draw
+ * nothing. Otherwise they convolve the image drawn so far horizontally, then vertically, with
+ * normalized Gaussian weights {@code w(k) = exp(-k^2 / (2 s^2)) / sum_{j=-n}^{n} exp(-j^2 / (2
+ * s^2))} for {@code k = -n..n}, clamping samples outside the image to the nearest edge pixel, and
+ * replace each pixel {@code p} inside the shape and its clip with {@code mix(frame(p), blurred(p),
+ * coverage(p) * opacity)}, where {@code coverage(p)} is a rectangle's rounded-corner coverage
+ * times its clip coverage. The horizontal pass runs over the shape's columns and its rows grown by
+ * {@code n} pixels above and below so the vertical pass has all of its inputs. Capping {@code s} at
+ * 64 physical pixels keeps the kernel bounded so a huge radius cannot stall a frame.
  *
  * <p>An image ({@link El#image}): the texels of an {@link Image}, mapped onto a rectangle.
  *
@@ -525,8 +557,9 @@ import java.util.Map;
  * content leaves room on each side, so the ring stands out from a fill close to its own color. It is still clipped: an element
  * scrolled half out of its area shows half a ring, never one over what lies beside the area.
  *
- * <p>An element's shadows come right before its own rectangle, the last of them first, so that the
- * first lies on top, as in CSS; with the element's clip and opacity.
+ * <p>An element's backdrop blur comes right before its shadows (so it blurs neither its own
+ * shadows nor its fill), followed by its shadows, the last of them first, so that the first lies
+ * on top, as in CSS; all with the element's clip and opacity.
  *
  * <p>An element's line segments come after its rectangle and its image and before its text and
  * children, in their order, from its border box as drawn, so they move with its snapped edges;
@@ -597,6 +630,11 @@ public final class Scene {
    * GPU, followed by {@link #SHADER_FALLBACK} fallback instances for the CPU renderer.
    */
   public static final int SHADER = 9;
+  /** The {@link #KIND} of a backdrop blur ({@link El#backdropBlur}). */
+  public static final int BLUR = 10;
+
+  /** Largest physical standard deviation of a {@link #BLUR}, in physical pixels. */
+  static final float MAX_BLUR_SIGMA = 64;
 
   // The slots of a shader background that differ from a rectangle's (in place of BORDER).
   /** The slot of a {@link #SHADER} with its index into {@link #shaders()}, a u32. */
@@ -642,7 +680,7 @@ public final class Scene {
   public static final int LEVELS = 20;
   public static final int IMAGE_INDEX = 48;
 
-  /** The slot of a shadow that differs from a rectangle's: the Gaussian's deviation. */
+  /** The slot of a shadow or backdrop blur that differs from a rectangle's: the Gaussian's deviation. */
   public static final int SIGMA = 20;
 
   // The slots of a glyph that differ from a rectangle's.
@@ -716,6 +754,7 @@ public final class Scene {
   private final List<Image> images = new ArrayList<>();
   private final Map<Image, Integer> imageIndex = new IdentityHashMap<>();
   private final List<Background.Program> shaders = new ArrayList<>();
+  private boolean hasBlur;
   // Vectors too large for an atlas page, rasterized as images; kept while the next frame draws
   // them.
   private Map<Raster, Image> rasters = new HashMap<>();
@@ -816,6 +855,7 @@ public final class Scene {
     images.clear();
     imageIndex.clear();
     shaders.clear();
+    hasBlur = false;
     Map<Raster, Image> last = lastRasters;
     lastRasters = rasters;
     rasters = last;
@@ -917,6 +957,9 @@ public final class Scene {
     float[] radii = el.radii();
     boolean inside =
         left < clipRight && left + width > clipX && top < clipBottom && top + height > clipY;
+    if (el.backdropBlur() > 0 && inside && width > 0 && height > 0) {
+      blur(left, top, width, height, radii, el.backdropBlur() / 2, opacity, clip);
+    }
     List<Shadow> shadows = el.shadows();
     for (int i = shadows.size() - 1; i >= 0; i--) {
       shadow(shadows.get(i), left, top, width, height, radii, opacity, clip);
@@ -1929,6 +1972,39 @@ public final class Scene {
     return (float) (Math.max(1, Math.floor(width * (double) scale + 1e-3)) / scale);
   }
 
+  /** Appends a backdrop blur for the rounded rectangle at {@code x, y}, with the element's clip. */
+  private void blur(
+      float x,
+      float y,
+      float width,
+      float height,
+      float[] radii,
+      float sigma,
+      float opacity,
+      int clip) {
+    long offset = next();
+    put(offset + X, x);
+    put(offset + Y, y);
+    put(offset + WIDTH, width);
+    put(offset + HEIGHT, height);
+    radii(offset, radii);
+    put(offset + SIGMA, sigma);
+    data.set(ValueLayout.JAVA_INT, offset + CLIP, clip);
+    data.set(ValueLayout.JAVA_INT, offset + KIND, BLUR);
+    put(offset + FILL, 0);
+    put(offset + FILL + 4, 0);
+    put(offset + FILL + 8, 0);
+    put(offset + FILL + 12, opacity);
+    for (int slot = BORDER; slot < RADIUS_TOP_RIGHT; slot += 4) {
+      put(offset + slot, 0);
+    }
+    for (int slot = ARC_START; slot < STRIDE; slot += 4) {
+      put(offset + slot, 0);
+    }
+    count++;
+    hasBlur = true;
+  }
+
   /**
    * Appends the shadow of the rounded rectangle at {@code x, y}, unless it is empty, transparent
    * or outside its clip. The spread grows the radius as CSS's does: less where the radius is
@@ -2765,6 +2841,11 @@ public final class Scene {
   /** The shader backgrounds that {@link #SHADER} instances refer to by {@link #SHADER_INDEX}. */
   public List<Background.Program> shaders() {
     return shaders;
+  }
+
+  /** Whether this scene contains any {@link #BLUR} instance. */
+  public boolean hasBlur() {
+    return hasBlur;
   }
 
   /**

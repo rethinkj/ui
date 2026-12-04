@@ -45,6 +45,7 @@ Note: `Len.pixelsOrZero()` returns a fixed pixel value, or `0` for percentages, 
 | `border(width, argb)`, `border(top, right, bottom, left, argb)` | Border width and color |
 | `borderColors(top, right, bottom, left)` | Sets a separate color for each border side (call after `border(...)`) |
 | `shadow(Shadow...)` | Drop shadows (like CSS `box-shadow`) |
+| `backdropBlur(radius)` | Blurs what is drawn behind the element, within its rounded corners; with a translucent `fill`, a frosted surface |
 | `opacity(value)` | Element opacity (`0` to `1`) |
 | `arc(start, sweep)` | Draws only an arc of the fill and border (such as a ring or pie), measured in turns clockwise from the top |
 | `segments(Segment...)` | Draws straight lines over the fill (see [Drawing lines](#drawing-lines)) |

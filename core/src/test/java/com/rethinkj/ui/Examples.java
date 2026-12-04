@@ -829,6 +829,72 @@ public final class Examples {
   }
 
   /**
+   * Colored tiles and text behind frosted cards with {@link El#backdropBlur}: one with rounded
+   * corners and a translucent fill, one at half opacity, one clipped by a rounded ancestor, and
+   * one extending over transparent pixels.
+   */
+  public static El backdropBlur() {
+    El backdrop = el().absolute(0, 0).size(248, 160).fill(0xFF14161D);
+    int[] colors = {0xFF3B82F6, 0xFFF97316, 0xFF22C55E, 0xFFEC4899, 0xFFFACC15, 0xFF8B5CF6};
+    for (int row = 0; row < 5; row++) {
+      for (int col = 0; col < 8; col++) {
+        if ((row + col) % 2 == 0) {
+          backdrop.child(el().absolute(col * 31 + 3, row * 32 + 3)
+              .size(24, 24)
+              .radius(4)
+              .fill(colors[(row * 3 + col) % colors.length]));
+        }
+      }
+    }
+    backdrop.children(
+        El.text("Backdrop blur over bright tiles and text")
+            .fontSize(12)
+            .color(0xFFF8FAFC)
+            .absolute(10, 34),
+        El.text("0123456789 ABCDEF crisp behind glass")
+            .fontSize(12)
+            .color(0xFFFDE047)
+            .absolute(10, 108));
+    El card = el().absolute(14, 14)
+        .size(112, 62)
+        .radius(14)
+        .backdropBlur(12)
+        .fill(0x55FFFFFF)
+        .border(1, 0x80FFFFFF)
+        .padding(8)
+        .child(El.text("Blur 12").fontSize(12).color(0xFF0F172A));
+    El faded = el().absolute(14, 86)
+        .size(112, 60)
+        .radius(14)
+        .backdropBlur(12)
+        .opacity(0.5f)
+        .fill(0x661E293B)
+        .border(1, 0xCC94A3B8)
+        .padding(8)
+        .child(El.text("Opacity 0.5").fontSize(12).color(0xFFF8FAFC));
+    El clipped = el().absolute(140, 14)
+        .size(96, 62)
+        .radius(16)
+        .clip()
+        .child(el().absolute(-16, -12)
+            .size(128, 86)
+            .radius(10)
+            .backdropBlur(10)
+            .fill(0x4D38BDF8)
+            .border(1, 0x99BAE6FD)
+            .child(El.text("Clipped").fontSize(12).color(0xFFF8FAFC).absolute(24, 20)));
+    El overTransparent = el().absolute(204, 86)
+        .size(84, 60)
+        .radius(14)
+        .backdropBlur(12)
+        .fill(0x55FFFFFF)
+        .border(1, 0x99FFFFFF)
+        .padding(8)
+        .child(El.text("Edge").fontSize(12).color(0xFF0F172A));
+    return el().size(300, 160).children(backdrop, card, faded, clipped, overTransparent);
+  }
+
+  /**
    * The shapes of corners and sides, on light and dark: borders of different widths with and
    * without rounded corners, a border on one side, four different radii, a clip with them over
    * text, a shadow under them and a focus ring with a gap around a button in the accent ({@code

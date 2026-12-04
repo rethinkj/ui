@@ -794,9 +794,150 @@ public final class GpuRenderer implements AutoCloseable {
   }
 
   /**
+   * Extra entry points appended to {@link #WGSL} for {@link Scene#BLUR}: horizontal Gaussian into
+   * an intermediate {@code rgba16float} texture, vertical Gaussian plus mix with the unblurred
+   * scene into a second {@code rgba16float} texture, and a blend-disabled copy back into the scene
+   * texture over pixels covered by the blur's rounded shape and clip.
+   */
+  static final String BLUR_WGSL = """
+      @group(2) @binding(0) var backdrop: texture_2d<f32>;
+
+      const MAX_BLUR_SIGMA: f32 = 64.0;
+
+      fn blur_sigma(instance: Instance) -> f32 {
+        return min(bitcast<f32>(instance.shape.y) * globals.scale, MAX_BLUR_SIGMA);
+      }
+
+      fn blur_weight(instance: Instance, point: vec2f) -> f32 {
+        let opacity = clamp(instance.fill.a, 0.0, 1.0);
+        if !(opacity > 0.0) {
+          return 0.0;
+        }
+        let half_size = instance.rect.zw / 2.0;
+        let center = instance.rect.xy + half_size;
+        let radii = corner_radii(instance, half_size);
+        let p = point - center;
+        var cover = coverage(distance(p, half_size, radii[corner(p)]));
+        if instance.clip != 0u {
+          cover *= clip_coverage(instance.clip, point);
+        }
+        return cover * opacity;
+      }
+
+      // Quad over the BLUR instance's clipped shape grown vertically by ceil(3 * s) physical pixels
+      // (plus a 1-pixel margin) so the vertical pass has every row it samples.
+      @vertex
+      fn vs_blur_h(@builtin(vertex_index) vertex: u32,
+          @builtin(instance_index) index: u32) -> Varyings {
+        let instance = instances[index];
+        let clip = clips[instance.clip];
+        let rect = instance.rect;
+        let s = blur_sigma(instance);
+        let opacity = clamp(instance.fill.a, 0.0, 1.0);
+        var empty = !(rect.z > 0.0 && rect.w > 0.0 && s > 0.0 && opacity > 0.0);
+        let pad = 1.0 / globals.scale;
+        var low = (max(rect.xy, clip.rect.xy) - pad) * globals.scale;
+        var high = (min(rect.xy + rect.zw, clip.rect.xy + clip.rect.zw) + pad) * globals.scale;
+        let vis_low = max(low, vec2f(0.0));
+        let vis_high = min(high, globals.size);
+        if !all(vis_high > vis_low) {
+          empty = true;
+        }
+        let n = ceil(3.0 * s);
+        low = vec2f(max(low.x, -1.0), max(low.y - n - 1.0, -1.0));
+        high = vec2f(min(high.x, globals.size.x + 1.0), min(high.y + n + 1.0, globals.size.y + 1.0));
+        let corner = vec2f(f32(vertex & 1u), f32(vertex >> 1u));
+        var pixel = mix(low, high, corner);
+        if empty || !all(high > low) {
+          pixel = vec2f(0.0);
+        }
+        var out: Varyings;
+        out.position = vec4f(pixel / globals.size * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0), 0.0, 1.0);
+        out.index = index;
+        return out;
+      }
+
+      @fragment
+      fn fs_blur_h(in: Varyings) -> @location(0) vec4f {
+        let instance = instances[in.index];
+        let s = blur_sigma(instance);
+        if !(s > 0.0) {
+          discard;
+        }
+        let n = i32(ceil(3.0 * s));
+        let dims = vec2i(textureDimensions(image, 0));
+        let p = vec2i(in.position.xy);
+        let py = clamp(p.y, 0, dims.y - 1);
+        let max_x = dims.x - 1;
+        let denom = 2.0 * s * s;
+        var sum = textureLoad(image, vec2i(clamp(p.x, 0, max_x), py), 0);
+        var weight_sum = 1.0;
+        for (var k = 1; k <= n; k++) {
+          let fk = f32(k);
+          let w = exp(-(fk * fk) / denom);
+          let left = textureLoad(image, vec2i(clamp(p.x - k, 0, max_x), py), 0);
+          let right = textureLoad(image, vec2i(clamp(p.x + k, 0, max_x), py), 0);
+          sum += (left + right) * w;
+          weight_sum += 2.0 * w;
+        }
+        return sum / weight_sum;
+      }
+
+      @fragment
+      fn fs_blur_v(in: Varyings) -> @location(0) vec4f {
+        let instance = instances[in.index];
+        let s = blur_sigma(instance);
+        if !(s > 0.0) {
+          discard;
+        }
+        let point = in.position.xy / globals.scale;
+        let t = blur_weight(instance, point);
+        if !(t > 0.0) {
+          discard;
+        }
+        let n = i32(ceil(3.0 * s));
+        let dims = vec2i(textureDimensions(image, 0));
+        let p = vec2i(in.position.xy);
+        let px = clamp(p.x, 0, dims.x - 1);
+        let max_y = dims.y - 1;
+        let denom = 2.0 * s * s;
+        var sum = textureLoad(image, vec2i(px, clamp(p.y, 0, max_y)), 0);
+        var weight_sum = 1.0;
+        for (var k = 1; k <= n; k++) {
+          let fk = f32(k);
+          let w = exp(-(fk * fk) / denom);
+          let up = textureLoad(image, vec2i(px, clamp(p.y - k, 0, max_y)), 0);
+          let down = textureLoad(image, vec2i(px, clamp(p.y + k, 0, max_y)), 0);
+          sum += (up + down) * w;
+          weight_sum += 2.0 * w;
+        }
+        let blurred = sum / weight_sum;
+        let orig = textureLoad(backdrop, vec2i(px, clamp(p.y, 0, max_y)), 0);
+        return mix(orig, blurred, t);
+      }
+
+      @fragment
+      fn fs_blur_copy(in: Varyings) -> @location(0) vec4f {
+        let instance = instances[in.index];
+        let s = blur_sigma(instance);
+        if !(s > 0.0) {
+          discard;
+        }
+        let point = in.position.xy / globals.scale;
+        if !(blur_weight(instance, point) > 0.0) {
+          discard;
+        }
+        let dims = vec2i(textureDimensions(image, 0));
+        let p = clamp(vec2i(in.position.xy), vec2i(0), dims - vec2i(1));
+        return textureLoad(image, p, 0);
+      }
+      """;
+
+  /**
    * The second pass of {@link #drawForCompositor}: one triangle over the target that stores, for
    * each texel of the scene, alpha times its straight color encoded to sRGB. It returns that
-   * decoded, as the sRGB target encodes what it is given.
+   * decoded, as the sRGB target encodes what it is given. Also provides {@code fs_copy} for a
+   * plain full-screen copy from the offscreen scene texture used by {@link Scene#BLUR}.
    */
   static final String COMPOSITOR_WGSL = """
       @group(0) @binding(0) var scene: texture_2d<f32>;
@@ -825,10 +966,18 @@ public final class GpuRenderer implements AutoCloseable {
         let straight = clamp(texel.rgb / texel.a, vec3f(0.0), vec3f(1.0));
         return vec4f(decode(encode(straight) * texel.a), texel.a);
       }
+
+      @fragment
+      fn fs_copy(@builtin(position) position: vec4f) -> @location(0) vec4f {
+        return textureLoad(scene, vec2i(position.xy), 0);
+      }
       """;
 
   /** The format of the textures {@link #render} draws into. */
   static final TextureFormat TEXTURE_FORMAT = TextureFormat.RGBA8_UNORM_SRGB;
+
+  /** The format of the intermediate textures used by {@link Scene#BLUR}. */
+  static final TextureFormat BLUR_FORMAT = TextureFormat.RGBA16_FLOAT;
 
   /** The atlas texture's format: a texel is a page's byte, read as a float from 0 to 1. */
   private static final TextureFormat ATLAS_FORMAT = TextureFormat.R8_UNORM;
@@ -915,6 +1064,14 @@ public final class GpuRenderer implements AutoCloseable {
   private TextureView unconvertedView;
   private BindGroup unconvertedGroup;
   private RenderPipeline convert;
+  /** Intermediate RGBA16F textures for {@link Scene#BLUR}; made lazily when a scene blurs. */
+  private Texture blurH;
+
+  private TextureView blurHView;
+  private BindGroup blurHGroup;
+  private Texture blurV;
+  private TextureView blurVView;
+  private BindGroup blurVGroup;
   /** The images of the last scene drawn, which other renderers on the device do not give up. */
   private final Set<Image> shown = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -1032,9 +1189,9 @@ public final class GpuRenderer implements AutoCloseable {
     upload(scene, width, height, scale);
     try (CommandEncoder encoder = device.createCommandEncoder("scene image")) {
       if (compositor) {
-        recordForCompositor(encoder, textureView, scene);
+        recordForCompositor(encoder, textureView, scene, scale);
       } else {
-        recordPass(encoder, textureView, scene);
+        recordScene(encoder, textureView, scene, scale);
       }
       encoder.copyTextureToBuffer(texture, readback, 0, bytesPerRow(width));
       device.queue().submit(encoder.finish());
@@ -1101,7 +1258,7 @@ public final class GpuRenderer implements AutoCloseable {
     checkOpen();
     upload(scene, target.width(), target.height(), scale);
     try (CommandEncoder encoder = device.createCommandEncoder("scene")) {
-      recordPass(encoder, target, scene);
+      recordScene(encoder, target, scene, scale);
       device.queue().submit(encoder.finish());
     }
   }
@@ -1117,21 +1274,65 @@ public final class GpuRenderer implements AutoCloseable {
     checkOpen();
     upload(scene, target.width(), target.height(), scale);
     try (CommandEncoder encoder = device.createCommandEncoder("scene")) {
-      recordForCompositor(encoder, target, scene);
+      recordForCompositor(encoder, target, scene, scale);
       device.queue().submit(encoder.finish());
     }
   }
 
-  private void recordForCompositor(CommandEncoder encoder, TextureView target, Scene scene) {
+  private void recordScene(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
+    if (!scene.hasBlur()) {
+      recordPass(encoder, target, scene, scale);
+      return;
+    }
+    ensureOffscreen(target.width(), target.height(), target.format());
+    recordPass(encoder, unconvertedView, scene, scale);
+    try (RenderPass pass = encoder.beginRenderPass("copy", target, new Color(0, 0, 0, 0))) {
+      pass.setPipeline(context.copyPipeline(target.format()));
+      pass.setBindGroup(0, unconvertedGroup);
+      pass.draw(3, 1, 0, 0);
+    }
+  }
+
+  private void recordForCompositor(
+      CommandEncoder encoder, TextureView target, Scene scene, float scale) {
     TextureFormat format = target.format();
+    boolean newFormat = ensureOffscreen(target.width(), target.height(), format);
+    if (convert == null || newFormat) {
+      if (convert != null) {
+        convert.close();
+        convert = null;
+      }
+      try (ShaderModule module = device.createShaderModule("compositor", COMPOSITOR_WGSL)) {
+        convert = device.createRenderPipeline(new RenderPipeline.Descriptor(
+            "compositor " + format,
+            List.of(context.imageLayout()),
+            module,
+            "vs_main",
+            List.of(),
+            "fs_main",
+            List.of(new RenderPipeline.ColorTarget(format, null)),
+            RenderPipeline.Topology.TRIANGLE_LIST));
+      }
+    }
+    recordPass(encoder, unconvertedView, scene, scale);
+    try (RenderPass pass = encoder.beginRenderPass("compositor", target, new Color(0, 0, 0, 0))) {
+      pass.setPipeline(convert);
+      pass.setBindGroup(0, unconvertedGroup);
+      pass.draw(3, 1, 0, 0);
+    }
+  }
+
+  /**
+   * Ensures the offscreen scene texture ({@link #unconverted}) matches {@code width}, {@code
+   * height} and {@code format}; returns whether its format changed.
+   */
+  private boolean ensureOffscreen(int width, int height, TextureFormat format) {
     boolean newFormat = unconverted == null || unconvertedView.format() != format;
-    if (newFormat
-        || unconverted.width() != target.width()
-        || unconverted.height() != target.height()) {
+    if (newFormat || unconverted.width() != width || unconverted.height() != height) {
       Texture texture = device.createTexture(
           "unconverted scene",
-          target.width(),
-          target.height(),
+          width,
+          height,
           format,
           TextureUsage.RENDER_ATTACHMENT,
           TextureUsage.TEXTURE_BINDING);
@@ -1157,29 +1358,63 @@ public final class GpuRenderer implements AutoCloseable {
       unconvertedView = view;
       unconvertedGroup = group;
     }
-    if (convert == null || newFormat) {
-      if (convert != null) {
-        convert.close();
-        convert = null;
-      }
-      try (ShaderModule module = device.createShaderModule("compositor", COMPOSITOR_WGSL)) {
-        convert = device.createRenderPipeline(new RenderPipeline.Descriptor(
-            "compositor " + format,
-            List.of(context.imageLayout()),
-            module,
-            "vs_main",
-            List.of(),
-            "fs_main",
-            List.of(new RenderPipeline.ColorTarget(format, null)),
-            RenderPipeline.Topology.TRIANGLE_LIST));
-      }
+    return newFormat;
+  }
+
+  /** Ensures the two RGBA16F blur intermediate textures match {@code width} and {@code height}. */
+  private void ensureBlurTargets(int width, int height) {
+    if (blurH != null && blurH.width() == width && blurH.height() == height) {
+      return;
     }
-    recordPass(encoder, unconvertedView, scene);
-    try (RenderPass pass = encoder.beginRenderPass("compositor", target, new Color(0, 0, 0, 0))) {
-      pass.setPipeline(convert);
-      pass.setBindGroup(0, unconvertedGroup);
-      pass.draw(3, 1, 0, 0);
+    Texture newH = null;
+    TextureView newHView = null;
+    BindGroup newHGroup = null;
+    Texture newV = null;
+    TextureView newVView = null;
+    BindGroup newVGroup;
+    try {
+      newH = device.createTexture(
+          "blur horizontal",
+          width,
+          height,
+          BLUR_FORMAT,
+          TextureUsage.RENDER_ATTACHMENT,
+          TextureUsage.TEXTURE_BINDING);
+      newHView = newH.createView("blur horizontal");
+      newHGroup = device.createBindGroup(
+          "blur horizontal", context.imageLayout(), BindGroup.Entry.texture(0, newHView));
+      newV = device.createTexture(
+          "blur vertical",
+          width,
+          height,
+          BLUR_FORMAT,
+          TextureUsage.RENDER_ATTACHMENT,
+          TextureUsage.TEXTURE_BINDING);
+      newVView = newV.createView("blur vertical");
+      newVGroup = device.createBindGroup(
+          "blur vertical", context.imageLayout(), BindGroup.Entry.texture(0, newVView));
+    } catch (RuntimeException | Error e) {
+      for (GpuObject made : new GpuObject[] {newVView, newV, newHGroup, newHView, newH}) {
+        if (made != null) {
+          made.close();
+        }
+      }
+      throw e;
     }
+    if (blurH != null) {
+      blurVGroup.close();
+      blurVView.close();
+      blurV.close();
+      blurHGroup.close();
+      blurHView.close();
+      blurH.close();
+    }
+    blurH = newH;
+    blurHView = newHView;
+    blurHGroup = newHGroup;
+    blurV = newV;
+    blurVView = newVView;
+    blurVGroup = newVGroup;
   }
 
   /**
@@ -1526,8 +1761,15 @@ public final class GpuRenderer implements AutoCloseable {
    * Records the pass that clears {@code target} and draws the scene's instances in order: in one
    * draw call, or where images are, in one per run of instances that the same image texture is
    * bound for. Instances that are not images read nothing of it.
+   *
+   * <p>At each {@link Scene#BLUR} that draws, which needs {@code target} to be {@link
+   * #unconvertedView}, the pass ends; the horizontal Gaussian goes into {@link #blurH}, the
+   * vertical one mixed with the target into {@link #blurV} (both blending disabled), and the pass
+   * resumes, keeping what the target holds, and copies {@link #blurV} over the blur's shape with
+   * blending disabled. So the result is the exact mix of the formula over translucent pixels too,
+   * which the fixed blend of the scene could not give.
    */
-  private void recordPass(CommandEncoder encoder, TextureView target, Scene scene) {
+  private void recordPass(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
     TextureFormat format = target.format();
     RenderPipeline pipeline = context.pipeline(format);
     List<Background.Program> shaders = scene.shaders();
@@ -1536,8 +1778,12 @@ public final class GpuRenderer implements AutoCloseable {
     for (int k = 0; k < shaders.size(); k++) {
       shaderPipelines[k] = context.shaderPipeline(shaders.get(k).shader(), format);
     }
+    if (scene.hasBlur()) {
+      ensureBlurTargets(target.width(), target.height());
+    }
     int count = scene.count();
-    try (RenderPass pass = encoder.beginRenderPass("scene", target, new Color(0, 0, 0, 0))) {
+    RenderPass pass = encoder.beginRenderPass("scene", target, new Color(0, 0, 0, 0));
+    try {
       if (count > 0) {
         RenderPipeline active = pipeline;
         pass.setPipeline(pipeline);
@@ -1546,10 +1792,50 @@ public final class GpuRenderer implements AutoCloseable {
         pass.setBindGroup(1, bound);
         int start = 0;
         List<Image> drawn = scene.images();
-        boolean split = !drawn.isEmpty() || !shaders.isEmpty();
+        boolean split = !drawn.isEmpty() || !shaders.isEmpty() || scene.hasBlur();
         for (int i = 0; i < count && split; i++) {
           int kind = scene.getInt(i, Scene.KIND);
-          if (kind == Scene.SHADER) {
+          if (kind == Scene.BLUR) {
+            if (i > start) {
+              if (active != pipeline) {
+                pass.setPipeline(pipeline);
+                active = pipeline;
+              }
+              pass.draw(4, i - start, 0, start);
+            }
+            start = i + 1;
+            float s = Math.min(scene.get(i, Scene.SIGMA) * scale, Scene.MAX_BLUR_SIGMA);
+            if (!(scene.get(i, Scene.WIDTH) > 0
+                && scene.get(i, Scene.HEIGHT) > 0
+                && s > 0
+                && scene.get(i, Scene.FILL + 12) > 0)) {
+              continue;
+            }
+            pass.end();
+            pass.close();
+            pass = null;
+            try (RenderPass horizontal =
+                encoder.beginRenderPass("blur horizontal", blurHView, null)) {
+              horizontal.setPipeline(context.blurHorizontalPipeline());
+              horizontal.setBindGroup(0, group);
+              horizontal.setBindGroup(1, unconvertedGroup);
+              horizontal.draw(4, 1, 0, i);
+            }
+            try (RenderPass vertical = encoder.beginRenderPass("blur vertical", blurVView, null)) {
+              vertical.setPipeline(context.blurVerticalPipeline());
+              vertical.setBindGroup(0, group);
+              vertical.setBindGroup(1, blurHGroup);
+              vertical.setBindGroup(2, unconvertedGroup);
+              vertical.draw(4, 1, 0, i);
+            }
+            pass = encoder.beginRenderPass("scene", target, null);
+            active = context.blurCopyPipeline(format);
+            pass.setPipeline(active);
+            pass.setBindGroup(0, group);
+            pass.setBindGroup(1, blurVGroup);
+            bound = blurVGroup;
+            pass.draw(4, 1, 0, i);
+          } else if (kind == Scene.SHADER) {
             if (i > start) {
               if (active != pipeline) {
                 pass.setPipeline(pipeline);
@@ -1591,6 +1877,10 @@ public final class GpuRenderer implements AutoCloseable {
           // One quad per instance, a triangle strip of four vertices: instances in order.
           pass.draw(4, count - start, 0, start);
         }
+      }
+    } finally {
+      if (pass != null) {
+        pass.close();
       }
     }
   }
@@ -1667,6 +1957,12 @@ public final class GpuRenderer implements AutoCloseable {
       }
     }
     for (GpuObject object : new GpuObject[] {
+      blurVGroup,
+      blurVView,
+      blurV,
+      blurHGroup,
+      blurHView,
+      blurH,
       convert,
       unconvertedGroup,
       unconvertedView,

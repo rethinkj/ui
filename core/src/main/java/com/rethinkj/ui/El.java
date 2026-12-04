@@ -72,6 +72,7 @@ public final class El {
   private int borderColor;
   private int[] borderColors; // null while every side has borderColor
   private List<Shadow> shadows = List.of();
+  private float backdropBlur;
   private Background background;
   private List<Segment> segments = List.of();
   private Measure measure;
@@ -1241,6 +1242,28 @@ public final class El {
   /** As {@link #shadow(Shadow...)}, from a list such as a theme's. */
   public El shadow(List<Shadow> shadows) {
     this.shadows = List.copyOf(shadows);
+    return this;
+  }
+
+  /**
+   * Blurs everything already drawn behind this element (earlier siblings, ancestors' fills and
+   * overlays below) within its border box and rounded corners, inside its clips. The blur uses a
+   * separable Gaussian whose standard deviation is half of {@code radius} (like a {@link Shadow}'s
+   * blur radius), capped at 64 physical pixels; a radius of 0, the default, draws nothing.
+   *
+   * <p>The element's own shadows, fill, border, background, image, text and children are drawn on
+   * top, so a translucent fill tints the blurred backdrop. The element's {@link #opacity} (with
+   * its ancestors') mixes the blurred backdrop with the unblurred one. Takes no room in layout and
+   * no input, and does not spring with {@link #motion}.
+   *
+   * @param radius the blur radius in logical pixels, 0 or more and finite
+   */
+  public El backdropBlur(float radius) {
+    if (!(radius >= 0 && Float.isFinite(radius))) {
+      throw new IllegalArgumentException(
+          "backdrop blur radius must be 0 or more and finite, was " + radius);
+    }
+    this.backdropBlur = radius;
     return this;
   }
 
@@ -5605,6 +5628,11 @@ public final class El {
 
   public float opacity() {
     return opacity;
+  }
+
+  /** The backdrop blur radius in logical pixels, 0 for none; see {@link #backdropBlur(float)}. */
+  public float backdropBlur() {
+    return backdropBlur;
   }
 
   /**

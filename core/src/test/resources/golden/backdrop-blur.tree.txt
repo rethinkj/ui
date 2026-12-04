@@ -1,0 +1,33 @@
+el 0,0 300x160
+  el 0,0 248x160
+    el 3,3 24x24
+    el 65,3 24x24
+    el 127,3 24x24
+    el 189,3 24x24
+    el 34,35 24x24
+    el 96,35 24x24
+    el 158,35 24x24
+    el 220,35 24x24
+    el 3,67 24x24
+    el 65,67 24x24
+    el 127,67 24x24
+    el 189,67 24x24
+    el 34,99 24x24
+    el 96,99 24x24
+    el 158,99 24x24
+    el 220,99 24x24
+    el 3,131 24x24
+    el 65,131 24x24
+    el 127,131 24x24
+    el 189,131 24x24
+    text "Backdrop blur over bright tiles and text" 10,34 220x15
+    text "0123456789 ABCDEF crisp behind glass" 10,108 229x15
+  el 14,14 112x62
+    text "Blur 12" 23,23 38x44
+  el 14,86 112x60
+    text "Opacity 0.5" 23,95 66x42
+  el 140,14 96x62
+    el 124,2 128x86
+      text "Clipped" 149,23 44x15
+  el 204,86 84x60
+    text "Edge" 213,95 29x42

@@ -1,0 +1,1 @@
+- `El.backdropBlur(radius)` blurs what is drawn behind an element, within its rounded corners and clips and at its opacity, on the GPU and the CPU renderer alike; with a translucent fill it makes a frosted surface. Frames without it draw as before.

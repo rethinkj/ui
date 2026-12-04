@@ -95,6 +95,14 @@ final class GpuContext {
   private BindGroupLayout shaderValuesLayout;
   private Resident blank;
   private final Map<TextureFormat, RenderPipeline> pipelines = new EnumMap<>(TextureFormat.class);
+  private ShaderModule blurModule;
+  private RenderPipeline blurHorizontal;
+  private RenderPipeline blurVertical;
+  private final Map<TextureFormat, RenderPipeline> blurCopyPipelines =
+      new EnumMap<>(TextureFormat.class);
+  private ShaderModule copyModule;
+  private final Map<TextureFormat, RenderPipeline> copyPipelines =
+      new EnumMap<>(TextureFormat.class);
 
   private record ShaderKey(String source, TextureFormat format) {}
 
@@ -239,6 +247,12 @@ final class GpuContext {
         this.device = null;
         pipelines.clear();
         shaderPipelines.clear();
+        blurModule = null;
+        blurHorizontal = null;
+        blurVertical = null;
+        blurCopyPipelines.clear();
+        copyModule = null;
+        copyPipelines.clear();
         return deviceFor(surface);
       }
       throw new IllegalStateException("The window's surface cannot be presented to by " + info
@@ -367,6 +381,86 @@ final class GpuContext {
             RenderPipeline.Topology.TRIANGLE_STRIP));
       }
       shaderPipelines.put(key, pipeline);
+    }
+    return pipeline;
+  }
+
+  private ShaderModule blurModule() {
+    if (blurModule == null) {
+      blurModule = device.createShaderModule("blur", wgsl + "\n" + GpuRenderer.BLUR_WGSL);
+    }
+    return blurModule;
+  }
+
+  /** Horizontal pass pipeline for {@link Scene#BLUR}, writing linear RGBA16F. */
+  RenderPipeline blurHorizontalPipeline() {
+    if (blurHorizontal == null) {
+      blurHorizontal = device.createRenderPipeline(new RenderPipeline.Descriptor(
+          "blur horizontal",
+          List.of(layout, imageLayout),
+          blurModule(),
+          "vs_blur_h",
+          List.of(),
+          "fs_blur_h",
+          List.of(new RenderPipeline.ColorTarget(GpuRenderer.BLUR_FORMAT, null)),
+          RenderPipeline.Topology.TRIANGLE_STRIP));
+    }
+    return blurHorizontal;
+  }
+
+  /** Vertical pass and mix pipeline for {@link Scene#BLUR}, writing linear RGBA16F. */
+  RenderPipeline blurVerticalPipeline() {
+    if (blurVertical == null) {
+      blurVertical = device.createRenderPipeline(new RenderPipeline.Descriptor(
+          "blur vertical",
+          List.of(layout, imageLayout, imageLayout),
+          blurModule(),
+          "vs_main",
+          List.of(),
+          "fs_blur_v",
+          List.of(new RenderPipeline.ColorTarget(GpuRenderer.BLUR_FORMAT, null)),
+          RenderPipeline.Topology.TRIANGLE_STRIP));
+    }
+    return blurVertical;
+  }
+
+  /** Copy-back pipeline (blending disabled) for {@link Scene#BLUR} into targets of {@code format}. */
+  RenderPipeline blurCopyPipeline(TextureFormat format) {
+    RenderPipeline pipeline = blurCopyPipelines.get(format);
+    if (pipeline == null) {
+      checkSrgbFormat(format);
+      pipeline = device.createRenderPipeline(new RenderPipeline.Descriptor(
+          "blur copy " + format,
+          List.of(layout, imageLayout),
+          blurModule(),
+          "vs_main",
+          List.of(),
+          "fs_blur_copy",
+          List.of(new RenderPipeline.ColorTarget(format, null)),
+          RenderPipeline.Topology.TRIANGLE_STRIP));
+      blurCopyPipelines.put(format, pipeline);
+    }
+    return pipeline;
+  }
+
+  /** Full-screen copy pipeline (blending disabled) into targets of {@code format}. */
+  RenderPipeline copyPipeline(TextureFormat format) {
+    RenderPipeline pipeline = copyPipelines.get(format);
+    if (pipeline == null) {
+      checkSrgbFormat(format);
+      if (copyModule == null) {
+        copyModule = device.createShaderModule("copy", GpuRenderer.COMPOSITOR_WGSL);
+      }
+      pipeline = device.createRenderPipeline(new RenderPipeline.Descriptor(
+          "copy " + format,
+          List.of(imageLayout),
+          copyModule,
+          "vs_main",
+          List.of(),
+          "fs_copy",
+          List.of(new RenderPipeline.ColorTarget(format, null)),
+          RenderPipeline.Topology.TRIANGLE_LIST));
+      copyPipelines.put(format, pipeline);
     }
     return pipeline;
   }
