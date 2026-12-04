@@ -95,6 +95,10 @@ public final class El {
   boolean focused;
   private Spring motion;
   private boolean motionRectangle = true;
+  private float slideX;
+  private float slideY;
+  private float shownSlideX;
+  private float shownSlideY;
   private float opacity = 1;
   private float targetOpacity = 1; // as the view set it, which motion springs towards
   private float arcStart;
@@ -4158,7 +4162,8 @@ public final class El {
    * layout gives it; it takes the focus from that frame on, and presses once it shows. One with a
    * {@link #key} that a rebuild leaves out fades out where it was, with everything below it, and
    * is then removed. Until then it stays in the tree, marked {@link #isExiting}, and takes no part
-   * in layout or input. If it comes back before, it goes on from where it is.
+   * in layout or input. If it comes back before, it goes on from where it is. Combine with {@link
+   * #slide} to slide an element in from an offset and back out as it leaves.
    *
    * @param spring how to move, or null to change at once
    */
@@ -4179,6 +4184,26 @@ public final class El {
   public El motion(Spring spring, boolean rectangle) {
     this.motion = spring;
     this.motionRectangle = rectangle;
+    return this;
+  }
+
+  /**
+   * Offsets this element's enter and exit transition by {@code x, y} logical pixels when it also
+   * has {@link #motion}: an element that fades in starts that far away from where layout puts it
+   * and springs there with the same spring; a keyed element that leaves slides that far away from
+   * where it was while it fades out; coming back mid-way goes on from where it is. The slide only
+   * moves what is drawn: pointer input, focus and overlays take the place layout gave. Without
+   * {@link #motion} it does nothing.
+   *
+   * @param x horizontal offset in logical pixels
+   * @param y vertical offset in logical pixels
+   */
+  public El slide(float x, float y) {
+    if (!Float.isFinite(x) || !Float.isFinite(y)) {
+      throw new IllegalArgumentException("slide offset must be finite, was " + x + ", " + y);
+    }
+    this.slideX = x;
+    this.slideY = y;
     return this;
   }
 
@@ -5317,6 +5342,35 @@ public final class El {
   /** Whether {@link #motion(Spring, boolean)} springs this element's rectangle as well. */
   boolean motionRectangle() {
     return motionRectangle;
+  }
+
+  /** The horizontal offset of {@link #slide}, in logical pixels. */
+  float slideX() {
+    return slideX;
+  }
+
+  /** The vertical offset of {@link #slide}, in logical pixels. */
+  float slideY() {
+    return slideY;
+  }
+
+  /**
+   * How far a {@link #slide} moves this element and everything inside it from {@link #x} in the
+   * frame shown. It only moves what is drawn: input, focus and overlays take the place layout gave.
+   */
+  public float shownSlideX() {
+    return shownSlideX;
+  }
+
+  /** Like {@link #shownSlideX}, along y. */
+  public float shownSlideY() {
+    return shownSlideY;
+  }
+
+  /** Writes the slide offset {@link Animator} shows in this frame. */
+  void shownSlide(float x, float y) {
+    this.shownSlideX = x;
+    this.shownSlideY = y;
   }
 
   /**

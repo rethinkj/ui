@@ -38,14 +38,15 @@ final class Animator {
 
   // The animated numbers: x, y, width, height and the four corners' radii in pixels, then the
   // fill, the border and the text color as alpha and premultiplied red, green and blue, then the
-  // opacity and the sweep of an arc.
+  // opacity, the sweep of an arc, and the x and y offsets of a slide.
   private static final int RADIUS = 4;
   private static final int FILL = 8;
   private static final int BORDER = 12;
   private static final int TEXT = 16;
   private static final int OPACITY = 20;
   private static final int SWEEP = 21;
-  private static final int COUNT = 22;
+  private static final int SLIDE = 22;
+  private static final int COUNT = 24;
 
   // A movement ends this near its target, then jumps onto it: a hundredth of a pixel, and a
   // quarter of a color step, which rounds to the target; for opacity, a quarter of 1/255; for a
@@ -612,10 +613,18 @@ final class Animator {
       entry = new Entry(id, created++);
       if (spring != null) {
         entry.resetTracks(el, false);
-        if (enters) {
+        if (enters && el.opacity() != 0) {
           Track opacity = entry.tracks[OPACITY];
           opacity.set(0);
           opacity.retarget(el.opacity(), spring, now);
+          if (el.slideX() != 0) {
+            entry.tracks[SLIDE].set(el.slideX());
+            entry.tracks[SLIDE].retarget(0, spring, now);
+          }
+          if (el.slideY() != 0) {
+            entry.tracks[SLIDE + 1].set(el.slideY());
+            entry.tracks[SLIDE + 1].retarget(0, spring, now);
+          }
         }
       }
     } else if (spring == null) {
@@ -782,10 +791,7 @@ final class Animator {
       }
       Track opacity = entry.tracks[OPACITY];
       if (!child.isExiting()) {
-        child.exit();
-        if (opacity.target() != 0) {
-          opacity.retarget(0, child.motion(), now);
-        }
+        startExit(entry, child, now);
       }
       if (!opacity.isAtRest(now)) {
         after.computeIfAbsent(anchor, k -> new ArrayList<>()).add(child);
@@ -819,15 +825,28 @@ final class Animator {
       }
       Track opacity = entry.tracks[OPACITY];
       if (!overlay.isExiting()) {
-        overlay.exit();
-        if (opacity.target() != 0) {
-          opacity.retarget(0, overlay.motion(), now);
-        }
+        startExit(entry, overlay, now);
       }
       if (!opacity.isAtRest(now)) {
         el.addOverlay(overlay);
         keep(overlay, ids[i], next, now);
       }
+    }
+  }
+
+  /** Marks {@code el} as exiting and retargets its opacity and slide tracks toward their exit. */
+  private static void startExit(Entry entry, El el, double now) {
+    el.exit();
+    Spring spring = el.motion();
+    Track opacity = entry.tracks[OPACITY];
+    if (opacity.target() != 0) {
+      opacity.retarget(0, spring, now);
+    }
+    if (entry.tracks[SLIDE].target() != el.slideX()) {
+      entry.tracks[SLIDE].retarget(el.slideX(), spring, now);
+    }
+    if (entry.tracks[SLIDE + 1].target() != el.slideY()) {
+      entry.tracks[SLIDE + 1].retarget(el.slideY(), spring, now);
     }
   }
 
@@ -1099,6 +1118,8 @@ final class Animator {
         channel(el.text() == null ? 0 : el.text().color(), index - TEXT);
       case OPACITY -> el.opacity();
       case SWEEP -> el.arcSweep();
+      case SLIDE -> el.shownSlideX();
+      case SLIDE + 1 -> el.shownSlideY();
       default -> throw new IndexOutOfBoundsException(index);
     };
   }
@@ -1150,8 +1171,9 @@ final class Animator {
       for (int i = 0; i < COUNT; i++) {
         double value = laidOut ? laidOut(from, i) : value(from, i);
         if (tracks[i] == null) {
-          double tolerance =
-              i < FILL ? PIXELS : i < OPACITY ? CHANNELS : i == OPACITY ? CHANNELS / 255 : TURNS;
+          double tolerance = i < FILL || i >= SLIDE
+              ? PIXELS
+              : i < OPACITY ? CHANNELS : i == OPACITY ? CHANNELS / 255 : TURNS;
           tracks[i] = new Track(value, tolerance);
         } else {
           tracks[i].set(value);
@@ -1200,10 +1222,13 @@ final class Animator {
 
     void present(double now) {
       el.place(at(0, now), at(1, now), at(2, now), at(3, now));
+      el.shownSlide(at(SLIDE, now), at(SLIDE + 1, now));
       el.moving(!(tracks[0].isAtRest(now)
           && tracks[1].isAtRest(now)
           && tracks[2].isAtRest(now)
-          && tracks[3].isAtRest(now)));
+          && tracks[3].isAtRest(now)
+          && tracks[SLIDE].isAtRest(now)
+          && tracks[SLIDE + 1].isAtRest(now)));
       el.radius(at(RADIUS, now), at(RADIUS + 1, now), at(RADIUS + 2, now), at(RADIUS + 3, now));
       el.fill(color(FILL, fill, now));
       el.borderColor(color(BORDER, border, now));

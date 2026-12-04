@@ -37,6 +37,11 @@ When using kit components, prefer theme springs: `theme.motion().move()`, `theme
 
 When a keyed element with `.motion(...)` is removed from the tree, it stays in place, fades out, ignores input, and is removed once invisible. In a tree dump, fading-out elements are marked `exiting`. Menus, dialogs, and toasts use this automatically.
 
+Add `.slide(x, y)` to also offset an entering element by `x, y` logical pixels from its layout position and spring it into place, then slide it back out by the same offset while it fades out. Re-adding the element mid-exit reverses smoothly from its current position and opacity. The slide only moves what is drawn: pointer input and focus use the layout position.
+
+```java snippet="motion-slide"
+```
+
 ## Continuous animations (`cycle`)
 
 ```java snippet="cycle"
