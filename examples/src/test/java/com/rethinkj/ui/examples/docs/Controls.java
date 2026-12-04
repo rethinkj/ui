@@ -28,6 +28,7 @@ import com.rethinkj.ui.kit.Form;
 import com.rethinkj.ui.kit.Format;
 import com.rethinkj.ui.kit.HuePicker;
 import com.rethinkj.ui.kit.Icon;
+import com.rethinkj.ui.kit.Kbd;
 import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Menu;
 import com.rethinkj.ui.kit.MultiSelect;
@@ -36,6 +37,7 @@ import com.rethinkj.ui.kit.Popover;
 import com.rethinkj.ui.kit.Radio;
 import com.rethinkj.ui.kit.Segmented;
 import com.rethinkj.ui.kit.Select;
+import com.rethinkj.ui.kit.ShortcutField;
 import com.rethinkj.ui.kit.Slider;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.TextField;
@@ -133,6 +135,10 @@ final class Controls {
   LocalDateTime backup = LocalDateTime.of(2026, 11, 28, 14, 30);
   final DatePicker.State backupPicker = new DatePicker.State();
   // docs:end date-picker-state
+  // docs:start kbd-state
+  Key runShortcut = new Key("Enter", Key.CONTROL, false);
+  Key formatShortcut;
+  // docs:end kbd-state
 
   void run() {
     runs++;
@@ -857,6 +863,40 @@ final class Controls {
 
   void removeFilter() {
     filter = "";
+  }
+
+  void runShortcut(Key value) {
+    runShortcut = value;
+  }
+
+  void formatShortcut(Key value) {
+    formatShortcut = value;
+  }
+
+  static El kbd(Controls state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start kbd
+    El bodyHint = row()
+        .align(Style.Align.BASELINE)
+        .gap(theme.space().s())
+        .children(
+            Label.label("Press"),
+            Kbd.kbd(new Key("K", Key.CONTROL, false)),
+            Label.label("to search"));
+    El smallHint = row()
+        .align(Style.Align.BASELINE)
+        .gap(theme.space().s())
+        .children(
+            Label.label(Label.Variant.SMALL, "Command palette:"), Kbd.kbd("Ctrl", "Shift", "P"));
+    // docs:end kbd
+    // docs:start shortcut-field
+    El form = Form.form(
+        Form.Labels.BESIDE,
+        Form.field("Run", ShortcutField.shortcutField(state.runShortcut, state::runShortcut)),
+        Form.field(
+            "Format", ShortcutField.shortcutField(state.formatShortcut, state::formatShortcut)));
+    // docs:end shortcut-field
+    return Frame.of(bodyHint, smallHint, form);
   }
 
   static El parts(Controls state) {
