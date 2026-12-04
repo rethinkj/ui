@@ -176,7 +176,9 @@ public final class Popover {
           if (!k.name().equals("Escape") || k.modifiers() != 0) {
             return false;
           }
-          state.close();
+          if (!Button.disarmed(k)) {
+            state.close();
+          }
           return true;
         });
     if (flush) {

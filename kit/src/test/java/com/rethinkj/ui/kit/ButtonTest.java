@@ -755,6 +755,105 @@ class ButtonTest {
     assertTrue(dumpLine(app, "del").contains("label=\"Delete row\""), dumpLine(app, "del"));
   }
 
+  @Test
+  void escapeOnAnArmedConfirmButtonInADialogOnlyDisarmsIt() throws IOException {
+    App<Clicks> app = new App<>(
+        new Clicks(),
+        c -> row()
+            .wFull()
+            .hFull()
+            .overlay(Dialog.dialog(
+                "Drivers",
+                row()
+                    .gap(8)
+                    .children(
+                        button(SECONDARY, "Other", () -> {}).key("other"),
+                        Button.icon(
+                                GHOST,
+                                Symbol.DELETE,
+                                "Delete",
+                                c::press,
+                                Button.options().confirm(c.confirm, "Delete?"))
+                            .key("del")),
+                List.of(button(SECONDARY, "Close", () -> c.chosen++).key("close")),
+                () -> c.chosen++)));
+    app.textRendering(TextRendering.LINUX);
+
+    String size = "size 320 200 scale 2\n";
+    // Pointer press arms while focus stays on #other: first Escape only disarms, second dismisses.
+    Script.run(size + "frame\nadvance 0.25\nframe\npress #del\nframe", app, out);
+    assertEquals(0, app.state().presses);
+    assertEquals(0, app.state().chosen);
+    assertTrue(dumpLine(app, "del").contains("label=\"Confirm Delete\""), dumpLine(app, "del"));
+
+    Script.run(size + "key Escape\nframe", app, out);
+    assertEquals(0, app.state().chosen, "first Escape only disarms");
+    assertTrue(dumpLine(app, "del").contains("label=\"Delete\""), dumpLine(app, "del"));
+
+    Script.run(size + "key Escape\nframe", app, out);
+    assertEquals(1, app.state().chosen, "second Escape dismisses the dialog");
+
+    // Keyboard arming on the focused button also consumes the disarming Escape.
+    Script.run(size + "focus #del\nframe\nkey Enter\nframe\nkey Escape\nframe", app, out);
+    assertEquals(0, app.state().presses);
+    assertEquals(1, app.state().chosen, "first Escape on focused confirm only disarms");
+    assertTrue(dumpLine(app, "del").contains("label=\"Delete\""), dumpLine(app, "del"));
+
+    Script.run(size + "key Escape\nframe", app, out);
+    assertEquals(2, app.state().chosen, "second Escape dismisses the dialog");
+  }
+
+  @Test
+  void anArmedConfirmButtonDisarmsWhenItReturnsAfterLeavingTheView() throws IOException {
+    boolean[] shown = {true};
+    App<Clicks> app = new App<>(
+        new Clicks(),
+        c -> row()
+            .wFull()
+            .hFull()
+            .padding(16)
+            .focusable()
+            .onKey(k -> {
+              if (k.modifiers() == 0 && k.name().equals("T")) {
+                shown[0] = !shown[0];
+                return true;
+              }
+              return false;
+            })
+            .child(
+                shown[0]
+                    ? button(
+                            SECONDARY,
+                            "Revert all",
+                            c::press,
+                            Button.options().confirm(c.confirm, "Revert?"))
+                        .key("revert")
+                    : null));
+    app.textRendering(TextRendering.LINUX);
+
+    String size = "size 320 200 scale 2\n";
+    // Arm, hide via key, wait past the confirm timeout, and show again: disarmed on return.
+    Script.run(
+        size
+            + "frame\npress #revert\nframe\n"
+            + "key T\nframe\n"
+            + "advance "
+            + (T.motion().confirm() + 0.1)
+            + "\nframe\n"
+            + "key T\nframe",
+        app,
+        out);
+    assertEquals(0, app.state().presses);
+    assertTrue(dumpLine(app, "revert").contains("label=\"Revert all\""), dumpLine(app, "revert"));
+    assertFalse(dumpLine(app, "revert").contains("Confirm"), dumpLine(app, "revert"));
+
+    // Disarmed in the frame of its return, before any input after it; a press only arms it again.
+    Script.run(size + "advance 0.25\nframe\npress #revert\nframe", app, out);
+    assertEquals(0, app.state().presses);
+    assertTrue(
+        dumpLine(app, "revert").contains("label=\"Confirm Revert all\""), dumpLine(app, "revert"));
+  }
+
   private static Button.Options danger() {
     return Button.options().tone(Button.Tone.DANGER);
   }

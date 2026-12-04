@@ -142,6 +142,9 @@ public final class Button {
   /** The shrink weight of an inline subtitle so it ellipsizes before the title starts to shrink. */
   private static final float SUBTITLE_SHRINK = 1e9f;
 
+  // The Escape that last disarmed a confirming button here, which a dialog then does not take.
+  private static final ThreadLocal<Key> DISARMED_BY = new ThreadLocal<>();
+
   /** The colors and shadows of a button: at rest, hovered and pressed, its edge, text and ring. */
   record Look(
       int fill,
@@ -293,8 +296,10 @@ public final class Button {
      * Requires a second press to run the button's action, showing {@link Texts#confirm()} in {@link
      * Tone#DANGER} while armed; null for no confirmation. The first press arms the button and does
      * not run its handler; a second press within {@link Theme.Motion#confirm} seconds disarms it
-     * and runs the handler. Pressing Escape or Tab, pressing elsewhere outside the button, or
-     * letting the timeout expire disarms it. A text button is as wide as the wider of its text and
+     * and runs the handler. Pressing Escape or Tab, pressing elsewhere outside the button, letting
+     * the timeout expire, or the button coming back after it left the view disarms it; the Escape
+     * that disarms it does not also dismiss a {@link Dialog}, {@link Drawer} or {@link Popover}
+     * around it. A text button is as wide as the wider of its text and
      * the confirmation text, so that arming moves nothing; an {@link #icon} button keeps its size
      * and shows the confirmation text in a tooltip's panel. The tree-dump label changes to {@link
      * Texts#confirmLabel(String)} while armed. In a {@link Toolbar}'s overflow menu, the first pick
@@ -603,21 +608,45 @@ public final class Button {
   }
 
   /**
-   * Disarms an armed button on Escape, Tab, a press outside it, or the confirm timeout, which runs
-   * on {@code shown}, an overlay that appears with the arming.
+   * Disarms an armed button on Escape, Tab, a press outside it, its coming back after it left the
+   * view, or the confirm timeout, which runs on {@code shown}, an overlay that appears with the
+   * arming.
    */
   private static El arm(Theme theme, El button, Confirm confirm, String id, El shown) {
     return button
         .onAnyKeyDown(k -> {
-          if (k.name().equals("Escape") || k.name().equals("Tab")) {
+          if ((k.name().equals("Escape") || k.name().equals("Tab")) && confirm.armed(id)) {
             confirm.disarm(id);
+            DISARMED_BY.set(k);
           }
         })
+        .onKeyFirst(
+            k -> { // focused, it takes the Escape that disarmed it
+              if (!k.name().equals("Escape")) {
+                return false;
+              }
+              DISARMED_BY.remove();
+              return true;
+            })
         .onPressOutside(() -> confirm.disarm(id))
+        .onShownFor(0, () -> confirm.shown(id, Confirm.TIMED)) // also in rows of a virtual list
         .overlay(shown
             .key("confirm")
             .keepFocus()
+            .onResize((width, height) -> confirm.shown(id, Confirm.SIZED)) // before the next input
             .onShownFor(theme.motion().confirm(), () -> confirm.disarm(id)));
+  }
+
+  /**
+   * Whether {@code key} disarmed a confirming button, so that a dialog around it stays open: a
+   * button keeps the focus where it is, so the key goes on to the dialog.
+   */
+  static boolean disarmed(Key key) {
+    if (key != DISARMED_BY.get()) {
+      return false;
+    }
+    DISARMED_BY.remove(); // an app may send the same key again
+    return true;
   }
 
   /** The state a button shows: busy with or without a handler, else off without one. */
@@ -786,6 +815,10 @@ public final class Button {
    */
   public static final class Confirm {
     private String armed; // the label of the button that waits for a second press, or null
+    // The ways that told an appearance of the armed button since it was armed: a timer, layout.
+    static final int TIMED = 1;
+    static final int SIZED = 2;
+    private int shown;
 
     /** Whether the button with this label is armed now. */
     boolean armed(String id) {
@@ -794,6 +827,18 @@ public final class Button {
 
     void arm(String id) {
       armed = id;
+      shown = 0;
+    }
+
+    /** Notes an appearance of the armed button: a second one, after it left the view, disarms it. */
+    void shown(String id, int way) {
+      if (!armed(id)) {
+        return;
+      }
+      if ((shown & way) != 0) {
+        armed = null;
+      }
+      shown |= way;
     }
 
     void disarm(String id) {
@@ -1123,6 +1168,7 @@ public final class Button {
     if (armed && onArmed != null) {
       Confirm confirm = options.confirm;
       onArmed.accept(el().key("confirm-" + id)
+          .onResize((width, height) -> confirm.shown(id, Confirm.SIZED)) // it has no size to change
           .onShownFor(Theme.CURRENT.get().motion().confirm(), () -> confirm.disarm(id)));
     }
     return options.shortcut == null ? entry : entry.shortcut(Menu.shortcutText(options.shortcut));
