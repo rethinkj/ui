@@ -1,0 +1,1 @@
+- Find: F3 and Shift+F3 can finish background navigation while the find bar stays closed.

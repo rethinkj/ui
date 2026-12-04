@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
+import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
@@ -15,6 +16,8 @@ import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** The searches of the find bar ({@link Find}) on another thread, in a text area. */
 class FindThreadsTest {
@@ -39,6 +42,7 @@ class FindThreadsTest {
 
   static final class Doc {
     String text;
+    boolean scope;
     final Find.State find = new Find.State();
     App<Doc> app;
 
@@ -48,20 +52,16 @@ class FindThreadsTest {
   }
 
   private static App<Doc> app(Doc doc) {
-    App<Doc> app = new App<>(
-        doc,
-        s -> col()
-            .wFull()
-            .hFull()
-            .padding(12)
-            .child(Find.find(
-                s.app,
-                TextField.textArea(s.text, "Notes", v -> s.text = v)
-                    .wrapText(false)
-                    .key("notes")
-                    .lines(6)
-                    .wFull(),
-                s.find)));
+    App<Doc> app = new App<>(doc, state -> {
+      El field = TextField.textArea(state.text, "Notes", v -> state.text = v)
+          .wrapText(false)
+          .key("notes")
+          .lines(6)
+          .wFull();
+      El target =
+          state.scope ? col().wFull().hFull().selectionScope().child(field.readOnly()) : field;
+      return col().wFull().hFull().padding(12).child(Find.find(state.app, target, state.find));
+    });
     doc.app = app;
     app.textRendering(TextRendering.LINUX);
     return app;
@@ -75,6 +75,42 @@ class FindThreadsTest {
         .filter(l -> l.contains("#notes "))
         .findFirst()
         .orElseThrow();
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void closedBarF3FinishesBackgroundJumpAcrossBuilds(boolean scope) throws Exception {
+    Doc doc = new Doc(("x".repeat(60) + "\n").repeat(500_000) + "needle");
+    doc.scope = scope;
+    App<Doc> app = app(doc);
+    run(app, "frame\nfocus #notes");
+    doc.find.query = "needle";
+    run(app, "key F3");
+    app.await(Duration.ofSeconds(10));
+    app.frame();
+    assertEquals(doc.text.length() - 6, Math.min(doc.find.caret, doc.find.anchor));
+    assertEquals(doc.text.length(), Math.max(doc.find.caret, doc.find.anchor));
+    run(app, "key C control");
+    assertEquals("needle", app.clipboard().read());
+  }
+
+  @Test
+  void aClosedBackgroundJumpThenEditIgnoresStaleJumpOffsets() throws Exception {
+    Doc doc = new Doc(("x".repeat(60) + "\n").repeat(500_000) + "needle");
+    doc.scope = true;
+    App<Doc> app = app(doc);
+    run(app, "frame\nfocus #notes");
+    doc.find.query = "needle";
+    Find.next(doc.find);
+    assertNotNull(doc.find.jump, "background jump starts before any delivery frame");
+    doc.text = "NEW" + doc.text;
+    app.invalidate();
+    app.frame();
+    app.await(Duration.ofSeconds(10));
+    app.frame();
+    assertEquals(doc.find.caret, doc.find.anchor, "no selection after stale jump");
+    run(app, "key C control");
+    assertEquals("", app.clipboard().read(), "clipboard remains empty");
   }
 
   @Test

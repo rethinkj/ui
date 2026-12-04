@@ -217,16 +217,20 @@ public final class Find {
     }
 
     void cancel() {
+      cancelSearch();
+      if (jump != null) {
+        jump.cancel();
+        jump = null;
+        jumpText = null;
+      }
+    }
+
+    private void cancelSearch() {
       if (work != null) {
         work.cancel();
         work = null;
         working = null;
         workingText = null;
-      }
-      if (jump != null) {
-        jump.cancel();
-        jump = null;
-        jumpText = null;
       }
     }
 
@@ -362,7 +366,7 @@ public final class Find {
         }
       });
     }
-    if (state.jump != null && (text == null || !text.equals(state.jumpText))) {
+    if (state.jump != null && text != null && !text.equals(state.jumpText)) {
       state.jump.cancel(); // its offsets are those of a text that is gone
       state.jump = null;
       state.jumpText = null;
@@ -406,7 +410,7 @@ public final class Find {
         field.scrollMarks(ticks);
       }
     } else if (!state.open) {
-      state.cancel();
+      state.cancelSearch();
     }
     Decorator decorator = field.decorator();
     if (state.open && state.mode != Mode.LINE) {
