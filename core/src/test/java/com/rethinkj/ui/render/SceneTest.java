@@ -3,7 +3,10 @@ package com.rethinkj.ui.render;
 import static com.rethinkj.ui.El.el;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.Background;
 import com.rethinkj.ui.El;
@@ -448,5 +451,45 @@ class SceneTest {
     Pixels expected = CpuRenderer.render(fallbackScene, 225, 75, 1.25f);
     Pixels actual = CpuRenderer.render(shaderScene, 225, 75, 1.25f);
     assertArrayEquals(expected.rgba(), actual.rgba());
+  }
+
+  @Test
+  void backdropBlurValidatesRadiusAndEmitsBeforeShadowsAndFill() {
+    assertThrows(IllegalArgumentException.class, () -> el().backdropBlur(-1));
+
+    El card = el().fill(0x80FFFFFF)
+        .radius(6, 4, 8, 2)
+        .opacity(0.5f)
+        .backdropBlur(12)
+        .shadow(new Shadow(0, 2, 4, 0, 0x40000000));
+    assertEquals(12f, card.backdropBlur());
+    El root = el().fill(0xFF101010).opacity(0.8f).child(card);
+    root.place(0, 0, 100, 80);
+    card.place(10, 20, 40, 30);
+
+    Scene scene = Scene.of(root);
+    assertTrue(scene.hasBlur());
+    assertEquals(4, scene.count(), "root, blur, shadow, card");
+    assertEquals(Scene.RECT, scene.getInt(0, Scene.KIND));
+    assertEquals(Scene.BLUR, scene.getInt(1, Scene.KIND));
+    assertEquals(Scene.SHADOW, scene.getInt(2, Scene.KIND));
+    assertEquals(Scene.RECT, scene.getInt(3, Scene.KIND));
+    assertEquals(10f, scene.get(1, Scene.X));
+    assertEquals(20f, scene.get(1, Scene.Y));
+    assertEquals(40f, scene.get(1, Scene.WIDTH));
+    assertEquals(30f, scene.get(1, Scene.HEIGHT));
+    assertEquals(6f, scene.get(1, Scene.RADIUS));
+    assertEquals(4f, scene.get(1, Scene.RADIUS_TOP_RIGHT));
+    assertEquals(8f, scene.get(1, Scene.RADIUS_BOTTOM_RIGHT));
+    assertEquals(2f, scene.get(1, Scene.RADIUS_BOTTOM_LEFT));
+    assertEquals(6f, scene.get(1, Scene.SIGMA));
+    assertEquals(0.4f, scene.get(1, Scene.FILL + 12), 1e-6f);
+
+    // Refilling with a scene without blur resets hasBlur.
+    El plain = el().fill(0xFF101010);
+    plain.place(0, 0, 100, 80);
+    scene.refill(plain, null, 0, Float.NaN);
+    assertFalse(scene.hasBlur());
+    assertEquals(1, scene.count());
   }
 }

@@ -177,6 +177,9 @@ class CpuRendererEquivalenceTest {
       if (n % 2 == 1) {
         addSquiggle(scene, random, width, height);
       }
+      if (n % 3 == 0) {
+        addBlur(scene, random, width, height);
+      }
       assertSame(
           "random scene " + n, scene, Math.round(width * scale), Math.round(height * scale), scale);
     }
@@ -398,6 +401,51 @@ class CpuRendererEquivalenceTest {
     data.set(ValueLayout.JAVA_INT, at + Scene.KIND, Scene.SQUIGGLE);
     color(data, at + Scene.COLOR, random);
     put(data, at + Scene.PHASE, random.nextInt(10) == 0 ? Float.NaN : random.nextFloat());
+  }
+
+  /** A backdrop blur instance at random bounds, radii, sigma, opacity and clip. */
+  private static void addBlur(Scene scene, Random random, float width, float height) {
+    scene.rect(0, 0, 1, 1, 0, 0, 0, 0);
+    long at = (long) (scene.count() - 1) * Scene.STRIDE;
+    MemorySegment data = scene.data();
+    float w = length(random, width);
+    float h = length(random, height);
+    put(data, at + Scene.X, position(random, width));
+    put(data, at + Scene.Y, position(random, height));
+    put(data, at + Scene.WIDTH, w);
+    put(data, at + Scene.HEIGHT, h);
+    float half = Math.min(Math.abs(w), Math.abs(h)) / 2;
+    boolean alike = random.nextBoolean();
+    float radius = radius(random, half);
+    for (int field : new int[] {
+      Scene.RADIUS, Scene.RADIUS_TOP_RIGHT, Scene.RADIUS_BOTTOM_RIGHT, Scene.RADIUS_BOTTOM_LEFT
+    }) {
+      put(data, at + field, alike ? radius : radius(random, half));
+    }
+    float sigma = switch (random.nextInt(7)) {
+      case 0 -> 0;
+      case 1 -> 0.2f;
+      case 2 -> -1;
+      case 3 -> Float.NaN;
+      case 4 -> 100;
+      default -> 0.5f + random.nextFloat() * 6;
+    };
+    put(data, at + Scene.SIGMA, sigma);
+    data.set(
+        ValueLayout.JAVA_INT,
+        at + Scene.CLIP,
+        random.nextInt(3) == 0 ? 0 : random.nextInt(scene.clipCount()));
+    data.set(ValueLayout.JAVA_INT, at + Scene.KIND, Scene.BLUR);
+    float opacity = switch (random.nextInt(5)) {
+      case 0 -> 0;
+      case 1 -> 1;
+      case 2 -> Float.NaN;
+      default -> random.nextFloat();
+    };
+    put(data, at + Scene.FILL, 0);
+    put(data, at + Scene.FILL + 4, 0);
+    put(data, at + Scene.FILL + 8, 0);
+    put(data, at + Scene.FILL + 12, opacity);
   }
 
   private static void addRandom(
