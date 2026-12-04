@@ -26,7 +26,7 @@ Store a `Toolbar.State` in your app state (`state.more()` returns the `Menu.Stat
 | `Toolbar.group(items...)` | Visually grouped `button`, `text`, `toggle`, and `menu` items (no split button, spacer, or group; separated by dividers in the More menu) |
 | `Toolbar.spacer()` | Flexible space pushing following items to the right |
 
-Chain `.options(Button.options()...)` on `button`, `text`, `menu`, or `split` items to set busy/disabled states, danger tone, or shortcut tooltips ([Button options](/docs/components/button#options)).
+Chain `.options(Button.options()...)` on `button`, `text`, `menu`, or `split` items to set busy/disabled states, danger tone, confirmation, or shortcut tooltips ([Button options](/docs/components/button#options)). In the **More** menu, a confirming item arms in place on the first pick and runs on the second.
 
 <Shot src="examples/docs/toolbar/more-{theme}" alt="The same toolbar narrow: Run, the group with Wrap and Format, and the More menu open with Refresh, Export and Save" />
 

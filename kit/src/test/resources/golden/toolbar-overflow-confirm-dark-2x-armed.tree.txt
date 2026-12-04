@@ -1,0 +1,25 @@
+el 0,0 260x200
+  el role=toolbar label="Query" 16,16 72x24
+    el role=button label="Add" 16,16 24x24
+      text label="add" "\u{F108}" 20,20 16x16
+    el #more role=button label="More" 42,16 24x24
+      text label="more_horizontal" "\u{E823}" 46,20 16x16
+overlay bottom start gap 2 on #more role=button label="More" 42,16 24x24
+  el #menu role=menu 42,42 96x82 focused
+    el #item-0 role=menuitem label="Run" 47,47 86x24
+      el 47,47 86x24
+        el 55,51 16x16
+          text label="play" "\u{E990}" 55,51 16x16
+        text "Run" 79,51 46x16
+    el #item-1 role=menuitem label="Delete?" 47,71 86x24 current
+      el 47,71 86x24
+        el 55,75 16x16
+          text label="delete" "\u{E47B}" 55,75 16x16
+        text "Delete?" 79,75 46x16
+    el #item-2 role=menuitem label="Reset" 47,95 86x24
+      el 47,95 86x24
+        el 55,99 16x16
+          text label="arrow_clockwise" "\u{E0AA}" 55,99 16x16
+        text "Reset" 79,99 46x16
+overlay bottom start on #more role=button label="More" 42,16 24x24
+  el #confirm-Delete 42,40 0x0

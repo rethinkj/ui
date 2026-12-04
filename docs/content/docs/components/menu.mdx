@@ -70,7 +70,7 @@ Keep one [`Menu.State`](/api/com/rethinkj/ui/kit/Menu.State.html) per menu: `isO
 | Tab | Close menu |
 | Typing a letter/digit | Jump to next item starting with that character |
 
-In headless scripts, advance past the fade-in animation (`advance 0.3`) before clicking a menu item or taking a snapshot.
+Menus and submenus fade and slide from their anchor side using `theme.motion().fade()`; in headless scripts, advance past the transition (`advance 0.3`) before clicking a menu item or taking a snapshot.
 
 ## In a tree dump
 

@@ -21,6 +21,7 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -389,6 +390,112 @@ class ButtonTest {
     assertTrue(
         StructureTest.line(dump, "role=menuitem label=\"Explain\"").contains(" disabled"),
         "off, a split button's entry opens no submenu: " + dump);
+  }
+
+  @Test
+  void aConfirmButtonInAToolbarsMoreMenuArmsOnFirstPickRunsOnSecondAndDisarms() throws IOException {
+    Toolbar.State tools = new Toolbar.State();
+    App<Clicks> app = new App<>(
+            new Clicks(),
+            c -> row()
+                .wFull()
+                .hFull()
+                .padding(16)
+                .fill(T.surface().window())
+                .child(Toolbar.toolbar(
+                        tools,
+                        "Query",
+                        List.of(
+                            Toolbar.button(Symbol.ADD, "Add", c::press),
+                            Toolbar.text(Symbol.PLAY, "Run", () -> c.chosen++),
+                            Toolbar.button(Symbol.DELETE, "Delete", c::press)
+                                .options(Button.options().confirm(c.confirm, "Delete?")),
+                            Toolbar.text(Symbol.ARROW_CLOCKWISE, "Reset", c::press)
+                                .options(Button.options().confirm(c.confirm))))
+                    .grow(0)
+                    .w(72)))
+        .provide(Theme.CURRENT, s -> T);
+    app.focusRing(T.accent().edge());
+    app.textRendering(TextRendering.LINUX);
+
+    String size = "size 260 200 scale 2\n";
+    Path dir = out.resolve("confirm");
+    List<Path> files = Script.run(
+        size
+            + "frame\nadvance 1\nframe\n"
+            + "press role=button label=\"More\"\nframe\nadvance 0.25\nframe\n"
+            + "press role=menuitem label=\"Delete\"\nframe\nadvance 0.25\nframe\n"
+            + "snap armed",
+        app,
+        dir);
+    Golden.assertSnaps("toolbar-overflow-confirm-dark-2x-", files, "armed");
+
+    assertEquals(0, app.state().presses, "first pick arms without running");
+    assertTrue(tools.more().isOpen(), "menu stays open while armed");
+    String armedTree = Files.readString(dir.resolve("armed.tree.txt"));
+    String armedItem = StructureTest.line(armedTree, "role=menuitem label=\"Delete?\"");
+    assertTrue(armedItem.contains(" current"), "armed entry stays highlighted: " + armedItem);
+    El deleteItem = find(app, "more").overlays().getFirst().children().get(1);
+    assertEquals(
+        T.danger().text(),
+        deleteItem.children().getFirst().children().get(1).text().color());
+
+    // Second pick runs the handler and closes the menu.
+    Script.run(
+        size + "press role=menuitem label=\"Delete?\"\nframe\nadvance 0.25\nframe", app, out);
+    assertEquals(1, app.state().presses);
+    assertFalse(tools.more().isOpen());
+
+    // Escape closes the menu and disarms.
+    Script.run(
+        size
+            + "press role=button label=\"More\"\nframe\nadvance 0.25\nframe\n"
+            + "press role=menuitem label=\"Delete\"\nframe\n"
+            + "key Escape\nframe\n"
+            + "press role=button label=\"More\"\nframe\nadvance 0.25\nframe",
+        app,
+        out);
+    assertEquals(1, app.state().presses);
+    assertTrue(
+        app.tree().dump().contains("role=menuitem label=\"Delete\""), app.tree().dump());
+
+    // Moving the highlight to another item disarms while keeping the menu open.
+    Script.run(
+        size
+            + "press role=menuitem label=\"Delete\"\nframe\n"
+            + "move role=menuitem label=\"Run\"\nframe",
+        app,
+        out);
+    assertTrue(tools.more().isOpen());
+    assertTrue(
+        app.tree().dump().contains("role=menuitem label=\"Delete\""), app.tree().dump());
+
+    // Letting the confirm timeout expire disarms without closing the menu or running.
+    Script.run(
+        size
+            + "press role=menuitem label=\"Delete\"\nframe\n"
+            + "advance "
+            + (T.motion().confirm() + 0.1)
+            + "\nframe",
+        app,
+        out);
+    assertEquals(1, app.state().presses);
+    assertTrue(tools.more().isOpen());
+    assertTrue(
+        app.tree().dump().contains("role=menuitem label=\"Delete\""), app.tree().dump());
+
+    // Keyboard: Enter arms with the default confirm text, Space confirms and closes.
+    Script.run(size + "key ArrowDown\nframe\nkey Enter\nframe", app, out);
+    assertEquals(1, app.state().presses);
+    assertTrue(tools.more().isOpen());
+    String resetArmed = StructureTest.line(app.tree().dump(), "role=menuitem label=\"Confirm?\"");
+    assertTrue(resetArmed.contains(" current"), resetArmed);
+    app.keyDown(new Key("Enter", 0, true)); // a held Enter does not confirm
+    assertEquals(1, app.state().presses);
+
+    Script.run(size + "key Space\nframe", app, out);
+    assertEquals(2, app.state().presses);
+    assertFalse(tools.more().isOpen());
   }
 
   @Test

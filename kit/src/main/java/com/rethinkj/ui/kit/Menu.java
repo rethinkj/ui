@@ -578,7 +578,12 @@ public final class Menu {
           () -> press.press(1, 0, anchor.width() / 2.0, anchor.height() / 2.0)));
     }
     El menu = state.isOpen()
-        ? menu(state, items).dismissGroup(state).side(side, align, theme.space().xs())
+        ? Popup.side(
+            theme,
+            menu(state, items).dismissGroup(state),
+            side,
+            align,
+            theme.space().xs())
         : null;
     state.opening = 0;
     // A press on an anchor that toggles the state goes to its toggle, not to the menu's dismissal.
@@ -639,7 +644,11 @@ public final class Menu {
     if (target.onSecondaryPress() == null) {
       target.onSecondaryPress(state::openAt);
     }
-    return target.overlay(state.isOpen() ? menu(state, items).atPoint(state.x, state.y) : null);
+    return target.overlay(
+        state.isOpen()
+            ? Popup.slide(
+                Theme.CURRENT.get(), menu(state, items).atPoint(state.x, state.y), Side.BOTTOM)
+            : null);
   }
 
   /**
@@ -755,12 +764,19 @@ public final class Menu {
       el.onPress(() -> choose(state, items, i, level, bar));
     }
     if (opens && state.submenu(level) == i) {
-      el.overlay(panel(theme, state, item.submenu(), level + 1, bar)
-          .side(Side.RIGHT, Style.Align.START, theme.space().s() + theme.size().stroke())
+      el.overlay(Popup.side(
+              theme,
+              panel(theme, state, item.submenu(), level + 1, bar),
+              Side.RIGHT,
+              Style.Align.START,
+              theme.space().s() + theme.size().stroke())
           .onDismiss(() -> state.openSubmenu(level, -1)));
     }
     return el;
   }
+
+  /** An {@link Item#onChoose} handler that keeps the menu open and its item highlighted. */
+  interface KeepOpen extends Runnable {}
 
   /** Chooses an item: opens its submenu, or closes the menu and runs its handler. */
   private static void choose(State state, List<Item> items, int i, int level, Bar bar) {
@@ -774,6 +790,13 @@ public final class Menu {
         state.openSubmenu(level, i);
       }
     } else if (item.onChoose() != null) {
+      if (item.onChoose() instanceof KeepOpen) {
+        if (state.active(level) != i) {
+          state.highlight(level, i);
+        }
+        item.onChoose().run();
+        return;
+      }
       state.close();
       if (bar != null) {
         bar.leave().run();
@@ -801,7 +824,7 @@ public final class Menu {
     }
     switch (k.name()) {
       case "Enter", "Space" -> {
-        if (active >= 0) {
+        if (active >= 0 && !k.repeat()) { // a held key would else confirm what it armed
           choose(state, items, active, level, bar);
           if (state.submenu(level) == active) {
             state.highlightByKey(level + 1, step(items.get(active).submenu(), -1, 1));

@@ -354,6 +354,7 @@ public final class Toasts {
     El stack = Toast.atBottom(theme, col(), above)
         .key("toasts")
         .motion(theme.motion().fade())
+        .slide(0, theme.space().m())
         .gap(theme.space().m())
         .align(Style.Align.STRETCH)
         .margin(0, theme.space().xl(), 0, theme.space().xl());

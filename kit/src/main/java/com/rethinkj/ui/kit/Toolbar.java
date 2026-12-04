@@ -95,8 +95,8 @@ public final class Toolbar {
      * This button, menu button or split button with a button's options: its state, such as {@link
      * Button.State#BUSY}, its tone and shortcut. Its icon is the item's and its size the
      * toolbar's, whatever the options say. In the More menu, an item that is busy or off cannot be
-     * chosen, a menu or split button that is off has no submenu, and the tone and shortcut show as
-     * a menu shows them.
+     * chosen, a menu or split button that is off has no submenu, a confirming button's entry arms
+     * on the first pick, and the tone and shortcut show as a menu shows them.
      *
      * @throws IllegalArgumentException for a toggle, a group or a spacer
      */
@@ -294,17 +294,18 @@ public final class Toolbar {
     }
     if (shown < flat.size()) {
       List<Menu.Item> hidden = new ArrayList<>();
+      El[] confirmTimer = {null};
       Integer previous = null; // the group of the last entry
       for (int i = shown; i < flat.size(); i++) {
-        Menu.Item entry = entry(flat.get(i));
-        if (entry == null) {
+        Item item = flat.get(i);
+        if (item.kind == Kind.SPACER) {
           continue;
         }
         int in = groups.get(i);
         if (previous != null && in != previous && (in >= 0 || previous >= 0)) {
           hidden.add(Menu.separator());
         }
-        hidden.add(entry);
+        hidden.add(entry(item, state.more, hidden.size(), t -> confirmTimer[0] = t));
         previous = in;
       }
       El more = Button.icon(
@@ -315,7 +316,9 @@ public final class Toolbar {
           .key("more")
           .onResize(state.fitting.measure("more"));
       stops.add(more);
-      bar.child(Menu.dropdown(more, state.more, hidden));
+      bar.child(Menu.dropdown(more, state.more, hidden).overlay(confirmTimer[0]));
+    } else {
+      state.more.close(); // without its button, the menu would else open again when it returns
     }
     state.keys.apply(bar, stops);
     return bar;
@@ -395,9 +398,16 @@ public final class Toolbar {
   }
 
   /** The menu entry of an item that does not fit, or null for a spacer. */
-  private static Menu.Item entry(Item item) {
+  private static Menu.Item entry(Item item, Menu.State menu, int at, Consumer<El> onArmed) {
     return switch (item.kind) {
-      case BUTTON, TEXT -> Button.entry(item.label, item.icon, item.onPress, item.with(item.icon));
+      case BUTTON, TEXT ->
+        Button.entry(
+            item.label,
+            item.icon,
+            item.onPress,
+            item.with(item.icon),
+            menu.isOpen() && menu.active(0) == at,
+            onArmed);
       case TOGGLE ->
         Menu.item(item.label, item.onToggle == null ? null : () -> item.onToggle.accept(!item.on))
             .checked(item.on);
@@ -418,7 +428,9 @@ public final class Toolbar {
           yield Button.entry(item.label, item.icon, null, item.with(item.icon));
         }
         List<Menu.Item> all = new ArrayList<>();
-        all.add(Button.entry(item.label, item.icon, item.onPress, item.with(item.icon)));
+        boolean active = menu.isOpen() && menu.submenu(0) == at && menu.active(1) == 0;
+        all.add(Button.entry(
+            item.label, item.icon, item.onPress, item.with(item.icon), active, onArmed));
         all.add(Menu.separator());
         all.addAll(item.items);
         yield Menu.submenu(item.label, all);

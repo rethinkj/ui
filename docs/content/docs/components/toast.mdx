@@ -3,7 +3,7 @@ title: Toast
 description: Temporary bottom-edge notifications, single or stacked, with kinds, actions, pause on hover, and progress.
 ---
 
-`Toast.toast` displays a single neutral notification banner at the bottom center of the window that auto-dismisses (pausing on hover) without stealing keyboard focus. For apps that report several events or background work at once, `Toasts` manages a stack of notifications with `Callout.Kind` icons and colors, a close button, pause on hover, a queue, and progress toasts. For messages requiring a decision, use [Dialog](/docs/components/dialog).
+`Toast.toast` displays a single neutral notification banner at the bottom center of the window that auto-dismisses (pausing on hover) without stealing keyboard focus. For apps that report several events or background work at once, `Toasts` manages a stack of notifications with `Callout.Kind` icons and colors, a close button, pause on hover, a queue, and progress toasts. Each toast fades and slides in from below using `theme.motion().fade()`, reversing as it closes. For messages requiring a decision, use [Dialog](/docs/components/dialog).
 
 Javadoc: [`Toast`](/api/com/rethinkj/ui/kit/Toast.html), [`Toasts`](/api/com/rethinkj/ui/kit/Toasts.html).
 
