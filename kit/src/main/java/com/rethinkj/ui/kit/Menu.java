@@ -762,6 +762,9 @@ public final class Menu {
     return el;
   }
 
+  /** An {@link Item#onChoose} handler that keeps the menu open and its item highlighted. */
+  interface KeepOpen extends Runnable {}
+
   /** Chooses an item: opens its submenu, or closes the menu and runs its handler. */
   private static void choose(State state, List<Item> items, int i, int level, Bar bar) {
     if (i < 0 || i >= items.size()) {
@@ -774,6 +777,13 @@ public final class Menu {
         state.openSubmenu(level, i);
       }
     } else if (item.onChoose() != null) {
+      if (item.onChoose() instanceof KeepOpen) {
+        if (state.active(level) != i) {
+          state.highlight(level, i);
+        }
+        item.onChoose().run();
+        return;
+      }
       state.close();
       if (bar != null) {
         bar.leave().run();
@@ -801,7 +811,7 @@ public final class Menu {
     }
     switch (k.name()) {
       case "Enter", "Space" -> {
-        if (active >= 0) {
+        if (active >= 0 && !k.repeat()) { // a held key would else confirm what it armed
           choose(state, items, active, level, bar);
           if (state.submenu(level) == active) {
             state.highlightByKey(level + 1, step(items.get(active).submenu(), -1, 1));

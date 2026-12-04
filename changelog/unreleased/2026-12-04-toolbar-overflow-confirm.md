@@ -1,0 +1,1 @@
+- A confirming button (`Button.options().confirm(...)`) in a toolbar's **More** menu now asks for the second pick as well: the first pick arms its entry, which shows the confirmation text and keeps the menu open, and a second pick within `Theme.Motion.confirm()` seconds runs it. Escape, closing the menu, moving the highlight away or the timeout disarm it.

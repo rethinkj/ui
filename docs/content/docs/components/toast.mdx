@@ -58,7 +58,7 @@ Each toast in the stack has a close button, closes on **Escape** while focused i
 
 ## Structured toast
 
-Pass `Toasts.options()` to `show(kind, title, options)` or `Handle.finish(kind, title, options)` for a structured notification with a strong wrapping title, a muted wrapping body, a custom leading icon or element mark, and multiple ghost action buttons below the text. Both title and body wrap cleanly without ellipsis, and the action row wraps onto further lines in narrow windows.
+Pass `Toasts.options()` to `show(kind, title, options)` or `Handle.finish(kind, title, options)` for a structured notification with a strong wrapping title, a muted wrapping body, a custom leading icon or element mark, and multiple ghost action buttons below the text. Both title and body wrap cleanly without ellipsis, and the action row wraps onto further lines in narrow windows (a single action wider than the row shortens with an ellipsis and shows its full label in a tooltip).
 
 <Shot src="examples/docs/toasts/structured-{theme}" alt="A structured success toast with the title Export finished, a wrapping body, and Open and Show in folder action buttons" />
 
@@ -69,7 +69,7 @@ Pass `Toasts.options()` to `show(kind, title, options)` or `Handle.finish(kind, 
 | --- | --- |
 | `text(text)` | Wrapping muted body text below the title (`null` or empty for none) |
 | `icon(icon)` | Leading `Icon` in place of the kind's symbol, colored with the kind's mark color or muted when `kind` is `null` |
-| `mark(() -> element)` | Builds a leading element (such as an `Avatar`) in place of the icon on each build; takes precedence over `icon`, and the toast then shows no color of its kind |
+| `mark(() -> element)` | Builds a leading element (such as an `Avatar`) in place of the icon on each build, bounded to a slot of `theme.size().controlLarge()` in which an image keeps its proportions; takes precedence over `icon`, and when `kind` is not `null` the frame's border takes the kind's color |
 | `action(text, onAction)` | Appends a ghost action button below the text that runs `onAction` and closes the toast |
 
 ## In a tree dump

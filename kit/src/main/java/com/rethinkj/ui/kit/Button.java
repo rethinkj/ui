@@ -297,8 +297,10 @@ public final class Button {
      * letting the timeout expire disarms it. A text button is as wide as the wider of its text and
      * the confirmation text, so that arming moves nothing; an {@link #icon} button keeps its size
      * and shows the confirmation text in a tooltip's panel. The tree-dump label changes to {@link
-     * Texts#confirmLabel(String)} while armed. In a {@link Toolbar}'s overflow menu, the entry
-     * runs at once.
+     * Texts#confirmLabel(String)} while armed. In a {@link Toolbar}'s overflow menu, the first pick
+     * arms the entry in place with the confirmation text (keeping the menu open and the entry
+     * highlighted) and a second pick within the timeout runs the handler; Escape, closing the menu,
+     * moving the highlight to another item, or the timeout disarms it.
      */
     public Options confirm(Confirm confirm) {
       return confirm(confirm, null);
@@ -410,10 +412,8 @@ public final class Button {
   public static El button(Variant variant, String text, Runnable onPress, Options options) {
     Theme theme = Theme.CURRENT.get();
     State state = state(options, onPress);
-    boolean hasSubtitle = options.hasSubtitle();
     boolean stacked = options.isStacked();
-    String fullLabel =
-        hasSubtitle ? (text.isEmpty() ? options.subtitle : text + " " + options.subtitle) : text;
+    String fullLabel = fullLabel(text, options);
     boolean armed = armed(options, state, fullLabel);
     Tone tone = armed ? Tone.DANGER : options.tone;
     Look look = look(theme, variant, tone, state != State.DISABLED);
@@ -557,6 +557,13 @@ public final class Button {
           theme, enabled, options.confirm, label, Tooltip.panel(theme, confirmText(options)));
     }
     return Tooltip.tooltip(enabled, accessibleLabel, options.tip());
+  }
+
+  /** The full label of a button: its text joined with its subtitle, if any. */
+  private static String fullLabel(String text, Options options) {
+    return options.hasSubtitle()
+        ? (text.isEmpty() ? options.subtitle : text + " " + options.subtitle)
+        : text;
   }
 
   /** Whether a confirming button is armed now; clears it if it is no longer ready. */
@@ -1079,14 +1086,44 @@ public final class Button {
    * menu shows them.
    */
   static Menu.Item entry(String label, Icon icon, Runnable onPress, Options options) {
-    Menu.Item entry = Menu.item(label, state(options, onPress) == State.READY ? onPress : null);
+    return entry(label, icon, onPress, options, false, null);
+  }
+
+  /**
+   * The menu entry of a button that a toolbar has no room for: its state, tone, confirmation and
+   * shortcut as a menu shows them. While {@code highlighted} is false, a confirming entry disarms
+   * so closing the menu or moving the highlight cancels it; while armed it shows its confirmation
+   * text and passes a timeout overlay to {@code onArmed}.
+   */
+  static Menu.Item entry(
+      String label,
+      Icon icon,
+      Runnable onPress,
+      Options options,
+      boolean highlighted,
+      Consumer<El> onArmed) {
+    State state = state(options, onPress);
+    String id = fullLabel(label, options);
+    boolean armed = highlighted && armed(options, state, id);
+    if (!highlighted && options.confirm != null) {
+      options.confirm.disarm(id);
+    }
+    Runnable choose = press(options, state, id, armed, onPress);
+    if (choose != null && options.confirm != null && !armed) {
+      Runnable arm = choose;
+      choose = (Menu.KeepOpen) arm::run;
+    }
+    Menu.Item entry = Menu.item(armed ? confirmText(options) : label, choose);
     if (icon != null) {
       entry = entry.icon(icon);
     }
-    // shortcut: a menu entry runs at once, without the confirm's second press; picking it from the
-    // overflow menu is already a second step. Upgrade if apps need a confirmation there too.
     if (options.tone == Tone.DANGER || options.confirm != null) {
       entry = entry.danger();
+    }
+    if (armed && onArmed != null) {
+      Confirm confirm = options.confirm;
+      onArmed.accept(el().key("confirm-" + id)
+          .onShownFor(Theme.CURRENT.get().motion().confirm(), () -> confirm.disarm(id)));
     }
     return options.shortcut == null ? entry : entry.shortcut(Menu.shortcutText(options.shortcut));
   }

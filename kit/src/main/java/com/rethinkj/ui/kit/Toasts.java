@@ -95,8 +95,9 @@ public final class Toasts {
 
     /**
      * Builds the element shown in place of the leading icon, such as a square {@link Avatar}, anew
-     * on each build of the view; it takes precedence over {@link #icon(Icon)}, and the toast then
-     * shows no color of its kind. Null for none.
+     * on each build of the view, bounded to a slot of {@link Theme.Sizes#controlLarge}; it takes
+     * precedence over {@link #icon(Icon)}. When {@code kind} is not null, the toast's border takes
+     * the kind's color instead. Null for none.
      */
     public Options mark(Supplier<El> mark) {
       this.mark = mark;
@@ -485,7 +486,12 @@ public final class Toasts {
           .margin(theme.space().s(), 0, 0, 0);
       for (int i = 0; i < options.actions.size(); i++) {
         Action action = options.actions.get(i);
-        actions.child(Toast.action(action.text(), action.onAction(), onClose).key("action-" + i));
+        El button = Toast.action(action.text(), action.onAction(), onClose)
+            .key("action-" + i)
+            .shrink(1);
+        button.style().minWidth = Len.ZERO;
+        button.style().maxWidth = Len.percent(1);
+        actions.child(button);
       }
       body.child(actions);
     }
@@ -504,7 +510,10 @@ public final class Toasts {
         .shrink(0); // as high as its text, also where the stack is higher than the window
     frame.style().maxWidth = Len.px(theme.size().drawer());
     if (options.mark != null) {
-      frame.child(options.mark.get().shrink(0));
+      if (entry.kind != null) {
+        frame.border(theme.size().stroke(), theme.callout().of(entry.kind).mark());
+      }
+      frame.child(markSlot(theme, options.mark.get()));
     } else if (options.icon != null || entry.kind != null) {
       Icon symbol = options.icon != null ? options.icon : Callout.symbol(entry.kind);
       int color = entry.kind != null
@@ -517,6 +526,30 @@ public final class Toasts {
           .child(Icon.Picture.color(Icon.icon(symbol), color)));
     }
     return frame.child(body).child(buttons.alignSelf(Style.Align.START).child(close));
+  }
+
+  /**
+   * Bounds a custom mark to a slot of {@link Theme.Sizes#controlLarge}, so that title and Close
+   * stay in view: an image keeps its proportions, and anything else larger is clipped.
+   */
+  private static El markSlot(Theme theme, El mark) {
+    float slot = theme.size().controlLarge();
+    Style style = mark.style();
+    style.maxWidth = tighter(style.maxWidth, slot);
+    style.maxHeight = tighter(style.maxHeight, slot);
+    // An image's shorter side follows the longer one through its ratio only across the main axis.
+    return (style.aspectRatio < 1 ? col() : row())
+        .maxSize(slot, slot)
+        .minSize(0, 0)
+        .center()
+        .shrink(0)
+        .clip()
+        .child(mark);
+  }
+
+  /** The caller's limit if it is already in pixels and below {@code limit}, else the limit. */
+  private static Len tighter(Len len, float limit) {
+    return len.kind() == Len.Kind.PX && len.value() < limit ? len : Len.px(limit);
   }
 
   /**
