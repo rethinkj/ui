@@ -228,6 +228,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String pressShortcut() {
+    return "Tastenkombination drücken";
+  }
+
+  @Override
   public DayOfWeek firstDayOfWeek() {
     return DayOfWeek.MONDAY;
   }

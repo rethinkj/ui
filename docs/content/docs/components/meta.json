@@ -45,6 +45,7 @@
     "toggle",
     "checkbox",
     "text-field",
+    "kbd",
     "select",
     "combo-box",
     "multi-select",

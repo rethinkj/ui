@@ -1,0 +1,38 @@
+el 0,0 288x132
+  el 12,12 154x18
+    text "Press" 12,13 34x16
+    el label="Ctrl+K" 50,12 55x18
+      el label="Ctrl" 50,12 33x18
+        text "Ctrl" 56,14 21x15
+      el label="K" 85,12 20x18
+        text "K" 91,14 8x15
+    text "to search" 109,13 57x16
+  el 12,38 203x18
+    text "Command palette:" 12,40 104x15
+    el label="Ctrl+Shift+P" 120,38 95x18
+      el label="Ctrl" 120,38 33x18
+        text "Ctrl" 126,40 21x15
+      el label="Shift" 155,38 38x18
+        text "Shift" 161,40 26x15
+      el label="P" 195,38 20x18
+        text "P" 201,40 8x15
+  el 12,64 251x56
+    el 12,64 251x24
+      el 12,64 43x24
+        text "Run" 12,68 24x16
+      el 63,64 200x24
+        el role=textbox label="Run" 63,64 200x24 value="Ctrl+Enter"
+          el 68,67 168x18
+            el label="Ctrl+Enter" 68,67 77x18
+              el label="Ctrl" 68,67 33x18
+                text "Ctrl" 74,69 21x15
+              el label="Enter" 103,67 42x18
+                text "Enter" 109,69 30x15
+          el role=button label="Clear" 240,66 20x20
+            text label="dismiss" "\u{F368}" 242,68 16x16
+    el 12,96 251x24
+      el 12,96 43x24
+        text "Format" 12,100 43x16
+      el 63,96 200x24
+        el role=textbox label="Format" 63,96 200x24
+          text "Press a shortcut" 72,100 182x16
