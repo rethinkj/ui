@@ -34,6 +34,9 @@ import com.rethinkj.ui.window.Windows;
  * @param outsideAll whether the pointer is outside every open window of the runner, also one that
  *     is no drop target; false without a runner, and on Wayland, whose windows' places nobody knows,
  *     outside the drag's own window alone
+ * @param width the width of the element's border box as the last frame shows it, in logical pixels;
+ *     NaN once the element has left the tree, as for {@code x}
+ * @param height the same for its height
  */
 public record Drag(
     Phase phase,
@@ -47,11 +50,46 @@ public record Drag(
     Windows.Handle window,
     float windowX,
     float windowY,
-    boolean outsideAll) {
+    boolean outsideAll,
+    float width,
+    float height) {
 
-  /** A step that knows nothing of the screen, as in a test of a drag handler. */
+  /** A step without the element's current size. */
+  public Drag(
+      Phase phase,
+      float dx,
+      float dy,
+      double x,
+      double y,
+      float screenX,
+      float screenY,
+      boolean outside,
+      Windows.Handle window,
+      float windowX,
+      float windowY,
+      boolean outsideAll) {
+    this(
+        phase,
+        dx,
+        dy,
+        x,
+        y,
+        screenX,
+        screenY,
+        outside,
+        window,
+        windowX,
+        windowY,
+        outsideAll,
+        Float.NaN,
+        Float.NaN);
+  }
+
+  /** A step that knows nothing of the screen or the element's size, as in a test of a drag handler. */
   public Drag(Phase phase, float dx, float dy, double x, double y) {
-    this(phase, dx, dy, x, y, Float.NaN, Float.NaN, false, null, Float.NaN, Float.NaN, false);
+    this(
+        phase, dx, dy, x, y, Float.NaN, Float.NaN, false, null, Float.NaN, Float.NaN, false,
+        Float.NaN, Float.NaN);
   }
 
   /**

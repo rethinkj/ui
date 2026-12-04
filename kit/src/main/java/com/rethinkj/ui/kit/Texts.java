@@ -225,12 +225,22 @@ public interface Texts {
     return "Hide password";
   }
 
+  /** The indicator in a password field while Caps Lock is on. */
+  default String capsLockOn() {
+    return "Caps Lock is on";
+  }
+
   default String increase() {
     return "Increase";
   }
 
   default String decrease() {
     return "Decrease";
+  }
+
+  /** The button of a {@link FileField} that opens its file dialog. */
+  default String browse() {
+    return "Browse";
   }
 
   /** The placeholder of an empty {@link ShortcutField}. */

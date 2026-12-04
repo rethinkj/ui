@@ -1,0 +1,20 @@
+el 0,0 224x120
+  el 12,12 200x96
+    el 12,12 200x42
+      el 12,12 200x16
+        text "Export file" 12,12 62x16
+      el 12,30 200x24
+        el 12,30 200x24
+          text role=textbox label="Export file" placeholder="Choose output file" "exports/orders.csv" 12,30 200x24
+          el #clear role=button label="Clear" 168,32 20x20
+            text label="dismiss" "\u{F368}" 170,34 16x16
+          el #browse role=button label="Browse" 190,32 20x20
+            text label="folder_open" "\u{F42D}" 192,34 16x16
+    el 12,66 200x42
+      el 12,66 200x16
+        text "Backup folder" 12,66 85x16
+      el 12,84 200x24
+        el 12,84 200x24
+          text role=textbox label="Backup folder" placeholder="Choose folder" "backups" 12,84 200x24
+          el #browse role=button label="Browse" 190,86 20x20
+            text label="folder_open" "\u{F42D}" 192,88 16x16

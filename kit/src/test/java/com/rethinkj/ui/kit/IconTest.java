@@ -41,7 +41,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class IconTest {
 
   private static final Theme T = Theme.DARK;
-  private static final int CELL = 200;
+  private static final int CELL = 224;
   private static final int COLUMNS = 4;
   private static final int ROW = 28;
 

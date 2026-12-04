@@ -1,5 +1,6 @@
 package com.rethinkj.ui;
 
+import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,6 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.Examples.Lights;
 import com.rethinkj.ui.motion.Spring;
 import com.rethinkj.ui.render.Pixels;
+import com.rethinkj.ui.render.Scene;
+import com.rethinkj.ui.text.TextLibraries;
+import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -430,6 +434,155 @@ class PresenceTest {
     assertEquals(60, drawnY(back));
     assertEquals(44, drawnY(find(app, "tip")));
     assertFalse(app.isMoving());
+  }
+
+  @Test
+  void aScaledElementSpringsFromItsScaleLeavesTowardsItAndTurnsBackMidWay() {
+    assertThrows(IllegalArgumentException.class, () -> el().scale(0));
+    assertThrows(IllegalArgumentException.class, () -> el().scale(-0.5f));
+    assertThrows(IllegalArgumentException.class, () -> el().scale(Float.NaN));
+    assertThrows(IllegalArgumentException.class, () -> el().scale(Float.POSITIVE_INFINITY));
+
+    boolean[] shown = {false};
+    App<boolean[]> app = new App<>(shown, s -> {
+      El root = el().size(200, 120).onPress(() -> s[0] = !s[0]);
+      if (s[0]) {
+        El panel = el().key("panel")
+            .absolute(20, 60)
+            .size(60, 20)
+            .fill(0xFF26262E)
+            .motion(Spring.SETTLE, false)
+            .scale(0.8f);
+        panel.overlay(
+            el().key("tip").size(40, 20).fill(0xFF3B82F6).side(Side.BOTTOM, Style.Align.START, 4));
+        root.child(panel);
+      }
+      return root;
+    });
+    app.resize(200, 120, 1);
+    app.frame();
+
+    // Enter: from scale 0.8 to 1 around its center; layout and overlays keep their size.
+    toggle(app);
+    El panel = find(app, "panel");
+    assertEquals(0.8f, panel.shownScale());
+    app.advance(0.05);
+    app.frame();
+    float mid = panel.shownScale();
+    assertTrue(mid > 0.8f && mid < 1, "panel mid-enter at scale " + mid);
+    assertEquals(20, panel.x(), "input and focus take the place layout gave");
+    assertEquals(60, panel.width());
+    Scene scene = app.scene();
+    assertEquals(2, scene.count(), "panel and overlay rectangles");
+    assertEquals(60 * mid, scene.get(0, Scene.WIDTH), 1e-4f, "panel drawn scaled");
+    assertEquals(20 * mid, scene.get(0, Scene.HEIGHT), 1e-4f);
+    assertEquals(50, scene.get(0, Scene.X) + scene.get(0, Scene.WIDTH) / 2, 1e-4f, "centered x");
+    assertEquals(70, scene.get(0, Scene.Y) + scene.get(0, Scene.HEIGHT) / 2, 1e-4f, "centered y");
+    assertEquals(40, scene.get(1, Scene.WIDTH), 1e-4f, "overlay of scaled element is not scaled");
+    assertEquals(20, scene.get(1, Scene.HEIGHT), 1e-4f);
+    settle(app);
+    assertEquals(1, panel.shownScale());
+
+    // Exit: back toward 0.8 while fading out, then removed.
+    toggle(app);
+    app.advance(0.05);
+    app.frame();
+    assertTrue(
+        panel.isExiting() && panel.shownScale() < 1 && panel.shownScale() > 0.8f,
+        "panel mid-exit at scale " + panel.shownScale());
+    settle(app);
+    assertNull(find(app, "panel"));
+
+    // Back mid-exit: turns around from its current scale and settles at 1.
+    toggle(app);
+    settle(app);
+    toggle(app);
+    app.advance(0.08);
+    app.frame();
+    El leaving = find(app, "panel");
+    float scale = leaving.shownScale();
+    float opacity = leaving.opacity();
+    assertTrue(scale > 0.8f && scale < 1, "leaving at scale " + scale);
+    toggle(app);
+    El back = find(app, "panel");
+    assertFalse(back.isExiting());
+    assertEquals(scale, back.shownScale());
+    assertEquals(opacity, back.opacity());
+    settle(app);
+    assertEquals(1, back.shownScale());
+    assertFalse(app.isMoving());
+  }
+
+  @Test
+  void aScaledElementIsCutWhereItMeetsTheClipAroundIt() {
+    App<Void> app = new App<>(
+        null,
+        s -> el().size(150, 50)
+            .radius(12)
+            .clip()
+            .child(el().size(150, 50)
+                .clip()
+                .child(el().key("panel")
+                    .absolute(0, 0)
+                    .size(200, 50)
+                    .clip()
+                    .child(el().absolute(160, 10).size(20, 20).fill(0xFF3B82F6))
+                    .child(el().absolute(80, 10).size(10, 20).fill(0xFF3B82F6)))));
+    app.resize(150, 50, 1);
+    app.frame();
+    El panel = find(app, "panel");
+
+    // The first square lies beyond the viewport at rest and inside it at half size around x = 100.
+    panel.shownScale(0.5f);
+    Scene scene = Scene.of(app.tree(), 1);
+    assertEquals(2, scene.count());
+    assertEquals(130, scene.get(0, Scene.X), 1e-3f);
+    assertEquals(10, scene.get(0, Scene.WIDTH), 1e-3f);
+    int clip = scene.getInt(0, Scene.CLIP);
+    assertEquals(150, scene.clipGet(clip, Scene.X) + scene.clipGet(clip, Scene.WIDTH), 1e-3f);
+
+    // Grown, the second square still meets the rounded viewport beyond the square clip.
+    panel.shownScale(2);
+    scene = Scene.of(app.tree(), 1);
+    assertEquals(1, scene.count());
+    boolean rounded = false;
+    for (int c = scene.getInt(0, Scene.CLIP); c != 0; c = scene.clipParent(c)) {
+      rounded |= scene.clipGet(c, Scene.RADIUS) > 0;
+    }
+    assertTrue(rounded, "the viewport's rounded corners clip the grown panel");
+  }
+
+  @Test
+  void rendersAScaledElementMidEnter() {
+    TextLibraries.assumeLoaded();
+    boolean[] shown = {false};
+    App<boolean[]> app = new App<>(shown, s -> {
+      El root = el().size(200, 120).fill(0xFF101014).onPress(() -> s[0] = true);
+      if (s[0]) {
+        root.child(col()
+            .key("panel")
+            .absolute(30, 30)
+            .size(140, 60)
+            .center()
+            .radius(10)
+            .fill(0xFF26262E)
+            .border(2, 0xFF60A5FA)
+            .motion(Spring.SETTLE)
+            .scale(0.8f)
+            .child(El.text("Saved").fontSize(14).color(0xFFE4E4E7)));
+      }
+      return root;
+    });
+    app.textRendering(TextRendering.LINUX);
+    app.resize(200, 120, 1);
+    app.frame();
+    toggle(app);
+    app.advance(0.06);
+    app.frame();
+    El panel = find(app, "panel");
+    assertTrue(panel.shownScale() > 0.8f && panel.shownScale() < 1);
+    Headless.Frame frame = app.render();
+    Golden.assertMatches("scale-enter", frame.pixels(), frame.tree());
   }
 
   private static void toggle(App<?> app) {

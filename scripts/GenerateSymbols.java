@@ -57,7 +57,7 @@ public class GenerateSymbols {
       text_asterisk text_period_asterisk text_bullet_list_ltr text_case_title timer
       select_all_on text_whole_word text_wrap weather_moon
       speaker_2 speaker_mute mic mic_off previous next weather_sunny desktop brightness_high wifi_1
-      bluetooth power sign_out window_console alert_off apps
+      bluetooth power sign_out window_console alert_off apps keyboard_shift_uppercase
       """;
 
   public static void main(String[] args) throws IOException {

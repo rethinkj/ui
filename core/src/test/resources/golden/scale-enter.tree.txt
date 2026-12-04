@@ -1,0 +1,3 @@
+el 0,0 200x120
+  el #panel 30,30 140x60
+    text "Saved" 80,52 40x17

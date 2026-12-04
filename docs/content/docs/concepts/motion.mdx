@@ -39,6 +39,8 @@ When a keyed element with `.motion(...)` is removed from the tree, it stays in p
 
 Add `.slide(x, y)` to also offset an entering element by `x, y` logical pixels from its layout position and spring it into place, then slide it back out by the same offset while it fades out. Re-adding the element mid-exit reverses smoothly from its current position and opacity. The slide only moves what is drawn: pointer input and focus use the layout position.
 
+Add `.scale(from)` to scale an entering element from `from` times its size around the center of its drawn box to `1`, then scale it back toward `from` while it fades out. Like `.slide(...)`, it reverses cleanly mid-exit and only changes what is drawn, not layout, pointer input, focus, or overlays. The snippet below combines both.
+
 ```java snippet="motion-slide"
 ```
 

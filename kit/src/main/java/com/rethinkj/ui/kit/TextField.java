@@ -11,6 +11,7 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Scrollbars;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.WindowState;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -382,6 +383,12 @@ public final class TextField {
    * field. It is disabled with the field and without a
    * handler; a read-only field shows its password too.
    *
+   * <p>While an editable field or its button has the focus in an active window and {@link
+   * WindowState#capsLock} is on,
+   * a Caps Lock icon ({@code role=status}, {@link Texts#capsLockOn}) appears inside the frame to
+   * the left of the button in the warning status color and widens the field's right padding so text
+   * does not run under it.
+   *
    * @param field a field of {@link #textField} or {@link #passwordField}
    * @param revealed whether the string shows, from the app's state
    * @param onToggle runs on a press of the button; the app flips its state. Null disables it
@@ -400,10 +407,39 @@ public final class TextField {
     }
     El box = FieldActions.embed(theme, field, button, theme.size().control());
     if (field.onEdit() != null) { // the frame keeps its focused look while the button has the focus
+      El capsLock = null;
+      float focusedPaddingRight = 0;
+      WindowState window = WindowState.CURRENT.get();
+      // An inactive window hears no Caps Lock change, so its hint could be stale.
+      if (!field.isReadOnly() && window.active() && window.capsLock()) {
+        float inset = theme.space().xs();
+        float iconSize = theme.size().icon();
+        float right = inset + FieldActions.size(theme) + inset;
+        Len height = field.style().height;
+        float side =
+            height.kind() == Len.Kind.PX ? height.value() : theme.size().control();
+        capsLock = icon(Symbol.KEYBOARD_SHIFT_UPPERCASE, Icon.Variant.WARNING)
+            .role("status")
+            .label(Texts.CURRENT.get().capsLockOn())
+            .inert();
+        Style at = capsLock.style();
+        at.display = Style.Display.NONE;
+        at.position = Style.Position.ABSOLUTE;
+        at.right = Len.px(right);
+        at.top = Len.px((side - iconSize) / 2);
+        box.child(capsLock);
+        focusedPaddingRight = right + iconSize + inset;
+      }
+      El hint = capsLock;
+      float paddingRight = focusedPaddingRight;
       box.whenFocusWithin(e -> {
         // An invalid field (#invalid, also set after this by a form) keeps its danger border.
         if (field.borderColor() != theme.status().danger()) {
           edge(theme, field, theme.accent().color(), theme.accent().color());
+        }
+        if (hint != null) {
+          hint.style().display = Style.Display.FLEX;
+          field.style().paddingRight = Len.px(paddingRight);
         }
       });
     }

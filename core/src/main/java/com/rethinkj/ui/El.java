@@ -100,6 +100,8 @@ public final class El {
   private float slideY;
   private float shownSlideX;
   private float shownSlideY;
+  private float scaleFrom = 1;
+  private float shownScale = 1;
   private float opacity = 1;
   private float targetOpacity = 1; // as the view set it, which motion springs towards
   private float arcStart;
@@ -4186,7 +4188,8 @@ public final class El {
    * {@link #key} that a rebuild leaves out fades out where it was, with everything below it, and
    * is then removed. Until then it stays in the tree, marked {@link #isExiting}, and takes no part
    * in layout or input. If it comes back before, it goes on from where it is. Combine with {@link
-   * #slide} to slide an element in from an offset and back out as it leaves.
+   * #slide} to slide an element in from an offset and back out as it leaves, or with {@link #scale}
+   * to scale it around its center.
    *
    * @param spring how to move, or null to change at once
    */
@@ -4227,6 +4230,24 @@ public final class El {
     }
     this.slideX = x;
     this.slideY = y;
+    return this;
+  }
+
+  /**
+   * Scales this element's enter and exit transition from {@code from} times its size around the
+   * center of its drawn box when it also has {@link #motion}: an element that fades in starts at
+   * that scale and springs to {@code 1} with the same spring; a keyed element that leaves scales
+   * back toward {@code from} while it fades out; coming back mid-way goes on from where it is. The
+   * scale only changes what is drawn: pointer input, focus and overlays take the place layout gave.
+   * Without {@link #motion} it does nothing.
+   *
+   * @param from starting and exiting scale factor, finite and greater than 0
+   */
+  public El scale(float from) {
+    if (!Float.isFinite(from) || from <= 0) {
+      throw new IllegalArgumentException("scale factor must be finite and positive, was " + from);
+    }
+    this.scaleFrom = from;
     return this;
   }
 
@@ -5394,6 +5415,25 @@ public final class El {
   void shownSlide(float x, float y) {
     this.shownSlideX = x;
     this.shownSlideY = y;
+  }
+
+  /** The starting and exiting scale factor of {@link #scale}. */
+  float scaleFrom() {
+    return scaleFrom;
+  }
+
+  /**
+   * The scale factor around its drawn box's center that {@link #scale} draws this element and
+   * everything inside it at in the frame shown, {@code 1} at rest. It only changes what is drawn:
+   * input, focus and overlays take the place layout gave.
+   */
+  public float shownScale() {
+    return shownScale;
+  }
+
+  /** Writes the scale factor {@link Animator} shows in this frame. */
+  void shownScale(float scale) {
+    this.shownScale = scale;
   }
 
   /**

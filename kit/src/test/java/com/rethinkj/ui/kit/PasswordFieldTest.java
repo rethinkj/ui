@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.TextField.passwordField;
 import static com.rethinkj.ui.kit.TextField.revealable;
+import static com.rethinkj.ui.kit.TextField.textField;
 import static com.rethinkj.ui.kit.Workbench.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -13,6 +14,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.Side;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -191,5 +193,82 @@ class PasswordFieldTest {
       assertEquals("Show password", app.focused().label());
       assertEquals(T.status().danger(), find(app, "pw").borderColor(), "its button focused");
     }
+  }
+
+  @Test
+  void theCapsLockHintShowsOnlyWhileFocusedAndCapsLockIsOn() throws IOException {
+    class FormState {
+      String user = "";
+      String password = "";
+      boolean revealed;
+    }
+    App<FormState> app = new App<>(
+        new FormState(),
+        s -> col()
+            .padding(16)
+            .gap(8)
+            .children(
+                revealable(
+                    passwordField(s.password, "Password", v -> s.password = v).key("pw"),
+                    s.revealed,
+                    () -> s.revealed = !s.revealed),
+                textField(s.user, "User", v -> s.user = v).key("user")));
+    app.textRendering(TextRendering.LINUX);
+
+    Script.run(
+        "size 300 100 scale 2\nframe\npress #pw\ntype \"hunter2\"\nkey ArrowLeft shift\nframe",
+        app,
+        out);
+    assertFalse(app.tree().dump().contains("role=status"), "Caps Lock starts off");
+    assertEquals(T.size().control(), find(app, "pw").padding(Side.RIGHT));
+
+    Script.run("key CapsLock\nframe", app, out);
+    assertEquals("pw", app.focused().key(), "toggling Caps Lock keeps focus in the field");
+    assertTrue(
+        line(app, "#pw").endsWith("password focused caret 6 anchor 7"),
+        "toggling Caps Lock keeps caret and selection intact: " + line(app, "#pw"));
+    String hintLine = line(app, "role=status");
+    assertTrue(
+        hintLine.contains("label=\"Caps Lock is on\"") && hintLine.contains(" 176,20 16x16"),
+        hintLine);
+    assertTrue(
+        find(app, "pw").padding(Side.RIGHT) > T.size().control(),
+        "right padding widens while the hint shows");
+
+    Script.run("key CapsLock\nframe", app, out);
+    assertFalse(app.tree().dump().contains("role=status"), "toggling Caps Lock off removes hint");
+    assertEquals("pw", app.focused().key());
+    assertTrue(line(app, "#pw").endsWith("password focused caret 6 anchor 7"), line(app, "#pw"));
+    assertEquals(T.size().control(), find(app, "pw").padding(Side.RIGHT));
+
+    // Down half toggles on; up half alone leaves it on.
+    Script.run("key CapsLock down\nframe\nkey CapsLock up\nframe", app, out);
+    assertTrue(line(app, "role=status").contains(" 176,20 16x16"), line(app, "role=status"));
+
+    // Focus elsewhere hides the hint while Caps Lock stays on.
+    Script.run("focus #user\nframe", app, out);
+    assertEquals("user", app.focused().key());
+    El hint = findStatus(app.tree());
+    assertTrue(
+        hint != null && !hint.isPlaced(), "hint is hidden when focus leaves the password field");
+    assertEquals(T.size().control(), find(app, "pw").padding(Side.RIGHT));
+
+    // Returning focus while Caps Lock is still on shows it again.
+    Script.run("focus #pw\nframe", app, out);
+    hint = findStatus(app.tree());
+    assertTrue(hint != null && hint.isPlaced(), "hint returns with focus");
+  }
+
+  private static El findStatus(El root) {
+    if ("status".equals(root.role())) {
+      return root;
+    }
+    for (El child : root.children()) {
+      El found = findStatus(child);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
   }
 }
