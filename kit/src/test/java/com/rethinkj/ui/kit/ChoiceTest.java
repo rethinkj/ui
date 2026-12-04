@@ -263,6 +263,40 @@ class ChoiceTest {
         85, value[0], "dragging onto the shown detent selects it despite the narrower rail");
   }
 
+  @Test
+  void aSliderDragWithQueuedMovesMapsAgainstTheDrawnTrackWidth() throws IOException {
+    int[] value = {0};
+    App<Object> app = new App<>(
+        new Object(),
+        x -> col()
+            .child(Slider.slider(
+                    value[0],
+                    0,
+                    100,
+                    1,
+                    v -> value[0] = v,
+                    Slider.options()
+                        .detents(85)
+                        .readout(v -> v == 0 ? "Mute" : v == 100 ? "Max" : v + " decibels"))
+                .w(240)));
+    run(app, "");
+    float[] rail = StructureTest.rect(StructureTest.line(app.tree().dump(), "x4"));
+    float y = rail[1] + rail[3] / 2;
+    float tickX = rail[0] + rail[2] * 85 / 100f;
+    // Queue the whole drag in one frame: the first move selects 85 and narrows the track,
+    // which has not been drawn yet, so the next move must still map against the drawn rail.
+    run(
+        app,
+        String.join(
+            "\n",
+            "down " + (tickX - 16) + "," + y,
+            "move " + (tickX - 4) + "," + y,
+            "move " + tickX + "," + y,
+            "up " + tickX + "," + y));
+    assertEquals(
+        85, value[0], "queued moves in one frame keep mapping against the drawn track width");
+  }
+
   /** As WAI-ARIA's radio group: with none checked, Space checks the first; then nothing more. */
   @Test
   void spaceChecksTheFirstChoiceOfAGroupWithoutOne() throws IOException {

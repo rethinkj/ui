@@ -9,8 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Image;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -346,6 +348,88 @@ class ToastTest {
     assertTrue(finished.contains("role=img label=\"prod-eu\""), finished);
     assertFalse(finished.contains("label=\"arrow_download\""), "mark wins over icon:\n" + finished);
     assertTrue(finished.contains("#action-0 role=button label=\"Inspect\""), finished);
+  }
+
+  @Test
+  void structuredToastBoundsLongActionLargeMarkAndShowsKindBorder() throws IOException {
+    Image large = Image.of(new Pixels(128, 256, new byte[128 * 256 * 4]));
+    String longAction = "Open in the default application";
+
+    StackState state = new StackState();
+    state.toasts.show(
+        Callout.Kind.DANGER,
+        "Export failed",
+        Toasts.options()
+            .mark(() -> El.image(large).key("mark-img").label("Preview"))
+            .text("Check disk permissions.")
+            .action(longAction, () -> state.action = "open"));
+    state.toasts.show(
+        Callout.Kind.SUCCESS,
+        "Synced",
+        Toasts.options().mark(() -> Avatar.avatar("prod-eu").key("mark-avatar")));
+    state.toasts.show(
+        null, "Note", Toasts.options().mark(() -> Avatar.avatar("staging").key("mark-neutral")));
+
+    App<StackState> app = stackApp(state);
+    Script.run("size 240 320 scale 2\nframe\nadvance 0.3\nframe\n", app, out);
+    String dump = app.tree().dump();
+
+    // Long single action shrinks inside the narrow 240px toast and shortens with tooltip.
+    assertTrue(rightOf(dump, "#toast-1") <= 240 - 16, dump);
+    assertTrue(rightOf(dump, "\"Export failed\"") <= rightOf(dump, "#toast-1"), dump);
+    assertTrue(rightOf(dump, "#action-0") <= rightOf(dump, "#toast-1"), dump);
+    assertTrue(rightOf(dump, "#close-1") <= rightOf(dump, "#toast-1"), dump);
+    El action = findOverlay(app.tree(), "action-0");
+    assertNotNull(action, dump);
+    assertTrue(action.children().getFirst().text().shortened(), dump);
+    Script.run("move #action-0\nframe\nadvance 1\nframe\n", app, out);
+    assertTrue(
+        app.tree().dump().contains("role=tooltip label=\"" + longAction + "\""),
+        app.tree().dump());
+
+    // Large 256px image mark is bounded to controlLarge; default Avatar fits unchanged.
+    float slot = Theme.DARK.size().controlLarge();
+    El markImg = findOverlay(app.tree(), "mark-img");
+    assertNotNull(markImg, dump);
+    assertEquals(slot, markImg.height(), 0.5f, "a tall image fills the slot's height");
+    assertEquals(slot / 2, markImg.width(), 0.5f, "and keeps its proportions");
+    El markAvatar = findOverlay(app.tree(), "mark-avatar");
+    assertNotNull(markAvatar, dump);
+    assertEquals(Theme.DARK.size().control(), markAvatar.width(), 0.5f);
+    assertEquals(Theme.DARK.size().control(), markAvatar.height(), 0.5f);
+
+    // Frame border with mark reflects the toast's kind, and stays neutral when kind is null.
+    assertEquals(
+        Theme.DARK.callout().of(Callout.Kind.DANGER).mark(),
+        findOverlay(app.tree(), "toast-1").borderColor());
+    assertEquals(
+        Theme.DARK.callout().of(Callout.Kind.SUCCESS).mark(),
+        findOverlay(app.tree(), "toast-2").borderColor());
+    assertEquals(
+        Theme.DARK.border().control(), findOverlay(app.tree(), "toast-3").borderColor());
+
+    // Pressing the shortened action still runs its handler and closes the toast.
+    Script.run("press #action-0\nframe\nadvance 0.3\nframe\n", app, out);
+    assertEquals("open", state.action);
+  }
+
+  private static El findOverlay(El el, String key) {
+    if (key.equals(el.key())) {
+      return el;
+    }
+    for (El child : el.children()) {
+      El found = findOverlay(child, key);
+      if (found != null) {
+        return found;
+      }
+    }
+    for (El overlay : el.overlays()) {
+      El found = findOverlay(overlay, key);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
   }
 
   private static float rightOf(String dump, String key) {

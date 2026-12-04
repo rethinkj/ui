@@ -1,0 +1,1 @@
+- Fixed `Drag.width` and `Drag.height`, which gave a size never drawn when several pointer moves queued in one frame: they now give the size the last drawn frame shows, so a `Slider` drag whose `readout` changes width selects what is under the pointer.
