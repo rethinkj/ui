@@ -229,6 +229,40 @@ class ChoiceTest {
     assertEquals(10, offGrid[0], "End does not drop a detent at max back to the last stop");
   }
 
+  @Test
+  void aSliderDragStillHitsADetentWhenTheReadoutWidensMidDrag() throws IOException {
+    int[] value = {0};
+    App<Object> app = new App<>(
+        new Object(),
+        x -> col()
+            .child(Slider.slider(
+                    value[0],
+                    0,
+                    100,
+                    1,
+                    v -> value[0] = v,
+                    Slider.options()
+                        .detents(85)
+                        .readout(v -> v == 0 ? "Mute" : v == 100 ? "Max" : v + " decibels"))
+                .w(240)));
+    run(app, "");
+    float[] startRail = StructureTest.rect(StructureTest.line(app.tree().dump(), "x4"));
+    float y = startRail[1] + startRail[3] / 2;
+    // Start dragging from min ("Mute") into the middle so the readout widens and narrows the rail.
+    run(
+        app,
+        "down " + startRail[0] + "," + y + "\nmove " + (startRail[0] + startRail[2] / 2) + "," + y);
+    float[] narrowRail = StructureTest.rect(StructureTest.line(app.tree().dump(), "x4"));
+    assertTrue(
+        narrowRail[2] < startRail[2],
+        "readout widening mid-drag narrows the rail: " + narrowRail[2] + " vs " + startRail[2]);
+    // Drag onto the visible 85 detent tick on the narrowed rail and release.
+    float detentX = narrowRail[0] + narrowRail[2] * 85 / 100f;
+    run(app, "move " + detentX + "," + y + "\nup " + detentX + "," + y);
+    assertEquals(
+        85, value[0], "dragging onto the shown detent selects it despite the narrower rail");
+  }
+
   /** As WAI-ARIA's radio group: with none checked, Space checks the first; then nothing more. */
   @Test
   void spaceChecksTheFirstChoiceOfAGroupWithoutOne() throws IOException {

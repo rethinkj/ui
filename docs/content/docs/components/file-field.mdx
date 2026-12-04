@@ -1,0 +1,33 @@
+---
+title: FileField
+description: A path field with a Browse button that opens the system file dialog.
+---
+
+`FileField.fileField` is a [text field](/docs/components/text-field) for a path with a Browse button inside its frame. The button opens the [`FileDialog`](/api/com/rethinkj/ui/FileDialog.html) you pass through `App.fileDialog`: open a file, save a file, or choose a folder, with the dialog's filters. Users can also type or paste a path.
+
+Javadoc: [`FileField`](/api/com/rethinkj/ui/kit/FileField.html).
+
+<Shot src="examples/docs/file-field/view-{theme}" alt="A form with an Export file field showing exports/orders.csv with Clear and Browse buttons, and a Backup folder field showing backups with a Browse button" />
+
+## Example
+
+```java snippet="file-field-state"
+```
+
+```java snippet="file-field"
+```
+
+`FileField.options()` sets a `placeholder`, `clearable()` for a Clear button while the path is not empty, and `onError` for what the dialog reports when it cannot open. A null handler, or a [`Prop`](/docs/concepts/editing#components-that-take-a-prop) that cannot be written, disables the field and its buttons.
+
+Browsing starts in the folder of the current path, a relative one taken from the working directory, when that folder exists and the dialog sets none. A dialog that allows several files (`many()`) is refused, since the field holds one path.
+
+## Keyboard
+
+**Tab** moves from the text to the Clear button, then to Browse. A click on a button leaves the focus in the field, and Clear puts it back there also when pressed by key. In a [Form](/docs/components/form), an error gives the field its danger border.
+
+## In a script
+
+A script never opens the system's dialog: a `dialog "<path>"` or `dialog cancel` step answers the next one ([Scripts](/docs/testing/scripts#system-dialogs-and-file-drops)). The buttons are `role=button` labeled `Clear` and `Browse`:
+
+```text file="examples/src/test/resources/golden/docs/file-field/view.tree.txt" start="role=textbox label=\"Export file\"" count="5"
+```

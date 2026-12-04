@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -442,6 +444,159 @@ class CommandPaletteTest {
     Studio.assertScript("palette", theme, scale, 720, 400, out, "commands");
     String typed = Studio.tree(out, "palette", theme, scale, "typed");
     assertTrue(ComboBoxTest.options(typed).getFirst().startsWith("File: Export"), typed);
+  }
+
+  @Test
+  void scopeTabsAndTrailingRowActionsWorkAndMatchStoredImage() throws IOException {
+    CommandPalette.State palette = new CommandPalette.State();
+    List<String> events = new ArrayList<>();
+    List<FilterList.Entry> commands = List.of(
+        FilterList.entry("Query: Run", () -> events.add("cmd:run")).shortcut("Ctrl+Enter"),
+        FilterList.entry("Query: Format", () -> events.add("cmd:format")));
+    List<FilterList.Entry> tables = List.of(
+        FilterList.entry("orders", () -> events.add("open:orders"))
+            .symbol(Symbol.TABLE)
+            .detail("public")
+            .actions(List.of(
+                new FilterList.Action(Symbol.PIN, "Pin orders", () -> events.add("pin:orders")))),
+        FilterList.entry("customers", () -> events.add("open:customers"))
+            .symbol(Symbol.TABLE)
+            .detail("public")
+            .actions(List.of(new FilterList.Action(
+                Symbol.PIN, "Pin customers", () -> events.add("pin:customers")))));
+    List<FilterList.Entry> queries =
+        List.of(FilterList.entry("monthly_revenue", () -> events.add("open:monthly_revenue"))
+            .symbol(Symbol.DOCUMENT));
+    List<CommandPalette.Source> sources = List.of(
+        new CommandPalette.Source("@", "to open a table", FilterList.Entries.of(tables))
+            .scope("Tables"),
+        new CommandPalette.Source("#", "to open a query", FilterList.Entries.of(queries))
+            .scope("Queries"));
+    App<CommandPalette.State> target = new App<>(
+            palette,
+            p -> col()
+                .wFull()
+                .hFull()
+                .fill(Theme.CURRENT.get().surface().window())
+                .onKey(CommandPalette.keys(p))
+                .overlay(CommandPalette.palette(p, commands, sources)))
+        .provide(Theme.CURRENT, s -> Theme.DARK);
+    target.textRendering(TextRendering.LINUX);
+
+    String script = Files.readString(Path.of("src/test/resources/scripts/palette-scopes.txt"));
+    Path dir = out.resolve("scopes");
+    List<Path> files = Script.run(script, target, dir);
+    Golden.assertSnaps("palette-scopes-dark-2x-", files, "tables");
+
+    String tablesTree = Files.readString(dir.resolve("tables.tree.txt"));
+    assertTrue(tablesTree.contains("role=radiogroup label=\"Scope\""), tablesTree);
+    assertTrue(line(tablesTree, "role=radio label=\"Tables\"").contains(" checked"), tablesTree);
+    assertEquals(List.of("orders", "customers"), ComboBoxTest.options(tablesTree));
+
+    String commandsTree = Files.readString(dir.resolve("commands.tree.txt"));
+    assertTrue(
+        line(commandsTree, "role=radio label=\"Commands\"").contains(" checked"), commandsTree);
+    assertEquals(List.of("Query: Run", "Query: Format"), ComboBoxTest.options(commandsTree));
+
+    String pinnedTree = Files.readString(dir.resolve("pinned.tree.txt"));
+    assertTrue(pinnedTree.contains("#palette"), "action leaves palette open: " + pinnedTree);
+    assertTrue(
+        line(pinnedTree, "role=textbox").contains(" focused"),
+        "action keeps field focused: " + pinnedTree);
+
+    String chosenTree = Files.readString(dir.resolve("chosen.tree.txt"));
+    assertFalse(chosenTree.contains("#palette"), "Enter chose the row: " + chosenTree);
+    assertFalse(palette.isOpen());
+    assertEquals(List.of("pin:orders", "open:orders"), events);
+  }
+
+  @Test
+  void scopeTabsPreserveQueryCaretAndSecondaryPressDoesNotChoose() throws IOException {
+    CommandPalette.State palette = new CommandPalette.State();
+    List<String> events = new ArrayList<>();
+    List<FilterList.Entry> commands = List.of(
+        FilterList.entry("Open orders", () -> events.add("cmd:orders")),
+        FilterList.entry(
+            "Ask name",
+            () ->
+                palette.ask(CommandPalette.Stage.input("Name", "", v -> events.add("ask:" + v)))));
+    List<FilterList.Entry> tables =
+        List.of(FilterList.entry("orders", () -> events.add("table:orders"))
+            .onSecondaryPress((x, y) -> events.add("secondary:orders")));
+    List<FilterList.Entry> queries =
+        List.of(FilterList.entry("orders_daily", () -> events.add("query:orders_daily")));
+    List<FilterList.Entry> lines = List.of(FilterList.entry("line 1", () -> events.add("line:1")));
+    CommandPalette.Source tableSource = new CommandPalette.Source(
+            "@", "to open a table", FilterList.Entries.of(tables))
+        .scope("Tables")
+        .everywhere("Tables");
+    assertEquals("Tables", tableSource.scope(), "everywhere preserves scope");
+    assertThrows(IllegalArgumentException.class, () -> tableSource.scope("  "));
+    assertThrows(
+        NullPointerException.class, () -> new FilterList.Action(Symbol.PIN, null, () -> {}));
+
+    List<CommandPalette.Source> sources = List.of(
+        tableSource,
+        new CommandPalette.Source("#", "to open a query", FilterList.Entries.of(queries))
+            .scope("Queries"),
+        new CommandPalette.Source(":", "to go to a line", FilterList.Entries.of(lines)));
+    App<CommandPalette.State> target =
+        new App<>(palette, p -> col().overlay(CommandPalette.palette(p, commands, sources)));
+
+    // Type query, switch via Tab and Shift+Tab wrapping around, verify caret stays at the end.
+    palette.open();
+    String tree = run(target, "size 560 320\nframe\ntype \"ord\"");
+    assertTrue(line(tree, "role=radio label=\"Commands\"").contains(" checked"), tree);
+
+    tree = run(target, "key Tab");
+    assertEquals("@ord", palette.text());
+    assertTrue(line(tree, "role=radio label=\"Tables\"").contains(" checked"), tree);
+    assertTrue(line(tree, "role=textbox").contains(" focused caret 4"), tree);
+    run(target, "key Z control"); // the switch is an edit of the field
+    assertEquals("ord", palette.text());
+    run(target, "key Tab");
+
+    // Secondary press on the option runs only onSecondaryPress, keeping palette open & focused.
+    tree = run(target, "press role=option label=\"orders\" right");
+    assertEquals(List.of("secondary:orders"), events);
+    assertTrue(palette.isOpen());
+    assertTrue(line(tree, "role=textbox").contains(" focused"), tree);
+
+    // Clicking a scope tab switches prefix, keeps query and focus, and places caret at end.
+    tree = run(target, "press role=radio label=\"Queries\"");
+    assertEquals("#ord", palette.text());
+    assertTrue(line(tree, "role=radio label=\"Queries\"").contains(" checked"), tree);
+    assertTrue(line(tree, "role=textbox").contains(" focused caret 4"), tree);
+    tree = run(target, "type \"e\"");
+    assertEquals("#orde", palette.text());
+    assertEquals(List.of("orders_daily"), ComboBoxTest.options(tree));
+
+    // Tab from last scope wraps to Commands; Shift+Tab wraps back to Queries.
+    tree = run(target, "key Tab");
+    assertEquals("orde", palette.text());
+    assertTrue(line(tree, "role=radio label=\"Commands\"").contains(" checked"), tree);
+    tree = run(target, "key Tab shift");
+    assertEquals("#orde", palette.text());
+    assertTrue(line(tree, "role=radio label=\"Queries\"").contains(" checked"), tree);
+
+    // Unscoped source leaves all scope tabs unchecked; Tab moves to Commands keeping query.
+    palette.open(":12");
+    target.invalidate();
+    tree = run(target, "");
+    assertTrue(
+        tree.lines()
+            .filter(l -> l.contains("role=radio "))
+            .allMatch(l -> l.contains("checked=false")),
+        tree);
+    tree = run(target, "key Tab");
+    assertEquals("12", palette.text());
+    assertTrue(line(tree, "role=radio label=\"Commands\"").contains(" checked"), tree);
+
+    // A Stage hides the scope tabs.
+    palette.open("Ask");
+    target.invalidate();
+    tree = run(target, "key Enter");
+    assertFalse(tree.contains("role=radiogroup"), tree);
   }
 
   private String run(App<?> target, String steps) throws IOException {

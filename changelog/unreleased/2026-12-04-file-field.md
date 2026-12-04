@@ -1,0 +1,1 @@
+- Added `FileField`, a path field with a Browse button that opens a `FileDialog` (open, save or folder): `FileField.fileField(app, dialog, path, onChange)` or with a `Prop`, and `FileField.options()` for a placeholder, a Clear button and dialog errors.

@@ -228,6 +228,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String browse() {
+    return "Durchsuchen";
+  }
+
+  @Override
   public String pressShortcut() {
     return "Tastenkombination drücken";
   }
@@ -425,6 +430,11 @@ public class GermanTexts implements Texts {
   @Override
   public String commands() {
     return "Befehle";
+  }
+
+  @Override
+  public String scope() {
+    return "Bereich";
   }
 
   @Override

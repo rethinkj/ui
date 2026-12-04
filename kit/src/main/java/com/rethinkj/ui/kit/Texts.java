@@ -238,6 +238,11 @@ public interface Texts {
     return "Decrease";
   }
 
+  /** The button of a {@link FileField} that opens its file dialog. */
+  default String browse() {
+    return "Browse";
+  }
+
   /** The placeholder of an empty {@link ShortcutField}. */
   default String pressShortcut() {
     return "Press a shortcut";
@@ -419,6 +424,11 @@ public interface Texts {
 
   default String commands() {
     return "Commands";
+  }
+
+  /** The command palette's scope tabs. */
+  default String scope() {
+    return "Scope";
   }
 
   /** The command palette's field, before the prefixes of its other sources. */
