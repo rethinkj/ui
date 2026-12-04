@@ -2335,7 +2335,12 @@ public final class Text implements Measure {
 
     /** The colors of the glyphs of characters {@code from} to {@code to}, or null. */
     int[] colors(int from, int to) {
-      return colors == null ? null : Arrays.copyOfRange(colors, glyphAt[from], glyphAt[to]);
+      if (colors == null) {
+        return null;
+      }
+      int gFrom = glyphAt[from];
+      int gTo = glyphAt[to];
+      return gFrom == 0 && gTo == colors.length ? colors : Arrays.copyOfRange(colors, gFrom, gTo);
     }
 
     /** The width of characters {@code from} to {@code to}, without the white space at the end. */
