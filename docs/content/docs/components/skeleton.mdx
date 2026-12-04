@@ -1,0 +1,31 @@
+---
+title: Skeleton
+description: Pulsing loading placeholders for text lines, paragraphs, rectangles, and circular avatars.
+---
+
+`Skeleton` renders subtle, pulsing placeholder shapes that hold the exact dimensions of asynchronous content while it loads, preventing layout shifts when the real view arrives. Every shape uses `Theme.Surfaces.pressed()` so it blends into cards, lists, bands, and popovers in both light and dark themes, and takes no focus or input. For measurable progress or a compact indicator inside a button, use [Progress](/docs/components/progress).
+
+Javadoc: [`Skeleton`](/api/com/rethinkj/ui/kit/Skeleton.html).
+
+<Shot src="examples/docs/skeleton/view-{theme}" alt="A loading card with a circular avatar skeleton, two text-line skeletons beside it, a three-line paragraph skeleton with a shorter last line, and a rectangular media skeleton below" />
+
+## Example
+
+```java snippet="skeleton"
+```
+
+| Method | Description |
+| --- | --- |
+| `line(width)` | Single text-line placeholder of `width` logical pixels and `Theme.Type.body()` height with `Theme.Radii.small()` corners |
+| `lines(count)` | Stack of `count` text-line placeholders spaced by `Theme.Spacing.s()`, `Theme.Sizes.field()` wide unless you set a width (`.wFull()` fills a column, `.grow(1).shrink(1)` the rest of a row); when `count > 1`, the last line is 60 % wide |
+| `rect(width, height)` | Rectangular placeholder of exact dimensions with `Theme.Radii.medium()` corners |
+| `circle(size)` | Circular placeholder of `size` diameter |
+
+Shapes pulse smoothly in opacity over `Theme.Motion.progress()` seconds (`El.cycle`), starting at full opacity at phase 0 so headless renders without an `App` show the resting skeleton deterministically. No shape shrinks below the size it is given. Chain `.wFull()`, `.grow(1)`, `.h(...)`, or `.radius(...)` to adapt a placeholder to its slot.
+
+## In a tree dump
+
+Each skeleton (and the outer column of `lines`) appears as `role=status` with `busy` and `Texts.busy()` (`"Loading"`) as its label:
+
+```text file="examples/src/test/resources/golden/docs/skeleton/view.tree.txt" start="role=status" count="9"
+```

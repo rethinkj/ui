@@ -19,4 +19,12 @@ class HeadlessTest {
     Headless.Frame frame = Headless.render(Examples.lines(), 240, 120, 1);
     Golden.assertMatches("lines", frame.pixels(), frame.tree());
   }
+
+  @Test
+  void rendersBackdropBlur() {
+    TextLibraries.assumeLoaded();
+    Headless.Frame frame =
+        Headless.render(Examples.backdropBlur(), 300, 160, 1, TextRendering.LINUX);
+    Golden.assertMatches("backdrop-blur", frame.pixels(), frame.tree());
+  }
 }

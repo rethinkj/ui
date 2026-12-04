@@ -160,6 +160,7 @@ class GpuRendererTest {
     cases.add(view("striped-backgrounds", stripedBackgrounds(), 200, 96, 1.25f));
     cases.add(view("image-backgrounds", imageBackgrounds(), 200, 80, 1.25f));
     cases.add(view("shader-backgrounds", shaderBackgrounds(), 220, 96, 1.25f));
+    cases.add(text("backdrop-blur", Examples.backdropBlur(), 300, 160, 1.5f));
     cases.add(view("lines", Examples.lines(), 240, 120, s));
     // A line from a billion pixels out, as an edge of a diagram zoomed far in.
     cases.add(view(
@@ -662,6 +663,10 @@ class GpuRendererTest {
       if (kind == Scene.SHADER) {
         continue;
       }
+      if (kind == Scene.BLUR
+          && !(s.get(i, Scene.SIGMA) * c.scale > 0 && s.get(i, Scene.FILL + 12) > 0)) {
+        continue;
+      }
       boolean line = kind == Scene.LINE;
       boolean squiggle = kind == Scene.SQUIGGLE;
       if (line
@@ -713,7 +718,8 @@ class GpuRendererTest {
           right = x + s.get(i, Scene.WIDTH);
           bottom = y + reach;
         } else {
-          // A shadow reaches three deviations beyond its shape.
+          // A shadow reaches three deviations beyond its shape; a blur reads beyond its shape but
+          // writes only inside it.
           double reach = line
               ? s.get(i, Scene.LINE_WIDTH) / 2
               : kind != Scene.SHADOW

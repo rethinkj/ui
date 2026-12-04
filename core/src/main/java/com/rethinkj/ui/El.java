@@ -72,6 +72,7 @@ public final class El {
   private int borderColor;
   private int[] borderColors; // null while every side has borderColor
   private List<Shadow> shadows = List.of();
+  private float backdropBlur;
   private Background background;
   private List<Segment> segments = List.of();
   private Measure measure;
@@ -95,6 +96,10 @@ public final class El {
   boolean focused;
   private Spring motion;
   private boolean motionRectangle = true;
+  private float slideX;
+  private float slideY;
+  private float shownSlideX;
+  private float shownSlideY;
   private float opacity = 1;
   private float targetOpacity = 1; // as the view set it, which motion springs towards
   private float arcStart;
@@ -1237,6 +1242,28 @@ public final class El {
   /** As {@link #shadow(Shadow...)}, from a list such as a theme's. */
   public El shadow(List<Shadow> shadows) {
     this.shadows = List.copyOf(shadows);
+    return this;
+  }
+
+  /**
+   * Blurs everything already drawn behind this element (earlier siblings, ancestors' fills and
+   * overlays below) within its border box and rounded corners, inside its clips. The blur uses a
+   * separable Gaussian whose standard deviation is half of {@code radius} (like a {@link Shadow}'s
+   * blur radius), capped at 64 physical pixels; a radius of 0, the default, draws nothing.
+   *
+   * <p>The element's own shadows, fill, border, background, image, text and children are drawn on
+   * top, so a translucent fill tints the blurred backdrop. The element's {@link #opacity} (with
+   * its ancestors') mixes the blurred backdrop with the unblurred one. Takes no room in layout and
+   * no input, and does not spring with {@link #motion}.
+   *
+   * @param radius the blur radius in logical pixels, 0 or more and finite
+   */
+  public El backdropBlur(float radius) {
+    if (!(radius >= 0 && Float.isFinite(radius))) {
+      throw new IllegalArgumentException(
+          "backdrop blur radius must be 0 or more and finite, was " + radius);
+    }
+    this.backdropBlur = radius;
     return this;
   }
 
@@ -4158,7 +4185,8 @@ public final class El {
    * layout gives it; it takes the focus from that frame on, and presses once it shows. One with a
    * {@link #key} that a rebuild leaves out fades out where it was, with everything below it, and
    * is then removed. Until then it stays in the tree, marked {@link #isExiting}, and takes no part
-   * in layout or input. If it comes back before, it goes on from where it is.
+   * in layout or input. If it comes back before, it goes on from where it is. Combine with {@link
+   * #slide} to slide an element in from an offset and back out as it leaves.
    *
    * @param spring how to move, or null to change at once
    */
@@ -4179,6 +4207,26 @@ public final class El {
   public El motion(Spring spring, boolean rectangle) {
     this.motion = spring;
     this.motionRectangle = rectangle;
+    return this;
+  }
+
+  /**
+   * Offsets this element's enter and exit transition by {@code x, y} logical pixels when it also
+   * has {@link #motion}: an element that fades in starts that far away from where layout puts it
+   * and springs there with the same spring; a keyed element that leaves slides that far away from
+   * where it was while it fades out; coming back mid-way goes on from where it is. The slide only
+   * moves what is drawn: pointer input, focus and overlays take the place layout gave. Without
+   * {@link #motion} it does nothing.
+   *
+   * @param x horizontal offset in logical pixels
+   * @param y vertical offset in logical pixels
+   */
+  public El slide(float x, float y) {
+    if (!Float.isFinite(x) || !Float.isFinite(y)) {
+      throw new IllegalArgumentException("slide offset must be finite, was " + x + ", " + y);
+    }
+    this.slideX = x;
+    this.slideY = y;
     return this;
   }
 
@@ -5319,6 +5367,35 @@ public final class El {
     return motionRectangle;
   }
 
+  /** The horizontal offset of {@link #slide}, in logical pixels. */
+  float slideX() {
+    return slideX;
+  }
+
+  /** The vertical offset of {@link #slide}, in logical pixels. */
+  float slideY() {
+    return slideY;
+  }
+
+  /**
+   * How far a {@link #slide} moves this element and everything inside it from {@link #x} in the
+   * frame shown. It only moves what is drawn: input, focus and overlays take the place layout gave.
+   */
+  public float shownSlideX() {
+    return shownSlideX;
+  }
+
+  /** Like {@link #shownSlideX}, along y. */
+  public float shownSlideY() {
+    return shownSlideY;
+  }
+
+  /** Writes the slide offset {@link Animator} shows in this frame. */
+  void shownSlide(float x, float y) {
+    this.shownSlideX = x;
+    this.shownSlideY = y;
+  }
+
   /**
    * Whether this element takes the keyboard focus: it is {@link #focusable}, or an {@link
    * #editable} field that is enabled or read-only.
@@ -5551,6 +5628,11 @@ public final class El {
 
   public float opacity() {
     return opacity;
+  }
+
+  /** The backdrop blur radius in logical pixels, 0 for none; see {@link #backdropBlur(float)}. */
+  public float backdropBlur() {
+    return backdropBlur;
   }
 
   /**

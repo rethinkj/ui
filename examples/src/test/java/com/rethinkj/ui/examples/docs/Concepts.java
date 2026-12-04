@@ -260,6 +260,26 @@ final class Concepts {
     return Frame.of(panel, toggle, pulse);
   }
 
+  static El slide(Concepts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start motion-slide
+    El panel = col()
+        .key("details")
+        .padding(theme.space().m())
+        .radius(theme.radius().medium())
+        .fill(theme.surface().raised())
+        .motion(theme.motion().move())
+        .slide(0, 8) // enters from 8px below and slides back down on exit
+        .child(Label.label("Details"));
+    El toggle = Button.button(SECONDARY, state.open ? "Hide" : "Show", state::toggleOpen);
+    El root = col().gap(theme.space().s()).child(toggle);
+    if (state.open) {
+      root.child(panel);
+    }
+    // docs:end motion-slide
+    return Frame.of(root);
+  }
+
   // docs:start motion-handlers
   void toggleOpen() {
     open = !open;

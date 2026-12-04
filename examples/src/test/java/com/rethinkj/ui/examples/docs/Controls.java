@@ -87,6 +87,7 @@ final class Controls {
   Theme.Hue color = Theme.Hue.TEAL;
   final Popover.State colorPopover = new Popover.State();
   int fontSize = 13;
+  int zoom = 125;
   String filter = "";
   String table = "";
   String password = "hunter2";
@@ -97,6 +98,7 @@ final class Controls {
       "Check the migration on staging\nbefore we tag the release.\nThen notify the team.";
   final Menu.State runMenu = new Menu.State();
   final Menu.State exportMenu = new Menu.State();
+  final Button.Confirm confirm = new Button.Confirm();
   final Image logo = logoImage();
   final Svg searchSvg = Svg.parse("""
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -235,6 +237,27 @@ final class Controls {
     runs++;
   }
 
+  void resetSettings() {
+    runs = 0;
+  }
+
+  static El buttonConfirm(Controls state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start button-confirm
+    El reset = Button.button(
+        SECONDARY, "Reset", state::resetSettings, Button.options().confirm(state.confirm));
+    El drop = Button.button(
+        PRIMARY, "Drop table", state::drop, Button.options().confirm(state.confirm, "Drop?"));
+    El delete = Button.icon(
+        GHOST,
+        Symbol.DELETE,
+        "Delete row",
+        state::deleteRow,
+        Button.options().confirm(state.confirm, "Delete?"));
+    // docs:end button-confirm
+    return Frame.of(row().gap(theme.space().s()).children(reset, drop, delete));
+  }
+
   static El buttonOptions(Controls state) {
     Theme theme = Theme.CURRENT.get();
     // docs:start button-options
@@ -333,6 +356,28 @@ final class Controls {
 
   void fontSize(int value) {
     fontSize = value;
+  }
+
+  void zoom(int value) {
+    zoom = value;
+  }
+
+  static El sliderOptions(Controls state) {
+    // docs:start slider-options
+    El zoom = Slider.slider(
+            state.zoom,
+            50,
+            200,
+            5,
+            state::zoom,
+            Slider.options()
+                .detents(100, 125, 150, 200)
+                .readout(percent -> percent + "%")
+                .leading(Icon.icon(Symbol.SEARCH, Icon.Variant.MUTED)))
+        .label("Zoom")
+        .w(260);
+    // docs:end slider-options
+    return Frame.of(zoom);
   }
 
   static El choices(Controls state) {

@@ -1,0 +1,12 @@
+el 0,0 284x48
+  el role=slider label="Zoom" 12,12 260x24 value="125"
+    text label="search" "\u{EA7C}" 12,16 16x16
+    el 32,12 197x24
+      el 40,22 181x4
+        el 40,22 91x4
+        el 100,20 1x8
+        el 130,20 1x8
+        el 160,20 1x8
+        el 220,20 1x8
+        el 123,16 16x16
+    text "125%" 233,16 39x16

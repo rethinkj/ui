@@ -67,6 +67,7 @@ class DocsExamplesTest {
       Map.entry("tab-groups", List.of("moved", "ideas-moved")),
       Map.entry("tab-groups-split", List.of("drop-zone", "split")),
       Map.entry("status", List.of("view")),
+      Map.entry("skeleton", List.of("view")),
       Map.entry("meter", List.of("view")),
       Map.entry("meter-usage", List.of("view")),
       Map.entry("bars", List.of("view")),
@@ -76,6 +77,8 @@ class DocsExamplesTest {
       Map.entry("title-bar-wash", List.of("view")),
       Map.entry("cards-window", List.of("view")),
       Map.entry("button-options", List.of("menu")),
+      Map.entry("button-confirm", List.of("armed")),
+      Map.entry("slider-options", List.of("view")),
       Map.entry("choices", List.of("view")),
       Map.entry("growing-text-area", List.of("view")),
       Map.entry("calendar", List.of("view")),
@@ -183,8 +186,10 @@ class DocsExamplesTest {
     all.put("lights", new Example(t -> new App<>(new Lights(), Lights::view), 360, 240));
     controls(all, "buttons", Controls::buttons, 520, 120);
     controls(all, "button-options", Controls::buttonOptions, 420, 170);
+    controls(all, "button-confirm", Controls::buttonConfirm, 248, 80);
     controls(all, "toggles", Controls::toggles, 240, 110);
     controls(all, "choices", Controls::choices, 320, 260);
+    controls(all, "slider-options", Controls::sliderOptions, 284, 48);
     controls(all, "swatches", Controls::swatches, 460, 140);
     controls(all, "hue-button", Controls::huePickerButton, 460, 140);
     controls(all, "combos", Controls::combos, 360, 240);
@@ -235,6 +240,7 @@ class DocsExamplesTest {
     layouts(all, "tabs-line", Layouts::tabsLine, 480, 180);
     layouts(all, "tabs-features", Layouts::tabsFeatures, 520, 140);
     layouts(all, "status", Layouts::status, 460, 420);
+    layouts(all, "skeleton", state -> Layouts.skeleton(), 346, 242);
     layouts(all, "meter", state -> Layouts.meter(), 520, 56);
     layouts(all, "meter-usage", state -> Layouts.meterUsage(), 720, 371);
     layouts(all, "bars", Layouts::bars, 720, 160);

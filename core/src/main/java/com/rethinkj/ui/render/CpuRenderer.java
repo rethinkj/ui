@@ -69,6 +69,7 @@ public final class CpuRenderer {
         case Scene.IMAGE -> image(scene, i, frame, width, height, scale, blends, scratch);
         case Scene.LINE -> line(scene, i, frame, width, height, scale, blends);
         case Scene.SQUIGGLE -> squiggle(scene, i, frame, width, height, scale, blends, scratch);
+        case Scene.BLUR -> blur(scene, i, frame, width, height, scale, scratch);
         case Scene.STOPS, Scene.SHADER -> {} // drawn with the gradient before them, or GPU only
         default -> rect(scene, i, frame, width, height, scale, blends, scratch);
       }
@@ -88,6 +89,7 @@ public final class CpuRenderer {
     final double[] level = new double[4];
     final double[] gradient = new double[4];
     final Map<Correction, double[]> corrections = new HashMap<>();
+    double[] blur;
 
     Scratch(int width) {
       coverage = new double[width];
@@ -96,6 +98,13 @@ public final class CpuRenderer {
       wide = new double[width];
       narrow = new double[width];
       squareX = new double[4][width];
+    }
+
+    double[] blur(int length) {
+      if (blur == null || blur.length < length) {
+        blur = new double[length];
+      }
+      return blur;
     }
   }
 
@@ -894,6 +903,114 @@ public final class CpuRenderer {
             color[2] * cover,
             color[3] * cover,
             blends);
+      }
+    }
+  }
+
+  /**
+   * Blurs what is already drawn behind a rounded rectangle with a separable Gaussian over physical
+   * pixels (linear premultiplied RGBA), mixing the result into {@code frame} by the shape's and
+   * clip's coverage times opacity.
+   */
+  private static void blur(
+      Scene scene, int i, float[] frame, int width, int height, double scale, Scratch scratch) {
+    double w = scene.get(i, Scene.WIDTH);
+    double h = scene.get(i, Scene.HEIGHT);
+    // In floats, as the shader has it, so that both take the same kernel.
+    float s = Math.min(scene.get(i, Scene.SIGMA) * (float) scale, Scene.MAX_BLUR_SIGMA);
+    double opacity = Math.clamp(scene.get(i, Scene.FILL + 12), 0, 1);
+    if (!(w > 0 && h > 0 && s > 0 && opacity > 0)) {
+      return;
+    }
+    double halfW = w / 2;
+    double halfH = h / 2;
+    double centerX = scene.get(i, Scene.X) + halfW;
+    double centerY = scene.get(i, Scene.Y) + halfH;
+    double[] radii = radii(scene, i, halfW, halfH);
+    Box shape = new Box(centerX, centerY, halfW, halfH, radii, radii, null);
+    Box clip = Box.clip(scene, scene.clipOf(i));
+    Bounds bounds = bounds(shape, clip, scale, width, height);
+    if (bounds == null) {
+      return;
+    }
+    int n = (int) Math.ceil(3 * s);
+    double denom = 2 * s * s;
+    double[] weights = new double[n + 1];
+    weights[0] = 1;
+    double weightSum = 1;
+    for (int k = 1; k <= n; k++) {
+      double wk = StrictMath.exp(-(double) (k * k) / denom);
+      weights[k] = wk;
+      weightSum += 2 * wk;
+    }
+    int hTop = Math.max(bounds.top - n, 0);
+    int hBottom = Math.min(bounds.bottom + n, height);
+    int boxW = bounds.right - bounds.left;
+    // The horizontal results of the 2 n + 1 rows the vertical kernel reads, or of all the rows
+    // there are, row r in slot r % rows: a few megabytes at most, not those of a whole window's
+    // height. Each row is blurred before a row of the frame below the ones written so far, so it
+    // reads the frame as drawn.
+    int rows = Math.min(2 * n + 1, hBottom - hTop);
+    double[] horiz = scratch.blur(boxW * rows * 4);
+    int done = hTop;
+    for (int py = bounds.top; py < bounds.bottom; py++) {
+      for (int last = Math.min(py + n, hBottom - 1); done <= last; done++) {
+        int srcRow = done * width;
+        int dstRow = (done % rows) * boxW;
+        for (int px = bounds.left; px < bounds.right; px++) {
+          int base = (srcRow + px) * 4;
+          double r = frame[base];
+          double g = frame[base + 1];
+          double b = frame[base + 2];
+          double a = frame[base + 3];
+          for (int k = 1; k <= n; k++) {
+            double wk = weights[k];
+            int la = (srcRow + Math.max(0, Math.min(px - k, width - 1))) * 4;
+            int ra = (srcRow + Math.max(0, Math.min(px + k, width - 1))) * 4;
+            r += ((double) frame[la] + frame[ra]) * wk;
+            g += ((double) frame[la + 1] + frame[ra + 1]) * wk;
+            b += ((double) frame[la + 2] + frame[ra + 2]) * wk;
+            a += ((double) frame[la + 3] + frame[ra + 3]) * wk;
+          }
+          int out = (dstRow + (px - bounds.left)) * 4;
+          horiz[out] = r / weightSum;
+          horiz[out + 1] = g / weightSum;
+          horiz[out + 2] = b / weightSum;
+          horiz[out + 3] = a / weightSum;
+        }
+      }
+      double y = (py + 0.5) / scale;
+      int frameRow = py * width;
+      for (int px = bounds.left; px < bounds.right; px++) {
+        double x = (px + 0.5) / scale;
+        double coverage = shape.coverage(x, y, scale);
+        if (clip != null && !bounds.clipWhole) {
+          coverage *= clip.coverage(x, y, scale);
+        }
+        double t = coverage * opacity;
+        if (!(t > 0)) {
+          continue;
+        }
+        int col = px - bounds.left;
+        int center = ((py % rows) * boxW + col) * 4;
+        double r = horiz[center];
+        double g = horiz[center + 1];
+        double b = horiz[center + 2];
+        double a = horiz[center + 3];
+        for (int k = 1; k <= n; k++) {
+          double wk = weights[k];
+          int ua = ((Math.max(0, Math.min(py - k, height - 1)) % rows) * boxW + col) * 4;
+          int da = ((Math.max(0, Math.min(py + k, height - 1)) % rows) * boxW + col) * 4;
+          r += (horiz[ua] + horiz[da]) * wk;
+          g += (horiz[ua + 1] + horiz[da + 1]) * wk;
+          b += (horiz[ua + 2] + horiz[da + 2]) * wk;
+          a += (horiz[ua + 3] + horiz[da + 3]) * wk;
+        }
+        int at = (frameRow + px) * 4;
+        frame[at] = (float) (frame[at] + (r / weightSum - frame[at]) * t);
+        frame[at + 1] = (float) (frame[at + 1] + (g / weightSum - frame[at + 1]) * t);
+        frame[at + 2] = (float) (frame[at + 2] + (b / weightSum - frame[at + 2]) * t);
+        frame[at + 3] = (float) (frame[at + 3] + (a / weightSum - frame[at + 3]) * t);
       }
     }
   }

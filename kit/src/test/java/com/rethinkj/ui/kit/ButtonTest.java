@@ -49,6 +49,7 @@ class ButtonTest {
     int presses;
     int chosen;
     final Menu.State menu = new Menu.State();
+    final Button.Confirm confirm = new Button.Confirm();
 
     void press() {
       presses++;
@@ -549,6 +550,102 @@ class ButtonTest {
     El busy = find(app, "busy");
     assertEquals(
         "progressbar", busy.children().getFirst().role(), "spinner replaces mark when busy");
+  }
+
+  @Test
+  void aConfirmButtonArmsOnFirstPressRunsOnSecondAndDisarmsOnEscapeTabOutsideOrTimeout()
+      throws IOException {
+    App<Clicks> app = app(c -> row()
+        .gap(8)
+        .children(
+            button(SECONDARY, "Delete", c::press, Button.options().confirm(c.confirm, "Delete?"))
+                .key("del"),
+            button(PRIMARY, "Reset", c::press, Button.options().confirm(c.confirm))
+                .key("reset"),
+            button(SECONDARY, "Other", () -> {}).key("other")));
+    Script.run("size 320 200 scale 2\nframe", app, out);
+    float width = StructureTest.rect(dumpLine(app, "del"))[2];
+    Script.run("size 320 200 scale 2\npress #del\nframe", app, out);
+    assertEquals(0, app.state().presses);
+    assertEquals(width, StructureTest.rect(dumpLine(app, "del"))[2], "arming moves nothing");
+    assertTrue(dumpLine(app, "del").contains("label=\"Confirm Delete\""), dumpLine(app, "del"));
+    assertTrue(app.tree().dump().contains("text \"Delete?\""), app.tree().dump());
+    El armed = find(app, "del");
+    assertEquals(
+        T.danger().text(),
+        armed
+            .children()
+            .getFirst()
+            .children()
+            .getFirst()
+            .children()
+            .getFirst()
+            .text()
+            .color());
+    assertEquals(T.danger().ring(), (int) armed.focusRing());
+
+    Script.run("size 320 200 scale 2\npress #del\nframe", app, out);
+    assertEquals(1, app.state().presses);
+    assertTrue(dumpLine(app, "del").contains("label=\"Delete\""), dumpLine(app, "del"));
+
+    // Timeout disarms without running the handler.
+    Script.run(
+        "size 320 200 scale 2\npress #del\nframe\nadvance "
+            + (T.motion().confirm() + 0.1)
+            + "\nframe",
+        app,
+        out);
+    assertEquals(1, app.state().presses);
+    assertTrue(dumpLine(app, "del").contains("label=\"Delete\""), dumpLine(app, "del"));
+
+    // Escape disarms.
+    Script.run("size 320 200 scale 2\npress #del\nframe\nkey Escape\nframe", app, out);
+    assertTrue(dumpLine(app, "del").contains("label=\"Delete\""), dumpLine(app, "del"));
+
+    // Press outside disarms.
+    Script.run("size 320 200 scale 2\npress #del\nframe\npress #other\nframe", app, out);
+    assertTrue(dumpLine(app, "del").contains("label=\"Delete\""), dumpLine(app, "del"));
+
+    // Default confirm text, primary danger fill, Tab disarms, and Enter/Space arm and confirm.
+    Script.run(
+        "size 320 200 scale 2\nfocus #reset\nframe\nkey Enter\nframe\nadvance 0.3\nframe",
+        app,
+        out);
+    assertEquals(1, app.state().presses);
+    assertTrue(dumpLine(app, "reset").contains("label=\"Confirm Reset\""), dumpLine(app, "reset"));
+    assertTrue(app.tree().dump().contains("text \"Confirm?\""), app.tree().dump());
+    assertEquals(T.danger().color(), find(app, "reset").fill());
+
+    Script.run("size 320 200 scale 2\nkey Tab\nframe", app, out);
+    assertTrue(dumpLine(app, "reset").contains("label=\"Reset\""), dumpLine(app, "reset"));
+
+    Script.run(
+        "size 320 200 scale 2\nfocus #reset\nframe\nkey Space\nframe\nkey Space\nframe", app, out);
+    assertEquals(2, app.state().presses);
+    assertTrue(dumpLine(app, "reset").contains("label=\"Reset\""), dumpLine(app, "reset"));
+  }
+
+  @Test
+  void aConfirmIconButtonKeepsItsSizeAndShowsItsConfirmationTextInAPanel() throws IOException {
+    App<Clicks> app = app(c -> Button.icon(
+            GHOST,
+            Symbol.DELETE,
+            "Delete row",
+            c::press,
+            Button.options().confirm(c.confirm, "Delete?"))
+        .key("del"));
+    Script.run("size 320 200 scale 2\nframe\npress #del\nframe\nadvance 0.5\nframe", app, out);
+    assertEquals(0, app.state().presses);
+    String armedLine = dumpLine(app, "del");
+    assertTrue(armedLine.contains("label=\"Confirm Delete row\""), armedLine);
+    assertEquals(T.size().control(), StructureTest.rect(armedLine)[2]);
+    assertEquals(
+        T.danger().text(), find(app, "del").children().getFirst().text().color());
+    assertTrue(app.tree().dump().contains("\"Delete?\""), app.tree().dump());
+
+    Script.run("size 320 200 scale 2\npress #del\nframe\nadvance 0.5\nframe", app, out);
+    assertEquals(1, app.state().presses);
+    assertTrue(dumpLine(app, "del").contains("label=\"Delete row\""), dumpLine(app, "del"));
   }
 
   private static Button.Options danger() {

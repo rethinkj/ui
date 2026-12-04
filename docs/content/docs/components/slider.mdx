@@ -5,7 +5,7 @@ description: Draggable range slider for adjusting an integer value between min a
 
 `Slider.slider` displays a horizontal track and draggable knob for picking an integer value in a range (such as font size or zoom). For exact numeric entry, use [NumberField](/docs/components/number-field).
 
-Javadoc: [`Slider`](/api/com/rethinkj/ui/kit/Slider.html).
+Javadoc: [`Slider`](/api/com/rethinkj/ui/kit/Slider.html), [`Slider.Options`](/api/com/rethinkj/ui/kit/Slider.Options.html).
 
 <Shot src="kit/gallery-{theme}-2x" rows="slider" alt="A slider in each state" />
 
@@ -16,13 +16,22 @@ Javadoc: [`Slider`](/api/com/rethinkj/ui/kit/Slider.html).
 
 Call `Slider.slider(value, min, max, step, onChange)`. Users can drag the knob or click anywhere on the track. Passing a `null` handler disables it. Values snap to `min + k * step` within `[min, max]`.
 
+## Options
+
+```java snippet="slider-options"
+```
+
+<Shot src="examples/docs/slider-options/view-{theme}" alt="A zoom slider with a leading search icon, detent tick marks at 100, 125, 150 and 200, and a 125% readout" />
+
+Pass `Slider.options()` to add snap `detents(...)` (drawn as subtle tick marks on the track with magnetic snapping when dragging or clicking near one), a formatted `readout(...)` beside the track in tabular figures, or `leading(...)` and `trailing(...)` slots such as icons or reset toggles. Detents outside `[min, max]` are ignored and need not fall on the `step` grid. The track keeps its default width and the slots and readout add to it, unless the view sets a width; keys go to the slider only while it has the focus itself, not a button in a slot.
+
 ## Keyboard
 
-**Arrow keys** move by `step`; **Page Up/Down** move by ~10% of the range; **Home/End** jump to the ends.
+**Arrow keys** move by `step`; **Page Up/Down** jump to the next or previous detent when detents are set (falling back to ~10% of the range when none lies ahead); **Home/End** jump to the ends.
 
 ## With a Prop
 
-`slider(prop, min, max, step)` binds directly to a [`Prop`](/docs/concepts/editing#components-that-take-a-prop) from an `Editing` record.
+`slider(prop, min, max, step)` (and the overload taking `Slider.Options`) binds directly to a [`Prop`](/docs/concepts/editing#components-that-take-a-prop) from an `Editing` record.
 
 ## In a tree dump
 
