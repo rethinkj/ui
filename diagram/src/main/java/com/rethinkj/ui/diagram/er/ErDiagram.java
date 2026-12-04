@@ -151,6 +151,14 @@ public final class ErDiagram {
     // The table whose card the last press went down on, null after a press anywhere else, as on
     // its mode controls: only a double press that began on the same card opens it.
     private String pressed;
+    // Version counters and caches reused across pan, zoom, selection and drag builds.
+    private long modeVersion;
+    private long placeVersion;
+    private boolean prunePlaces;
+    private ModelCache modelCache;
+    private FilterCache filterCache;
+    private GeometryCache geometryCache;
+    private SelectionCache selectionCache;
 
     /** A state that fits the whole diagram in. */
     public State() {
@@ -169,8 +177,12 @@ public final class ErDiagram {
 
     /** Shows all tables in this mode, also those that had their own. */
     public void mode(Mode mode) {
-      this.mode = Objects.requireNonNull(mode, "mode");
-      modes.clear();
+      Objects.requireNonNull(mode, "mode");
+      if (this.mode != mode || !modes.isEmpty()) {
+        this.mode = mode;
+        modes.clear();
+        modeVersion++;
+      }
     }
 
     /** The mode of the table with this key. */
@@ -182,9 +194,13 @@ public final class ErDiagram {
     public void mode(String table, Mode mode) {
       Objects.requireNonNull(mode, "mode");
       if (mode == this.mode) {
-        modes.remove(table);
+        if (modes.remove(table) != null) {
+          modeVersion++;
+        }
       } else {
-        modes.put(table, mode);
+        if (modes.put(table, mode) != mode) {
+          modeVersion++;
+        }
       }
     }
 
@@ -214,6 +230,7 @@ public final class ErDiagram {
       this.mode = all;
       this.modes.clear();
       this.modes.putAll(own);
+      modeVersion++;
     }
 
     /** The text that the names of the tables shown contain, ignoring case; empty for all. */
@@ -262,6 +279,8 @@ public final class ErDiagram {
       places.values().removeIf(place -> place.pinned);
       pins.forEach((table, pin) -> places.put(table, new Place(pin.x(), pin.y(), true)));
       arrangeDue = true;
+      prunePlaces = true;
+      placeVersion++;
     }
 
     /** Places the tables that are not pinned anew and fits the view to them, in the next build. */
@@ -274,48 +293,215 @@ public final class ErDiagram {
     public void arrangeAll() {
       places.clear();
       arrangeDue = true;
+      placeVersion++;
       viewport.fit();
     }
   }
 
   private record Place(double x, double y, boolean pinned) {}
 
+  private record ColumnKey(String table, String column) {}
+
+  /** Cached model of the schemas at a given mode set, style and texts. */
+  private static final class ModelCache {
+    final List<Schema> schemas;
+    final ErStyle style;
+    final DiagramTexts texts;
+    final long modeVersion;
+    final Map<String, Shown> tables;
+    final Map<String, String> frameKeys;
+
+    ModelCache(
+        List<Schema> schemas,
+        ErStyle style,
+        DiagramTexts texts,
+        long modeVersion,
+        Map<String, Shown> tables,
+        Map<String, String> frameKeys) {
+      this.schemas = schemas;
+      this.style = style;
+      this.texts = texts;
+      this.modeVersion = modeVersion;
+      this.tables = tables;
+      this.frameKeys = frameKeys;
+    }
+
+    boolean matches(List<Schema> schemas, ErStyle style, DiagramTexts texts, long modeVersion) {
+      return this.modeVersion == modeVersion
+          && this.texts == texts
+          && this.style.equals(style)
+          && sameSchemas(this.schemas, schemas);
+    }
+
+    private static boolean sameSchemas(List<Schema> cached, List<Schema> given) {
+      if (cached == given) {
+        return true;
+      }
+      int n = cached.size();
+      if (n != given.size()) {
+        return false;
+      }
+      for (int i = 0; i < n; i++) {
+        if (cached.get(i) != given.get(i)) {
+          return false;
+        }
+      }
+      return true;
+    }
+  }
+
+  /** Tables and relations visible under a normalized filter. */
+  private static final class FilterCache {
+    final ModelCache model;
+    final String filter;
+    final Map<String, Shown> shown;
+    final List<Relation> visibleRelations;
+
+    FilterCache(
+        ModelCache model,
+        String filter,
+        Map<String, Shown> shown,
+        List<Relation> visibleRelations) {
+      this.model = model;
+      this.filter = filter;
+      this.shown = shown;
+      this.visibleRelations = visibleRelations;
+    }
+  }
+
+  /** Nodes and schema frames at a given placement version. */
+  private static final class GeometryCache {
+    final FilterCache filtered;
+    final long placeVersion;
+    final List<Node> nodes;
+    final List<Node> frames;
+    final Map<String, Integer> frameSizes;
+    final Map<String, String> frameSchemas;
+
+    GeometryCache(
+        FilterCache filtered,
+        long placeVersion,
+        List<Node> nodes,
+        List<Node> frames,
+        Map<String, Integer> frameSizes,
+        Map<String, String> frameSchemas) {
+      this.filtered = filtered;
+      this.placeVersion = placeVersion;
+      this.nodes = nodes;
+      this.frames = frames;
+      this.frameSizes = frameSizes;
+      this.frameSchemas = frameSchemas;
+    }
+  }
+
+  /** Edges, related tables and highlighted columns for a given selection. */
+  private static final class SelectionCache {
+    final FilterCache filtered;
+    final String selectedKey;
+    final Shown selected;
+    final Set<Shown> related;
+    final Set<ColumnKey> lit;
+    final List<Edge> edges;
+
+    SelectionCache(
+        FilterCache filtered,
+        String selectedKey,
+        Shown selected,
+        Set<Shown> related,
+        Set<ColumnKey> lit,
+        List<Edge> edges) {
+      this.filtered = filtered;
+      this.selectedKey = selectedKey;
+      this.selected = selected;
+      this.related = related;
+      this.lit = lit;
+      this.edges = edges;
+    }
+  }
+
   /** A table as the diagram shows it. */
   private static final class Shown {
     final String key;
     final String schema;
     final Table table;
+    final String lowerName;
     final Mode mode;
     final List<Column> rows;
     final int hidden;
     final List<Index> indexes;
     final float height;
+    final Map<String, List<ForeignKey>> foreignKeysByColumn;
+    final Map<String, Float> rowCenterY;
+    final boolean allColumnsKeys;
     final List<Relation> out = new ArrayList<>();
     final List<Relation> in = new ArrayList<>();
+    String label;
 
     Shown(String key, String schema, Table table, Mode mode, ErStyle style) {
       this.key = key;
       this.schema = schema;
       this.table = table;
+      this.lowerName = table.name().toLowerCase(Locale.ROOT);
       this.mode = mode;
+      List<ForeignKey> fks = table.foreignKeys();
+      if (fks.isEmpty()) {
+        foreignKeysByColumn = Map.of();
+      } else {
+        Map<String, List<ForeignKey>> byCol = new HashMap<>();
+        for (ForeignKey fk : fks) {
+          for (String col : fk.columns()) {
+            byCol.computeIfAbsent(col, k -> new ArrayList<>(1)).add(fk);
+          }
+        }
+        foreignKeysByColumn = byCol;
+      }
+      boolean allKeys = true;
+      for (Column c : table.columns()) {
+        if (!isKeyColumn(c)) {
+          allKeys = false;
+          break;
+        }
+      }
+      this.allColumnsKeys = allKeys;
       rows = switch (mode) {
         case ALL -> table.columns();
-        case KEYS -> table.columns().stream().filter(c -> key(table, c)).toList();
+        case KEYS -> {
+          List<Column> keyRows = new ArrayList<>();
+          for (Column c : table.columns()) {
+            if (isKeyColumn(c)) {
+              keyRows.add(c);
+            }
+          }
+          yield keyRows;
+        }
         case COLLAPSED -> List.of();
       };
       hidden = mode == Mode.KEYS ? table.columns().size() - rows.size() : 0;
       indexes = mode == Mode.ALL ? table.indexes() : List.of();
       height = style.header() + (rows.size() + (hidden > 0 ? 1 : 0) + indexes.size()) * style.row();
+      if (rows.isEmpty()) {
+        rowCenterY = Map.of();
+      } else {
+        Map<String, Float> ys = new HashMap<>(rows.size() * 2);
+        for (int i = 0; i < rows.size(); i++) {
+          ys.putIfAbsent(rows.get(i).name(), style.header() + i * style.row() + style.row() / 2);
+        }
+        rowCenterY = ys;
+      }
+    }
+
+    boolean isKeyColumn(Column column) {
+      return column.primaryKey() || foreignKeysByColumn.containsKey(column.name());
+    }
+
+    List<ForeignKey> foreignKeysOf(String column) {
+      return foreignKeysByColumn.getOrDefault(column, List.of());
     }
 
     /** The middle of the column's row, or of the header where it shows none. */
     float y(String column, ErStyle style) {
-      for (int i = 0; i < rows.size(); i++) {
-        if (rows.get(i).name().equals(column)) {
-          return style.header() + i * style.row() + style.row() / 2;
-        }
-      }
-      return style.header() / 2;
+      Float y = rowCenterY.get(column);
+      return y != null ? y : style.header() / 2;
     }
 
     /** The other tables of its relations: those it refers to, then those that refer to it. */
@@ -328,12 +514,36 @@ public final class ErDiagram {
     }
   }
 
-  /** A foreign key between two tables of the diagram. */
-  private record Relation(String key, Shown child, ForeignKey foreignKey, Shown parent) {}
+  /** A foreign key between two tables of the diagram, with its normal-emphasis edge prebuilt. */
+  private static final class Relation {
+    final String key;
+    final Shown child;
+    final ForeignKey foreignKey;
+    final Shown parent;
+    final Edge normalEdge;
 
-  private static boolean key(Table table, Column column) {
-    return column.primaryKey()
-        || table.foreignKeys().stream().anyMatch(f -> f.columns().contains(column.name()));
+    Relation(String key, Shown child, ForeignKey foreignKey, Shown parent, Edge normalEdge) {
+      this.key = key;
+      this.child = child;
+      this.foreignKey = foreignKey;
+      this.parent = parent;
+      this.normalEdge = normalEdge;
+    }
+
+    Edge withEmphasis(Emphasis emphasis) {
+      if (emphasis == Emphasis.NORMAL) {
+        return normalEdge;
+      }
+      return new Edge(
+          normalEdge.key(),
+          normalEdge.label(),
+          normalEdge.from(),
+          normalEdge.to(),
+          normalEdge.fromMarker(),
+          normalEdge.toMarker(),
+          emphasis,
+          normalEdge.description());
+    }
   }
 
   /**
@@ -364,22 +574,44 @@ public final class ErDiagram {
    */
   static boolean unique(Table table, ForeignKey foreignKey) {
     List<String> columns = foreignKey.columns();
-    List<String> primaryKey =
-        table.columns().stream().filter(Column::primaryKey).map(Column::name).toList();
-    return !primaryKey.isEmpty() && columns.containsAll(primaryKey)
-        || columns.stream().map(table::column).anyMatch(column -> column != null && column.unique())
-        || table.indexes().stream()
-            .anyMatch(index -> index.unique() && columns.containsAll(index.columns()));
+    boolean hasPk = false;
+    boolean allPkInFk = true;
+    for (Column column : table.columns()) {
+      if (column.primaryKey()) {
+        hasPk = true;
+        if (!columns.contains(column.name())) {
+          allPkInFk = false;
+        }
+      }
+      if (column.unique() && columns.contains(column.name())) {
+        return true;
+      }
+    }
+    if (hasPk && allPkInFk) {
+      return true;
+    }
+    for (Index index : table.indexes()) {
+      if (index.unique() && columns.containsAll(index.columns())) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static boolean named(ForeignKey foreignKey) {
     return foreignKey.name() != null && !foreignKey.name().isEmpty();
   }
 
-  /** All tables of the schemas, by their keys, with their relations among them. */
-  private static Map<String, Shown> model(List<Schema> schemas, State state, ErStyle style) {
+  /** Builds or reuses the model of all schemas, tables, labels, edges and frame keys. */
+  private static ModelCache model(
+      List<Schema> schemas, State state, ErStyle style, DiagramTexts texts) {
+    ModelCache cached = state.modelCache;
+    if (cached != null && cached.matches(schemas, style, texts, state.modeVersion)) {
+      return cached;
+    }
+    List<Schema> snapshot = List.copyOf(schemas);
     Map<String, Shown> tables = new LinkedHashMap<>();
-    for (Schema schema : schemas) {
+    for (Schema schema : snapshot) {
       for (Table table : schema.tables()) {
         String key = key(schema.name(), table.name());
         Shown shown = new Shown(key, schema.name(), table, state.mode(key), style);
@@ -391,11 +623,13 @@ public final class ErDiagram {
     Set<String> used = new HashSet<>(tables.keySet());
     // The keys of named foreign keys, which no key made up for another may take.
     Set<String> names = new HashSet<>();
-    tables
-        .values()
-        .forEach(child -> child.table.foreignKeys().stream()
-            .filter(ErDiagram::named)
-            .forEach(foreignKey -> names.add(child.key + "/" + foreignKey.name())));
+    for (Shown child : tables.values()) {
+      for (ForeignKey foreignKey : child.table.foreignKeys()) {
+        if (named(foreignKey)) {
+          names.add(child.key + "/" + foreignKey.name());
+        }
+      }
+    }
     for (Shown child : tables.values()) {
       List<ForeignKey> foreignKeys = child.table.foreignKeys();
       for (int i = 0; i < foreignKeys.size(); i++) {
@@ -409,13 +643,88 @@ public final class ErDiagram {
             key += "/" + i;
             own = false;
           }
-          Relation relation = new Relation(key, child, foreignKey, parent);
+          Edge normalEdge = buildNormalEdge(key, child, foreignKey, parent, style, texts);
+          Relation relation = new Relation(key, child, foreignKey, parent, normalEdge);
           child.out.add(relation);
           parent.in.add(relation);
         }
       }
     }
-    return tables;
+    // Precompute each table's accessibility label and each schema's unique frame key.
+    Set<String> taken = new HashSet<>(used);
+    Map<String, String> frameKeys = new HashMap<>();
+    for (Shown table : tables.values()) {
+      table.label = buildTableLabel(table, texts);
+      if (!table.schema.isEmpty() && !frameKeys.containsKey(table.schema)) {
+        String key = table.schema + "/";
+        while (!taken.add(key)) {
+          key += "/";
+        }
+        frameKeys.put(table.schema, key);
+      }
+    }
+    ModelCache built = new ModelCache(snapshot, style, texts, state.modeVersion, tables, frameKeys);
+    state.modelCache = built;
+    return built;
+  }
+
+  private static String buildTableLabel(Shown table, DiagramTexts texts) {
+    StringBuilder label = new StringBuilder(table.table.name())
+        .append(", ")
+        .append(texts.columns(table.table.columns().size()));
+    if (!table.out.isEmpty()) {
+      Set<String> refs = new LinkedHashSet<>();
+      for (Relation r : table.out) {
+        refs.add(r.parent.table.name());
+      }
+      label.append(", ").append(texts.references(String.join(", ", refs)));
+    }
+    if (!table.in.isEmpty()) {
+      Set<String> refs = new LinkedHashSet<>();
+      for (Relation r : table.in) {
+        refs.add(r.child.table.name());
+      }
+      label.append(", ").append(texts.referencedBy(String.join(", ", refs)));
+    }
+    return label.toString();
+  }
+
+  private static Edge buildNormalEdge(
+      String key,
+      Shown childShown,
+      ForeignKey foreignKey,
+      Shown parentShown,
+      ErStyle style,
+      DiagramTexts texts) {
+    Table child = childShown.table;
+    boolean unique = unique(child, foreignKey);
+    boolean nullable = false;
+    for (String colName : foreignKey.columns()) {
+      Column column = child.column(colName);
+      if (column == null || column.nullable()) {
+        nullable = true;
+        break;
+      }
+    }
+    String label = named(foreignKey)
+        ? foreignKey.name()
+        : child.name()
+            + "("
+            + String.join(", ", foreignKey.columns())
+            + ") → "
+            + parentShown.table.name()
+            + "("
+            + String.join(", ", foreignKey.referencedColumns())
+            + ")";
+    return new Edge(
+        key,
+        label,
+        new Port(childShown.key, childShown.y(foreignKey.columns().getFirst(), style)),
+        new Port(parentShown.key, parentShown.y(foreignKey.referencedColumns().getFirst(), style)),
+        unique ? Marker.ONE : Marker.ONE_OR_MANY,
+        nullable ? Marker.ZERO_OR_ONE : Marker.ONE,
+        Emphasis.NORMAL,
+        foreignKey.onDelete() == null ? null : texts.onDelete(foreignKey.onDelete()));
   }
 
   /**
@@ -423,14 +732,28 @@ public final class ErDiagram {
    * height, as with its mode or its columns, or the style changed their width.
    */
   private static void arrange(State state, Map<String, Shown> tables, ErStyle style) {
-    Map<String, Float> heights = new HashMap<>();
-    tables.values().forEach(table -> heights.put(table.key, table.height));
-    if (!state.arrangeDue && heights.equals(state.arranged) && style.width() == state.width) {
-      return;
+    if (!state.arrangeDue
+        && style.width() == state.width
+        && state.arranged.size() == tables.size()) {
+      boolean same = true;
+      for (Shown table : tables.values()) {
+        Float h = state.arranged.get(table.key);
+        if (h == null || Float.compare(h, table.height) != 0) {
+          same = false;
+          break;
+        }
+      }
+      if (same) {
+        return;
+      }
+    }
+    Map<String, Float> heights = new HashMap<>(tables.size() * 2);
+    for (Shown table : tables.values()) {
+      heights.put(table.key, table.height);
     }
     state.arranged = heights;
     state.width = style.width();
-    List<Node> nodes = new ArrayList<>();
+    List<Node> nodes = new ArrayList<>(tables.size());
     List<LayeredLayout.Edge> edges = new ArrayList<>();
     for (Shown table : tables.values()) {
       Place place = state.places.get(table.key);
@@ -443,13 +766,16 @@ public final class ErDiagram {
           style.width(),
           table.height,
           pinned));
-      table.out.forEach(r -> edges.add(new LayeredLayout.Edge(r.child.key, r.parent.key)));
+      for (Relation r : table.out) {
+        edges.add(new LayeredLayout.Edge(r.child.key, r.parent.key));
+      }
     }
     for (Node node : LayeredLayout.arrange(
         nodes, edges, LayeredLayout.options().cluster(node -> tables.get(node.key()).schema))) {
       state.places.put(node.key(), new Place(node.x(), node.y(), node.pinned()));
     }
     state.arrangeDue = false;
+    state.placeVersion++;
   }
 
   /**
@@ -476,16 +802,27 @@ public final class ErDiagram {
     Theme theme = Theme.CURRENT.get();
     DiagramTexts texts = DiagramTexts.CURRENT.get();
     ErStyle style = ErStyle.CURRENT.get();
-    Map<String, Shown> tables = model(schemas, state, style);
-    state.places.keySet().retainAll(tables.keySet());
-    state.modes.keySet().retainAll(tables.keySet());
+    ModelCache prevModel = state.modelCache;
+    ModelCache model = model(schemas, state, style, texts);
+    Map<String, Shown> tables = model.tables;
+    if (model != prevModel || state.prunePlaces) {
+      if (state.places.keySet().retainAll(tables.keySet())) {
+        state.placeVersion++;
+      }
+      state.prunePlaces = false;
+    }
+    if (model != prevModel) {
+      state.modes.keySet().retainAll(tables.keySet());
+    }
     if (state.selected != null && !tables.containsKey(state.selected)) {
       state.select(null);
     }
-    arrange(state, tables, style);
+    if (model != prevModel || state.arrangeDue) {
+      arrange(state, tables, style);
+    }
     Runnable told = onLayout == null ? () -> {} : onLayout;
-    Diagram diagram = new Diagram(state, tables, state.selected, style, told, onOpen);
     String filter = normalize(state.filter);
+    Diagram diagram = new Diagram(state, model, filter, state.selected, theme, told, onOpen);
     if (!filter.equals(state.shownFilter) || (!filter.isEmpty() && diagram.nodes.isEmpty())) {
       // A change that hides a table shows the first one left; any other, or a filter without
       // match, drops a reveal still due.
@@ -536,6 +873,7 @@ public final class ErDiagram {
             diagram::content,
             node -> {
               state.places.put(node.key(), new Place(node.x(), node.y(), node.pinned()));
+              state.placeVersion++;
               if (state.viewport.dragging() == null) {
                 told.run();
               }
@@ -576,6 +914,8 @@ public final class ErDiagram {
    * @throws IllegalArgumentException if the image would be too large, as {@link Canvas#png} says
    */
   public static byte[] png(State live, List<Schema> schemas) {
+    Theme theme = Theme.CURRENT.get();
+    DiagramTexts texts = DiagramTexts.CURRENT.get();
     ErStyle style = ErStyle.CURRENT.get();
     // A copy, as the image may need an arrangement that the view does not, at another style.
     State state = new State();
@@ -586,9 +926,10 @@ public final class ErDiagram {
     state.arrangeDue = live.arrangeDue;
     state.arranged = live.arranged;
     state.width = live.width;
-    Map<String, Shown> tables = model(schemas, state, style);
-    arrange(state, tables, style);
-    Diagram diagram = new Diagram(state, tables, null, style, () -> {}, null);
+    ModelCache model = model(schemas, state, style, texts);
+    arrange(state, model.tables, style);
+    Diagram diagram =
+        new Diagram(state, model, normalize(state.filter), null, theme, () -> {}, null);
     return Canvas.png(
         diagram.frames,
         diagram.nodes,
@@ -604,161 +945,166 @@ public final class ErDiagram {
     final ErStyle style;
     final Runnable onLayout;
     final Consumer<String> onOpen;
-    final Theme theme = Theme.CURRENT.get();
-    final DiagramTexts texts = DiagramTexts.CURRENT.get();
-    final Map<String, Shown> shown = new LinkedHashMap<>();
+    final Theme theme;
+    final DiagramTexts texts;
+    final Map<String, Shown> shown;
     final Shown selected;
-    final Set<Shown> related = new HashSet<>();
+    final Set<Shown> related;
     // The rows at the ends of the selected table's edges, as key and column.
-    final Set<List<String>> lit = new HashSet<>();
-    final List<Node> nodes = new ArrayList<>();
-    final List<Edge> edges = new ArrayList<>();
-    final List<Node> frames = new ArrayList<>();
-    final Map<String, Integer> frameSizes = new HashMap<>();
+    final Set<ColumnKey> lit;
+    final List<Node> nodes;
+    final List<Edge> edges;
+    final List<Node> frames;
+    final Map<String, Integer> frameSizes;
     // The schema of each frame, by its key.
-    final Map<String, String> frameSchemas = new HashMap<>();
+    final Map<String, String> frameSchemas;
 
     Diagram(
         State state,
-        Map<String, Shown> tables,
-        String selected,
-        ErStyle style,
+        ModelCache model,
+        String filter,
+        String selectedKey,
+        Theme theme,
         Runnable onLayout,
         Consumer<String> onOpen) {
       this.state = state;
-      this.tables = tables;
-      this.style = style;
+      this.tables = model.tables;
+      this.style = model.style;
+      this.texts = model.texts;
+      this.theme = theme;
       this.onLayout = onLayout;
       this.onOpen = onOpen;
-      String filter = normalize(state.filter);
-      for (Shown table : tables.values()) {
-        if (table.table.name().toLowerCase(Locale.ROOT).contains(filter)) {
-          shown.put(table.key, table);
-        }
-      }
-      this.selected = selected == null ? null : shown.get(selected);
-      if (this.selected != null) {
-        related.add(this.selected);
-        related.addAll(this.selected.related());
-      }
-      for (Shown table : shown.values()) {
-        Place place = state.places.get(table.key);
-        nodes.add(new Node(
-            table.key, label(table), place.x, place.y, style.width(), table.height, place.pinned));
-        for (Relation relation : table.out) {
-          if (shown.containsKey(relation.parent.key)) {
-            edges.add(edge(relation));
+
+      FilterCache filtered = state.filterCache;
+      if (filtered == null || filtered.model != model || !filtered.filter.equals(filter)) {
+        Map<String, Shown> visible;
+        if (filter.isEmpty()) {
+          visible = model.tables;
+        } else {
+          visible = new LinkedHashMap<>();
+          for (Shown table : model.tables.values()) {
+            if (table.lowerName.contains(filter)) {
+              visible.put(table.key, table);
+            }
           }
         }
-      }
-      frames();
-    }
-
-    private String label(Shown table) {
-      StringBuilder label = new StringBuilder(table.table.name())
-          .append(", ")
-          .append(texts.columns(table.table.columns().size()));
-      List<String> references = names(table.out.stream().map(Relation::parent).toList());
-      if (!references.isEmpty()) {
-        label.append(", ").append(texts.references(String.join(", ", references)));
-      }
-      List<String> referrers = names(table.in.stream().map(Relation::child).toList());
-      if (!referrers.isEmpty()) {
-        label.append(", ").append(texts.referencedBy(String.join(", ", referrers)));
-      }
-      return label.toString();
-    }
-
-    private static List<String> names(List<Shown> tables) {
-      return tables.stream().map(t -> t.table.name()).distinct().toList();
-    }
-
-    private Edge edge(Relation relation) {
-      ForeignKey foreignKey = relation.foreignKey;
-      Table child = relation.child.table;
-      boolean unique = unique(child, foreignKey);
-      boolean nullable = foreignKey.columns().stream()
-          .map(child::column)
-          .anyMatch(column -> column == null || column.nullable());
-      Emphasis emphasis = Emphasis.NORMAL;
-      if (selected != null) {
-        emphasis = relation.child == selected || relation.parent == selected
-            ? Emphasis.HIGHLIGHTED
-            : Emphasis.DIMMED;
-      }
-      if (emphasis == Emphasis.HIGHLIGHTED) {
-        foreignKey.columns().forEach(c -> lit.add(List.of(relation.child.key, c)));
-        foreignKey.referencedColumns().forEach(c -> lit.add(List.of(relation.parent.key, c)));
-      }
-      String label = named(foreignKey)
-          ? foreignKey.name()
-          : child.name()
-              + "("
-              + String.join(", ", foreignKey.columns())
-              + ") → "
-              + relation.parent.table.name()
-              + "("
-              + String.join(", ", foreignKey.referencedColumns())
-              + ")";
-      return new Edge(
-          relation.key,
-          label,
-          new Port(relation.child.key, relation.child.y(foreignKey.columns().getFirst(), style)),
-          new Port(
-              relation.parent.key,
-              relation.parent.y(foreignKey.referencedColumns().getFirst(), style)),
-          unique ? Marker.ONE : Marker.ONE_OR_MANY,
-          nullable ? Marker.ZERO_OR_ONE : Marker.ONE,
-          emphasis,
-          foreignKey.onDelete() == null ? null : texts.onDelete(foreignKey.onDelete()));
-    }
-
-    /** A frame around the tables shown of each schema with a name. */
-    private void frames() {
-      Map<String, double[]> bounds = new LinkedHashMap<>();
-      for (Node node : nodes) {
-        String schema = shown.get(node.key()).schema;
-        if (schema.isEmpty()) {
-          continue;
-        }
-        double[] box = bounds.computeIfAbsent(schema, s -> new double[] {
-          Double.POSITIVE_INFINITY,
-          Double.POSITIVE_INFINITY,
-          Double.NEGATIVE_INFINITY,
-          Double.NEGATIVE_INFINITY
-        });
-        box[0] = Math.min(box[0], node.x());
-        box[1] = Math.min(box[1], node.y());
-        box[2] = Math.max(box[2], node.x() + node.width());
-        box[3] = Math.max(box[3], node.y() + node.height());
-        frameSizes.merge(schema, 1, Integer::sum);
-      }
-      float pad = style.frame();
-      // Keyed schema/, and apart from every table and relation, as a table without a schema may be
-      // named so: from all of them, so that the filter does not change a frame's key.
-      Set<String> taken = new HashSet<>(tables.keySet());
-      tables.values().forEach(table -> table.out.forEach(relation -> taken.add(relation.key)));
-      Map<String, String> keys = new HashMap<>();
-      tables.values().forEach(table -> {
-        if (!table.schema.isEmpty() && !keys.containsKey(table.schema)) {
-          String key = table.schema + "/";
-          while (!taken.add(key)) {
-            key += "/";
+        List<Relation> relations = new ArrayList<>();
+        for (Shown table : visible.values()) {
+          for (Relation relation : table.out) {
+            if (visible.containsKey(relation.parent.key)) {
+              relations.add(relation);
+            }
           }
-          keys.put(table.schema, key);
         }
-      });
-      bounds.forEach((schema, box) -> {
-        String key = keys.get(schema);
-        frameSchemas.put(key, schema);
-        frames.add(new Node(
-            key,
-            schema + ", " + texts.tables(frameSizes.get(schema)),
-            box[0] - pad,
-            box[1] - pad - style.frameLabel(),
-            (float) (box[2] - box[0] + 2 * pad),
-            (float) (box[3] - box[1] + 2 * pad + style.frameLabel())));
-      });
+        filtered = new FilterCache(model, filter, visible, relations);
+        state.filterCache = filtered;
+      }
+      this.shown = filtered.shown;
+
+      GeometryCache geometry = state.geometryCache;
+      if (geometry == null
+          || geometry.filtered != filtered
+          || geometry.placeVersion != state.placeVersion) {
+        List<Node> builtNodes = new ArrayList<>(shown.size());
+        Map<String, double[]> bounds = new LinkedHashMap<>();
+        Map<String, Integer> sizes = new HashMap<>();
+        float width = style.width();
+        for (Shown table : shown.values()) {
+          Place place = state.places.get(table.key);
+          Node node =
+              new Node(table.key, table.label, place.x, place.y, width, table.height, place.pinned);
+          builtNodes.add(node);
+          if (!table.schema.isEmpty()) {
+            double[] box = bounds.get(table.schema);
+            if (box == null) {
+              box = new double[] {
+                node.x(), node.y(), node.x() + node.width(), node.y() + node.height()
+              };
+              bounds.put(table.schema, box);
+              sizes.put(table.schema, 1);
+            } else {
+              if (node.x() < box[0]) box[0] = node.x();
+              if (node.y() < box[1]) box[1] = node.y();
+              double right = node.x() + node.width();
+              double bottom = node.y() + node.height();
+              if (right > box[2]) box[2] = right;
+              if (bottom > box[3]) box[3] = bottom;
+              sizes.put(table.schema, sizes.get(table.schema) + 1);
+            }
+          }
+        }
+        float pad = style.frame();
+        float frameLabel = style.frameLabel();
+        List<Node> builtFrames = new ArrayList<>(bounds.size());
+        Map<String, String> schemasByFrame = new HashMap<>(bounds.size() * 2);
+        for (Map.Entry<String, double[]> entry : bounds.entrySet()) {
+          String schema = entry.getKey();
+          double[] box = entry.getValue();
+          String key = model.frameKeys.get(schema);
+          schemasByFrame.put(key, schema);
+          builtFrames.add(new Node(
+              key,
+              schema + ", " + texts.tables(sizes.get(schema)),
+              box[0] - pad,
+              box[1] - pad - frameLabel,
+              (float) (box[2] - box[0] + 2 * pad),
+              (float) (box[3] - box[1] + 2 * pad + frameLabel)));
+        }
+        geometry = new GeometryCache(
+            filtered,
+            state.placeVersion,
+            List.copyOf(builtNodes),
+            List.copyOf(builtFrames),
+            sizes,
+            schemasByFrame);
+        state.geometryCache = geometry;
+      }
+      this.nodes = geometry.nodes;
+      this.frames = geometry.frames;
+      this.frameSizes = geometry.frameSizes;
+      this.frameSchemas = geometry.frameSchemas;
+
+      SelectionCache selection = state.selectionCache;
+      if (selection == null
+          || selection.filtered != filtered
+          || !Objects.equals(selection.selectedKey, selectedKey)) {
+        Shown sel = selectedKey == null ? null : shown.get(selectedKey);
+        Set<Shown> rel = Set.of();
+        Set<ColumnKey> litCols = Set.of();
+        if (sel != null) {
+          rel = new HashSet<>();
+          rel.add(sel);
+          rel.addAll(sel.related());
+          litCols = new HashSet<>();
+        }
+        List<Relation> relations = filtered.visibleRelations;
+        List<Edge> builtEdges = new ArrayList<>(relations.size());
+        for (Relation relation : relations) {
+          if (sel == null) {
+            builtEdges.add(relation.normalEdge);
+          } else {
+            boolean highlighted = relation.child == sel || relation.parent == sel;
+            if (highlighted) {
+              for (String c : relation.foreignKey.columns()) {
+                litCols.add(new ColumnKey(relation.child.key, c));
+              }
+              for (String c : relation.foreignKey.referencedColumns()) {
+                litCols.add(new ColumnKey(relation.parent.key, c));
+              }
+              builtEdges.add(relation.withEmphasis(Emphasis.HIGHLIGHTED));
+            } else {
+              builtEdges.add(relation.withEmphasis(Emphasis.DIMMED));
+            }
+          }
+        }
+        selection =
+            new SelectionCache(filtered, selectedKey, sel, rel, litCols, List.copyOf(builtEdges));
+        state.selectionCache = selection;
+      }
+      this.selected = selection.selected;
+      this.related = selection.related;
+      this.lit = selection.lit;
+      this.edges = selection.edges;
     }
 
     /** What a table or a frame shows at this zoom. */
@@ -863,7 +1209,7 @@ public final class ErDiagram {
             skeleton
                 ? bar(
                     column.name(),
-                    key(table.table, column)
+                    table.isKeyColumn(column)
                         ? theme.status().warning()
                         : theme.border().strong(),
                     zoom,
@@ -947,12 +1293,9 @@ public final class ErDiagram {
     }
 
     private El columnRow(Shown table, Column column, float zoom, IntUnaryOperator tone) {
-      Table of = table.table;
-      List<ForeignKey> foreignKeys = of.foreignKeys().stream()
-          .filter(f -> f.columns().contains(column.name()))
-          .toList();
+      List<ForeignKey> foreignKeys = table.foreignKeysOf(column.name());
       float icon = theme.size().icon() * zoom;
-      int fill = lit.contains(List.of(table.key, column.name()))
+      int fill = !lit.isEmpty() && lit.contains(new ColumnKey(table.key, column.name()))
           ? tone.applyAsInt(theme.grid().selected())
           : 0;
       El mark = el().size(icon, icon).shrink(0);
@@ -1131,10 +1474,7 @@ public final class ErDiagram {
   /** The mode after a table's: all columns, its keys where it has others, collapsed, and over. */
   private static Mode next(Shown table) {
     return switch (table.mode) {
-      case ALL ->
-        table.table.columns().stream().allMatch(column -> key(table.table, column))
-            ? Mode.COLLAPSED
-            : Mode.KEYS;
+      case ALL -> table.allColumnsKeys ? Mode.COLLAPSED : Mode.KEYS;
       case KEYS -> Mode.COLLAPSED;
       case COLLAPSED -> Mode.ALL;
     };
@@ -1167,6 +1507,7 @@ public final class ErDiagram {
           selected.key,
           new Place(
               place.x + dx * diagram.style.nudge(), place.y + dy * diagram.style.nudge(), true));
+      state.placeVersion++;
       diagram.onLayout.run();
       reveal(diagram, selected);
       return true;

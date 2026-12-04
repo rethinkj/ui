@@ -460,6 +460,9 @@ public final class Canvas {
     }
 
     private static boolean sameNodes(List<Node> nodes, List<Node> routed) {
+      if (nodes == routed) {
+        return true;
+      }
       if (routed == null || nodes.size() != routed.size()) {
         return false;
       }
@@ -479,6 +482,9 @@ public final class Canvas {
     }
 
     private static boolean sameEdges(List<Edge> edges, List<Edge> routed) {
+      if (edges == routed) {
+        return true;
+      }
       if (routed == null || edges.size() != routed.size()) {
         return false;
       }
