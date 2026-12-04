@@ -155,31 +155,24 @@ final class Edges {
     }
   }
 
-  /** Whether any segment of the route lies within the expanded viewport in diagram coordinates. */
+  /**
+   * Whether the route's bounds reach the widened viewport in diagram coordinates: a cheap check
+   * before {@link #drawn}, which keeps exactly the edges whose bounds reach the view, so that the
+   * canvas's children, and with them hover and tooltips, stay the same.
+   */
   private static boolean routeIntersects(
       Routing.Route route, double vLeft, double vTop, double vRight, double vBottom) {
-    List<Routing.Point> pts = route.points();
-    int n = pts.size();
-    if (n == 0) {
-      return false;
+    double minX = Double.POSITIVE_INFINITY;
+    double minY = Double.POSITIVE_INFINITY;
+    double maxX = Double.NEGATIVE_INFINITY;
+    double maxY = Double.NEGATIVE_INFINITY;
+    for (Routing.Point point : route.points()) {
+      minX = Math.min(minX, point.x());
+      minY = Math.min(minY, point.y());
+      maxX = Math.max(maxX, point.x());
+      maxY = Math.max(maxY, point.y());
     }
-    if (n == 1) {
-      Routing.Point p = pts.get(0);
-      return p.x() >= vLeft && p.x() <= vRight && p.y() >= vTop && p.y() <= vBottom;
-    }
-    Routing.Point a = pts.get(0);
-    for (int k = 1; k < n; k++) {
-      Routing.Point b = pts.get(k);
-      double minX = Math.min(a.x(), b.x());
-      double maxX = Math.max(a.x(), b.x());
-      double minY = Math.min(a.y(), b.y());
-      double maxY = Math.max(a.y(), b.y());
-      if (maxX >= vLeft && minX <= vRight && maxY >= vTop && minY <= vBottom) {
-        return true;
-      }
-      a = b;
-    }
-    return false;
+    return maxX >= vLeft && minX <= vRight && maxY >= vTop && minY <= vBottom;
   }
 
   /**
@@ -207,30 +200,28 @@ final class Edges {
     }
   }
 
-  /** An edge in the canvas, or null where none of its segments intersect the viewport. */
+  /** An edge in the canvas, or null where it lies outside. */
   private static Drawn drawn(
       Edge edge, Routing.Route route, View view, EdgeStyle style, int color) {
     boolean highlighted = edge.emphasis() == Emphasis.HIGHLIGHTED;
     float width = highlighted ? style.highlightedWidth() : style.width();
     float[][] points = points(route, view, width);
     int n = points.length;
-    float reach = (REACH * style.marker() + style.radius()) * view.zoom() + style.hit() + width / 2;
-    float vw = view.width();
-    float vh = view.height();
-    boolean visible = false;
-    for (int k = 0; k + 1 < n; k++) {
-      float[] a = points[k];
-      float[] b = points[k + 1];
-      float minX = Math.min(a[0], b[0]);
-      float maxX = Math.max(a[0], b[0]);
-      float minY = Math.min(a[1], b[1]);
-      float maxY = Math.max(a[1], b[1]);
-      if (maxX + reach >= 0 && maxY + reach >= 0 && minX - reach <= vw && minY - reach <= vh) {
-        visible = true;
-        break;
-      }
+    float reach = REACH * style.marker() * view.zoom() + style.hit() + width / 2;
+    float minX = Float.POSITIVE_INFINITY;
+    float minY = Float.POSITIVE_INFINITY;
+    float maxX = Float.NEGATIVE_INFINITY;
+    float maxY = Float.NEGATIVE_INFINITY;
+    for (float[] point : points) {
+      minX = Math.min(minX, point[0]);
+      minY = Math.min(minY, point[1]);
+      maxX = Math.max(maxX, point[0]);
+      maxY = Math.max(maxY, point[1]);
     }
-    if (!visible) {
+    if (maxX + reach < 0
+        || maxY + reach < 0
+        || minX - reach > view.width()
+        || minY - reach > view.height()) {
       return null;
     }
     // Each bend's radius: the style's, but at most half of either run, and none where it turns
