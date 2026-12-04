@@ -700,6 +700,10 @@ public final class Scene {
 
   private MemorySegment data = Arena.ofAuto().allocate(64L * STRIDE, Float.BYTES);
   private int count;
+  // The slides of the element being added and its ancestors, which the scrollbars, laid out in
+  // window coordinates, move by.
+  private float slideX;
+  private float slideY;
   private MemorySegment clips = Arena.ofAuto().allocate(8L * CLIP_STRIDE, Float.BYTES);
   private int clipCount;
   private El ring;
@@ -807,6 +811,8 @@ public final class Scene {
     clips.asSlice(0, (long) clipCount * CLIP_STRIDE).fill((byte) 0);
     count = 0;
     clipCount = 0;
+    slideX = 0; // also after a frame an exception cut short
+    slideY = 0;
     images.clear();
     imageIndex.clear();
     shaders.clear();
@@ -876,8 +882,13 @@ public final class Scene {
     if (!el.isPlaced() || opacity == 0) {
       return;
     }
-    float x = parentX + el.x(); // where layout put it, which the children's positions add up from
-    float y = parentY + el.y();
+    // where layout put it, and a slide drew it, which the children's positions add up from
+    float x = parentX + el.x() + el.shownSlideX();
+    float y = parentY + el.y() + el.shownSlideY();
+    float outerSlideX = slideX;
+    float outerSlideY = slideY;
+    slideX += el.shownSlideX();
+    slideY += el.shownSlideY();
     boolean free = moving || el.isMoving();
     // The box as drawn: its edges on whole physical pixels, unless a spring moves it.
     float left = x;
@@ -1163,6 +1174,8 @@ public final class Scene {
             clip);
       }
     }
+    slideX = outerSlideX;
+    slideY = outerSlideY;
   }
 
   /** Cuts the last instance to the element's {@link El#arc}, if it has one. */
@@ -1801,7 +1814,7 @@ public final class Scene {
     if (!el.isPlaced() || opacity == 0) {
       return;
     }
-    float x = parentX + el.x();
+    float x = parentX + el.x(); // a range is drawn with its text, which a slide of its own leaves
     float y = parentY + el.y();
     boolean free = moving || el.isMoving();
     int ringed = el != ring ? 0 : el.focusRing() != null ? el.focusRing() : ringColor;
@@ -1981,11 +1994,13 @@ public final class Scene {
     }
     float x = free ? bar.trackX() : edge(bar.trackX());
     float width = free ? bar.trackWidth() : edge(bar.trackX() + bar.trackWidth()) - x;
+    x += slideX;
     float clipY = clipGet(clip, Y);
     float clipBottom = clipY + clipGet(clip, HEIGHT);
     for (Scrollbars.Tick tick : el.verticalTicks()) {
       float y = free ? tick.y() : edge(tick.y());
       float height = free ? tick.height() : edge(tick.y() + tick.height()) - y;
+      y += slideY;
       if (y < clipBottom && y + height > clipY) {
         rect(x, y, width, height, 0, 0, tick.color(), 0, opacity, clip);
       }
@@ -2007,6 +2022,8 @@ public final class Scene {
     float width = free || !vertical ? bar.thumbWidth() : edge(bar.thumbX() + bar.thumbWidth()) - x;
     float height =
         free || vertical ? bar.thumbHeight() : edge(bar.thumbY() + bar.thumbHeight()) - y;
+    x += slideX;
+    y += slideY;
     float clipX = clipGet(clip, X);
     float clipY = clipGet(clip, Y);
     if (x < clipX + clipGet(clip, WIDTH)

@@ -363,6 +363,111 @@ class PresenceTest {
     assertFalse(app.isMoving());
   }
 
+  @Test
+  void aSlidingElementComesFromItsOffsetLeavesTowardsItAndTurnsBackMidWay() {
+    boolean[] shown = {false};
+    App<boolean[]> app = new App<>(shown, s -> {
+      El anchor = el().key("anchor").absolute(20, 20).size(40, 20);
+      El root = el().size(200, 120).onPress(() -> s[0] = !s[0]).child(anchor);
+      if (s[0]) {
+        root.child(el().key("panel")
+            .absolute(20, 60)
+            .size(60, 20)
+            .motion(Spring.SETTLE, false)
+            .slide(0, 12));
+        anchor.overlay(el().key("tip")
+            .size(40, 20)
+            .side(Side.BOTTOM, Style.Align.START, 4)
+            .motion(Spring.SETTLE)
+            .slide(0, -8));
+      }
+      return root;
+    });
+    app.resize(200, 120, 1);
+    app.frame();
+
+    // Enter: starts offset from the layout/overlay position and settles there.
+    press(app, 190, 110);
+    app.frame();
+    El panel = find(app, "panel");
+    El tip = find(app, "tip");
+    assertEquals(72, drawnY(panel));
+    assertEquals(36, drawnY(tip));
+    assertEquals(0, panel.opacity());
+    assertEquals(0, tip.opacity());
+    app.advance(0.05);
+    app.frame();
+    assertTrue(drawnY(panel) > 60 && drawnY(panel) < 72, "panel mid-enter at " + drawnY(panel));
+    assertEquals(60, panel.y(), "input and focus take the place layout gave");
+    assertTrue(drawnY(tip) > 36 && drawnY(tip) < 44, "tip mid-enter at " + drawnY(tip));
+    app.advance(1);
+    app.frame();
+    assertEquals(60, drawnY(panel));
+    assertEquals(44, drawnY(tip));
+    assertEquals(1, panel.opacity());
+    assertEquals(1, tip.opacity());
+    assertFalse(app.isMoving());
+
+    // Exit: moves toward the slide offset while fading, then is removed.
+    press(app, 190, 110);
+    app.frame();
+    assertTrue(find(app, "panel").isExiting());
+    assertTrue(find(app, "tip").isExiting());
+    app.advance(0.05);
+    app.frame();
+    assertTrue(drawnY(panel) > 60 && drawnY(panel) < 72, "panel mid-exit at " + drawnY(panel));
+    assertTrue(drawnY(tip) > 36 && drawnY(tip) < 44, "tip mid-exit at " + drawnY(tip));
+    assertTrue(panel.opacity() < 1 && tip.opacity() < 1);
+    app.advance(1);
+    app.frame();
+    assertEquals(null, find(app, "panel"));
+    assertEquals(null, find(app, "tip"));
+    assertFalse(app.isMoving());
+
+    // Rapid toggle: re-adding mid-exit reverses from the current position and settles cleanly.
+    press(app, 190, 110);
+    app.frame();
+    app.advance(1);
+    app.frame();
+    press(app, 190, 110);
+    app.frame();
+    app.advance(0.08);
+    app.frame();
+    El leavingPanel = find(app, "panel");
+    El leavingTip = find(app, "tip");
+    float panelY = drawnY(leavingPanel);
+    float panelOpacity = leavingPanel.opacity();
+    float tipY = drawnY(leavingTip);
+    float tipOpacity = leavingTip.opacity();
+    assertTrue(panelY > 60 && panelY < 72, "panel leaving at " + panelY);
+    assertTrue(tipY > 36 && tipY < 44, "tip leaving at " + tipY);
+
+    press(app, 190, 110);
+    app.frame();
+    El backPanel = find(app, "panel");
+    El backTip = find(app, "tip");
+    assertFalse(backPanel.isExiting());
+    assertFalse(backTip.isExiting());
+    assertEquals(panelY, drawnY(backPanel));
+    assertEquals(panelOpacity, backPanel.opacity());
+    assertEquals(tipY, drawnY(backTip));
+    assertEquals(tipOpacity, backTip.opacity());
+
+    app.advance(1);
+    app.frame();
+    assertEquals(60, drawnY(backPanel));
+    assertEquals(44, drawnY(backTip));
+    assertEquals(1, backPanel.opacity());
+    assertEquals(1, backTip.opacity());
+    assertFalse(app.tree().dump().contains("exiting"));
+    assertFalse(app.isMoving());
+  }
+
+  /** Where the scene draws {@code el}: its place plus the slide of the moment. */
+  private static float drawnY(El el) {
+    return el.y() + el.shownSlideY();
+  }
+
   /** The badge example after its first frame, 200 by 120 pixels. */
   private static App<Lights> badgeApp(boolean on) {
     Lights lights = new Lights();
@@ -376,6 +481,7 @@ class PresenceTest {
   /** The element of the last frame with this key, or null. */
   private static El find(App<?> app, String key) {
     List<El> todo = new ArrayList<>(List.of(app.tree()));
+    todo.addAll(app.tree().shownOverlays());
     while (!todo.isEmpty()) {
       El el = todo.removeLast();
       if (key.equals(el.key())) {
