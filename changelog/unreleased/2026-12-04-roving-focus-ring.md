@@ -1,0 +1,1 @@
+- Fixed: a focus move by `El.autofocus` that a key caused now shows the focus ring, as Tab does, also after a pointer press. Arrow keys in `Toolbar`, `Rail`, `Breadcrumb` and `TileGrid` after a click now show where the focus went.

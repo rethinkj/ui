@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.render.Scene;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -35,6 +36,15 @@ class TileGridTest {
   @BeforeEach
   void textLibraries() {
     TextLibraries.assumeLoaded();
+  }
+
+  private static int ring(Scene scene) {
+    for (int i = scene.count() - 1; i >= 0; i--) {
+      if (scene.get(i, Scene.BORDER_WIDTH) == Scene.RING && scene.get(i, Scene.FILL + 12) == 0) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   private static List<TileGrid.Tile> tiles(int count) {
@@ -160,15 +170,37 @@ class TileGridTest {
         """, app, out.resolve("narrow"));
     assertEquals("tile-2", app.focused().key());
 
-    // Pointer press selects and focuses tile-5; ArrowUp then moves by 2 columns to tile-3.
+    // Pointer press selects and focuses tile-5 without a ring; ArrowUp then moves by 2 columns to
+    // tile-3 and shows the focus ring.
     Script.run("""
         press #tile-5
         frame
-        key ArrowUp
-        frame
         """, app, out.resolve("press"));
     assertEquals(5, state.selected);
+    assertEquals("tile-5", app.focused().key());
+    assertEquals(-1, ring(app.scene()), "pointer press focuses without a ring");
+
+    Script.run("""
+        key ArrowUp
+        frame
+        """, app, out.resolve("press-arrow"));
     assertEquals("tile-3", app.focused().key());
+    assertTrue(ring(app.scene()) >= 0, "arrow key after a pointer press shows the focus ring");
+
+    // Pressing at an edge and hitting an arrow key that stays there still shows the ring.
+    Script.run("""
+        press #tile-0
+        frame
+        """, app, out.resolve("press-edge"));
+    assertEquals("tile-0", app.focused().key());
+    assertEquals(-1, ring(app.scene()));
+
+    Script.run("""
+        key ArrowUp
+        frame
+        """, app, out.resolve("press-edge-arrow"));
+    assertEquals("tile-0", app.focused().key());
+    assertTrue(ring(app.scene()) >= 0, "arrow key at an edge after a pointer press shows the ring");
   }
 
   @Test

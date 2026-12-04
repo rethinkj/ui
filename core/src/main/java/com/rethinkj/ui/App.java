@@ -4298,6 +4298,7 @@ public final class App<S> {
       stale = false;
       drawn = true;
     } else if (animator.isMoving()) {
+      keyScroll = false; // no handler took the key: rows that motion brings are not its
       drawn = true;
       animator.present(time);
       if (fillRows()) { // a list that moves may show other rows
@@ -4993,7 +4994,7 @@ public final class App<S> {
       field.dropPartCaches(again); // parts keep no look a later scroll of this tree would show
     }
     if (El.autofocuses() != asking) {
-      focus.ask(animator.autofocusInFieldParts(field, fieldId), time);
+      focus.ask(animator.autofocusInFieldParts(field, fieldId), keyScroll, time);
     }
     animator.fieldParts(field, fieldId, relooked, time);
     return again;
@@ -8146,7 +8147,7 @@ public final class App<S> {
       }
       // As openAndClose for the rest, where a row asked for the focus.
       if (El.autofocuses() != asking) {
-        focus.ask(animator.autofocusInRows(el, id), time);
+        focus.ask(animator.autofocusInRows(el, id), keyScroll, time);
       }
       animator.rows(el, id, time);
       range = el.measuresRows()
@@ -8847,7 +8848,7 @@ public final class App<S> {
     }
     openFieldMenu(tree);
     // After the looks, which may attach overlays, and before the focus look.
-    focus.openAndClose(tree, time);
+    focus.openAndClose(tree, keyScroll, time);
     El focus = this.focus.id() == null ? null : Animator.find(tree, this.focus.id());
     boolean focusLook = focus != null
         && focus.isFocusable() // or it loses the focus

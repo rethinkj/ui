@@ -561,6 +561,13 @@ class FocusTest {
     key(app, "Escape", 0);
     assertNull(find(app.tree(), "editor"));
     assertEquals("grid", focusedKey(app), "the first focusable element of the editor's area");
+
+    press(app, 10, 20); // pointer press focuses the grid without a ring
+    assertEquals("grid", focusedKey(app));
+    assertEquals(-1, ring(app.scene()));
+    key(app, "Enter", 0); // a key opens the editor after a pointer press: shows the ring
+    assertEquals("editor", focusedKey(app));
+    assertTrue(ring(app.scene()) >= 0, "a key opened it after a pointer press, so it has the ring");
   }
 
   @Test
@@ -581,6 +588,7 @@ class FocusTest {
     assertEquals(-1, ring(app.scene()), "nothing moved it with a key");
     press(app, 5, 35); // Save: port has an error now
     assertEquals("port", focusedKey(app));
+    assertEquals(-1, ring(app.scene()), "a pointer press caused it: still no ring");
     press(app, 5, 5);
     assertEquals("name", focusedKey(app));
     app.resize(100, 100, 1);
