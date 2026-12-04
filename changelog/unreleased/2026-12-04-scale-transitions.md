@@ -1,0 +1,1 @@
+- Added `El.scale(from)` to scale enter and exit transitions from `from` times an element's size around its drawn center alongside `El.motion(Spring)`: entering elements spring to full size, exiting keyed elements scale back toward `from` while fading out, and re-adding them mid-exit reverses smoothly from the current scale.

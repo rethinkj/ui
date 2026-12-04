@@ -922,6 +922,8 @@ public final class Scene {
     if (!el.isPlaced() || opacity == 0) {
       return;
     }
+    int first = count;
+    int firstClip = clipCount;
     // where layout put it, and a slide drew it, which the children's positions add up from
     float x = parentX + el.x() + el.shownSlideX();
     float y = parentY + el.y() + el.shownSlideY();
@@ -940,6 +942,23 @@ public final class Scene {
       top = edgeY(y, box);
       width = width > 0 && width <= HAIRLINE ? stroke(width) : edgeX(x + width, box) - left;
       height = height > 0 && height <= HAIRLINE ? stroke(height) : edgeY(y + height, box) - top;
+    }
+    float k = el.shownScale();
+    float centerX = left + width / 2;
+    float centerY = top + height / 2;
+    int unscaled = 0;
+    if (k != 1 && clip != 0) {
+      // The ancestors' clip where the subtree sees it before scale() moves it, so that culling and
+      // the clips inside are cut where the scaled subtree meets it.
+      clip = entry(
+          centerX + (clipGet(clip, X) - centerX) / k,
+          centerY + (clipGet(clip, Y) - centerY) / k,
+          clipGet(clip, WIDTH) / k,
+          clipGet(clip, HEIGHT) / k,
+          clipRadii(clip, RADIUS, k),
+          clipRadii(clip, CLIP_RADII_Y, k),
+          clipParent(clip));
+      unscaled = clip;
     }
     float clipX = clipGet(clip, X);
     float clipY = clipGet(clip, Y);
@@ -1217,8 +1236,126 @@ public final class Scene {
             clip);
       }
     }
+    if (k != 1) {
+      scale(first, firstClip, centerX, centerY, k, unscaled);
+    }
     slideX = outerSlideX;
     slideY = outerSlideY;
+  }
+
+  /** The four corners' radii of a clip entry from {@code field} on, divided by {@code k}. */
+  private float[] clipRadii(int clip, int field, float k) {
+    float[] radii = new float[4];
+    for (int c = 0; c < 4; c++) {
+      radii[c] = clipGet(clip, field + 4 * c) / k;
+    }
+    return radii;
+  }
+
+  /**
+   * Scales all instances in {@code [first, count)} and clips in {@code [firstClip, clipCount)} by
+   * {@code k} around {@code cx, cy}. A clip whose parent lies outside the subtree gets {@code
+   * unscaled}, the ancestors' clip it was cut against, as its parent, since {@link #reaching}
+   * cannot compare it with the rounded clips further out, which are not scaled.
+   */
+  private void scale(int first, int firstClip, float cx, float cy, float k, int unscaled) {
+    for (int i = first; i < count; i++) {
+      long offset = (long) i * STRIDE;
+      int kind = getInt(i, KIND);
+      switch (kind) {
+        case RECT, GRADIENT, SHADER -> {
+          scalePoint(offset, X, Y, cx, cy, k);
+          scaleFloat(offset, WIDTH, k);
+          scaleFloat(offset, HEIGHT, k);
+          scaleFloat(offset, RADIUS, k);
+          scaleFloat(offset, RADIUS_TOP_RIGHT, k);
+          scaleFloat(offset, RADIUS_BOTTOM_RIGHT, k);
+          scaleFloat(offset, RADIUS_BOTTOM_LEFT, k);
+          scaleFloat(offset, BORDER_WIDTH, k);
+          scaleFloat(offset, BORDER_RIGHT, k);
+          scaleFloat(offset, BORDER_BOTTOM, k);
+          scaleFloat(offset, BORDER_LEFT, k);
+        }
+        case SHADOW, BLUR -> {
+          scalePoint(offset, X, Y, cx, cy, k);
+          scaleFloat(offset, WIDTH, k);
+          scaleFloat(offset, HEIGHT, k);
+          scaleFloat(offset, RADIUS, k);
+          scaleFloat(offset, RADIUS_TOP_RIGHT, k);
+          scaleFloat(offset, RADIUS_BOTTOM_RIGHT, k);
+          scaleFloat(offset, RADIUS_BOTTOM_LEFT, k);
+          scaleFloat(offset, SIGMA, k);
+        }
+        case IMAGE -> {
+          scalePoint(offset, X, Y, cx, cy, k);
+          scaleFloat(offset, WIDTH, k);
+          scaleFloat(offset, HEIGHT, k);
+        }
+        case LINE -> {
+          scalePoint(offset, X, Y, cx, cy, k);
+          scalePoint(offset, X2, Y2, cx, cy, k);
+          scaleFloat(offset, LINE_WIDTH, k);
+        }
+        case SQUIGGLE -> {
+          scalePoint(offset, X, Y, cx, cy, k);
+          scaleFloat(offset, WIDTH, k);
+          scaleFloat(offset, AMPLITUDE, k);
+          scaleFloat(offset, WAVELENGTH, k);
+          scaleFloat(offset, STROKE, k);
+        }
+        case STOPS -> {
+          int shape = getInt(i, GRADIENT_SHAPE);
+          scalePoint(offset, X, Y, cx, cy, k);
+          if (shape == LINEAR) {
+            scalePoint(offset, X2, Y2, cx, cy, k);
+          } else if (shape == RADIAL) {
+            scaleFloat(offset, WIDTH, k);
+            scaleFloat(offset, HEIGHT, k);
+          } else if (shape == STRIPES) {
+            scaleFloat(offset, STRIPE_WIDTH, k);
+            scaleFloat(offset, STRIPE_PERIOD, k);
+          }
+        }
+        case GLYPH, COLOR_GLYPH -> {
+          // shortcut: glyphs and icons keep their rasterized size and only move their centers, so
+          // they are up to 1 - k too large mid-animation; rasterize at the scaled size if it shows.
+          float halfW = data.get(ValueLayout.JAVA_FLOAT, offset + WIDTH) / 2;
+          float halfH = data.get(ValueLayout.JAVA_FLOAT, offset + HEIGHT) / 2;
+          float gx = cx + k * (data.get(ValueLayout.JAVA_FLOAT, offset + X) + halfW - cx) - halfW;
+          float gy = cy + k * (data.get(ValueLayout.JAVA_FLOAT, offset + Y) + halfH - cy) - halfH;
+          if (!Float.isNaN(scale)) {
+            gx = Math.round(gx * scale) / scale;
+            gy = Math.round(gy * scale) / scale;
+          }
+          put(offset + X, gx);
+          put(offset + Y, gy);
+        }
+        default -> throw new AssertionError("unknown instance kind " + kind);
+      }
+    }
+    for (int c = firstClip; c < clipCount; c++) {
+      long offset = (long) c * CLIP_STRIDE;
+      if (unscaled != 0 && c != unscaled && clipParent(c) < firstClip) {
+        clips.set(ValueLayout.JAVA_INT, offset + CLIP_PARENT, unscaled);
+      }
+      clips.set(ValueLayout.JAVA_FLOAT, offset + X, cx + k * (clipGet(c, X) - cx));
+      clips.set(ValueLayout.JAVA_FLOAT, offset + Y, cy + k * (clipGet(c, Y) - cy));
+      for (int field = WIDTH; field < CLIP_PARENT; field += 4) { // the size and radii across
+        clips.set(ValueLayout.JAVA_FLOAT, offset + field, clipGet(c, field) * k);
+      }
+      for (int field = CLIP_RADII_Y; field < CLIP_STRIDE; field += 4) {
+        clips.set(ValueLayout.JAVA_FLOAT, offset + field, clipGet(c, field) * k);
+      }
+    }
+  }
+
+  private void scalePoint(long offset, int xField, int yField, float cx, float cy, float k) {
+    put(offset + xField, cx + k * (data.get(ValueLayout.JAVA_FLOAT, offset + xField) - cx));
+    put(offset + yField, cy + k * (data.get(ValueLayout.JAVA_FLOAT, offset + yField) - cy));
+  }
+
+  private void scaleFloat(long offset, int field, float k) {
+    put(offset + field, data.get(ValueLayout.JAVA_FLOAT, offset + field) * k);
   }
 
   /** Cuts the last instance to the element's {@link El#arc}, if it has one. */
