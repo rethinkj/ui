@@ -4969,9 +4969,9 @@ public final class El {
   /**
    * Makes this element take the keyboard focus when it appears: in the build of the view that
    * first has it, the first such element in tree order that can take the focus gets it, with a
-   * ring if the focus had one, and scrolled into view; later builds leave the focus alone. In a
-   * row of a virtual list ({@link #rows}) it does so when the list builds the row, again when the
-   * row comes back after it left the rows that exist. The
+   * ring if a key caused the build or the focus already had one, and scrolled into view; later
+   * builds leave the focus alone. In a row of a virtual list ({@link #rows}) it does so when the
+   * list builds the row, again when the row comes back after it left the rows that exist. The
    * editor that a key or a double press lays over a cell takes the focus this way. Inside an
    * overlay it names the element that the overlay's opening focuses instead of its first
    * focusable one: a dialog's second field. Where the focused element disappears, it is where the

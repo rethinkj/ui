@@ -56,6 +56,11 @@ Give a `Source` a tab name with `.scope(name)` to show a `Segmented` scope switc
 ```java snippet="command-palette-scopes"
 ```
 
+When a row action changes the entries of an `Entries.background` source, call `refresh()` on the palette's state once the change completes, on the app's thread. The palette searches the typed text again, keeps the rows shown so far without a `"Loading…"` row until the new ones arrive, and keeps the highlighted entry highlighted when it is still among them (by `Entry.key`):
+
+```java snippet="command-palette-refresh"
+```
+
 ## Multi-step commands
 
 Inside a command's handler, call `state.palette.ask(stage)` to transition into a follow-up step instead of closing:

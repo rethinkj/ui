@@ -25,6 +25,9 @@ final class Focus {
   /** Where the focus was, by identity, and whether it had a ring. */
   record Place(Object id, boolean ring) {}
 
+  /** What asked for the focus while {@link #holdAsks} held it, and whether a key caused it. */
+  private record Held(List<Object> asked, boolean byKey) {}
+
   private final Animator animator;
   private El element; // in the current tree
   private Object id; // its identity, to find it in the next tree
@@ -39,7 +42,7 @@ final class Focus {
   private List<Object> askedNext = List.of(); // the others that asked with it, in tree order
   private boolean claimed; // an El#takeFocus element took the focus in this build: none else asks
   private boolean holding; // asks wait in held until askHeld, after the input of the frame
-  private final List<List<Object>> held = new ArrayList<>();
+  private final List<Held> held = new ArrayList<>();
   // The identity of the element that last had the focus in a virtual list, by the list's identity.
   // shortcut: lists that are gone stay in it, one small entry each; drop them in update() when
   // apps create lists by the thousand.
@@ -420,22 +423,22 @@ final class Focus {
    * still inside the overlay or nowhere; then each overlay that opens moves the focus to its first
    * {@link El#autofocus} element or else its first focusable one, without a ring, unless it {@link
    * El#keepFocus keeps the focus} where it is. Unless one did, the first element that asks for the
-   * focus with {@link El#autofocus} takes it; the first that {@link El#takeFocus takes the focus}
-   * then takes it from them, and nothing that asks later in this build takes it from that one. A
-   * modal overlay without one takes the focus away until it closes. An element that {@link
-   * El#holdFocus holds the focus} counts as an overlay that is open while it is marked so. {@link
-   * #refocus} finds the element after layout.
+   * focus with {@link El#autofocus} takes it, with a ring if the focus had one or {@code byKey} is
+   * true; the first that {@link El#takeFocus takes the focus} then takes it from them, and nothing
+   * that asks later in this build takes it from that one. A modal overlay without one takes the
+   * focus away until it closes. An element that {@link El#holdFocus holds the focus} counts as an
+   * overlay that is open while it is marked so. {@link #refocus} finds the element after layout.
    */
-  void openAndClose(El tree, double time) {
+  void openAndClose(El tree, boolean byKey, double time) {
     claimed = false;
     List<Object> asked = animator.autofocus(tree);
     if (!openAndClose(Animator.overlays(tree), false, time)) {
-      ask(asked, time);
+      ask(asked, byKey, time);
     }
     for (Object each : asked) {
       El el = Animator.find(tree, each);
       if (el != null && el.takesFocus()) {
-        ask(List.of(each), time);
+        ask(List.of(each), byKey, time);
         claimed = true;
         return;
       }
@@ -539,10 +542,10 @@ final class Focus {
     }
     boolean wasClaimed = claimed;
     claimed = false;
-    List<List<Object>> asks = List.copyOf(held);
+    List<Held> asks = List.copyOf(held);
     held.clear();
-    for (List<Object> asked : asks) {
-      ask(asked, time);
+    for (Held each : asks) {
+      ask(each.asked(), each.byKey(), time);
     }
     claimed |= wasClaimed;
     return true;
@@ -550,15 +553,16 @@ final class Focus {
 
   /**
    * Moves the focus to the first of these elements that ask for it with {@link El#autofocus}, in
-   * tree order; where that one cannot take it once laid out, {@link #refocus} takes the next that
-   * can, and gives the focus back to where it was when none can.
+   * tree order, with a ring if the focus had one or {@code byKey} is true; where that one cannot
+   * take it once laid out, {@link #refocus} takes the next that can, and gives the focus back to
+   * where it was when none can.
    */
-  void ask(List<Object> asked, double time) {
+  void ask(List<Object> asked, boolean byKey, double time) {
     if (asked.isEmpty() || claimed) {
       return;
     }
     if (holding) {
-      held.add(asked);
+      held.add(new Held(asked, byKey));
       return;
     }
     List<Object> next = new ArrayList<>(asked.subList(1, asked.size()));
@@ -570,7 +574,10 @@ final class Focus {
     }
     askedNext = next;
     if (!asked.getFirst().equals(id)) { // one that has it keeps it, if it still can
-      move(asked.getFirst(), ring, time);
+      move(asked.getFirst(), ring || byKey, time);
+      reveal = true;
+    } else if (byKey && !ring) {
+      ring = true;
       reveal = true;
     }
   }

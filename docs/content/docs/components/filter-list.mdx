@@ -40,6 +40,8 @@ Supply entries through `FilterList.Entries`:
 | `Entries.by(text -> list)` | Custom synchronous filter function |
 | `Entries.background(app, name, text -> list)` | Async background search showing `"Loading…"` while running and cancelling stale queries (sources that share one state need different names) |
 
+Call `state.refresh()` on the app's thread to re-run `Entries.background` sources for the current text, for example after an asynchronous row action removes or renames an entry. The rows shown so far stay without a `"Loading…"` row until the new results arrive, and the highlighted entry stays highlighted when it is still present (matched by `Entry.key`).
+
 ## Keyboard
 
 | Key | Action |

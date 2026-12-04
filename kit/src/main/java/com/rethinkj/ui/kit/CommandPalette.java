@@ -244,6 +244,14 @@ public final class CommandPalette {
       }
     }
 
+    /**
+     * Asks background sources again for the current text on the next build; see {@link
+     * FilterList.State#refresh}.
+     */
+    public void refresh() {
+      list.refresh();
+    }
+
     /** Ends the step as Escape does, undoing what it previews, without telling of a close. */
     private void cancel() {
       Stage was = stage;
