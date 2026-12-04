@@ -1,0 +1,1 @@
+- Fixed `DataGrid` cell editor popups (enumeration choices, filtered choices, multiline editor, and date calendar) and the column chooser opened from a header cell appearing and vanishing at once: they now fade and slide in on open and out on close like the other kit popups.

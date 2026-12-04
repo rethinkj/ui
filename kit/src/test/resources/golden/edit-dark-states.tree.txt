@@ -1,6 +1,8 @@
 el 0,0 640x260
   el #ledger role=grid label="Ledger" 8,8 624x244 thumb-x 10,244 469.51x6 focused
     el #content 8,8 824x244
+      el #edit-layer 8,8 824x244
+        el #edit-anchor 452,57 99x23
       el #header 8,8 824x25
         el #column-1 role=columnheader label="customer" 88,8 139x24 pos=2/8
           text label="text_case_title" "\u{ECEC}" 92,12 16x16

@@ -55,6 +55,8 @@ el 0,0 760x480
               el role=separator 9,205 742x1
               el #grid-localhost/shop/public/orders role=grid label="orders" 9,206 742x236 thumb-x 11,434 375.07x6
                 el #content 9,206 1460x236
+                  el #edit-layer 9,206 1460x236
+                    el #edit-anchor 9,206 0x0
                   el #header 9,206 1460x25
                     el #column-0 role=columnheader label="id" 9,206 99x24 pos=1/9
                       text label="key" "\u{E740}" 35,210 16x16
@@ -129,6 +131,7 @@ el 0,0 760x480
                     el #resize-6 role=separator label="Resize note" 1076,206 6x24
                     el #resize-7 role=separator label="Resize created_at" 1266,206 6x24
                     el #resize-8 role=separator label="Resize updated_at" 1456,206 6x24
+                    el #chooser-anchor 9,230 0x0
                   el #rows 9,231 1460x211 rows 0-4/5
                     el #row-0 role=row 9,231 1460x24 pos=1/5
                       el #cell-0-0 role=gridcell 9,231 99x23 pos=1/9

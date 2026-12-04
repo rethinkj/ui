@@ -3141,7 +3141,7 @@ public final class DataGrid {
     }
 
     El content = col().key("content").w(b.xs[columns.size()] + b.room);
-    if (b.edits && sel.isEditing()) {
+    if (b.edits) {
       GridEdit.anchor(b, content); // first, so that what lies over it takes the presses
     }
     content.child(header);
