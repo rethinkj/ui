@@ -357,7 +357,7 @@ final class Routing {
     if (!any) {
       return;
     }
-    new Lanes(paths, fixed, nodes, style.lane()).spread();
+    new Lanes(paths, fixed, obstacles, style.lane()).spread();
     for (int i = 0; i < paths.length; i++) {
       if (placed[i] != null) {
         int hits = paths[i].hits;
@@ -1023,16 +1023,24 @@ final class Routing {
     double y = bump.ys[2];
     double from = Math.min(bump.xs[2], bump.xs[3]);
     double to = Math.max(bump.xs[2], bump.xs[3]);
+    double halfLane = lane / 2 - EPSILON;
+    double toEps = to - EPSILON;
+    double fromEps = from + EPSILON;
     for (Path path : paths) {
       if (path == null || path == bump) {
         continue;
       }
-      for (int run = 0; run + 1 < path.xs.length; run += 2) { // the horizontal ones
-        double[] span = path.span(run);
-        if (Math.abs(path.ys[run] - y) < lane / 2 - EPSILON
-            && span[0] < to - EPSILON
-            && span[1] > from + EPSILON) {
-          return true;
+      double[] pxs = path.xs;
+      double[] pys = path.ys;
+      for (int run = 0; run + 1 < pxs.length; run += 2) { // the horizontal ones
+        if (Math.abs(pys[run] - y) < halfLane) {
+          double x0 = pxs[run];
+          double x1 = pxs[run + 1];
+          double lo = x0 <= x1 ? x0 : x1;
+          double hi = x0 <= x1 ? x1 : x0;
+          if (lo < toEps && hi > fromEps) {
+            return true;
+          }
         }
       }
     }
@@ -1223,25 +1231,35 @@ final class Routing {
     if (a == b) {
       return 0;
     }
+    return crossVH(a, b) + crossVH(b, a);
+  }
+
+  /** Crossings of vertical runs of {@code v} with horizontal runs of {@code h}. */
+  private static int crossVH(Path v, Path h) {
     int count = 0;
-    for (int i = 0; i + 1 < a.xs.length; i++) {
-      for (int j = 0; j + 1 < b.xs.length; j++) {
-        if (a.vertical(i) == b.vertical(j)) {
-          continue;
-        }
-        Path v = a.vertical(i) ? a : b;
-        int vi = v == a ? i : j;
-        Path h = v == a ? b : a;
-        int hi = v == a ? j : i;
-        double[] along = v.span(vi);
-        double[] across = h.span(hi);
-        double x = v.xs[vi];
-        double y = h.ys[hi];
-        if (x > across[0] + EPSILON
-            && x < across[1] - EPSILON
-            && y > along[0] + EPSILON
-            && y < along[1] - EPSILON) {
-          count++;
+    double[] vxs = v.xs;
+    double[] vys = v.ys;
+    double[] hxs = h.xs;
+    double[] hys = h.ys;
+    for (int vi = 1; vi + 1 < vxs.length; vi += 2) {
+      double x = vxs[vi];
+      double y0 = vys[vi];
+      double y1 = vys[vi + 1];
+      double yLo = (y0 <= y1 ? y0 : y1) + EPSILON;
+      double yHi = (y0 <= y1 ? y1 : y0) - EPSILON;
+      if (yLo >= yHi) {
+        continue;
+      }
+      for (int hi = 0; hi + 1 < hxs.length; hi += 2) {
+        double y = hys[hi];
+        if (y > yLo && y < yHi) {
+          double x0 = hxs[hi];
+          double x1 = hxs[hi + 1];
+          double xLo = x0 <= x1 ? x0 : x1;
+          double xHi = x0 <= x1 ? x1 : x0;
+          if (x > xLo + EPSILON && x < xHi - EPSILON) {
+            count++;
+          }
         }
       }
     }
@@ -2129,49 +2147,140 @@ final class Routing {
 
   /** Spreads the runs between bends that lie on each other into lanes of their own. */
   private static final class Lanes {
-    private final Path[] paths;
     private final double lane;
-    // Every run between two bends: its path and its index there, movable runs before fixed ones.
-    private final List<int[]> runs = new ArrayList<>();
     private final int movable; // indices below this may move; the rest stay where they lie
+    private final int[] runPathIdx;
+    private final Path[] runPath;
+    private final int[] runIndex;
+    private final boolean[] runVertical;
+    private final double[] pos;
     private final double[] preferred;
-    private final double[][] bounds; // where each may lie: its path's bounds, clear of nodes
-    private final double[][] key; // the order runs take in a lane, by sortKey
-    private final int[] group; // the group of each run, by its index in runs
-    private final List<List<Integer>> members = new ArrayList<>();
+    private final double[] boundLo;
+    private final double[] boundHi;
+    private final boolean[] hasKey;
+    private final double[] key0;
+    private final double[] key1;
+    private final double[] key2;
+    private final int[] group; // the group head of each run
+    private final int[] nextMember; // intrusive linked list of members per group (-1 = end)
+    private final int[] tailMember;
+    private final int[] groupSize;
+    // Indices of vertical and horizontal runs, in ascending index order.
+    private final int[] vertRuns;
+    private final int[] horizRuns;
+    // Pass in which each path last had any run moved (1-based; 0 = untouched).
+    private final int[] pathMovedPass;
+    private int currentPass;
+    // Reusable scratch buffers for place().
+    private int[] orderBuf = new int[16];
+    private int[] byBoundsBuf = new int[16];
+    private int[] sortTmp = new int[16];
+    private double[] earliestBuf = new double[16];
+    private double[] latestBuf = new double[16];
+    private double[] atBuf = new double[16];
 
-    Lanes(Path[] paths, boolean[] fixed, List<Node> nodes, double lane) {
-      this.paths = paths;
+    Lanes(Path[] paths, boolean[] fixed, Obstacles obstacles, double lane) {
       this.lane = lane;
+      int mov = 0;
+      int tot = 0;
+      int vTot = 0;
+      int hTot = 0;
       for (int p = 0; p < paths.length; p++) {
-        if (paths[p] != null && (fixed == null || !fixed[p])) {
-          for (int run = 1; run + 2 < paths[p].xs.length; run++) {
-            runs.add(new int[] {p, run});
+        Path path = paths[p];
+        if (path == null) {
+          continue;
+        }
+        int runsInPath = Math.max(0, path.xs.length - 3);
+        if (runsInPath == 0) {
+          continue;
+        }
+        boolean isMovable = fixed == null || !fixed[p];
+        int v = (runsInPath + 1) >>> 1; // runs 1, 3, ...
+        int h = runsInPath >>> 1; // runs 2, 4, ...
+        tot += runsInPath;
+        vTot += v;
+        hTot += h;
+        if (isMovable) {
+          mov += runsInPath;
+        }
+      }
+      this.movable = mov;
+      runPathIdx = new int[tot];
+      runPath = new Path[tot];
+      runIndex = new int[tot];
+      runVertical = new boolean[tot];
+      pos = new double[tot];
+      preferred = new double[tot];
+      boundLo = new double[tot];
+      boundHi = new double[tot];
+      hasKey = new boolean[tot];
+      key0 = new double[tot];
+      key1 = new double[tot];
+      key2 = new double[tot];
+      group = new int[tot];
+      nextMember = new int[tot];
+      tailMember = new int[tot];
+      groupSize = new int[tot];
+      vertRuns = new int[vTot];
+      horizRuns = new int[hTot];
+      pathMovedPass = new int[paths.length];
+
+      int idx = 0;
+      int vi = 0;
+      int hi = 0;
+      for (int p = 0; p < paths.length; p++) {
+        Path path = paths[p];
+        if (path != null && (fixed == null || !fixed[p])) {
+          for (int run = 1; run + 2 < path.xs.length; run++) {
+            boolean vert = (run & 1) == 1;
+            runPathIdx[idx] = p;
+            runPath[idx] = path;
+            runIndex[idx] = run;
+            runVertical[idx] = vert;
+            if (vert) {
+              vertRuns[vi++] = idx;
+            } else {
+              horizRuns[hi++] = idx;
+            }
+            idx++;
           }
         }
       }
-      movable = runs.size();
       if (fixed != null) {
         for (int p = 0; p < paths.length; p++) {
-          if (paths[p] != null && fixed[p]) {
-            for (int run = 1; run + 2 < paths[p].xs.length; run++) {
-              runs.add(new int[] {p, run});
+          Path path = paths[p];
+          if (path != null && fixed[p]) {
+            for (int run = 1; run + 2 < path.xs.length; run++) {
+              boolean vert = (run & 1) == 1;
+              runPathIdx[idx] = p;
+              runPath[idx] = path;
+              runIndex[idx] = run;
+              runVertical[idx] = vert;
+              if (vert) {
+                vertRuns[vi++] = idx;
+              } else {
+                horizRuns[hi++] = idx;
+              }
+              idx++;
             }
           }
         }
       }
-      int count = runs.size();
-      preferred = new double[count];
-      bounds = new double[count][];
-      key = new double[count][];
-      group = new int[count];
-      for (int i = 0; i < count; i++) {
-        double at = position(i);
+      for (int i = 0; i < tot; i++) {
+        double at = runVertical[i] ? runPath[i].xs[runIndex[i]] : runPath[i].ys[runIndex[i]];
+        pos[i] = at;
         preferred[i] = at;
-        bounds[i] = i < movable ? bounds(i, nodes) : new double[] {at, at};
-        key[i] = sortKey(i);
+        if (i < mov) {
+          computeBounds(i, obstacles);
+          ensureKey(i);
+        } else {
+          boundLo[i] = at;
+          boundHi[i] = at;
+        }
         group[i] = i;
-        members.add(new ArrayList<>(List.of(i)));
+        nextMember[i] = -1;
+        tailMember[i] = i;
+        groupSize[i] = 1;
       }
     }
 
@@ -2179,22 +2288,45 @@ final class Routing {
       if (lane <= 0 || movable == 0) {
         return;
       }
+      double limit = lane - EPSILON;
       // Each merge joins two groups and a pass without one ends it, so there are at most as many
       // passes as runs.
       boolean merged = true;
+      currentPass = 0;
       while (merged) {
+        currentPass++;
         merged = false;
+        int prevPass = currentPass - 1;
+        // Walk movable runs in exact original index order i = 0..movable-1, scanning only same-
+        // orientation j > i (since vertical and horizontal runs never merge).
+        int vPos = 0;
+        int hPos = 0;
         for (int i = 0; i < movable; i++) {
-          for (int j = i + 1; j < runs.size(); j++) {
-            if (group[i] != group[j] && near(i, j)) {
+          boolean vert = runVertical[i];
+          int[] same = vert ? vertRuns : horizRuns;
+          int startJ = vert ? ++vPos : ++hPos;
+          int sameLen = same.length;
+          if (startJ >= sameLen) {
+            continue;
+          }
+          boolean iTouched = currentPass == 1 || pathMovedPass[runPathIdx[i]] >= prevPass;
+          for (int sj = startJ; sj < sameLen; sj++) {
+            int j = same[sj];
+            if (!iTouched && pathMovedPass[runPathIdx[j]] < prevPass) {
+              continue;
+            }
+            if (group[i] != group[j] && nearSameOrientation(i, j, vert, limit)) {
               int keep = group[i];
               int gone = group[j];
-              for (int k : members.get(gone)) {
+              for (int k = gone; k >= 0; k = nextMember[k]) {
                 group[k] = keep;
               }
-              members.get(keep).addAll(members.get(gone));
-              members.get(gone).clear();
-              place(members.get(keep));
+              nextMember[tailMember[keep]] = gone;
+              tailMember[keep] = tailMember[gone];
+              groupSize[keep] += groupSize[gone];
+              groupSize[gone] = 0;
+              place(keep);
+              iTouched = true;
               merged = true;
             }
           }
@@ -2202,34 +2334,38 @@ final class Routing {
       }
     }
 
-    private boolean near(int i, int j) {
-      Path a = path(i);
-      Path b = path(j);
+    private boolean nearSameOrientation(int i, int j, boolean vert, double limit) {
+      if (Math.abs(pos[i] - pos[j]) >= limit) {
+        return false;
+      }
+      Path a = runPath[i];
+      Path b = runPath[j];
       if (a == b) {
         return false; // a route's own runs need no lanes apart
       }
-      int ra = runs.get(i)[1];
-      int rb = runs.get(j)[1];
-      if (a.vertical(ra) != b.vertical(rb)
-          || Math.abs(a.position(ra) - b.position(rb)) >= lane - EPSILON) {
-        return false;
-      }
-      double[] sa = a.span(ra);
-      double[] sb = b.span(rb);
-      return sa[0] <= sb[1] + EPSILON && sb[0] <= sa[1] + EPSILON;
+      int ra = runIndex[i];
+      int rb = runIndex[j];
+      double[] aa = vert ? a.ys : a.xs;
+      double[] bb = vert ? b.ys : b.xs;
+      double a0 = aa[ra];
+      double a1 = aa[ra + 1];
+      double aLo = a0 <= a1 ? a0 : a1;
+      double aHi = a0 <= a1 ? a1 : a0;
+      double b0 = bb[rb];
+      double b1 = bb[rb + 1];
+      double bLo = b0 <= b1 ? b0 : b1;
+      double bHi = b0 <= b1 ? b1 : b0;
+      return aLo <= bHi + EPSILON && bLo <= aHi + EPSILON;
     }
 
-    /**
-     * The order of a run in a lane, so that two runs cross only where either order would: by the
-     * sides its ends turn to, then by where those ends lie. A Z whose start, its end at the lower
-     * coordinate along it, turns low and whose end turns high, lies the further towards high the
-     * lower its start; the other Z the further the higher its end; and of two C the longer lies
-     * outside the shorter.
-     */
-    private double[] sortKey(int i) {
-      Path path = path(i);
-      int run = runs.get(i)[1];
-      double[] along = path.vertical(run) ? path.ys : path.xs;
+    private void ensureKey(int i) {
+      if (hasKey[i]) {
+        return;
+      }
+      hasKey[i] = true;
+      Path path = runPath[i];
+      int run = runIndex[i];
+      double[] along = runVertical[i] ? path.ys : path.xs;
       boolean forward = along[run] <= along[run + 1];
       int startPoint = forward ? run : run + 1;
       int endPoint = forward ? run + 1 : run;
@@ -2238,65 +2374,165 @@ final class Routing {
       double start = along[startPoint];
       double end = along[endPoint];
       if (!startLow && !endLow) {
-        return new double[] {0, start - end, start, i}; // a C to the high side: longest lowest
+        key0[i] = 0;
+        key1[i] = start - end;
+        key2[i] = start;
+      } else if (startLow && !endLow) {
+        key0[i] = 1;
+        key1[i] = -start;
+        key2[i] = -end;
+      } else if (!startLow) {
+        key0[i] = 2;
+        key1[i] = end;
+        key2[i] = start;
+      } else {
+        key0[i] = 3;
+        key1[i] = end - start;
+        key2[i] = start;
       }
-      if (startLow && !endLow) {
-        return new double[] {1, -start, -end, i};
+    }
+
+    private int compareKey(int i, int j) {
+      int c = Double.compare(key0[i], key0[j]);
+      if (c != 0) return c;
+      c = Double.compare(key1[i], key1[j]);
+      if (c != 0) return c;
+      c = Double.compare(key2[i], key2[j]);
+      return c != 0 ? c : Integer.compare(i, j);
+    }
+
+    private int compareBounds(int i, int j) {
+      int c = Double.compare(boundLo[i], boundLo[j]);
+      if (c != 0) return c;
+      c = Double.compare(boundHi[i], boundHi[j]);
+      return c != 0 ? c : compareKey(i, j);
+    }
+
+    private void ensureScratch(int n) {
+      if (orderBuf.length < n) {
+        int cap = Math.max(n, orderBuf.length * 2);
+        orderBuf = new int[cap];
+        byBoundsBuf = new int[cap];
+        sortTmp = new int[cap];
+        earliestBuf = new double[cap];
+        latestBuf = new double[cap];
+        atBuf = new double[cap];
       }
-      if (!startLow) {
-        return new double[] {2, end, start, i};
+    }
+
+    private void sortByKey(int[] a, int n) {
+      if (n <= 32) {
+        for (int k = 1; k < n; k++) {
+          int v = a[k];
+          int j = k;
+          while (j > 0 && compareKey(a[j - 1], v) > 0) {
+            a[j] = a[j - 1];
+            j--;
+          }
+          a[j] = v;
+        }
+        return;
       }
-      return new double[] {3, end - start, start, i}; // a C to the low side: longest highest
+      mergeSort(a, 0, n, false);
+    }
+
+    private void sortByBounds(int[] a, int n) {
+      if (n <= 32) {
+        for (int k = 1; k < n; k++) {
+          int v = a[k];
+          int j = k;
+          while (j > 0 && compareBounds(a[j - 1], v) > 0) {
+            a[j] = a[j - 1];
+            j--;
+          }
+          a[j] = v;
+        }
+        return;
+      }
+      mergeSort(a, 0, n, true);
+    }
+
+    private void mergeSort(int[] a, int lo, int hi, boolean byBounds) {
+      if (hi - lo <= 16) {
+        for (int k = lo + 1; k < hi; k++) {
+          int v = a[k];
+          int j = k;
+          while (j > lo && (byBounds ? compareBounds(a[j - 1], v) : compareKey(a[j - 1], v)) > 0) {
+            a[j] = a[j - 1];
+            j--;
+          }
+          a[j] = v;
+        }
+        return;
+      }
+      int mid = (lo + hi) >>> 1;
+      mergeSort(a, lo, mid, byBounds);
+      mergeSort(a, mid, hi, byBounds);
+      int i = lo;
+      int j = mid;
+      int t = lo;
+      while (i < mid && j < hi) {
+        int cmp = byBounds ? compareBounds(a[i], a[j]) : compareKey(a[i], a[j]);
+        sortTmp[t++] = cmp <= 0 ? a[i++] : a[j++];
+      }
+      while (i < mid) sortTmp[t++] = a[i++];
+      while (j < hi) sortTmp[t++] = a[j++];
+      System.arraycopy(sortTmp, lo, a, lo, hi - lo);
     }
 
     /**
      * Places a group's runs in order around the middle of where they wanted to be, each within its
      * own bounds, a lane apart, or as far apart as the tightest of their bounds allows.
      */
-    private void place(List<Integer> group) {
-      List<Integer> order = new ArrayList<>(group);
-      order.sort((i, j) -> Arrays.compare(key[i], key[j]));
-      // By where they may lie instead, where that keeps them further apart than their shapes'
-      // order.
-      List<Integer> byBounds = new ArrayList<>(order);
-      byBounds.sort((i, j) -> {
-        int by = Double.compare(bounds[i][0], bounds[j][0]);
-        by = by != 0 ? by : Double.compare(bounds[i][1], bounds[j][1]);
-        return by != 0 ? by : Arrays.compare(key[i], key[j]);
-      });
-      double spacing = spacing(order);
-      double other = spacing(byBounds);
-      if (other > spacing + EPSILON) {
-        order = byBounds;
-        spacing = other;
+    private void place(int head) {
+      int n = groupSize[head];
+      ensureScratch(n);
+      int[] order = orderBuf;
+      int idx = 0;
+      for (int k = head; k >= 0; k = nextMember[k]) {
+        ensureKey(k);
+        order[idx++] = k;
       }
-      int n = order.size();
+      sortByKey(order, n);
+      double spacing = spacing(order, n);
+      // By where they may lie instead, where that keeps them further apart than their shapes'
+      // order. Skipping when spacing already reached lane, since no order can exceed lane.
+      if (spacing < lane - EPSILON) {
+        int[] byBounds = byBoundsBuf;
+        System.arraycopy(order, 0, byBounds, 0, n);
+        sortByBounds(byBounds, n);
+        double other = spacing(byBounds, n);
+        if (other > spacing + EPSILON) {
+          order = byBounds;
+          spacing = other;
+        }
+      }
       boolean possible = spacing >= 0;
       spacing = Math.max(spacing, 0);
       // Where each may lie at the earliest and at the latest with that spacing before and after.
-      double[] earliest = new double[n];
-      double[] latest = new double[n];
+      double[] earliest = earliestBuf;
+      double[] latest = latestBuf;
       for (int k = 0; k < n; k++) {
-        double[] own = bounds[order.get(k)];
-        earliest[k] = k == 0 ? own[0] : Math.max(own[0], earliest[k - 1] + spacing);
+        int run = order[k];
+        earliest[k] = k == 0 ? boundLo[run] : Math.max(boundLo[run], earliest[k - 1] + spacing);
       }
       for (int k = n - 1; k >= 0; k--) {
-        double[] own = bounds[order.get(k)];
-        latest[k] = k == n - 1 ? own[1] : Math.min(own[1], latest[k + 1] - spacing);
+        int run = order[k];
+        latest[k] = k == n - 1 ? boundHi[run] : Math.min(boundHi[run], latest[k + 1] - spacing);
       }
       double center = 0;
-      for (int i : order) {
-        center += preferred[i];
+      for (int k = 0; k < n; k++) {
+        center += preferred[order[k]];
       }
       center /= n;
-      double[] at = new double[n];
+      double[] at = atBuf;
       for (int k = 0; k < n; k++) {
+        int run = order[k];
         double target = center + (k - (n - 1) / 2.0) * spacing;
-        double[] own = bounds[order.get(k)];
         at[k] = possible
             ? Math.clamp(target, earliest[k], Math.max(earliest[k], latest[k]))
-            : Math.clamp(target, own[0], Math.max(own[0], own[1]));
-        move(order.get(k), at[k]);
+            : Math.clamp(target, boundLo[run], Math.max(boundLo[run], boundHi[run]));
+        move(run, at[k]);
       }
       // The order of different shapes may still cross where the other does not: swap neighbors
       // that then cross each other less, where both fit.
@@ -2304,17 +2540,17 @@ final class Routing {
       for (int pass = 0; better && pass < n; pass++) {
         better = false;
         for (int k = 0; k + 1 < n; k++) {
-          int a = order.get(k);
-          int b = order.get(k + 1);
+          int a = order[k];
+          int b = order[k + 1];
           if (a >= movable || b >= movable || !fits(a, at[k + 1]) || !fits(b, at[k])) {
             continue;
           }
-          int before = crossings(path(a), path(b));
+          int before = crossings(runPath[a], runPath[b]);
           move(a, at[k + 1]);
           move(b, at[k]);
-          if (crossings(path(a), path(b)) < before) {
-            order.set(k, b);
-            order.set(k + 1, a);
+          if (crossings(runPath[a], runPath[b]) < before) {
+            order[k] = b;
+            order[k + 1] = a;
             better = true;
           } else {
             move(a, at[k]);
@@ -2328,18 +2564,18 @@ final class Routing {
      * How far apart the runs can lie in this order within their bounds, up to a lane; -1 where
      * their bounds do not allow the order at all.
      */
-    private double spacing(List<Integer> order) {
-      if (!fits(order, 0)) {
+    private double spacing(int[] order, int n) {
+      if (!fits(order, n, 0)) {
         return -1;
       }
-      if (fits(order, lane)) {
+      if (fits(order, n, lane)) {
         return lane;
       }
       double low = 0;
       double high = lane;
       for (int step = 0; step < 32; step++) {
         double middle = (low + high) / 2;
-        if (fits(order, middle)) {
+        if (fits(order, n, middle)) {
           low = middle;
         } else {
           high = middle;
@@ -2349,11 +2585,12 @@ final class Routing {
     }
 
     /** Whether the runs fit their bounds in this order, at least {@code spacing} apart. */
-    private boolean fits(List<Integer> order, double spacing) {
+    private boolean fits(int[] order, int n, double spacing) {
       double at = Double.NEGATIVE_INFINITY;
-      for (int i : order) {
-        at = Math.max(bounds[i][0], at + spacing);
-        if (at > bounds[i][1] + EPSILON) {
+      for (int k = 0; k < n; k++) {
+        int i = order[k];
+        at = Math.max(boundLo[i], at + spacing);
+        if (at > boundHi[i] + EPSILON) {
           return false;
         }
       }
@@ -2361,59 +2598,67 @@ final class Routing {
     }
 
     private boolean fits(int i, double position) {
-      return position >= bounds[i][0] - EPSILON && position <= bounds[i][1] + EPSILON;
+      return position >= boundLo[i] - EPSILON && position <= boundHi[i] + EPSILON;
     }
 
     private void move(int i, double position) {
       if (i >= movable) {
         return;
       }
-      int[] run = runs.get(i);
-      paths[run[0]].move(run[1], position);
-    }
-
-    private Path path(int i) {
-      return paths[runs.get(i)[0]];
-    }
-
-    private double position(int i) {
-      return path(i).position(runs.get(i)[1]);
+      if (pos[i] != position) {
+        pos[i] = position;
+        runPath[i].move(runIndex[i], position);
+        pathMovedPass[runPathIdx[i]] = currentPass;
+      }
     }
 
     /**
      * Where a run may lie: within its path's bounds, and between the nearest nodes beside it,
      * half a lane clear of them, but never so that it excludes where it lies now.
      */
-    private double[] bounds(int i, List<Node> nodes) {
-      Path path = path(i);
-      int run = runs.get(i)[1];
+    private void computeBounds(int i, Obstacles obstacles) {
+      Path path = runPath[i];
+      int run = runIndex[i];
       double[] own = path.bounds[run];
       double lo = own == null ? Double.NEGATIVE_INFINITY : own[0];
       double hi = own == null ? Double.POSITIVE_INFINITY : own[1];
-      boolean vertical = path.vertical(run);
-      double at = path.position(run);
-      double[] span = path.span(run);
+      boolean vertical = runVertical[i];
+      double at = pos[i];
+      double[] along = vertical ? path.ys : path.xs;
+      double s0 = along[run];
+      double s1 = along[run + 1];
+      double spanLo = s0 <= s1 ? s0 : s1;
+      double spanHi = s0 <= s1 ? s1 : s0;
       double clear = Double.NEGATIVE_INFINITY;
       double until = Double.POSITIVE_INFINITY;
       double margin = lane / 2;
-      for (Node node : nodes) {
-        double from = vertical ? node.y() : node.x();
-        double to = from + (vertical ? node.height() : node.width());
-        if (from >= span[1] + margin && from > span[0] - margin
-            || to <= span[0] - margin && to < span[1] + margin) {
+      double spanHiPlus = spanHi + margin;
+      double spanLoMinus = spanLo - margin;
+      int n = obstacles.nodeCount;
+      double[] alongLo = vertical ? obstacles.nodeTop : obstacles.nodeLeft;
+      double[] alongHi = vertical ? obstacles.nodeBottom : obstacles.nodeRight;
+      double[] acrossLo = vertical ? obstacles.nodeLeft : obstacles.nodeTop;
+      double[] acrossHi = vertical ? obstacles.nodeRight : obstacles.nodeBottom;
+      for (int k = 0; k < n; k++) {
+        double from = alongLo[k];
+        double to = alongHi[k];
+        if (from >= spanHiPlus && from > spanLoMinus || to <= spanLoMinus && to < spanHiPlus) {
           continue; // not beside the run
         }
-        double near = vertical ? node.x() : node.y();
-        double far = near + (vertical ? node.width() : node.height());
+        double near = acrossLo[k];
+        double far = acrossHi[k];
         if (far <= at) {
-          clear = Math.max(clear, far + margin);
+          double c = far + margin;
+          if (c > clear) clear = c;
         } else if (near >= at) {
-          until = Math.min(until, near - margin);
+          double u = near - margin;
+          if (u < until) until = u;
         }
       }
       double from = Math.min(clear, at);
       double to = Math.max(until, at);
-      return new double[] {Math.max(lo, from), Math.min(hi, to)};
+      boundLo[i] = Math.max(lo, from);
+      boundHi[i] = Math.min(hi, to);
     }
   }
 }
