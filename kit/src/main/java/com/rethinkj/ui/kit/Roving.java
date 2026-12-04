@@ -3,24 +3,22 @@ package com.rethinkj.ui.kit;
 import com.rethinkj.ui.El;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.function.IntSupplier;
 
 /**
  * One stop for Tab among several elements, as WAI-ARIA's toolbar and grid have it: Tab reaches the
  * element the arrows last went to, Home and End go to the first and the last. In 1D mode Arrow
  * Left and Right (or Up and Down in vertical mode) go to the previous and the next, around the
- * ends; in 2D mode ({@link #Roving(IntSupplier)}) Arrow Left and Right step along the order and
- * Arrow Up and Down step by the column count, stopping at the edges. The others pass Tab by ({@link
- * El#skipTab}); the one a key went to takes the focus with {@link El#autofocus(Object)}, keyed by
- * the count of moves, in the build after the key alone, so that later builds leave the focus alone,
- * also where a change of the elements gives the stop another identity. Kept in a component's state
- * between builds.
+ * ends; in 2D mode ({@link #grid()}) Arrow Left and Right step along the order and Arrow Up and
+ * Down step by the laid-out column count of the stops' first row, stopping at the edges. The others
+ * pass Tab by ({@link El#skipTab}); the one a key went to takes the focus with {@link
+ * El#autofocus(Object)}, keyed by the count of moves, in the build after the key alone, so that
+ * later builds leave the focus alone, also where a change of the elements gives the stop another
+ * identity. Kept in a component's state between builds.
  */
 final class Roving {
 
   private final boolean vertical;
-  private final IntSupplier columns;
+  private final boolean grid;
   private int active;
   private int moves;
   private boolean moved; // a key moved to the active stop, which has yet to take the focus
@@ -28,22 +26,26 @@ final class Roving {
 
   /** Horizontal roving: Arrow Left and Right move between stops. */
   Roving() {
-    this(false);
+    this(false, false);
   }
 
   /** Horizontal ({@code false}) or vertical ({@code true}, Arrow Up and Down) roving. */
   Roving(boolean vertical) {
+    this(vertical, false);
+  }
+
+  private Roving(boolean vertical, boolean grid) {
     this.vertical = vertical;
-    this.columns = null;
+    this.grid = grid;
   }
 
   /**
-   * 2D roving across rows of {@code columns.getAsInt()} stops: Arrow Left and Right move by one,
-   * Arrow Up and Down by the column count, stopping at the edges, Home and End to the ends.
+   * 2D roving across sibling stops laid out in wrapping rows: Arrow Left and Right move by one,
+   * Arrow Up and Down by the number of stops on the first laid-out row, stopping at the edges, Home
+   * and End to the ends.
    */
-  Roving(IntSupplier columns) {
-    this.vertical = false;
-    this.columns = Objects.requireNonNull(columns, "columns");
+  static Roving grid() {
+    return new Roving(false, true);
   }
 
   /** Gives {@code stops}, in their order, one stop for Tab, and {@code around} the keys. */
@@ -78,8 +80,8 @@ final class Roving {
         return false;
       }
       int to;
-      if (columns != null) {
-        int cols = Math.max(1, columns.getAsInt());
+      if (grid) {
+        int cols = firstRow(stops);
         int row = active / cols;
         int lastRow = (count - 1) / cols;
         to = switch (k.name()) {
@@ -115,6 +117,22 @@ final class Roving {
       moved = true;
       return true;
     });
+  }
+
+  /** Number of sibling stops on the first laid-out row, at least one. */
+  private static int firstRow(List<El> stops) {
+    if (stops.isEmpty() || !stops.getFirst().isPlaced()) {
+      return 1;
+    }
+    float top = stops.getFirst().y();
+    int cols = 1;
+    for (int i = 1; i < stops.size(); i++) {
+      if (stops.get(i).y() != top) {
+        break;
+      }
+      cols++;
+    }
+    return cols;
   }
 
   /** The id of the stop Tab reaches, as the last build had it; null before a build with ids. */

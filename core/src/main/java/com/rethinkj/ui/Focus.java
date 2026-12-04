@@ -553,9 +553,10 @@ final class Focus {
 
   /**
    * Moves the focus to the first of these elements that ask for it with {@link El#autofocus}, in
-   * tree order, with a ring if the focus had one or {@code byKey} is true; where that one cannot
-   * take it once laid out, {@link #refocus} takes the next that can, and gives the focus back to
-   * where it was when none can.
+   * tree order, with a ring if the focus had one or {@code byKey} is true, or reveals it with a
+   * ring when {@code byKey} is true and it already has the focus; where that one cannot take it
+   * once laid out, {@link #refocus} takes the next that can, and gives the focus back to where it
+   * was when none can.
    */
   void ask(List<Object> asked, boolean byKey, double time) {
     if (asked.isEmpty() || claimed) {
@@ -576,7 +577,7 @@ final class Focus {
     if (!asked.getFirst().equals(id)) { // one that has it keeps it, if it still can
       move(asked.getFirst(), ring || byKey, time);
       reveal = true;
-    } else if (byKey && !ring) {
+    } else if (byKey) {
       ring = true;
       reveal = true;
     }

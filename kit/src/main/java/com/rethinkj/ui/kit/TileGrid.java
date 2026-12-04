@@ -1,7 +1,6 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
-import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.Cursor;
@@ -41,10 +40,10 @@ import java.util.function.IntConsumer;
  * }</pre>
  *
  * <p>By default, tiles wrap to fit the container's width at a fixed tile width (four times {@link
- * Theme.Sizes#controlLarge}, or {@link Options#tileWidth}), and the grid measures its actual layout
- * width ({@link El#onResize}) so vertical arrow keys track the current column count as the
- * container resizes. With {@link Options#columns}, tiles fill a fixed number of columns per row
- * instead.
+ * Theme.Sizes#controlLarge}, or {@link Options#tileWidth}). With {@link Options#columns}, the grid
+ * measures its layout width ({@link El#onResize}) so tiles share up to that many columns per row
+ * equally, wrapping to fewer columns when the container is too narrow to fit them without clipping.
+ * In both modes, vertical arrow keys follow the laid-out row breaks as the container resizes.
  *
  * <p>The grid is one stop for Tab, at the tile the keyboard last reached (initially the selected
  * tile, or the first when none is selected). Arrow Left and Right step along the tiles, Arrow Up
@@ -88,13 +87,12 @@ public final class TileGrid {
 
   /**
    * What a tile grid keeps between builds, held by the app, one per grid: its measured layout
-   * width, column count, scroll offset, and the tile Tab reaches.
+   * width, scroll offset, and the tile Tab reaches.
    */
   public static final class State {
     final ScrollState scroll = new ScrollState();
     private float width = Float.NaN;
-    private int columns = 1;
-    final Roving keys = new Roving(() -> columns);
+    final Roving keys = Roving.grid();
   }
 
   /** Layout options for a {@link TileGrid}. */
@@ -118,8 +116,10 @@ public final class TileGrid {
     }
 
     /**
-     * Arranges tiles in a fixed number of columns per row instead of wrapping to the container's
-     * width.
+     * Arranges tiles in up to this many equal-width columns per row instead of wrapping at a fixed
+     * tile width, falling back to fewer columns when the container is too narrow. The columns
+     * share the grid's width, so give the grid one ({@link El#wFull}, {@link El#grow}) where its
+     * parent does not stretch it.
      */
     public Options columns(int count) {
       if (count < 1) {
@@ -181,60 +181,41 @@ public final class TileGrid {
     List<El> stops = new ArrayList<>(count);
     List<String> ids = new ArrayList<>(count);
 
-    if (options.columns > 0) {
-      int cols = options.columns;
-      float inset =
-          theme.space().m() + Math.max(theme.size().stroke(), theme.size().indicator());
-      state.columns = cols;
-      El grid = col().gap(gap);
-      for (int start = 0; start < count; start += cols) {
-        El line = row().gap(gap);
-        for (int c = 0; c < cols; c++) {
-          int index = start + c;
-          if (index < count) {
-            El cell = buildTile(
-                theme,
-                Objects.requireNonNull(tiles.get(index), "tile"),
-                index,
-                count,
-                selected,
-                state,
-                onSelect,
-                stops,
-                ids);
-            line.child(cell.grow(1).basis(0).minSize(0, 0));
-          } else { // as wide as a tile, borders and padding included, so the columns line up
-            line.child(el().grow(1).basis(0).minSize(0, 0).padding(0, inset).inert());
-          }
-        }
-        grid.child(line);
-      }
-      root.child(grid);
-    } else {
-      float tileWidth =
-          options.tileWidth > 0 ? options.tileWidth : 4 * theme.size().controlLarge();
-      state.columns = columns(state.width, tileWidth, gap);
-      El wrap = row().wrap().gap(gap).onResize((w, h) -> {
-        state.width = w;
-        state.columns = columns(w, tileWidth, gap);
-      });
-      for (int i = 0; i < count; i++) {
-        El cell = buildTile(
-                theme,
-                Objects.requireNonNull(tiles.get(i), "tile"),
-                i,
-                count,
-                selected,
-                state,
-                onSelect,
-                stops,
-                ids)
-            .w(tileWidth)
-            .shrink(0);
-        wrap.child(cell);
-      }
-      root.child(wrap);
+    float inset =
+        theme.space().m() + Math.max(theme.size().stroke(), theme.size().indicator());
+    float tileWidth =
+        options.tileWidth > 0 ? options.tileWidth : 4 * theme.size().controlLarge();
+    int columns = options.columns;
+    float column = Float.NaN;
+    El wrap = row().wrap().gap(gap);
+    if (columns > 0) {
+      column = column(state.width, columns, 2 * inset, gap);
+      wrap.onResize((w, h) -> state.width = w);
     }
+    for (int i = 0; i < count; i++) {
+      El cell = buildTile(
+              theme,
+              Objects.requireNonNull(tiles.get(i), "tile"),
+              i,
+              count,
+              selected,
+              state,
+              onSelect,
+              stops,
+              ids)
+          .shrink(0);
+      if (columns == 0) {
+        cell.w(tileWidth);
+      } else if (column > 0) {
+        // 1 px below the column, growing up to it, absorbs the rounding of the measured width
+        cell.basis(column - 1).grow(1).style().maxWidth = Len.px(column);
+      } else { // not measured yet, as in the rows of a virtual list: about `columns` per row
+        cell.grow(1).style().basis = Len.percent(1f / (columns + 1));
+        cell.style().maxWidth = Len.percent(1f / columns);
+      }
+      wrap.child(cell);
+    }
+    root.child(wrap);
 
     if (enabled && !stops.isEmpty()) {
       if (state.keys.active() == null && selected >= 0 && selected < ids.size()) {
@@ -308,11 +289,15 @@ public final class TileGrid {
   }
 
   /**
-   * How many tiles of {@code tileWidth} separated by {@code gap} fit inside {@code width}; at least
-   * one, also for a width not yet measured (NaN, which the cast makes 0).
+   * The width of each of up to {@code columns} tiles per row in {@code width}, at least {@code
+   * minTile}: fewer columns where that many would not fit; NaN before the width is measured.
    */
-  static int columns(float width, float tileWidth, float gap) {
-    return Math.max(1, (int) Math.floor((width + gap) / (tileWidth + gap)));
+  static float column(float width, int columns, float minTile, float gap) {
+    if (!(width > 0)) {
+      return Float.NaN;
+    }
+    int fit = Math.clamp((long) ((width + gap) / (minTile + gap)), 1, columns);
+    return Math.max(minTile, (width - (fit - 1) * gap) / fit);
   }
 
   private static El buildTile(
@@ -349,7 +334,7 @@ public final class TileGrid {
         .border(borderWidth, borderColor)
         .padding(pad)
         .clip()
-        .motion(theme.motion().feedback())
+        .motion(theme.motion().feedback(), false)
         .child(tile.content());
     cell.style().minWidth = Len.ZERO;
 

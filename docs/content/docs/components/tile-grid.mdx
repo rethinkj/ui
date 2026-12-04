@@ -26,9 +26,9 @@ Store the selected value and a `TileGrid.State` in your app state:
 | `tileGrid(values, selected, tile, state, onSelect[, options])` | Typed-value tile grid matching selection by `equals` |
 | `tileGrid(values, prop, tile, state[, options])` | Binds to a [`Prop`](/docs/concepts/editing#components-that-take-a-prop); a read-only prop disables the grid |
 | `options().tileWidth(pixels)` | Tile width in logical pixels when the tiles wrap (defaults to four times `Theme.Sizes.controlLarge`) |
-| `options().columns(count)` | Arranges tiles in a fixed number of columns that share each row equally, instead of wrapping |
+| `options().columns(count)` | Arranges tiles in up to `count` equal-width columns per row, wrapping to fewer when narrow |
 
-In wrapping mode (the default), the grid measures its actual layout width via `El.onResize` so vertical arrow keys track the current column count even as the container resizes.
+Vertical arrow keys follow the laid-out row breaks as the container resizes. With `options().columns(count)`, the columns share the grid's width, so give the grid one (`wFull()`, `grow(1)`) where its parent does not stretch it; it wraps to fewer columns when it is too narrow for `count` tiles.
 
 ## Keyboard
 

@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.Workbench.dumpLine;
 import static com.rethinkj.ui.kit.Workbench.find;
+import static com.rethinkj.ui.kit.Workbench.x;
 import static com.rethinkj.ui.kit.Workbench.y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -278,6 +279,248 @@ class TileGridTest {
     // Pressing disabled grid does nothing.
     Script.run("press label=\"Readonly A\" in #readonly\nframe\n", app, out.resolve("disabled"));
     assertEquals("H", state.chosen);
+  }
+
+  @Test
+  void wrappingStrideFollowsLaidOutRowsAndReflowRevealsFocusedTile() throws IOException {
+    // Case 1: tileWidth(16) is smaller than border + padding (20 px in Theme.DARK), so in a 120 px
+    // grid (112 px inner width) 4 tiles fit per row instead of floor((112+8)/(16+8)) = 5.
+    final class NarrowState {
+      int selected = 0;
+      final TileGrid.State grid = new TileGrid.State();
+    }
+    NarrowState narrow = new NarrowState();
+    Theme theme = Theme.DARK;
+    App<NarrowState> narrowApp = new App<>(
+            narrow,
+            s -> col()
+                .wFull()
+                .hFull()
+                .fill(theme.surface().window())
+                .child(TileGrid.tileGrid(
+                        tiles(8),
+                        s.selected,
+                        s.grid,
+                        i -> s.selected = i,
+                        TileGrid.options().tileWidth(16))
+                    .key("grid")
+                    .wFull()))
+        .provide(Theme.CURRENT, s -> theme);
+    narrowApp.textRendering(TextRendering.LINUX);
+
+    Script.run("""
+        size 120 200 scale 2
+        frame
+        key Tab
+        frame
+        key ArrowDown
+        frame
+        """, narrowApp, out.resolve("small-tile-down"));
+    assertEquals("tile-4", narrowApp.focused().key());
+    El tile0 = find(narrowApp, "tile-0");
+    El tile4 = find(narrowApp, "tile-4");
+    assertEquals(x(narrowApp, tile0), x(narrowApp, tile4));
+    assertTrue(y(narrowApp, tile4) > y(narrowApp, tile0));
+
+    Script.run("""
+        key ArrowUp
+        frame
+        """, narrowApp, out.resolve("small-tile-up"));
+    assertEquals("tile-0", narrowApp.focused().key());
+
+    // Case 4: narrowing a bounded grid pushes the focused last tile below the viewport; pressing
+    // End again (or ArrowDown at the bottom edge) scrolls it back into view.
+    final class ReflowState {
+      int selected = 0;
+      final TileGrid.State grid = new TileGrid.State();
+    }
+    ReflowState reflow = new ReflowState();
+    List<TileGrid.Tile> tall = new ArrayList<>();
+    for (int i = 0; i < 8; i++) {
+      tall.add(TileGrid.tile("Tile " + i, col().h(32).child(Label.label("Tile " + i))));
+    }
+    App<ReflowState> reflowApp = new App<>(
+            reflow,
+            s -> col()
+                .wFull()
+                .hFull()
+                .fill(theme.surface().window())
+                .child(TileGrid.tileGrid(
+                        tall,
+                        s.selected,
+                        s.grid,
+                        i -> s.selected = i,
+                        TileGrid.options().tileWidth(80))
+                    .key("grid")
+                    .wFull()
+                    .h(120)))
+        .provide(Theme.CURRENT, s -> theme);
+    reflowApp.textRendering(TextRendering.LINUX);
+
+    // Wide (360 px): 4 columns, 2 rows, fits in 120 px without scrolling; End focuses tile-7.
+    Script.run("""
+        size 360 200 scale 2
+        frame
+        key Tab
+        frame
+        key End
+        frame
+        size 120 200 scale 2
+        frame
+        """, reflowApp, out.resolve("reflow-out"));
+    assertEquals("tile-7", reflowApp.focused().key());
+    El grid = find(reflowApp, "grid");
+    assertTrue(
+        y(reflowApp, reflowApp.focused()) + reflowApp.focused().height()
+            > y(reflowApp, grid) + grid.height(),
+        "narrowing should push the focused last tile below the viewport");
+
+    Script.run("""
+        key End
+        frame
+        """, reflowApp, out.resolve("reflow-end"));
+    assertEquals("tile-7", reflowApp.focused().key());
+    grid = find(reflowApp, "grid");
+    assertTrue(grid.scrollY() > 0, "End on already-focused tile should scroll it back into view");
+    assertTrue(y(reflowApp, reflowApp.focused()) + reflowApp.focused().height()
+        <= y(reflowApp, grid) + grid.height());
+
+    // Widen back so scroll returns to 0, narrow again, and confirm ArrowDown at the edge reveals it
+    // too.
+    Script.run("""
+        size 360 200 scale 2
+        frame
+        size 120 200 scale 2
+        frame
+        key ArrowDown
+        frame
+        """, reflowApp, out.resolve("reflow-down"));
+    assertEquals("tile-7", reflowApp.focused().key());
+    grid = find(reflowApp, "grid");
+    assertTrue(grid.scrollY() > 0, "ArrowDown at bottom edge should scroll tile back into view");
+    assertTrue(y(reflowApp, reflowApp.focused()) + reflowApp.focused().height()
+        <= y(reflowApp, grid) + grid.height());
+  }
+
+  @Test
+  void fixedColumnsWrapWhenNarrowAndKeepFocusAcrossRowChanges() throws IOException {
+    // Case 2: columns(6) in a 144.5 px wide grid (fractional, as layout rounds the measured width)
+    // wraps to fewer columns so no tile is clipped, and
+    // End focuses a fully visible tile.
+    final class NarrowFixedState {
+      int selected = 0;
+      final TileGrid.State grid = new TileGrid.State();
+    }
+    NarrowFixedState narrowFixed = new NarrowFixedState();
+    Theme theme = Theme.DARK;
+    App<NarrowFixedState> narrowApp = new App<>(
+            narrowFixed,
+            s -> col()
+                .wFull()
+                .hFull()
+                .fill(theme.surface().window())
+                .child(TileGrid.tileGrid(
+                        tiles(8),
+                        s.selected,
+                        s.grid,
+                        i -> s.selected = i,
+                        TileGrid.options().columns(6))
+                    .key("grid")
+                    .wFull()))
+        .provide(Theme.CURRENT, s -> theme);
+    narrowApp.textRendering(TextRendering.LINUX);
+
+    Script.run("""
+        size 144.5 260 scale 2
+        frame
+        key Tab
+        frame
+        key End
+        frame
+        """, narrowApp, out.resolve("narrow-fixed"));
+    El grid = find(narrowApp, "grid");
+    float gridLeft = x(narrowApp, grid);
+    float gridRight = gridLeft + grid.width();
+    float gridTop = y(narrowApp, grid);
+    float gridBottom = gridTop + grid.height();
+    for (int i = 0; i < 8; i++) {
+      El tile = find(narrowApp, "tile-" + i);
+      assertTrue(
+          x(narrowApp, tile) >= gridLeft && x(narrowApp, tile) + tile.width() <= gridRight,
+          "tile-" + i + " should not be clipped horizontally");
+    }
+    assertTrue(
+        y(narrowApp, find(narrowApp, "tile-5")) > y(narrowApp, find(narrowApp, "tile-0")),
+        "6 columns at 144.5 px should wrap before tile-5");
+    assertEquals("tile-7", narrowApp.focused().key());
+    El focused = narrowApp.focused();
+    assertTrue(
+        x(narrowApp, focused) >= gridLeft
+            && x(narrowApp, focused) + focused.width() <= gridRight
+            && y(narrowApp, focused) >= gridTop
+            && y(narrowApp, focused) + focused.height() <= gridBottom,
+        "End should focus a tile that is fully visible");
+
+    // ArrowUp steps by the wrapped 5-column stride from tile-7 to tile-2 directly above it.
+    Script.run("""
+        key ArrowUp
+        frame
+        """, narrowApp, out.resolve("narrow-fixed-up"));
+    assertEquals("tile-2", narrowApp.focused().key());
+    assertEquals(x(narrowApp, find(narrowApp, "tile-7")), x(narrowApp, find(narrowApp, "tile-2")));
+
+    // Case 3: in fixed-column mode, inserting a tile before a keyed focused tile moves it to the
+    // next row without losing focus, and Enter selects that tile rather than a neighbor.
+    final class InsertState {
+      final List<String> items = new ArrayList<>(List.of("A", "B", "C", "D"));
+      String chosen = "A";
+      final TileGrid.State grid = new TileGrid.State();
+    }
+    InsertState insert = new InsertState();
+    App<InsertState> insertApp = new App<>(
+            insert,
+            s -> col()
+                .wFull()
+                .hFull()
+                .fill(theme.surface().window())
+                .child(TileGrid.tileGrid(
+                        s.items,
+                        s.chosen,
+                        v -> TileGrid.tile("Item " + v, Label.label(v)).key("item-" + v),
+                        s.grid,
+                        v -> s.chosen = v,
+                        TileGrid.options().columns(2))
+                    .key("grid")
+                    .wFull()))
+        .provide(Theme.CURRENT, s -> theme);
+    insertApp.textRendering(TextRendering.LINUX);
+
+    Script.run("""
+        size 300 220 scale 2
+        frame
+        key Tab
+        frame
+        key ArrowRight
+        frame
+        """, insertApp, out.resolve("insert-before"));
+    assertEquals("item-B", insertApp.focused().key());
+    float yBefore = y(insertApp, find(insertApp, "item-B"));
+
+    insert.items.addFirst("Z");
+    insertApp.invalidate();
+    Script.run("""
+        frame
+        """, insertApp, out.resolve("insert-after"));
+    assertEquals("item-B", insertApp.focused().key());
+    assertTrue(
+        y(insertApp, find(insertApp, "item-B")) > yBefore,
+        "inserting before item-B should move it to the next row");
+
+    Script.run("""
+        key Enter
+        frame
+        """, insertApp, out.resolve("insert-enter"));
+    assertEquals("B", insert.chosen);
   }
 
   @Test
