@@ -1,0 +1,31 @@
+# CommandPalette with scope tabs and trailing row actions (CommandPaletteTest):
+# Tab switches to the next scope, Shift+Tab goes back, pressing a row action runs only the action
+# without closing the palette, and Enter chooses the highlighted row.
+size 640 320 scale 2
+frame
+key P control shift
+frame
+advance 0.5
+frame
+key Tab
+frame
+advance 0.5
+frame
+snap tables
+key Tab shift
+frame
+advance 0.5
+frame
+snap commands
+key Tab
+frame
+advance 0.5
+frame
+press role=button label="Pin orders"
+frame
+snap pinned
+key Enter
+frame
+advance 0.5
+frame
+snap chosen

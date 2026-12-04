@@ -1,0 +1,31 @@
+el 0,0 640x360
+  text "Control+Shift+P opens the palette; Tab switches scopes." 12,12 616x16
+overlay edge top center gap 72 on 0,0 640x360
+  el #palette role=dialog label="Command palette" 40,72 560x138
+    el #scopes role=radiogroup label="Scope" 49,81 239x24
+      el #thumb 148,84 64x18
+      el #choice-0 role=radio label="Commands" 52,84 94x18 checked=false
+        text "Commands" 64,85 70x16
+      el #choice-1 role=radio label="Tables" 148,84 64x18 checked
+        text "Tables" 160,85 40x16
+      el #choice-2 role=radio label="Queries" 214,84 71x18 checked=false
+        text "Queries" 226,85 47x16
+    el 49,109 542x32
+      text #query-1 role=textbox label="Command" placeholder="Type a command, @ to open a table, # to open a query" "@" 49,109 542x32 focused caret 1
+      text label="search" "\u{EA7C}" 57,117 16x16
+    el #options role=listbox label="Commands" 49,145 542x56 rows 0-1/2
+      el #option-0 role=option label="orders" 49,145 542x28 selected pos=1/2
+        el 49,145 542x28
+          el 57,151 16x16
+            text label="table" "\u{EBF4}" 57,151 16x16
+          text "orders" 81,151 429x16
+          text "public" 518,151 37x16
+          el 563,149 20x20
+            el role=button label="Pin" 563,149 20x20
+              text label="pin" "\u{F600}" 565,151 16x16
+      el #option-1 role=option label="customers" 49,173 542x28 pos=2/2
+        el 49,173 542x28
+          el 57,179 16x16
+            text label="table" "\u{EBF4}" 57,179 16x16
+          text "customers" 81,179 457x16
+          text "public" 546,179 37x16

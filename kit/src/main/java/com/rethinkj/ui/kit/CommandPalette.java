@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.FieldState;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
 /**
@@ -28,7 +30,10 @@ import java.util.function.Predicate;
  * finds commands. A source marked with {@link Source#everywhere} also answers a non-blank text
  * without a prefix: its matching entries follow the commands under the heading given to {@code
  * everywhere} (entries that have a group of their own keep it), while blank text and text after
- * {@code >} still list commands alone and the source's own prefix still lists that source alone.
+ * {@code >} still list commands alone and the source's own prefix still lists that source alone. A
+ * source given a tab name with {@link Source#scope} adds a {@link Segmented} row of scope tabs
+ * above the field (starting with {@link Texts#commands}, followed by each scoped source in order),
+ * which a press or Tab and Shift+Tab switch between while keeping the typed query.
  *
  * <pre>{@code
  * List<Menu.Item> menus = state.menus();
@@ -46,9 +51,9 @@ import java.util.function.Predicate;
  * moves the highlight. Escape and a press outside close the palette and undo a preview ({@link
  * Stage#onCancel}); {@link State#onClose} hears of every close, and the focus goes back to where
  * it was before the palette opened. While it is open, the field has the keys, also after a press on
- * an entry: Up and Down, Page Up and Page Down, Home and End move the highlight, Tab does nothing,
- * and keys that no part of the palette takes go on to the root, so that the app's shortcuts still
- * work.
+ * an entry: Up and Down, Page Up and Page Down, Home and End move the highlight, Tab and Shift+Tab
+ * switch scope tabs when any source has a {@link Source#scope} and otherwise do nothing, and keys
+ * that no part of the palette takes go on to the root, so that the app's shortcuts still work.
  *
  * <p>It is {@code size().palette()} wide and {@code size().paletteTop()} below the window's top,
  * its field {@code size().paletteField()} high and its list at most {@value #ROWS} rows of {@code
@@ -68,16 +73,18 @@ public final class CommandPalette {
   private CommandPalette() {}
 
   /**
-   * A kind of thing the palette finds after a prefix, and optionally also for a non-blank text
-   * without a prefix ({@link #everywhere}).
+   * A kind of thing the palette finds after a prefix, optionally also for a non-blank text without
+   * a prefix ({@link #everywhere}) or as a scope tab above the field ({@link #scope(String)}).
    *
    * @param prefix what the text starts with, such as {@code "@"}
    * @param what what it finds, for the field's placeholder: {@code "to open a table"}
    * @param entries the entries for the text after the prefix
    * @param group the heading these entries show under when found without a prefix, or null to
    *     answer after {@code prefix} only
+   * @param scope the tab's name in the palette's scope switcher, or null for no tab
    */
-  public record Source(String prefix, String what, FilterList.Entries entries, String group) {
+  public record Source(
+      String prefix, String what, FilterList.Entries entries, String group, String scope) {
     public Source {
       if (prefix.isEmpty() || prefix.equals(">")) {
         throw new IllegalArgumentException(
@@ -87,11 +94,19 @@ public final class CommandPalette {
       if (group != null && group.isBlank()) {
         throw new IllegalArgumentException("A source's heading cannot be blank");
       }
+      if (scope != null && scope.isBlank()) {
+        throw new IllegalArgumentException("A source's scope cannot be blank");
+      }
     }
 
     /** A source found after its prefix only. */
     public Source(String prefix, String what, FilterList.Entries entries) {
-      this(prefix, what, entries, null);
+      this(prefix, what, entries, null, null);
+    }
+
+    /** A source without a scope tab. */
+    public Source(String prefix, String what, FilterList.Entries entries, String group) {
+      this(prefix, what, entries, group, null);
     }
 
     /**
@@ -99,7 +114,15 @@ public final class CommandPalette {
      * matching commands under {@code heading} (entries that have a group of their own keep it).
      */
     public Source everywhere(String heading) {
-      return new Source(prefix, what, entries, Objects.requireNonNull(heading, "heading"));
+      return new Source(prefix, what, entries, Objects.requireNonNull(heading, "heading"), scope);
+    }
+
+    /**
+     * This source shown as a scope tab named {@code name} above the palette's field, switchable by
+     * pressing it or with Tab and Shift+Tab. The tabs do not scroll: give a few short names.
+     */
+    public Source scope(String name) {
+      return new Source(prefix, what, entries, group, Objects.requireNonNull(name, "name"));
     }
   }
 
@@ -158,6 +181,7 @@ public final class CommandPalette {
     private String text = "";
     private Stage stage;
     private int steps; // how often it opened or went on, which makes its field anew
+    private FieldState field; // the field's, while scope tabs rewrite its prefix
     private final List<String> recent = new ArrayList<>();
     private Runnable onClose;
 
@@ -187,6 +211,7 @@ public final class CommandPalette {
       cancel();
       open = true;
       steps++;
+      field = null;
       this.text = text;
       list.reset(-1);
       list.typed(text, true); // the palette takes a source's prefix off as it shows
@@ -199,6 +224,7 @@ public final class CommandPalette {
     public void ask(Stage stage) {
       open = true;
       steps++;
+      field = null;
       this.stage = stage;
       text = stage.text();
       list.reset(-1);
@@ -248,6 +274,7 @@ public final class CommandPalette {
     private void done() {
       open = false;
       stage = null;
+      field = null;
       list.release();
     }
 
@@ -353,6 +380,17 @@ public final class CommandPalette {
     }
     Stage stage = state.stage;
     Source source = stage == null ? source(state.text, sources) : null;
+    List<Source> scoped = stage == null ? scoped(sources) : List.of();
+    int scopeCount = scoped.isEmpty() ? 0 : scoped.size() + 1;
+    int selectedScope = scoped.isEmpty() ? -1 : scopeIndex(source, scoped);
+    IntConsumer selectScope = scoped.isEmpty()
+        ? null
+        : tab -> {
+          String rest = query(state.text, sources);
+          String next = tab == 0 ? rest : scoped.get(tab - 1).prefix() + rest;
+          // An edit of the field, as typing is, so that Undo brings the text before back.
+          state.field.replace(0, state.text.length(), next, next.length());
+        };
     boolean ofCommands = stage == null && source == null;
     List<FilterList.Entry> commandEntries =
         ofCommands ? ranked(texts, commands, state.recent) : List.of();
@@ -396,7 +434,13 @@ public final class CommandPalette {
         .autofocus(state.steps)
         .wFull()
         .h(theme.size().paletteField())
-        .onKey(k -> key(k, state, stage, choose));
+        .onKey(k -> key(k, state, stage, scopeCount, selectedScope, selectScope, choose));
+    if (!scoped.isEmpty()) {
+      if (state.field == null) {
+        state.field = new FieldState();
+      }
+      field.fieldState(state.field);
+    }
     El panel = Popup.frame(theme, col())
         .key("palette")
         .role("dialog")
@@ -406,10 +450,21 @@ public final class CommandPalette {
         .gap(theme.space().s())
         .atWindowEdge(Side.TOP, Style.Align.CENTER, theme.size().paletteTop())
         .margin(0, 0, theme.space().m(), 0) // above the bottom of a short window
-        .onDismiss(state::close)
-        .child(TextField.withIcon(field, stage == null ? Symbol.SEARCH : Symbol.CHEVRON_RIGHT));
+        .onDismiss(state::close);
+    if (!scoped.isEmpty()) {
+      List<String> choices = new ArrayList<>(scopeCount);
+      choices.add(texts.commands());
+      for (Source s : scoped) {
+        choices.add(s.scope());
+      }
+      panel.child(Segmented.segmented(choices, selectedScope, selectScope)
+          .key("scopes")
+          .label(texts.scope())
+          .skipTab());
+    }
     // Not as wide as the field's own width, but the panel's.
-    panel.children().getFirst().wFull();
+    panel.child(TextField.withIcon(field, stage == null ? Symbol.SEARCH : Symbol.CHEVRON_RIGHT)
+        .wFull());
     if (entries != null) {
       FilterList.Shown shown = FilterList.shown(state.list, entries);
       // A press on an entry leaves the keys in the field, also for one that keeps it open.
@@ -418,6 +473,36 @@ public final class CommandPalette {
           .keepFocus());
     }
     return panel;
+  }
+
+  /** The sources that carry a scope tab, in their order, or an empty list if none do. */
+  private static List<Source> scoped(List<Source> sources) {
+    List<Source> result = null;
+    for (Source s : sources) {
+      if (s.scope() != null) {
+        if (result == null) {
+          result = new ArrayList<>();
+        }
+        result.add(s);
+      }
+    }
+    return result == null ? List.of() : result;
+  }
+
+  /**
+   * The index of the active scope tab: 0 for commands when no source prefix matched, the scoped
+   * source's 1-based index when a scoped source matched, or -1 for an unscoped source.
+   */
+  private static int scopeIndex(Source source, List<Source> scoped) {
+    if (source == null) {
+      return 0;
+    }
+    for (int i = 0; i < scoped.size(); i++) {
+      if (scoped.get(i) == source) {
+        return i + 1;
+      }
+    }
+    return -1;
   }
 
   /**
@@ -497,7 +582,14 @@ public final class CommandPalette {
   }
 
   /** The keys of the field, besides the list's own. */
-  private static boolean key(Key k, State state, Stage stage, Consumer<FilterList.Entry> choose) {
+  private static boolean key(
+      Key k,
+      State state,
+      Stage stage,
+      int scopeCount,
+      int scope,
+      IntConsumer selectScope,
+      Consumer<FilterList.Entry> choose) {
     if (k.modifiers() == 0) {
       switch (k.name()) {
         case "Escape" -> {
@@ -505,6 +597,9 @@ public final class CommandPalette {
           return true;
         }
         case "Tab" -> {
+          if (scopeCount > 0) {
+            selectScope.accept(scope < 0 || scope == scopeCount - 1 ? 0 : scope + 1);
+          }
           return true; // the palette keeps the keys until it closes
         }
         case "Enter", "NumpadEnter" -> {
@@ -523,6 +618,9 @@ public final class CommandPalette {
       }
     }
     if (k.name().equals("Tab") && k.modifiers() == Key.SHIFT) {
+      if (scopeCount > 0) {
+        selectScope.accept(scope <= 0 ? scopeCount - 1 : scope - 1);
+      }
       return true;
     }
     return FilterList.key(k, state.list, ROWS, choose);

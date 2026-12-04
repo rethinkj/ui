@@ -90,6 +90,7 @@ class DocsExamplesTest {
       Map.entry("label-variants", List.of("view")),
       Map.entry("hue-button", List.of("open")),
       Map.entry("command-palette", List.of("tables")),
+      Map.entry("command-palette-scopes", List.of("tables")),
       Map.entry("filter-list", List.of("open", "typed")),
       Map.entry("filter-tree", List.of("open", "typed", "submenu")),
       Map.entry("dialog", List.of("open")),
@@ -303,6 +304,7 @@ class DocsExamplesTest {
     overlays(all, "toast", Overlays::toast, 420, 200);
     overlays(all, "toasts", Overlays::toasts, 460, 240);
     overlays(all, "command-palette", Overlays::palette, 640, 360);
+    overlays(all, "command-palette-scopes", Overlays::paletteScopes, 640, 360);
     grids(all, "grid", Grids::basic, 520, 300);
     grids(all, "grid-views", Grids::views, 500, 180);
     grids(all, "grid-open", Grids::opened, 360, 260);

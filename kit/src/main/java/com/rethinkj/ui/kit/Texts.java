@@ -406,6 +406,11 @@ public interface Texts {
     return "Commands";
   }
 
+  /** The command palette's scope tabs. */
+  default String scope() {
+    return "Scope";
+  }
+
   /** The command palette's field, before the prefixes of its other sources. */
   default String typeACommand() {
     return "Type a command";

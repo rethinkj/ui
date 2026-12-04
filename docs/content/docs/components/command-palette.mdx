@@ -47,6 +47,15 @@ You can also use `Fuzzy` directly in your own search UI. Characters must match i
 | `Fuzzy.positions(query, text)` | Matched character indexes for highlighting, or `null` if no match |
 | `Fuzzy.matcher(query)` | Allocation-free reusable [`Matcher`](/api/com/rethinkj/ui/kit/Fuzzy.Matcher.html) for scoring many strings on one thread |
 
+## Scopes and row actions
+
+<Shot src="examples/docs/command-palette-scopes/tables-{theme}" alt="The command palette with Commands, Tables, and Queries scope tabs and a Pin trailing action on the highlighted orders row" />
+
+Give a `Source` a tab name with `.scope(name)` to show a `Segmented` scope switcher above the search field (starting with **Commands**, followed by each scoped source in order). Pressing a tab or pressing **Tab** / **Shift+Tab** swaps the prefix while keeping the typed query and keyboard focus. Add inline trailing icon buttons to any `FilterList.Entry` with `.actions(...)` (shown on highlight or hover without choosing the row) and a secondary-click handler with `.onSecondaryPress(...)`:
+
+```java snippet="command-palette-scopes"
+```
+
 ## Multi-step commands
 
 Inside a command's handler, call `state.palette.ask(stage)` to transition into a follow-up step instead of closing:
@@ -63,6 +72,7 @@ Inside a command's handler, call `state.palette.ask(stage)` to transition into a
 | --- | --- |
 | Ctrl+Shift+P, F1 | Open palette (with `keys(paletteState)`) |
 | Up, Down, Page Up, Page Down, Home, End | Move highlight |
+| Tab, Shift+Tab | Switch scope tabs (only when sources define a scope) |
 | Enter | Run highlighted command |
 | Escape, click outside | Close, cancel any preview, and restore focus |
 
