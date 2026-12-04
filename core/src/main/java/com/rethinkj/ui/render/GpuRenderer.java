@@ -1191,7 +1191,7 @@ public final class GpuRenderer implements AutoCloseable {
       if (compositor) {
         recordForCompositor(encoder, textureView, scene, scale);
       } else {
-        record(encoder, textureView, scene, scale);
+        recordScene(encoder, textureView, scene, scale);
       }
       encoder.copyTextureToBuffer(texture, readback, 0, bytesPerRow(width));
       device.queue().submit(encoder.finish());
@@ -1258,7 +1258,7 @@ public final class GpuRenderer implements AutoCloseable {
     checkOpen();
     upload(scene, target.width(), target.height(), scale);
     try (CommandEncoder encoder = device.createCommandEncoder("scene")) {
-      record(encoder, target, scene, scale);
+      recordScene(encoder, target, scene, scale);
       device.queue().submit(encoder.finish());
     }
   }
@@ -1279,7 +1279,7 @@ public final class GpuRenderer implements AutoCloseable {
     }
   }
 
-  private void record(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
+  private void recordScene(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
     if (!scene.hasBlur()) {
       recordPass(encoder, target, scene, scale);
       return;

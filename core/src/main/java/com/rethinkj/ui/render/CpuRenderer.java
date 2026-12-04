@@ -965,8 +965,8 @@ public final class CpuRenderer {
           double a = frame[base + 3];
           for (int k = 1; k <= n; k++) {
             double wk = weights[k];
-            int la = (srcRow + Math.clamp(px - k, 0, width - 1)) * 4;
-            int ra = (srcRow + Math.clamp(px + k, 0, width - 1)) * 4;
+            int la = (srcRow + Math.max(0, Math.min(px - k, width - 1))) * 4;
+            int ra = (srcRow + Math.max(0, Math.min(px + k, width - 1))) * 4;
             r += ((double) frame[la] + frame[ra]) * wk;
             g += ((double) frame[la + 1] + frame[ra + 1]) * wk;
             b += ((double) frame[la + 2] + frame[ra + 2]) * wk;
@@ -999,8 +999,8 @@ public final class CpuRenderer {
         double a = horiz[center + 3];
         for (int k = 1; k <= n; k++) {
           double wk = weights[k];
-          int ua = ((Math.clamp(py - k, 0, height - 1) % rows) * boxW + col) * 4;
-          int da = ((Math.clamp(py + k, 0, height - 1) % rows) * boxW + col) * 4;
+          int ua = ((Math.max(0, Math.min(py - k, height - 1)) % rows) * boxW + col) * 4;
+          int da = ((Math.max(0, Math.min(py + k, height - 1)) % rows) * boxW + col) * 4;
           r += (horiz[ua] + horiz[da]) * wk;
           g += (horiz[ua + 1] + horiz[da + 1]) * wk;
           b += (horiz[ua + 2] + horiz[da + 2]) * wk;

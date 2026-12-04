@@ -557,8 +557,8 @@ final class ReferenceCpuRenderer {
         for (int c = 0; c < 4; c++) {
           double sum = frame[base + c];
           for (int k = 1; k <= n; k++) {
-            int lx = Math.clamp(px - k, 0, width - 1);
-            int rx = Math.clamp(px + k, 0, width - 1);
+            int lx = Math.max(0, Math.min(px - k, width - 1));
+            int rx = Math.max(0, Math.min(px + k, width - 1));
             sum += ((double) frame[(py * width + lx) * 4 + c] + frame[(py * width + rx) * 4 + c])
                 * weights[k];
           }
@@ -585,8 +585,8 @@ final class ReferenceCpuRenderer {
         for (int c = 0; c < 4; c++) {
           double sum = horiz[center + c];
           for (int k = 1; k <= n; k++) {
-            int uy = Math.clamp(py - k, 0, height - 1) - hTop;
-            int dy = Math.clamp(py + k, 0, height - 1) - hTop;
+            int uy = Math.max(0, Math.min(py - k, height - 1)) - hTop;
+            int dy = Math.max(0, Math.min(py + k, height - 1)) - hTop;
             sum +=
                 (horiz[(uy * boxW + col) * 4 + c] + horiz[(dy * boxW + col) * 4 + c]) * weights[k];
           }
