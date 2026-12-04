@@ -1,0 +1,12 @@
+el 0,0 346x242
+  el 12,12 322x217
+    el 29,29 288x40
+      el role=status label="Loading" 29,29 40x40 busy
+      el 77,34 240x30
+        el role=status label="Loading" 77,34 140x13 busy
+        el role=status label="Loading" 77,51 96x13 busy
+    el role=status label="Loading" 29,81 288x47 busy
+      el 29,81 288x13
+      el 29,98 288x13
+      el 29,115 173x13
+    el role=status label="Loading" 29,140 288x72 busy

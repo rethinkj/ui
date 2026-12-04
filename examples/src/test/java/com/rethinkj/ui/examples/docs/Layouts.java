@@ -37,6 +37,7 @@ import com.rethinkj.ui.kit.Progress;
 import com.rethinkj.ui.kit.Properties;
 import com.rethinkj.ui.kit.Rail;
 import com.rethinkj.ui.kit.Section;
+import com.rethinkj.ui.kit.Skeleton;
 import com.rethinkj.ui.kit.Split;
 import com.rethinkj.ui.kit.StatusBar;
 import com.rethinkj.ui.kit.Symbol;
@@ -1204,5 +1205,24 @@ final class Layouts {
         state.clipboard);
     // docs:end properties-elements
     return Frame.of(table.w(320));
+  }
+
+  static El skeleton() {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start skeleton
+    El loadingCard = Card.card(
+        row()
+            .gap(theme.space().m())
+            .align(Style.Align.CENTER)
+            .children(
+                Skeleton.circle(40),
+                col()
+                    .gap(theme.space().s())
+                    .grow(1)
+                    .children(Skeleton.line(140), Skeleton.line(96))),
+        Skeleton.lines(3).wFull(),
+        Skeleton.rect(288, 72));
+    // docs:end skeleton
+    return Frame.of(loadingCard.w(322));
   }
 }

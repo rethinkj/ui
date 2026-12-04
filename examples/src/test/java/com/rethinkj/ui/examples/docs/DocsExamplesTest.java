@@ -67,6 +67,7 @@ class DocsExamplesTest {
       Map.entry("tab-groups", List.of("moved", "ideas-moved")),
       Map.entry("tab-groups-split", List.of("drop-zone", "split")),
       Map.entry("status", List.of("view")),
+      Map.entry("skeleton", List.of("view")),
       Map.entry("meter", List.of("view")),
       Map.entry("meter-usage", List.of("view")),
       Map.entry("bars", List.of("view")),
@@ -225,6 +226,7 @@ class DocsExamplesTest {
     layouts(all, "tabs-line", Layouts::tabsLine, 480, 180);
     layouts(all, "tabs-features", Layouts::tabsFeatures, 520, 140);
     layouts(all, "status", Layouts::status, 460, 420);
+    layouts(all, "skeleton", state -> Layouts.skeleton(), 346, 242);
     layouts(all, "meter", state -> Layouts.meter(), 520, 56);
     layouts(all, "meter-usage", state -> Layouts.meterUsage(), 720, 371);
     layouts(all, "bars", Layouts::bars, 720, 160);
