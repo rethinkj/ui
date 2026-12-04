@@ -16,7 +16,7 @@ Javadoc: [`Dialog`](/api/com/rethinkj/ui/kit/Dialog.html), [`Dialog.Options`](/a
 ```java snippet="dialog"
 ```
 
-Control visibility from your state by attaching `root.overlay(open ? dialog : null)`.
+Control visibility from your state by attaching `root.overlay(open ? dialog : null)`. The dialog fades and slides in from below using `theme.motion().fade()`, reversing on close.
 
 | Parameter | Description |
 | --- | --- |

@@ -102,11 +102,15 @@ public final class HuePicker {
     // the button, whose press closes it once, also in a dialog.
     return button
         .dismissGroup(state)
-        .overlay(Popover.panel(state, Texts.CURRENT.get().color(), row)
-            .keepFocus()
-            .holdFocus()
-            .dismissGroup(state)
-            .side(Side.BOTTOM, Style.Align.START, theme.space().xs()));
+        .overlay(Popup.side(
+            theme,
+            Popover.panel(state, Texts.CURRENT.get().color(), row)
+                .keepFocus()
+                .holdFocus()
+                .dismissGroup(state),
+            Side.BOTTOM,
+            Style.Align.START,
+            theme.space().xs()));
   }
 
   /** A picker of the value of a {@link Prop}; a prop that cannot be written disables it. */

@@ -450,6 +450,7 @@ public final class CommandPalette {
       field.fieldState(state.field);
     }
     El panel = Popup.frame(theme, col())
+        .slide(0, theme.space().l())
         .key("palette")
         .role("dialog")
         .label(texts.commandPalette())

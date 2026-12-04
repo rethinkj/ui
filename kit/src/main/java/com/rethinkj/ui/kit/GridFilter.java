@@ -149,11 +149,12 @@ final class GridFilter {
       funnel.value(set.describe(c.title()));
     }
     if (open) {
-      funnel.overlay(panel(b, column)
-          .side(
-              Side.BOTTOM,
-              c.align() == DataGrid.Align.RIGHT ? Style.Align.END : Style.Align.START,
-              theme.space().s()));
+      funnel.overlay(Popup.side(
+          theme,
+          panel(b, column),
+          Side.BOTTOM,
+          c.align() == DataGrid.Align.RIGHT ? Style.Align.END : Style.Align.START,
+          theme.space().s()));
     }
     return funnel;
   }

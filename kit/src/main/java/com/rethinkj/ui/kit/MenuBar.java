@@ -238,8 +238,12 @@ public final class MenuBar {
       title.whenHovered(e -> e.fill(theme.surface().hover()));
     }
     if (open) {
-      title.overlay(Menu.menu(theme, state.menu, menu.submenu(), owner)
-          .side(Side.BOTTOM, Style.Align.START, theme.space().xs()));
+      title.overlay(Popup.side(
+          theme,
+          Menu.menu(theme, state.menu, menu.submenu(), owner),
+          Side.BOTTOM,
+          Style.Align.START,
+          theme.space().xs()));
     }
     return title;
   }

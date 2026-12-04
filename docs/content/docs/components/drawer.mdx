@@ -16,7 +16,7 @@ Javadoc: [`Drawer`](/api/com/rethinkj/ui/kit/Drawer.html), [`Drawer.Options`](/a
 ```java snippet="drawer"
 ```
 
-Attach the drawer to your root element while your state says it is open (`root.overlay(open ? drawer : null)`), and clear that state in `onDismiss`.
+Attach the drawer to your root element while your state says it is open (`root.overlay(open ? drawer : null)`), and clear that state in `onDismiss`. The drawer fades and slides in from its window edge using `theme.motion().fade()`, reversing on close.
 
 | Parameter | Description |
 | --- | --- |

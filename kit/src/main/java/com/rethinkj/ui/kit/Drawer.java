@@ -125,11 +125,12 @@ public final class Drawer {
     drawer.style().direction = Style.Direction.COLUMN_REVERSE;
     float stroke = theme.size().stroke();
     int border = theme.border().control();
+    float slide = theme.space().xl();
     switch (options.side) {
-      case RIGHT -> drawer.border(0, 0, 0, stroke, border);
-      case LEFT -> drawer.border(0, stroke, 0, 0, border);
-      case TOP -> drawer.border(0, 0, stroke, 0, border);
-      case BOTTOM -> drawer.border(stroke, 0, 0, 0, border);
+      case RIGHT -> drawer.border(0, 0, 0, stroke, border).slide(slide, 0);
+      case LEFT -> drawer.border(0, stroke, 0, 0, border).slide(-slide, 0);
+      case TOP -> drawer.border(0, 0, stroke, 0, border).slide(0, -slide);
+      case BOTTOM -> drawer.border(stroke, 0, 0, 0, border).slide(0, slide);
     }
     if (options.side == Side.LEFT || options.side == Side.RIGHT) {
       // Set either way, so that a long title gives way instead of widening the drawer.

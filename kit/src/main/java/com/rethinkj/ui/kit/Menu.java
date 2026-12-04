@@ -578,7 +578,12 @@ public final class Menu {
           () -> press.press(1, 0, anchor.width() / 2.0, anchor.height() / 2.0)));
     }
     El menu = state.isOpen()
-        ? menu(state, items).dismissGroup(state).side(side, align, theme.space().xs())
+        ? Popup.side(
+            theme,
+            menu(state, items).dismissGroup(state),
+            side,
+            align,
+            theme.space().xs())
         : null;
     state.opening = 0;
     // A press on an anchor that toggles the state goes to its toggle, not to the menu's dismissal.
@@ -639,7 +644,11 @@ public final class Menu {
     if (target.onSecondaryPress() == null) {
       target.onSecondaryPress(state::openAt);
     }
-    return target.overlay(state.isOpen() ? menu(state, items).atPoint(state.x, state.y) : null);
+    return target.overlay(
+        state.isOpen()
+            ? Popup.slide(
+                Theme.CURRENT.get(), menu(state, items).atPoint(state.x, state.y), Side.BOTTOM)
+            : null);
   }
 
   /**
@@ -755,8 +764,12 @@ public final class Menu {
       el.onPress(() -> choose(state, items, i, level, bar));
     }
     if (opens && state.submenu(level) == i) {
-      el.overlay(panel(theme, state, item.submenu(), level + 1, bar)
-          .side(Side.RIGHT, Style.Align.START, theme.space().s() + theme.size().stroke())
+      el.overlay(Popup.side(
+              theme,
+              panel(theme, state, item.submenu(), level + 1, bar),
+              Side.RIGHT,
+              Style.Align.START,
+              theme.space().s() + theme.size().stroke())
           .onDismiss(() -> state.openSubmenu(level, -1)));
     }
     return el;

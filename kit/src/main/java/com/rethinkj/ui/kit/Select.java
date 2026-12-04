@@ -166,8 +166,12 @@ public final class Select {
         })
         .overlay(
             state.isOpen()
-                ? Menu.menu(state, items)
-                    .side(state.opens(), Style.Align.STRETCH, theme.space().xs())
+                ? Popup.side(
+                    theme,
+                    Menu.menu(state, items),
+                    state.opens(),
+                    Style.Align.STRETCH,
+                    theme.space().xs())
                 : null);
   }
 

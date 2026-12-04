@@ -116,8 +116,12 @@ public final class Popover {
         .expanded(state.isOpen())
         .overlay(
             state.isOpen()
-                ? panel(state, label, content, flush)
-                    .side(side, align, theme.space().xs())
+                ? Popup.side(
+                    theme,
+                    panel(state, label, content, flush),
+                    side,
+                    align,
+                    theme.space().xs())
                 : null);
   }
 

@@ -538,6 +538,29 @@ class MenuTest {
         "above the select: " + selectLines[0] + " / " + selectLines[1]);
   }
 
+  @Test
+  void aDropdownMenuSlidesFromItsAnchorSide() throws IOException {
+    Menu.State state = new Menu.State();
+    float offset = Theme.DARK.space().s();
+    App<Menu.State> app = new App<>(
+        state,
+        s -> col()
+            .padding(8)
+            .child(Menu.dropdown(
+                Button.button(Button.Variant.SECONDARY, "Open", s::toggle).key("open"),
+                s,
+                List.of(Menu.item("Rename", () -> {}), Menu.item("Delete", () -> {})))));
+
+    // Below its anchor it starts space().s() closer to it and slides down into place.
+    Script.run("size 360 240 scale 2\nframe\npress #open\nframe\n", app, out);
+    El menu = app.tree().shownOverlays().getFirst();
+    assertEquals(-offset, menu.shownSlideY());
+    Script.run("advance 0.02\nframe\n", app, out);
+    assertTrue(menu.shownSlideY() > -offset && menu.shownSlideY() < 0);
+    Script.run("advance 0.25\nframe\n", app, out);
+    assertEquals(0.0f, menu.shownSlideY());
+  }
+
   /** The first {@code overlay} line and the line of the overlay's root right after it. */
   private static String[] overlayLines(String dump) {
     String[] lines = dump.split("\n");
