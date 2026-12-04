@@ -1,19 +1,14 @@
 package com.rethinkj.ui.kit;
 
-import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.Context;
-import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
-import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
-import com.rethinkj.ui.render.Scene;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -75,8 +70,7 @@ public final class DatePicker {
     final Popover.State popover = new Popover.State();
     final ValueField.Draft draft = new ValueField.Draft();
     final ValueField.Draft timeDraft = new ValueField.Draft();
-    LocalDate cursor;
-    YearMonth shown;
+    final Calendar.State calendar = new Calendar.State();
     int focusTime;
 
     public boolean isOpen() {
@@ -110,8 +104,7 @@ public final class DatePicker {
     }
 
     private void resetView() {
-      cursor = null;
-      shown = null;
+      calendar.reset();
       timeDraft.clear();
       focusTime = 0;
     }
@@ -244,8 +237,9 @@ public final class DatePicker {
         };
     El timeField = ValueField.valueField(
             Format.TIME, currentTime, "00:00", state.timeDraft, pickedTime -> {
-              LocalDate day =
-                  value != null ? value.toLocalDate() : state.cursor != null ? state.cursor : today;
+              LocalDate day = value != null
+                  ? value.toLocalDate()
+                  : state.calendar.cursor != null ? state.calendar.cursor : today;
               draft.choose(texts, format, LocalDateTime.of(day, pickedTime), onChange);
             })
         .key("time")
@@ -342,159 +336,16 @@ public final class DatePicker {
       Runnable onClear,
       El timeField) {
     LocalDate today = LocalDate.now(clock);
-    if (state.cursor == null) {
-      state.cursor = chosen != null ? chosen : today;
-    }
-    if (state.shown == null) {
-      state.shown = YearMonth.from(state.cursor);
-    }
-    YearMonth shown = state.shown;
-    String monthYear = texts.month(shown.getMonth()) + " " + shown.getYear();
-
-    // Header: month and year left, previous/next month buttons right.
-    El prev = Button.icon(
-            Button.Variant.GHOST,
-            Symbol.CHEVRON_LEFT,
-            texts.previousMonth(),
-            () -> stepMonth(state, -1),
-            Button.options().size(Button.Size.SMALL))
-        .key("previous-month");
-    El next = Button.icon(
-            Button.Variant.GHOST,
-            Symbol.CHEVRON_RIGHT,
-            texts.nextMonth(),
-            () -> stepMonth(state, 1),
-            Button.options().size(Button.Size.SMALL))
-        .key("next-month");
-    El header = row()
-        .align(Style.Align.CENTER)
-        .gap(theme.space().xs())
-        .children(
-            Label.label(Label.Variant.STRONG, monthYear)
-                .key("month")
-                .role("heading")
-                .level(3)
-                .grow(1),
-            prev,
-            next);
-
-    // Weekday row starting at Texts.firstDayOfWeek().
     float cellSize = theme.size().control();
     float cellGap = theme.space().s();
-    Theme.TextStyle small = theme.type().small();
-    Theme.TextStyle body = theme.type().body();
-    DayOfWeek firstDow = texts.firstDayOfWeek();
-    El weekdays = row().justify(Style.Content.SPACE_BETWEEN).gap(cellGap);
-    for (int i = 0; i < 7; i++) {
-      DayOfWeek dow = firstDow.plus(i);
-      weekdays.child(el().role("columnheader")
-          .label(texts.weekday(dow))
-          .w(cellSize)
-          .center()
-          .child(El.text(texts.weekdayShort(dow))
-              .font(small.font().get())
-              .fontSize(small.size())
-              .color(theme.text().muted())));
-    }
-
-    // 6-week day grid: one focusable Tab stop with its own key handler.
-    LocalDate firstOfMonth = shown.atDay(1);
-    int offset = Math.floorMod(firstOfMonth.getDayOfWeek().getValue() - firstDow.getValue(), 7);
-    LocalDate start = firstOfMonth.minusDays(offset);
-    El grid = col()
-        .key("days")
-        .role("grid")
-        .label(monthYear)
-        .gap(theme.space().xs())
-        .focusable()
-        .focusRing(0)
-        .autofocus()
-        .onKey(k -> gridKey(k, state, firstDow, onPick));
-    El[] cursorTarget = {null};
-    float dot = theme.size().dot();
-    float stroke = theme.size().stroke();
-    for (int week = 0; week < 6; week++) {
-      El weekRow = row().justify(Style.Content.SPACE_BETWEEN).gap(cellGap);
-      for (int col = 0; col < 7; col++) {
-        LocalDate day = start.plusDays(week * 7L + col);
-        boolean inMonth = YearMonth.from(day).equals(shown);
-        boolean isChosen = day.equals(chosen);
-        boolean isToday = day.equals(today);
-        int textColor = isChosen
-            ? theme.text().onAccent()
-            : inMonth ? theme.text().primary() : theme.text().muted();
-        El cell = el().role("gridcell")
-            .label(day.toString())
-            .selected(isChosen)
-            .current(isToday)
-            .size(cellSize, cellSize)
-            .shrink(0)
-            .center()
-            .radius(theme.radius().small())
-            .cursor(Cursor.POINTER)
-            .keepFocus()
-            .motion(theme.motion().feedback())
-            .onPress(() -> {
-              state.cursor = day;
-              state.shown = YearMonth.from(day);
-              onPick.accept(day);
-            })
-            .child(El.text(Integer.toString(day.getDayOfMonth()))
-                .font(body.font().get())
-                .fontSize(body.size())
-                .color(textColor));
-        if (isChosen) {
-          cell.fill(theme.accent().color())
-              .whenHovered(e -> e.fill(theme.accent().hover()))
-              .whenPressed(e -> e.fill(theme.accent().pressed()));
-        } else {
-          cell.whenHovered(e -> e.fill(theme.surface().hover()))
-              .whenPressed(e -> e.fill(theme.surface().pressed()));
-        }
-        if (isToday) {
-          El mark = el().size(dot, dot)
-              .radius(dot / 2)
-              .fill(isChosen ? theme.text().onAccent() : theme.accent().edge())
-              .inert();
-          Style at = mark.style();
-          at.position = Style.Position.ABSOLUTE;
-          at.bottom = Len.px(stroke);
-          at.left = Len.px((cellSize - dot) / 2);
-          cell.child(mark);
-        }
-        if (day.equals(state.cursor)) {
-          if (isChosen) {
-            float outset = stroke + Scene.RING;
-            El ring = el().size(cellSize + 2 * outset, cellSize + 2 * outset)
-                .radius(theme.radius().small() + outset)
-                .border(Scene.RING, 0)
-                .inert();
-            Style at = ring.style();
-            at.position = Style.Position.ABSOLUTE;
-            at.left = Len.px(-outset);
-            at.top = Len.px(-outset);
-            cell.child(ring);
-            cursorTarget[0] = ring;
-          } else {
-            cursorTarget[0] = cell;
-          }
-        }
-        weekRow.child(cell);
-      }
-      grid.child(weekRow);
-    }
-    if (cursorTarget[0] != null) {
-      El target = cursorTarget[0];
-      grid.whenFocused(e -> target.border(Scene.RING, theme.accent().edge()));
-    }
 
     // Footer: optional time field at the start, Today and optional Clear at the end.
     El todayButton = Button.button(
             Button.Variant.GHOST,
             texts.today(),
             () -> {
-              state.cursor = today;
-              state.shown = YearMonth.from(today);
+              state.calendar.cursor = today;
+              state.calendar.shown = YearMonth.from(today);
               onPick.accept(today);
             },
             Button.options().size(Button.Size.SMALL))
@@ -516,8 +367,8 @@ public final class DatePicker {
       footer.justify(Style.Content.END).child(actions);
     }
 
-    El content =
-        col().gap(theme.space().s()).children(header, weekdays, grid, Divider.divider(), footer);
+    El content = Calendar.content(theme, texts, clock, state.calendar, chosen, onPick, true)
+        .children(Divider.divider(), footer);
     return Popover.panel(state.popover, texts.chooseDate(), content)
         .key("calendar")
         .keepFocus()
@@ -532,58 +383,6 @@ public final class DatePicker {
           return false;
         })
         .side(Side.BOTTOM, Style.Align.START, theme.space().xs());
-  }
-
-  private static void stepMonth(State state, int delta) {
-    YearMonth next = state.shown.plusMonths(delta);
-    state.shown = next;
-    int day =
-        state.cursor != null ? Math.min(state.cursor.getDayOfMonth(), next.lengthOfMonth()) : 1;
-    state.cursor = next.atDay(day);
-  }
-
-  private static boolean gridKey(
-      Key k, State state, DayOfWeek firstDow, Consumer<LocalDate> onPick) {
-    int mods = k.modifiers();
-    LocalDate cursor = state.cursor;
-    if (cursor == null) {
-      return false;
-    }
-    String name = k.name();
-    if (mods == 0 && (name.equals("Enter") || name.equals("NumpadEnter") || name.equals("Space"))) {
-      if (!k.repeat()) {
-        onPick.accept(cursor);
-      }
-      return true;
-    }
-    int offset = Math.floorMod(cursor.getDayOfWeek().getValue() - firstDow.getValue(), 7);
-    LocalDate next = switch (mods) {
-      case 0 ->
-        switch (name) {
-          case "ArrowLeft" -> cursor.minusDays(1);
-          case "ArrowRight" -> cursor.plusDays(1);
-          case "ArrowUp" -> cursor.minusWeeks(1);
-          case "ArrowDown" -> cursor.plusWeeks(1);
-          case "Home" -> cursor.minusDays(offset);
-          case "End" -> cursor.plusDays(6L - offset);
-          case "PageUp" -> cursor.minusMonths(1);
-          case "PageDown" -> cursor.plusMonths(1);
-          default -> null;
-        };
-      case Key.SHIFT ->
-        switch (name) {
-          case "PageUp" -> cursor.minusYears(1);
-          case "PageDown" -> cursor.plusYears(1);
-          default -> null;
-        };
-      default -> null;
-    };
-    if (next == null) {
-      return false;
-    }
-    state.cursor = next;
-    state.shown = YearMonth.from(next);
-    return true;
   }
 
   /** Extracts a valid leading ISO date from a date or date-time text, or null. */
