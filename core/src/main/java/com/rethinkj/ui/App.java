@@ -1994,8 +1994,13 @@ public final class App<S> {
           keyPressed = null; // in the frame that pressed, the look never showed
         }
       }
+      List<El> path = focusPath();
+      if (keyRows && rowsPending && path.stream().anyMatch(el -> el.onKeyUp() != null)) {
+        settle(); // the key-down's rows ask before a release handler changes what they read
+        path = focusPath();
+      }
       boolean called = false;
-      for (El el : focusPath().reversed()) {
+      for (El el : path.reversed()) {
         if (el.onKeyUp() != null) {
           called = true;
           if (el.onKeyUp().test(key)) {
@@ -4265,6 +4270,9 @@ public final class App<S> {
         // reaches onSelect, onFocusIn and onUserScroll as a handler's input would, before the next
         // input: what the handler asks for and changes comes first.
         scheduler.addFirst(() -> {
+          if (keyRows && rowsPending && focusMoved()) {
+            settle(); // the key's rows ask before an onFocusIn handler changes what they read
+          }
           boolean told = tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
           rowsKept |= told;
           return told;
@@ -4296,6 +4304,8 @@ public final class App<S> {
     if (keyChanged && time >= shownDue) {
       build(false, false); // the key's own build: what a timer due now brings is not the key's
       drawn = true;
+    } else if (keyRows && rowsPending && time >= shownDue) {
+      drawn |= settle(); // the key's rows, which a build between inputs left
     }
     stale |= shownFor();
     ran |= handled;

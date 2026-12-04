@@ -645,10 +645,15 @@ class FocusTest {
                   .centerInWindow()
                   .children(
                       el().key("first").focusable().size(20, 20).onFocusIn(() -> s[1]++),
-                      el().key("second")
-                          .focusable()
+                      col()
                           .size(20, 20)
-                          .autofocus(s[1] == 0 ? null : s[1])));
+                          .rows(
+                              1,
+                              20,
+                              row -> el().key("second")
+                                  .focusable()
+                                  .size(20, 20)
+                                  .autofocus(s[1] == 0 ? null : s[1]))));
             }
             return root;
           }),
@@ -667,7 +672,9 @@ class FocusTest {
       assertEquals(-1, ring(app.scene()), "onFocusIn follow-up, key-up in the frame: " + withKeyUp);
     }
 
-    for (Boolean takes : new Boolean[] {null, false, true}) { // no handler, declines, takes
+    for (int variant = 0; variant < 4; variant++) { // no handler, declines, takes, takes and up
+      Boolean takes = variant == 0 ? null : variant > 1;
+      boolean up = variant == 3;
       boolean[] due = {false};
       App<boolean[]> app = start(
           new App<>(due, shown -> {
@@ -675,13 +682,20 @@ class FocusTest {
             if (takes != null) {
               base.onKey(k -> takes);
             }
-            El root = col()
+            // In a virtual row, which a build between the key's down and up leaves to the end.
+            return col()
                 .children(
-                    base, el().key("timer").size(10, 10).onShownFor(1, () -> shown[0] = true));
-            if (shown[0]) {
-              root.child(el().key("late").focusable().autofocus().size(40, 20));
-            }
-            return root;
+                    base,
+                    el().key("timer").size(10, 10).onShownFor(1, () -> shown[0] = true),
+                    col()
+                        .size(40, 20)
+                        .rows(
+                            1,
+                            20,
+                            row -> el().key("late")
+                                .focusable()
+                                .autofocus(shown[0] ? 1 : null)
+                                .size(40, 20)));
           }),
           100,
           100);
@@ -691,8 +705,11 @@ class FocusTest {
 
       app.advance(1);
       app.keyDown(new Key("X", 0, false));
+      if (up) {
+        app.keyUp(new Key("X", 0, false));
+      }
       app.frame();
-      assertEquals("late", focusedKey(app));
+      assertEquals("late", focusedKey(app), "variant " + variant);
       assertEquals(-1, ring(app.scene()), "the timer, not the key, brought it");
     }
   }
