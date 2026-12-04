@@ -482,7 +482,7 @@ public final class ErDiagram {
       if (rows.isEmpty()) {
         rowCenterY = Map.of();
       } else {
-        Map<String, Float> ys = new HashMap<>(rows.size() * 2);
+        Map<String, Float> ys = HashMap.newHashMap(rows.size());
         for (int i = 0; i < rows.size(); i++) {
           ys.putIfAbsent(rows.get(i).name(), style.header() + i * style.row() + style.row() / 2);
         }
@@ -747,7 +747,7 @@ public final class ErDiagram {
         return;
       }
     }
-    Map<String, Float> heights = new HashMap<>(tables.size() * 2);
+    Map<String, Float> heights = HashMap.newHashMap(tables.size());
     for (Shown table : tables.values()) {
       heights.put(table.key, table.height);
     }
@@ -1037,7 +1037,7 @@ public final class ErDiagram {
         float pad = style.frame();
         float frameLabel = style.frameLabel();
         List<Node> builtFrames = new ArrayList<>(bounds.size());
-        Map<String, String> schemasByFrame = new HashMap<>(bounds.size() * 2);
+        Map<String, String> schemasByFrame = HashMap.newHashMap(bounds.size());
         for (Map.Entry<String, double[]> entry : bounds.entrySet()) {
           String schema = entry.getKey();
           double[] box = entry.getValue();

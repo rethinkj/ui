@@ -236,7 +236,7 @@ final class Routing {
     // Spreading can move another edge onto a bump: such a bump is chosen again among the spread
     // routes, and they are spread once more, a few times at most.
     for (int round = 0; round < 3; round++) {
-      spread(paths, fixed, nodes, obstacles, style);
+      spread(paths, fixed, obstacles, style);
       boolean again = false;
       for (int i = 0; i < paths.length; i++) {
         if (straight[i] != null
@@ -344,8 +344,7 @@ final class Routing {
    * Spreads the runs into lanes; a route that spreading would make cross a node it did not cross
    * keeps its place.
    */
-  private static void spread(
-      Path[] paths, boolean[] fixed, List<Node> nodes, Obstacles obstacles, EdgeStyle style) {
+  private static void spread(Path[] paths, boolean[] fixed, Obstacles obstacles, EdgeStyle style) {
     double[][][] placed = new double[paths.length][][];
     boolean any = false;
     for (int i = 0; i < paths.length; i++) {
@@ -552,13 +551,12 @@ final class Routing {
               double limit = beside == null
                   ? Double.POSITIVE_INFINITY
                   : off < distance ? Math.nextUp(beside.cost + EPSILON) : beside.cost - EPSILON;
-              if (obstacles.priceBelow(scratch, style, limit, 0)) {
-                if (beside == null
-                    || scratch.cost < beside.cost - EPSILON
-                    || scratch.cost <= beside.cost + EPSILON && off < distance) {
-                  beside = scratch.copy();
-                  distance = off;
-                }
+              if (obstacles.priceBelow(scratch, style, limit, 0)
+                  && (beside == null
+                      || scratch.cost < beside.cost - EPSILON
+                      || scratch.cost <= beside.cost + EPSILON && off < distance)) {
+                beside = scratch.copy();
+                distance = off;
               }
             }
           }
@@ -651,66 +649,14 @@ final class Routing {
     double[] side2 = side(toSide, qx, need2);
 
     Path best = null;
-    double bestLimit = limit;
     int tested = 0;
     int[] strip1 = null;
     int[] hit1 = null;
     int[] strip2 = null;
     int[] hit2 = null;
-    // 1. Flat minimum region [midLo, midHi] in ascending row order.
-    if (floor + spanY + penalty < bestLimit) {
-      for (int i = midLo; i <= midHi; i++) {
-        if (best != null && floor + spanY + penalty >= best.cost - EPSILON) {
-          break;
-        }
-        if (tested == 2) {
-          strip1 = obstacles.verticalStrip(c1Init, stub);
-          hit1 = obstacles.verticalHitStrip(strip1, c1Init);
-          strip2 = obstacles.verticalStrip(c2Init, stub);
-          hit2 = obstacles.verticalHitStrip(strip2, c2Init);
-        }
-        tested++;
-        double cut = best == null ? limit : Math.min(limit, best.cost - EPSILON);
-        if (detourInto(
-            scratch,
-            fromSide,
-            px,
-            y1,
-            toSide,
-            qx,
-            y2,
-            i,
-            rows[i],
-            c1Init,
-            c2Init,
-            near1,
-            near2,
-            facing,
-            side1,
-            side2,
-            initFirst1,
-            initClose1,
-            nearFirst1,
-            nearClose1,
-            initFirst2,
-            initClose2,
-            nearFirst2,
-            nearClose2,
-            strip1,
-            hit1,
-            strip2,
-            hit2,
-            obstacles,
-            style,
-            cut)) {
-          if (best == null || scratch.cost < best.cost - EPSILON) {
-            best = scratch.copy();
-            bestLimit = Math.min(limit, best.cost - EPSILON);
-          }
-        }
-      }
-    }
-    // 2. Merge outward from midLo - 1 (down) and midHi + 1 (up), breaking ties by lower index.
+    // The flat minimum region [midLo, midHi] first, in ascending row order; then outward from
+    // midLo - 1 (down) and midHi + 1 (up), merged by bound, ties to the lower index.
+    int flat = midLo;
     int left = midLo - 1;
     int right = Math.max(midHi + 1, midLo);
     double bLeft =
@@ -718,10 +664,13 @@ final class Routing {
     double bRight = right < rows.length
         ? floor + (rowLo[right] - loY) + (rowLo[right] - hiY)
         : Double.POSITIVE_INFINITY;
-    while (left >= 0 || right < rows.length) {
+    while (flat <= midHi || left >= 0 || right < rows.length) {
       int i;
       double b;
-      if (left >= 0 && (right >= rows.length || bLeft <= bRight)) {
+      if (flat <= midHi) {
+        i = flat++;
+        b = floor + spanY;
+      } else if (left >= 0 && (right >= rows.length || bLeft <= bRight)) {
         i = left--;
         b = bLeft;
         bLeft = left >= 0
@@ -735,6 +684,10 @@ final class Routing {
             : Double.POSITIVE_INFINITY;
       }
       if (best != null && b + penalty >= best.cost - EPSILON || b + penalty >= limit) {
+        if (i <= midHi && i >= midLo) {
+          flat = midHi + 1; // the rest of the flat region is no better; go on outward
+          continue;
+        }
         break;
       }
       if (tested == 2) {
@@ -746,40 +699,39 @@ final class Routing {
       tested++;
       double cut = best == null ? limit : Math.min(limit, best.cost - EPSILON);
       if (detourInto(
-          scratch,
-          fromSide,
-          px,
-          y1,
-          toSide,
-          qx,
-          y2,
-          i,
-          rows[i],
-          c1Init,
-          c2Init,
-          near1,
-          near2,
-          facing,
-          side1,
-          side2,
-          initFirst1,
-          initClose1,
-          nearFirst1,
-          nearClose1,
-          initFirst2,
-          initClose2,
-          nearFirst2,
-          nearClose2,
-          strip1,
-          hit1,
-          strip2,
-          hit2,
-          obstacles,
-          style,
-          cut)) {
-        if (best == null || scratch.cost < best.cost - EPSILON) {
-          best = scratch.copy();
-        }
+              scratch,
+              fromSide,
+              px,
+              y1,
+              toSide,
+              qx,
+              y2,
+              i,
+              rows[i],
+              c1Init,
+              c2Init,
+              near1,
+              near2,
+              facing,
+              side1,
+              side2,
+              initFirst1,
+              initClose1,
+              nearFirst1,
+              nearClose1,
+              initFirst2,
+              initClose2,
+              nearFirst2,
+              nearClose2,
+              strip1,
+              hit1,
+              strip2,
+              hit2,
+              obstacles,
+              style,
+              cut)
+          && (best == null || scratch.cost < best.cost - EPSILON)) {
+        best = scratch.copy();
       }
     }
     return best;
@@ -1686,6 +1638,8 @@ final class Routing {
       }
     }
 
+    private int[] found = new int[16];
+
     private int nextVisit() {
       int v = ++visit;
       if (v == 0) {
@@ -1737,47 +1691,23 @@ final class Routing {
       int hits = 0;
       boolean close = false;
       double margin = style.lane() / 2;
-      int cellLimit = Math.max(MOST, count);
       int[] order = runs == 5 ? DETOUR_RUN_ORDER : null;
       for (int step = 0; step < runs; step++) {
         int r = order != null ? order[step] : step;
         if ((skipMask & (1 << r)) != 0) {
           continue;
         }
-        double x1 = xs[r];
-        double y1 = ys[r];
-        double x2 = xs[r + 1];
-        double y2 = ys[r + 1];
-        double minX = Math.min(x1, x2);
-        double maxX = Math.max(x1, x2);
-        double minY = Math.min(y1, y2);
-        double maxY = Math.max(y1, y2);
-        boolean horiz = y1 == y2;
+        double minX = Math.min(xs[r], xs[r + 1]);
+        double maxX = Math.max(xs[r], xs[r + 1]);
+        double minY = Math.min(ys[r], ys[r + 1]);
+        double maxY = Math.max(ys[r], ys[r + 1]);
+        boolean horiz = ys[r] == ys[r + 1];
         double across = horiz ? 0 : margin;
         double along = horiz ? margin : 0;
-        double dLeft = cell(minX - margin);
-        double dRight = cell(maxX + margin);
-        double dTop = cell(minY - margin);
-        double dBottom = cell(maxY + margin);
-        if (!filed(dLeft, dRight, dTop, dBottom, cellLimit)) {
-          for (int i = 0; i < nodeCount; i++) {
-            if (crossesNode(minX, maxX, minY, maxY, i)) {
-              hits++;
-              if (hits * HIT + (close ? CRAMPED : 0) + base >= limit) {
-                return false;
-              }
-            } else if (!close
-                && margin > 0
-                && besideNode(minX, maxX, minY, maxY, across, along, i)) {
-              close = true;
-              if (hits * HIT + CRAMPED + base >= limit) {
-                return false;
-              }
-            }
-          }
-          continue;
-        }
-        for (int i : large) {
+        int n = candidates(
+            cell(minX - margin), cell(maxX + margin), cell(minY - margin), cell(maxY + margin));
+        for (int k = 0; k < n; k++) {
+          int i = found[k];
           if (crossesNode(minX, maxX, minY, maxY, i)) {
             hits++;
             if (hits * HIT + (close ? CRAMPED : 0) + base >= limit) {
@@ -1787,92 +1717,6 @@ final class Routing {
             close = true;
             if (hits * HIT + CRAMPED + base >= limit) {
               return false;
-            }
-          }
-        }
-        if (dense != null) {
-          int cx0 = (int) Math.max((long) dLeft, minCx);
-          int cx1 = (int) Math.min((long) dRight, maxCx);
-          int cy0 = (int) Math.max((long) dTop, minCy);
-          int cy1 = (int) Math.min((long) dBottom, maxCy);
-          if (cx0 > cx1 || cy0 > cy1) {
-            continue;
-          }
-          if (cx0 == cx1 && cy0 == cy1) {
-            int[] in = dense[(cy0 - minCy) * gridW + (cx0 - minCx)];
-            if (in != null) {
-              for (int i : in) {
-                if (crossesNode(minX, maxX, minY, maxY, i)) {
-                  hits++;
-                  if (hits * HIT + (close ? CRAMPED : 0) + base >= limit) {
-                    return false;
-                  }
-                } else if (!close
-                    && margin > 0
-                    && besideNode(minX, maxX, minY, maxY, across, along, i)) {
-                  close = true;
-                  if (hits * HIT + CRAMPED + base >= limit) {
-                    return false;
-                  }
-                }
-              }
-            }
-          } else {
-            int v = nextVisit();
-            for (int cy = cy0; cy <= cy1; cy++) {
-              int rowOff = (cy - minCy) * gridW - minCx;
-              for (int cx = cx0; cx <= cx1; cx++) {
-                int[] in = dense[rowOff + cx];
-                if (in == null) {
-                  continue;
-                }
-                for (int i : in) {
-                  if (seen[i] != v) {
-                    seen[i] = v;
-                    if (crossesNode(minX, maxX, minY, maxY, i)) {
-                      hits++;
-                      if (hits * HIT + (close ? CRAMPED : 0) + base >= limit) {
-                        return false;
-                      }
-                    } else if (!close
-                        && margin > 0
-                        && besideNode(minX, maxX, minY, maxY, across, along, i)) {
-                      close = true;
-                      if (hits * HIT + CRAMPED + base >= limit) {
-                        return false;
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        } else {
-          int v = nextVisit();
-          for (long x = (long) dLeft; x <= (long) dRight; x++) {
-            for (long y = (long) dTop; y <= (long) dBottom; y++) {
-              int[] in = cell(key(x, y));
-              if (in == null) {
-                continue;
-              }
-              for (int i : in) {
-                if (seen[i] != v) {
-                  seen[i] = v;
-                  if (crossesNode(minX, maxX, minY, maxY, i)) {
-                    hits++;
-                    if (hits * HIT + (close ? CRAMPED : 0) + base >= limit) {
-                      return false;
-                    }
-                  } else if (!close
-                      && margin > 0
-                      && besideNode(minX, maxX, minY, maxY, across, along, i)) {
-                    close = true;
-                    if (hits * HIT + CRAMPED + base >= limit) {
-                      return false;
-                    }
-                  }
-                }
-              }
             }
           }
         }
@@ -1897,82 +1741,13 @@ final class Routing {
       boolean horiz = y1 == y2;
       double across = horiz ? 0 : margin;
       double along = horiz ? margin : 0;
-      double dLeft = cell(minX - margin);
-      double dRight = cell(maxX + margin);
-      double dTop = cell(minY - margin);
-      double dBottom = cell(maxY + margin);
-      if (!filed(dLeft, dRight, dTop, dBottom, Math.max(MOST, count))) {
-        for (int i = 0; i < nodeCount; i++) {
-          if (!crossesNode(minX, maxX, minY, maxY, i)
-              && besideNode(minX, maxX, minY, maxY, across, along, i)) {
-            return true;
-          }
-        }
-        return false;
-      }
-      for (int i : large) {
+      int n = candidates(
+          cell(minX - margin), cell(maxX + margin), cell(minY - margin), cell(maxY + margin));
+      for (int k = 0; k < n; k++) {
+        int i = found[k];
         if (!crossesNode(minX, maxX, minY, maxY, i)
             && besideNode(minX, maxX, minY, maxY, across, along, i)) {
           return true;
-        }
-      }
-      if (dense != null) {
-        int cx0 = (int) Math.max((long) dLeft, minCx);
-        int cx1 = (int) Math.min((long) dRight, maxCx);
-        int cy0 = (int) Math.max((long) dTop, minCy);
-        int cy1 = (int) Math.min((long) dBottom, maxCy);
-        if (cx0 > cx1 || cy0 > cy1) {
-          return false;
-        }
-        if (cx0 == cx1 && cy0 == cy1) {
-          int[] in = dense[(cy0 - minCy) * gridW + (cx0 - minCx)];
-          if (in != null) {
-            for (int i : in) {
-              if (!crossesNode(minX, maxX, minY, maxY, i)
-                  && besideNode(minX, maxX, minY, maxY, across, along, i)) {
-                return true;
-              }
-            }
-          }
-          return false;
-        }
-        int v = nextVisit();
-        for (int cy = cy0; cy <= cy1; cy++) {
-          int rowOff = (cy - minCy) * gridW - minCx;
-          for (int cx = cx0; cx <= cx1; cx++) {
-            int[] in = dense[rowOff + cx];
-            if (in == null) {
-              continue;
-            }
-            for (int i : in) {
-              if (seen[i] != v) {
-                seen[i] = v;
-                if (!crossesNode(minX, maxX, minY, maxY, i)
-                    && besideNode(minX, maxX, minY, maxY, across, along, i)) {
-                  return true;
-                }
-              }
-            }
-          }
-        }
-        return false;
-      }
-      int v = nextVisit();
-      for (long x = (long) dLeft; x <= (long) dRight; x++) {
-        for (long y = (long) dTop; y <= (long) dBottom; y++) {
-          int[] in = cell(key(x, y));
-          if (in == null) {
-            continue;
-          }
-          for (int i : in) {
-            if (seen[i] != v) {
-              seen[i] = v;
-              if (!crossesNode(minX, maxX, minY, maxY, i)
-                  && besideNode(minX, maxX, minY, maxY, across, along, i)) {
-                return true;
-              }
-            }
-          }
         }
       }
       return false;
@@ -1991,133 +1766,28 @@ final class Routing {
       double[] alongHi = vertical ? nodeBottom : nodeRight;
       double[] acrossLo = vertical ? nodeLeft : nodeTop;
       double[] acrossHi = vertical ? nodeRight : nodeBottom;
-      double dLeft = cell(vertical ? at - 2 * stub : lo);
-      double dRight = cell(vertical ? at + 2 * stub : hi);
-      double dTop = cell(vertical ? lo : at - 2 * stub);
-      double dBottom = cell(vertical ? hi : at + 2 * stub);
       double before = Double.NEGATIVE_INFINITY;
       double after = Double.POSITIVE_INFINITY;
-      if (!filed(dLeft, dRight, dTop, dBottom, Math.max(MOST, count))) {
-        for (int i = 0; i < nodeCount; i++) {
-          if (hi <= alongLo[i] || lo >= alongHi[i]) {
-            continue;
-          }
-          double ac = acrossLo[i];
-          double acEnd = acrossHi[i];
-          if (at > ac && at < acEnd) {
-            lastClearHit = true;
-            return at;
-          }
-          if (acEnd <= at) {
-            if (acEnd > before) before = acEnd;
-          } else {
-            if (ac < after) after = ac;
-          }
+      int n = candidates(
+          cell(vertical ? at - 2 * stub : lo),
+          cell(vertical ? at + 2 * stub : hi),
+          cell(vertical ? lo : at - 2 * stub),
+          cell(vertical ? hi : at + 2 * stub));
+      for (int k = 0; k < n; k++) {
+        int i = found[k];
+        if (hi <= alongLo[i] || lo >= alongHi[i]) {
+          continue;
         }
-      } else {
-        for (int i : large) {
-          if (hi <= alongLo[i] || lo >= alongHi[i]) {
-            continue;
-          }
-          double ac = acrossLo[i];
-          double acEnd = acrossHi[i];
-          if (at > ac && at < acEnd) {
-            lastClearHit = true;
-            return at;
-          }
-          if (acEnd <= at) {
-            if (acEnd > before) before = acEnd;
-          } else {
-            if (ac < after) after = ac;
-          }
+        double ac = acrossLo[i];
+        double acEnd = acrossHi[i];
+        if (at > ac && at < acEnd) {
+          lastClearHit = true;
+          return at;
         }
-        if (dense != null) {
-          int cx0 = (int) Math.max((long) dLeft, minCx);
-          int cx1 = (int) Math.min((long) dRight, maxCx);
-          int cy0 = (int) Math.max((long) dTop, minCy);
-          int cy1 = (int) Math.min((long) dBottom, maxCy);
-          if (cx0 <= cx1 && cy0 <= cy1) {
-            if (cx0 == cx1 && cy0 == cy1) {
-              int[] in = dense[(cy0 - minCy) * gridW + (cx0 - minCx)];
-              if (in != null) {
-                for (int i : in) {
-                  if (hi <= alongLo[i] || lo >= alongHi[i]) {
-                    continue;
-                  }
-                  double ac = acrossLo[i];
-                  double acEnd = acrossHi[i];
-                  if (at > ac && at < acEnd) {
-                    lastClearHit = true;
-                    return at;
-                  }
-                  if (acEnd <= at) {
-                    if (acEnd > before) before = acEnd;
-                  } else {
-                    if (ac < after) after = ac;
-                  }
-                }
-              }
-            } else {
-              int v = nextVisit();
-              for (int cy = cy0; cy <= cy1; cy++) {
-                int rowOff = (cy - minCy) * gridW - minCx;
-                for (int cx = cx0; cx <= cx1; cx++) {
-                  int[] in = dense[rowOff + cx];
-                  if (in == null) {
-                    continue;
-                  }
-                  for (int i : in) {
-                    if (seen[i] != v) {
-                      seen[i] = v;
-                      if (hi <= alongLo[i] || lo >= alongHi[i]) {
-                        continue;
-                      }
-                      double ac = acrossLo[i];
-                      double acEnd = acrossHi[i];
-                      if (at > ac && at < acEnd) {
-                        lastClearHit = true;
-                        return at;
-                      }
-                      if (acEnd <= at) {
-                        if (acEnd > before) before = acEnd;
-                      } else {
-                        if (ac < after) after = ac;
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
+        if (acEnd <= at) {
+          if (acEnd > before) before = acEnd;
         } else {
-          int v = nextVisit();
-          for (long x = (long) dLeft; x <= (long) dRight; x++) {
-            for (long y = (long) dTop; y <= (long) dBottom; y++) {
-              int[] in = cell(key(x, y));
-              if (in == null) {
-                continue;
-              }
-              for (int i : in) {
-                if (seen[i] != v) {
-                  seen[i] = v;
-                  if (hi <= alongLo[i] || lo >= alongHi[i]) {
-                    continue;
-                  }
-                  double ac = acrossLo[i];
-                  double acEnd = acrossHi[i];
-                  if (at > ac && at < acEnd) {
-                    lastClearHit = true;
-                    return at;
-                  }
-                  if (acEnd <= at) {
-                    if (acEnd > before) before = acEnd;
-                  } else {
-                    if (ac < after) after = ac;
-                  }
-                }
-              }
-            }
-          }
+          if (ac < after) after = ac;
         }
       }
       lastClearBefore = before;
@@ -2331,78 +2001,11 @@ final class Routing {
       double maxX = Math.max(x1, x2);
       double minY = Math.min(y1, y2);
       double maxY = Math.max(y1, y2);
-      double dLeft = cell(minX);
-      double dRight = cell(maxX);
-      double dTop = cell(minY);
-      double dBottom = cell(maxY);
+      int n = candidates(cell(minX), cell(maxX), cell(minY), cell(maxY));
       int hits = 0;
-      if (!filed(dLeft, dRight, dTop, dBottom, Math.max(MOST, count))) {
-        for (int i = 0; i < nodeCount; i++) {
-          if (crossesNode(minX, maxX, minY, maxY, i)) {
-            hits++;
-          }
-        }
-        return hits;
-      }
-      for (int i : large) {
-        if (crossesNode(minX, maxX, minY, maxY, i)) {
+      for (int k = 0; k < n; k++) {
+        if (crossesNode(minX, maxX, minY, maxY, found[k])) {
           hits++;
-        }
-      }
-      if (dense != null) {
-        int cx0 = (int) Math.max((long) dLeft, minCx);
-        int cx1 = (int) Math.min((long) dRight, maxCx);
-        int cy0 = (int) Math.max((long) dTop, minCy);
-        int cy1 = (int) Math.min((long) dBottom, maxCy);
-        if (cx0 > cx1 || cy0 > cy1) {
-          return hits;
-        }
-        if (cx0 == cx1 && cy0 == cy1) {
-          int[] in = dense[(cy0 - minCy) * gridW + (cx0 - minCx)];
-          if (in != null) {
-            for (int i : in) {
-              if (crossesNode(minX, maxX, minY, maxY, i)) {
-                hits++;
-              }
-            }
-          }
-          return hits;
-        }
-        int v = nextVisit();
-        for (int cy = cy0; cy <= cy1; cy++) {
-          int rowOff = (cy - minCy) * gridW - minCx;
-          for (int cx = cx0; cx <= cx1; cx++) {
-            int[] in = dense[rowOff + cx];
-            if (in == null) {
-              continue;
-            }
-            for (int i : in) {
-              if (seen[i] != v) {
-                seen[i] = v;
-                if (crossesNode(minX, maxX, minY, maxY, i)) {
-                  hits++;
-                }
-              }
-            }
-          }
-        }
-        return hits;
-      }
-      int v = nextVisit();
-      for (long x = (long) dLeft; x <= (long) dRight; x++) {
-        for (long y = (long) dTop; y <= (long) dBottom; y++) {
-          int[] in = cell(key(x, y));
-          if (in == null) {
-            continue;
-          }
-          for (int i : in) {
-            if (seen[i] != v) {
-              seen[i] = v;
-              if (crossesNode(minX, maxX, minY, maxY, i)) {
-                hits++;
-              }
-            }
-          }
         }
       }
       return hits;
@@ -2414,93 +2017,76 @@ final class Routing {
       double maxX = Math.max(x1, x2);
       double minY = Math.min(y1, y2);
       double maxY = Math.max(y1, y2);
-      double dLeft = cell(minX);
-      double dRight = cell(maxX);
-      double dTop = cell(minY);
-      double dBottom = cell(maxY);
-      if (!filed(dLeft, dRight, dTop, dBottom, Math.max(MOST, count))) {
-        for (int i = 0; i < nodeCount; i++) {
-          if (crossesNode(minX, maxX, minY, maxY, i)) {
-            return i;
-          }
-        }
-        return -1;
-      }
+      int n = candidates(cell(minX), cell(maxX), cell(minY), cell(maxY));
       int first = -1;
-      for (int i : large) {
-        if (crossesNode(minX, maxX, minY, maxY, i)) {
+      for (int k = 0; k < n; k++) {
+        int i = found[k];
+        if ((first < 0 || i < first) && crossesNode(minX, maxX, minY, maxY, i)) {
           first = i;
-          break;
-        }
-      }
-      if (dense != null) {
-        int cx0 = (int) Math.max((long) dLeft, minCx);
-        int cx1 = (int) Math.min((long) dRight, maxCx);
-        int cy0 = (int) Math.max((long) dTop, minCy);
-        int cy1 = (int) Math.min((long) dBottom, maxCy);
-        if (cx0 > cx1 || cy0 > cy1) {
-          return first;
-        }
-        if (cx0 == cx1 && cy0 == cy1) {
-          int[] in = dense[(cy0 - minCy) * gridW + (cx0 - minCx)];
-          if (in != null) {
-            for (int i : in) {
-              if (first >= 0 && i >= first) {
-                break;
-              }
-              if (crossesNode(minX, maxX, minY, maxY, i)) {
-                return i;
-              }
-            }
-          }
-          return first;
-        }
-        int v = nextVisit();
-        for (int cy = cy0; cy <= cy1; cy++) {
-          int rowOff = (cy - minCy) * gridW - minCx;
-          for (int cx = cx0; cx <= cx1; cx++) {
-            int[] in = dense[rowOff + cx];
-            if (in == null) {
-              continue;
-            }
-            for (int i : in) {
-              if (first >= 0 && i >= first) {
-                break;
-              }
-              if (seen[i] != v) {
-                seen[i] = v;
-                if (crossesNode(minX, maxX, minY, maxY, i)) {
-                  first = i;
-                  break;
-                }
-              }
-            }
-          }
-        }
-        return first;
-      }
-      int v = nextVisit();
-      for (long x = (long) dLeft; x <= (long) dRight; x++) {
-        for (long y = (long) dTop; y <= (long) dBottom; y++) {
-          int[] in = cell(key(x, y));
-          if (in == null) {
-            continue;
-          }
-          for (int i : in) {
-            if (first >= 0 && i >= first) {
-              break;
-            }
-            if (seen[i] != v) {
-              seen[i] = v;
-              if (crossesNode(minX, maxX, minY, maxY, i)) {
-                first = i;
-                break;
-              }
-            }
-          }
         }
       }
       return first;
+    }
+
+    /**
+     * Collects into {@link #found}, once each, the nodes that may lie in the cells from {@code
+     * left} to {@code right} and {@code top} to {@code bottom}, and returns how many: every node
+     * where those cells are too many to look up one by one.
+     */
+    private int candidates(double left, double right, double top, double bottom) {
+      if (!filed(left, right, top, bottom, Math.max(MOST, count))) {
+        if (found.length < nodeCount) {
+          found = new int[nodeCount];
+        }
+        for (int i = 0; i < nodeCount; i++) {
+          found[i] = i;
+        }
+        return nodeCount;
+      }
+      int n = 0;
+      for (int i : large) {
+        n = found(n, i);
+      }
+      int v = nextVisit();
+      if (dense != null) {
+        int cx0 = (int) Math.max((long) left, minCx);
+        int cx1 = (int) Math.min((long) right, maxCx);
+        int cy0 = (int) Math.max((long) top, minCy);
+        int cy1 = (int) Math.min((long) bottom, maxCy);
+        for (int cy = cy0; cy <= cy1; cy++) {
+          int rowOff = (cy - minCy) * gridW - minCx;
+          for (int cx = cx0; cx <= cx1; cx++) {
+            n = found(n, dense[rowOff + cx], v);
+          }
+        }
+        return n;
+      }
+      for (long x = (long) left; x <= (long) right; x++) {
+        for (long y = (long) top; y <= (long) bottom; y++) {
+          n = found(n, cell(key(x, y)), v);
+        }
+      }
+      return n;
+    }
+
+    private int found(int n, int[] in, int visit) {
+      if (in != null) {
+        for (int i : in) {
+          if (seen[i] != visit) {
+            seen[i] = visit;
+            n = found(n, i);
+          }
+        }
+      }
+      return n;
+    }
+
+    private int found(int n, int i) {
+      if (n == found.length) {
+        found = Arrays.copyOf(found, n * 2);
+      }
+      found[n] = i;
+      return n + 1;
     }
 
     /** The nodes in the cell with this key; null for none. */
