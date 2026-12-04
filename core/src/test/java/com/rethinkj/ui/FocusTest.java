@@ -664,17 +664,16 @@ class FocusTest {
       }
       app.frame();
       assertEquals("second", focusedKey(app));
-      assertEquals(
-          -1, ring(app.scene()), "onFocusIn follow-up does not depend on key-up in the same frame");
+      assertEquals(-1, ring(app.scene()), "onFocusIn follow-up, key-up in the frame: " + withKeyUp);
     }
 
-    for (boolean hasKeyHandler : new boolean[] {false, true}) {
+    for (Boolean takes : new Boolean[] {null, false, true}) { // no handler, declines, takes
       boolean[] due = {false};
       App<boolean[]> app = start(
           new App<>(due, shown -> {
             El base = el().key("base").focusable().size(40, 20);
-            if (hasKeyHandler) {
-              base.onKey(k -> false);
+            if (takes != null) {
+              base.onKey(k -> takes);
             }
             El root = col()
                 .children(
@@ -694,7 +693,7 @@ class FocusTest {
       app.keyDown(new Key("X", 0, false));
       app.frame();
       assertEquals("late", focusedKey(app));
-      assertEquals(-1, ring(app.scene()), "untaken key in the timer's frame shows no ring");
+      assertEquals(-1, ring(app.scene()), "the timer, not the key, brought it");
     }
   }
 

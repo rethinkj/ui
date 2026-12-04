@@ -4273,9 +4273,8 @@ public final class App<S> {
       scheduler.beginHandler();
       keyScroll = false; // the build above was the last input's; keyDown sets it for its own
       try {
-        boolean changed = scheduler.poll().getAsBoolean();
-        stale |= changed;
-        keyChanged |= keyScroll && changed && !keyUntaken;
+        stale |= scheduler.poll().getAsBoolean();
+        keyChanged |= keyScroll && handled; // a key that something took, not one only offered
         stale |= tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
       } catch (RuntimeException | Error e) {
         handled = true; // it may have changed the state: the next input gets a tree built anew
@@ -4294,6 +4293,10 @@ public final class App<S> {
       drawn = true;
     }
     stale |= focus.askHeld(time); // the rebuild then finds the element that took the focus
+    if (keyChanged && time >= shownDue) {
+      build(false, false); // the key's own build: what a timer due now brings is not the key's
+      drawn = true;
+    }
     stale |= shownFor();
     ran |= handled;
     stale |= handled || !Objects.equals(focus.id(), wasFocused) || focus.ring() != hadRing;
