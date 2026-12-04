@@ -171,6 +171,8 @@ public final class Button {
     private Style.Align openAlign;
     private Side tipSide;
     private String tipDescription;
+    private Confirm confirm;
+    private String confirmText;
 
     private Options() {}
 
@@ -287,6 +289,31 @@ public final class Button {
       return this;
     }
 
+    /**
+     * Requires a second press to run the button's action, showing {@link Texts#confirm()} in {@link
+     * Tone#DANGER} while armed; null for no confirmation. The first press arms the button and does
+     * not run its handler; a second press within {@link Theme.Motion#confirm} seconds disarms it
+     * and runs the handler. Pressing Escape or Tab, pressing elsewhere outside the button, or
+     * letting the timeout expire disarms it. A text button is as wide as the wider of its text and
+     * the confirmation text, so that arming moves nothing; an {@link #icon} button keeps its size
+     * and shows the confirmation text in a tooltip's panel. The tree-dump label changes to {@link
+     * Texts#confirmLabel(String)} while armed. In a {@link Toolbar}'s overflow menu, the entry
+     * runs at once.
+     */
+    public Options confirm(Confirm confirm) {
+      return confirm(confirm, null);
+    }
+
+    /**
+     * As {@link #confirm(Confirm)}, showing {@code text} (such as {@code "Delete?"}) while armed;
+     * null or empty falls back to {@link Texts#confirm()}.
+     */
+    public Options confirm(Confirm confirm, String text) {
+      this.confirm = confirm;
+      this.confirmText = text;
+      return this;
+    }
+
     /** Which side of the button its tooltip opens on; null for the default. */
     Options tipSide(Side side) {
       this.tipSide = side;
@@ -316,6 +343,8 @@ public final class Button {
       copy.openAlign = openAlign;
       copy.tipSide = tipSide;
       copy.tipDescription = tipDescription;
+      copy.confirm = confirm;
+      copy.confirmText = confirmText;
       return copy;
     }
 
@@ -375,34 +404,50 @@ public final class Button {
    *
    * @param text what the button says, also its label (joined with its subtitle, if any)
    * @param onPress runs when the button is pressed; null disables the button unless it is busy
-   * @param options its icon or mark, subtitle, state, busy text, progress, tone, size and shortcut
+   * @param options its icon or mark, subtitle, state, busy text, progress, tone, size, shortcut and
+   *     confirmation
    */
   public static El button(Variant variant, String text, Runnable onPress, Options options) {
     Theme theme = Theme.CURRENT.get();
     State state = state(options, onPress);
-    Look look = look(theme, variant, options.tone, state != State.DISABLED);
     boolean hasSubtitle = options.hasSubtitle();
     boolean stacked = options.isStacked();
     String fullLabel =
         hasSubtitle ? (text.isEmpty() ? options.subtitle : text + " " + options.subtitle) : text;
+    boolean armed = armed(options, state, fullLabel);
+    Tone tone = armed ? Tone.DANGER : options.tone;
+    Look look = look(theme, variant, tone, state != State.DISABLED);
+    String confirmText = armed ? confirmText(options) : null;
+    String accessibleLabel = armed ? Texts.CURRENT.get().confirmLabel(fullLabel) : fullLabel;
     float vPad = stacked
         ? Math.max(theme.size().stroke(), verticalPadding(theme, options.size))
         : theme.size().stroke();
-    El button = frame(theme, look, options.size, fullLabel, state == State.DISABLED, stacked)
+    El button = frame(theme, look, options.size, accessibleLabel, state == State.DISABLED, stacked)
         .padding(vPad, padding(theme, options.size))
         .gap(theme.space().s());
     boolean busy = state == State.BUSY;
     boolean showBusyText = busy && options.busyText != null;
-    String shown = showBusyText ? options.busyText : fullLabel;
+    String shown = showBusyText ? options.busyText : armed ? confirmText : fullLabel;
     El label = showBusyText
         ? label(theme, look, options.busyText)
-        : content(theme, variant, state, look, text, options);
-    if (showBusyText && stacked) {
-      // Unseen and without width, the stacked lines keep the button's height while it is busy.
+        : armed
+            ? label(theme, look, confirmText)
+            : content(theme, variant, state, look, text, options);
+    if ((showBusyText || armed) && stacked) {
+      // Unseen and without width, the stacked lines keep the button's height while it is busy or
+      // armed.
       label = row()
           .center()
           .minSize(0, 0)
           .children(label, plainContent(theme, text, options).w(0).opacity(0));
+    }
+    if (options.confirm != null) {
+      // The other state's text lies unseen and without height, so that arming and disarming move
+      // nothing beside the button, as a press outside it would hit a moved neighbor.
+      El other = armed ? plainContent(theme, text, options) : text(theme, confirmText(options));
+      label = col()
+          .minSize(0, 0)
+          .children(row().center().minSize(0, 0).child(label), other.h(0).opacity(0));
     }
     boolean hasLeading = options.mark != null || options.icon != null;
     // The spinner stands in the icon's or mark's place.
@@ -410,9 +455,7 @@ public final class Button {
         ? spinner(theme, variant, look, options.progress)
         : options.mark != null
             ? options.mark.shrink(0)
-            : options.icon == null
-                ? null
-                : icon(theme, variant, options.tone, state, look, options.icon);
+            : options.icon == null ? null : icon(theme, variant, tone, state, look, options.icon);
     if (options.busyText != null) {
       El now = row().gap(theme.space().s()).center().minSize(0, 0);
       if (lead != null) {
@@ -443,14 +486,16 @@ public final class Button {
       }
       button.child(label);
     }
-    El tipped = busy
-        ? busy(theme, look, button)
-        : enable(theme, look, button, state == State.READY ? onPress : null);
+    Runnable press = press(options, state, fullLabel, armed, onPress);
+    El tipped = busy ? busy(theme, look, button) : enable(theme, look, button, press);
+    if (armed) {
+      arm(theme, tipped, options.confirm, fullLabel, el());
+    }
     // Where the view makes the button narrower than its text, the text ends in an ellipsis and
     // shows whole in a tooltip, which a shortcut always shows.
     return options.shortcut == null
         ? Tooltip.whenShortened(tipped, shown)
-        : Tooltip.tooltip(tipped, fullLabel, options.tip());
+        : Tooltip.tooltip(tipped, accessibleLabel, options.tip());
   }
 
   /**
@@ -469,12 +514,13 @@ public final class Button {
    * A square button with an icon alone and its options: busy, a spinner, or a ring with a
    * progress, stands in place of the icon; on a secondary or ghost button a tone other than {@link
    * Tone#NEUTRAL} colors the icon, else it is muted unless the button is primary; a shortcut
-   * follows the label in its tooltip.
+   * follows the label in its tooltip; with {@link Options#confirm}, an armed one turns to {@link
+   * Tone#DANGER} and shows the confirmation text in a tooltip's panel, keeping its size.
    *
    * @param label what the button does, such as "Add connection"
    * @param onPress runs when the button is pressed; null disables the button unless it is busy
-   * @param options its state, progress, tone, size and shortcut; no icon, which is {@code
-   *     icon}, no mark and no subtitle; a busy text does not show
+   * @param options its state, progress, tone, size, shortcut and confirmation; no icon, which is
+   *     {@code icon}, no mark and no subtitle; a busy text does not show
    */
   public static El icon(
       Variant variant, Icon icon, String label, Runnable onPress, Options options) {
@@ -491,8 +537,11 @@ public final class Button {
           "an icon button shows no text and takes no subtitle: " + options.subtitle);
     }
     State state = state(options, onPress);
-    Look look = look(theme, variant, options.tone, state != State.DISABLED);
-    El button = frame(theme, look, options.size, label, state == State.DISABLED)
+    boolean armed = armed(options, state, label);
+    Tone tone = armed ? Tone.DANGER : options.tone;
+    Look look = look(theme, variant, tone, state != State.DISABLED);
+    String accessibleLabel = armed ? Texts.CURRENT.get().confirmLabel(label) : label;
+    El button = frame(theme, look, options.size, accessibleLabel, state == State.DISABLED)
         .w(height(theme, options.size));
     if (state == State.BUSY) {
       return Tooltip.tooltip(
@@ -500,9 +549,68 @@ public final class Button {
           label,
           options.tip());
     }
-    button.child(icon(theme, variant, options.tone, state, look, icon));
-    return Tooltip.tooltip(
-        enable(theme, look, button, state == State.READY ? onPress : null), label, options.tip());
+    button.child(icon(theme, variant, tone, state, look, icon));
+    El enabled = enable(theme, look, button, press(options, state, label, armed, onPress));
+    if (armed) {
+      // As a copy button's confirmation: the panel stands in for the tooltip and keeps the time.
+      return arm(
+          theme, enabled, options.confirm, label, Tooltip.panel(theme, confirmText(options)));
+    }
+    return Tooltip.tooltip(enabled, accessibleLabel, options.tip());
+  }
+
+  /** Whether a confirming button is armed now; clears it if it is no longer ready. */
+  private static boolean armed(Options options, State state, String id) {
+    if (options.confirm == null) {
+      return false;
+    }
+    if (state != State.READY) {
+      options.confirm.disarm(id);
+      return false;
+    }
+    return options.confirm.armed(id);
+  }
+
+  private static String confirmText(Options options) {
+    return options.confirmText != null && !options.confirmText.isEmpty()
+        ? options.confirmText
+        : Texts.CURRENT.get().confirm();
+  }
+
+  /** The press handler of a button: arms a confirming one on the first press, runs on the second. */
+  private static Runnable press(
+      Options options, State state, String id, boolean armed, Runnable onPress) {
+    if (state != State.READY) {
+      return null;
+    }
+    if (options.confirm == null) {
+      return onPress;
+    }
+    Confirm confirm = options.confirm;
+    return armed
+        ? () -> {
+          confirm.disarm(id);
+          onPress.run();
+        }
+        : () -> confirm.arm(id);
+  }
+
+  /**
+   * Disarms an armed button on Escape, Tab, a press outside it, or the confirm timeout, which runs
+   * on {@code shown}, an overlay that appears with the arming.
+   */
+  private static El arm(Theme theme, El button, Confirm confirm, String id, El shown) {
+    return button
+        .onAnyKeyDown(k -> {
+          if (k.name().equals("Escape") || k.name().equals("Tab")) {
+            confirm.disarm(id);
+          }
+        })
+        .onPressOutside(() -> confirm.disarm(id))
+        .overlay(shown
+            .key("confirm")
+            .keepFocus()
+            .onShownFor(theme.motion().confirm(), () -> confirm.disarm(id)));
   }
 
   /** The state a button shows: busy with or without a handler, else off without one. */
@@ -662,6 +770,30 @@ public final class Button {
             onClose,
             options().size(size))
         .key("close");
+  }
+
+  /**
+   * Which confirming button is armed for a second press: the app keeps one. One instance can serve
+   * several buttons that have distinct labels; buttons with the same label keep instances of their
+   * own.
+   */
+  public static final class Confirm {
+    private String armed; // the label of the button that waits for a second press, or null
+
+    /** Whether the button with this label is armed now. */
+    boolean armed(String id) {
+      return id != null && id.equals(armed);
+    }
+
+    void arm(String id) {
+      armed = id;
+    }
+
+    void disarm(String id) {
+      if (id != null && id.equals(armed)) {
+        armed = null;
+      }
+    }
   }
 
   /** What a {@link #copy} button copied last, which it confirms for a moment: the app keeps one. */
@@ -951,7 +1083,9 @@ public final class Button {
     if (icon != null) {
       entry = entry.icon(icon);
     }
-    if (options.tone == Tone.DANGER) {
+    // shortcut: a menu entry runs at once, without the confirm's second press; picking it from the
+    // overflow menu is already a second step. Upgrade if apps need a confirmation there too.
+    if (options.tone == Tone.DANGER || options.confirm != null) {
       entry = entry.danger();
     }
     return options.shortcut == null ? entry : entry.shortcut(Menu.shortcutText(options.shortcut));

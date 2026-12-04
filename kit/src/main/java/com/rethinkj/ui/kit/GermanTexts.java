@@ -188,6 +188,16 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String confirm() {
+    return "Bestätigen?";
+  }
+
+  @Override
+  public String confirmLabel(String action) {
+    return action + " bestätigen";
+  }
+
+  @Override
   public String remove(String badge) {
     return badge + " entfernen";
   }

@@ -1,0 +1,17 @@
+el 0,0 248x80
+  el 12,12 205x24
+    el role=button label="Reset" 12,12 83x24
+      el 25,16 57x16
+        el 25,16 57x16
+          text "Reset" 36,16 35x16
+        text "Confirm?" 25,32 57x0
+    el role=button label="Drop table" 99,12 90x24
+      el 112,16 64x16
+        el 112,16 64x16
+          text "Drop table" 112,16 64x16
+        text "Drop?" 112,32 64x0
+    el role=button label="Confirm Delete row" 193,12 24x24
+      text label="delete" "\u{E47B}" 197,16 16x16
+overlay bottom center gap 4 on role=button label="Confirm Delete row" 193,12 24x24
+  el #confirm role=tooltip label="Delete?" 175,40 61x25
+    text "Delete?" 184,45 43x15

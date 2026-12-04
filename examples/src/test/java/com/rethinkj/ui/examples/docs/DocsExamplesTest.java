@@ -76,6 +76,7 @@ class DocsExamplesTest {
       Map.entry("title-bar-wash", List.of("view")),
       Map.entry("cards-window", List.of("view")),
       Map.entry("button-options", List.of("menu")),
+      Map.entry("button-confirm", List.of("armed")),
       Map.entry("choices", List.of("view")),
       Map.entry("growing-text-area", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
@@ -181,6 +182,7 @@ class DocsExamplesTest {
     all.put("lights", new Example(t -> new App<>(new Lights(), Lights::view), 360, 240));
     controls(all, "buttons", Controls::buttons, 520, 120);
     controls(all, "button-options", Controls::buttonOptions, 420, 170);
+    controls(all, "button-confirm", Controls::buttonConfirm, 248, 80);
     controls(all, "toggles", Controls::toggles, 240, 110);
     controls(all, "choices", Controls::choices, 320, 260);
     controls(all, "swatches", Controls::swatches, 460, 140);

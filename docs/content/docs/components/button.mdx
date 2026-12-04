@@ -46,6 +46,7 @@ Here `state.running` and `state.pinned` are booleans, `state.runs` is a counter,
 | `tone(tone)` | `NEUTRAL` (default); `DANGER` for destructive actions (`PRIMARY` filled red, `SECONDARY` red text and border, `GHOST` red text and icon); `SUCCESS`, `WARNING`, or `ACCENT` color only the icon of a `SECONDARY` or `GHOST` button, such as a green check for Apply, and leave its text and the rest neutral. A `PRIMARY` button with one of these three looks as `NEUTRAL` |
 | `size(Size.SMALL)`, `size(Size.LARGE)` | Height `20` or `32` instead of default `24` (`SMALL` for compact rows, `LARGE` for empty-state calls to action) |
 | `shortcut(modifiers, key)` | Displays keyboard shortcut keycaps in the tooltip (e.g., `shortcut(Key.CONTROL \| Key.SHIFT, "C")`). Display-only — bind the actual shortcut in your `onKey` handler |
+| `confirm(confirm)`, `confirm(confirm, text)` | Two-step inline confirmation backed by a `Button.Confirm` in your state: the first press arms the button in `Tone.DANGER` with `text` (or `Texts.confirm()`, `"Confirm?"` by default) and updates its label to `Texts.confirmLabel(label)`; a second press within `Theme.Motion.confirm()` seconds runs the handler. Escape, Tab, pressing outside, or the timeout disarms it. A text button keeps the width of the wider text; a `Button.icon` keeps its size and shows the text in a tooltip panel. In a toolbar's overflow menu the entry runs at once |
 | `opens(side, align)` | Preferred side and alignment for a `Button.menu` or `Button.split` dropdown (e.g., `opens(Side.TOP, Style.Align.END)`). Overrides `Menu.State.opens(side)` and falls back to the opposite side when there is not enough room; defaults to the state's side (`Side.BOTTOM`) and `Style.Align.START` |
 
 Pass `options` to `button(...)`, `icon(...)`, `split(...)`, or `menu(...)`.
@@ -65,6 +66,15 @@ On a split button, a `null` handler or `BUSY` only affects the main button — t
 | `menu(variant, text, menuState, items)` | Button that opens a [Menu](/docs/components/menu) |
 
 The returned value is an `El`, so you can chain `.key("save")`, `.w(...)`, or other layout methods.
+
+## Confirm
+
+Pass `Button.options().confirm(state.confirm)` (or `confirm(state.confirm, "Delete?")`) to require a second press before running a destructive action without opening a modal dialog. Keep one `Button.Confirm` in your state for buttons with distinct labels. The first press arms the button in `Tone.DANGER` with the confirmation text (on a `Button.icon`, in a tooltip panel, so that nothing moves) and changes its tree-dump label to `"Confirm <label>"`. A second press within `Theme.Motion.confirm()` seconds runs the handler; **Escape**, **Tab**, pressing outside the button, or letting the timeout expire disarms it.
+
+```java snippet="button-confirm"
+```
+
+<Shot src="examples/docs/button-confirm/armed-{theme}" alt="Reset and Drop table buttons beside an armed Delete row icon button in the danger tone, with Delete? in a panel below it" />
 
 ## Copy buttons
 

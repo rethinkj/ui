@@ -1831,7 +1831,8 @@ public record Theme(
    * @param toast seconds a {@link Toast} stays before it closes itself
    * @param progress seconds a {@link Progress#indeterminate} bar takes for one pass along its track
    * @param spin seconds a {@link Progress#spinner} takes to go round once
-   * @param confirm seconds a {@link Button#copy} button shows that it copied
+   * @param confirm seconds a {@link Button#copy} button shows that it copied, and a confirming
+   *     {@link Button} stays armed for a second press
    */
   public record Motion(
       Spring feedback,
@@ -1844,7 +1845,7 @@ public record Theme(
       double spin,
       double confirm) {
 
-    /** Motion whose copy buttons confirm for 1.5 seconds. */
+    /** Motion whose copy and confirming buttons wait 1.5 seconds. */
     public Motion(
         Spring feedback,
         Spring move,

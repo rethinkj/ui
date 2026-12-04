@@ -1,0 +1,7 @@
+size 248 80
+frame
+press role=button label="Delete row"
+frame
+advance 0.3
+frame
+snap armed

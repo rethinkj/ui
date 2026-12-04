@@ -202,6 +202,16 @@ public interface Texts {
     return "More " + button;
   }
 
+  /** The default text a confirming button shows while armed. */
+  default String confirm() {
+    return "Confirm?";
+  }
+
+  /** The label of a confirming button while armed, given its own label. */
+  default String confirmLabel(String action) {
+    return "Confirm " + action;
+  }
+
   /** A badge's button that removes it. */
   default String remove(String badge) {
     return "Remove " + badge;
