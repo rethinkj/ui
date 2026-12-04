@@ -4244,7 +4244,7 @@ public final class El {
    * @param from starting and exiting scale factor, finite and greater than 0
    */
   public El scale(float from) {
-    if (!Float.isFinite(from) || !(from > 0)) {
+    if (!Float.isFinite(from) || from <= 0) {
       throw new IllegalArgumentException("scale factor must be finite and positive, was " + from);
     }
     this.scaleFrom = from;
