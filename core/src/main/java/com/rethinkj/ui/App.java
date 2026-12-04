@@ -783,7 +783,14 @@ public final class App<S> {
             modifiers,
             target.el.onDrag() == null
                 ? null
-                : new Dragging(target.id(), target.el.onDrag(), target.el.dragPayload(), x, y));
+                : new Dragging(
+                    target.id(),
+                    target.el.onDrag(),
+                    target.el.dragPayload(),
+                    x,
+                    y,
+                    target.el.width(),
+                    target.el.height()));
     if (!keepsFocus(hit)) {
       Target focus = target(x, y, El::isFocusable);
       this.focus.set(focus == null ? null : focus.el, false, time);
@@ -1539,18 +1546,29 @@ public final class App<S> {
     Consumer<Drop> overHandler; // and its handler, which gets the LEAVE
     final float x;
     final float y;
+    float shownWidth; // the element's border-box size as the last drawn frame shows it
+    float shownHeight;
     boolean started; // moved beyond the threshold
     boolean over; // ended or cancelled, in the frames that ran its steps
     double at; // the time of its last step, or of the last OVER repeated while it rests
     float dx; // the distance of the last step
     float dy;
 
-    Dragging(Object id, Consumer<Drag> handler, Object payload, float x, float y) {
+    Dragging(
+        Object id,
+        Consumer<Drag> handler,
+        Object payload,
+        float x,
+        float y,
+        float shownWidth,
+        float shownHeight) {
       this.id = id;
       this.handler = handler;
       this.payload = payload;
       this.x = x;
       this.y = y;
+      this.shownWidth = shownWidth;
+      this.shownHeight = shownHeight;
     }
   }
 
@@ -1595,8 +1613,8 @@ public final class App<S> {
         place.window() == null ? Float.NaN : place.x(),
         place.window() == null ? Float.NaN : place.y(),
         place.outsideAll(),
-        left ? Float.NaN : el.width(),
-        left ? Float.NaN : el.height()));
+        left ? Float.NaN : d.shownWidth,
+        left ? Float.NaN : d.shownHeight));
     handled = true;
     return true;
   }
@@ -4377,6 +4395,14 @@ public final class App<S> {
     }
     edgeScrolling = updateEdgeScrollState();
     tellInView(); // the rows as the frame shows them, after everything that places elements
+    Dragging drag = dragging();
+    if (drag != null) {
+      El el = animator.liveElement(drag.id);
+      if (el != null) {
+        drag.shownWidth = el.width();
+        drag.shownHeight = el.height();
+      }
+    }
     rowOrdinalCache.clear();
     long input = inputEnd - start - inputBuild;
     timing = new Timing(input, buildNanos, System.nanoTime() - start - input - buildNanos);
