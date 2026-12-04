@@ -1593,7 +1593,9 @@ public final class App<S> {
         place.window(),
         place.window() == null ? Float.NaN : place.x(),
         place.window() == null ? Float.NaN : place.y(),
-        place.outsideAll()));
+        place.outsideAll(),
+        left ? Float.NaN : el.width(),
+        left ? Float.NaN : el.height()));
     handled = true;
     return true;
   }

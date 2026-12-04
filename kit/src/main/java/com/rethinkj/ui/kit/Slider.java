@@ -11,7 +11,6 @@ import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Style;
 import java.util.Arrays;
 import java.util.Objects;
-import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
@@ -37,8 +36,8 @@ import java.util.function.IntFunction;
  * Theme.Sizes#field} wide and the slots add to it, unless the view sets a width; keys go to the
  * slider only while it has the focus itself, not a slot in it. The readout is as wide as the
  * widest of its texts at the value, {@code min} and the last stop; a format whose text in between
- * is wider than at both ends narrows the track while a drag goes on, which then follows the pointer
- * less closely.
+ * is wider than at both ends may narrow the track during a drag, but the knob still follows the
+ * pointer.
  */
 public final class Slider {
 
@@ -230,11 +229,7 @@ public final class Slider {
     // The number reported last: a drag compares with it, not with the value it began with, so that
     // going back to that value reports it and two places in one step report one number.
     int[] last = {value};
-    // Puts the knob at x of the track area as the frame the press or drag began in laid it out.
-    DoubleConsumer put = x -> {
-      double railX = x - rail.x();
-      double railW = rail.width();
-      int next = snapWithDetents(railX, railW, min, max, step, detents, snapRadius);
+    IntConsumer report = next -> {
       if (next != last[0]) {
         last[0] = next;
         onChange.accept(next);
@@ -244,14 +239,19 @@ public final class Slider {
         .cursor(Cursor.POINTER)
         .onPress((clicks, modifiers, x, y) -> {
           last[0] = value;
-          put.accept(x);
+          report.accept(
+              snapWithDetents(x - rail.x(), rail.width(), min, max, step, detents, snapRadius));
         })
         .onDrag(d -> {
           if (d.phase() == Drag.Phase.START) {
             last[0] = value;
           }
           if (d.phase() != Drag.Phase.CANCEL && d.phase() != Drag.Phase.END) {
-            put.accept(d.x());
+            double railW = Float.isNaN(d.width())
+                ? rail.width()
+                : d.width() - (interactive.width() - rail.width());
+            report.accept(
+                snapWithDetents(d.x() - rail.x(), railW, min, max, step, detents, snapRadius));
           }
         })
         .whenHovered(e -> thumb.fill(over(fill, theme.surface().hover())))
