@@ -44,15 +44,33 @@ Keep a `Toasts` instance in your app state, add notifications from any handler o
 | `show(message)` | Shows a neutral toast without an icon |
 | `show(kind, message)` | Shows a toast styled with `Callout.Kind` (`INFO`, `WARNING`, `DANGER`, `SUCCESS`, or `null` for neutral) |
 | `show(kind, message, action, onAction)` | Adds a ghost action button before the close button |
+| `show(kind, title, options)` | Shows a structured toast configured with `Toasts.options()` (`null` for a plain toast) |
 | `progress(message)` / `progress(message, fraction)` | Shows a toast with a `Progress` bar that stays until finished or closed, returning a `Toasts.Handle` |
 | `Handle.progress(fraction)` / `Handle.message(text)` | Updates the fraction (`0..1`, or `Double.NaN` for indeterminate) and message while running |
 | `Handle.finish(kind, message)` | Turns a running progress toast into a result toast that then auto-dismisses normally |
 | `Handle.finish(kind, message, action, onAction)` | Finishes a progress toast with a ghost action button before auto-dismissing |
+| `Handle.finish(kind, title, options)` | Finishes a progress toast into a structured toast (`null` for a plain toast) |
 | `Handle.close()` | Removes the toast immediately, whether visible or queued |
 | `isEmpty()` | Returns `true` when no toasts are visible or queued |
 | `view()` / `view(above)` | Returns the bottom-center overlay, or `null` when nothing is visible |
 
-Each toast in the stack has a close button, closes on **Escape** while focused inside it, keeps keyboard focus where it was, and pauses its auto-dismiss timer while the pointer hovers over it. A message longer than two lines ends in an ellipsis and shows whole in a tooltip, on hover and while the keyboard focus is inside the toast.
+Each toast in the stack has a close button, closes on **Escape** while focused inside it, keeps keyboard focus where it was, and pauses its auto-dismiss timer while the pointer hovers over it. A compact message longer than two lines ends in an ellipsis and shows whole in a tooltip, on hover and while the keyboard focus is inside the toast.
+
+## Structured toast
+
+Pass `Toasts.options()` to `show(kind, title, options)` or `Handle.finish(kind, title, options)` for a structured notification with a strong wrapping title, a muted wrapping body, a custom leading icon or element mark, and multiple ghost action buttons below the text. Both title and body wrap cleanly without ellipsis, and the action row wraps onto further lines in narrow windows.
+
+<Shot src="examples/docs/toasts/structured-{theme}" alt="A structured success toast with the title Export finished, a wrapping body, and Open and Show in folder action buttons" />
+
+```java snippet="toasts-structured"
+```
+
+| Option | Description |
+| --- | --- |
+| `text(text)` | Wrapping muted body text below the title (`null` or empty for none) |
+| `icon(icon)` | Leading `Icon` in place of the kind's symbol, colored with the kind's mark color or muted when `kind` is `null` |
+| `mark(() -> element)` | Builds a leading element (such as an `Avatar`) in place of the icon on each build; takes precedence over `icon`, and the toast then shows no color of its kind |
+| `action(text, onAction)` | Appends a ghost action button below the text that runs `onAction` and closes the toast |
 
 ## In a tree dump
 

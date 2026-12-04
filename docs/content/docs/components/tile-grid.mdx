@@ -1,0 +1,45 @@
+---
+title: TileGrid
+description: Wrapping or fixed-column grid of selectable tiles with 2D keyboard navigation.
+---
+
+`TileGrid.tileGrid` arranges caller-supplied tile content in a wrapping or fixed-column grid of selectable tiles, suitable for template pickers, theme galleries, or asset browsers. Each tile sits on a rounded raised surface with a subtle border, strengthens its border on hover, and highlights the selected tile with an accent outline. Inside a bounded container, the grid scrolls vertically and keeps the focused tile in view.
+
+Javadoc: [`TileGrid`](/api/com/rethinkj/ui/kit/TileGrid.html), [`TileGrid.Tile`](/api/com/rethinkj/ui/kit/TileGrid.Tile.html), [`TileGrid.State`](/api/com/rethinkj/ui/kit/TileGrid.State.html), [`TileGrid.Options`](/api/com/rethinkj/ui/kit/TileGrid.Options.html).
+
+<Shot src="examples/docs/tile-grid/view-{theme}" alt="A New workspace card containing a 3-by-2 TileGrid of project templates with SQL query selected and outlined in the accent color" />
+
+## Example
+
+Store the selected value and a `TileGrid.State` in your app state:
+
+```java snippet="tile-grid-state"
+```
+
+```java snippet="tile-grid"
+```
+
+| Method | Description |
+| --- | --- |
+| `tile(label, content)` | Creates a tile with an accessible label and caller-supplied content (`.key(name)` sets a custom key) |
+| `tileGrid(tiles, selected, state, onSelect[, options])` | Index-based tile grid (`-1` for none; `null` handler disables the grid) |
+| `tileGrid(values, selected, tile, state, onSelect[, options])` | Typed-value tile grid matching selection by `equals` |
+| `tileGrid(values, prop, tile, state[, options])` | Binds to a [`Prop`](/docs/concepts/editing#components-that-take-a-prop); a read-only prop disables the grid |
+| `options().tileWidth(pixels)` | Tile width in logical pixels when the tiles wrap (defaults to four times `Theme.Sizes.controlLarge`) |
+| `options().columns(count)` | Arranges tiles in a fixed number of columns that share each row equally, instead of wrapping |
+
+In wrapping mode (the default), the grid measures its actual layout width via `El.onResize` so vertical arrow keys track the current column count even as the container resizes.
+
+## Keyboard
+
+- The grid is one **Tab** stop, entering at the tile last focused (initially the selected tile, or the first when none is selected).
+- **Arrow Left** / **Arrow Right** step along the tiles; **Arrow Up** / **Arrow Down** move across rows by the current column count.
+- **Home** / **End** jump to the first or last tile.
+- **Enter** or **Space** selects the focused tile.
+
+## In a tree dump
+
+The grid is `role=listbox` (default label from `Texts.tileGrid()`, or overridden via `.label(...)`) and each tile is `role=option` with its label, position, `selected` when chosen, and key `tile-<index>` (or its custom key):
+
+```text file="examples/src/test/resources/golden/docs/tile-grid/view.tree.txt" start="role=listbox label=\"Templates\"" count="8"
+```

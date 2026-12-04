@@ -233,6 +233,11 @@ public interface Texts {
     return "Decrease";
   }
 
+  /** The placeholder of an empty {@link ShortcutField}. */
+  default String pressShortcut() {
+    return "Press a shortcut";
+  }
+
   // Date picker
 
   /** The first day of a week in the calendar's rows: {@link DayOfWeek#SUNDAY} in English. */
@@ -379,6 +384,11 @@ public interface Texts {
 
   default String breadcrumb() {
     return "Breadcrumb";
+  }
+
+  /** Default label of a {@link TileGrid}. */
+  default String tileGrid() {
+    return "Tiles";
   }
 
   /** The popover of a {@link HuePicker#button}. */

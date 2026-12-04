@@ -13,6 +13,7 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -132,7 +133,7 @@ class ToastTest {
     List<Path> files =
         Script.run("size 420 240 scale 2\nframe\nadvance 0.3\nframe\nsnap shown\n", app, folder);
     Golden.assertSnaps("toast-stack-dark-2x-", files, "shown");
-    String tree = java.nio.file.Files.readString(folder.resolve("shown.tree.txt"));
+    String tree = Files.readString(folder.resolve("shown.tree.txt"));
     assertTrue(tree.contains("\noverlay edge bottom center gap 16 on 0,0 420x240\n"), tree);
     assertTrue(tree.contains("role=status label=\"Disk space low\""), tree);
     assertTrue(tree.contains("role=status label=\"Backup finished\""), tree);
@@ -287,6 +288,79 @@ class ToastTest {
     Script.run("frame\nadvance 0.3\nframe\nkey Tab\nframe\nadvance 1\nframe\n", app, out);
     dump = app.tree().dump();
     assertTrue(dump.contains(close) && !dump.contains("#whole-text"), dump);
+  }
+
+  @Test
+  void structuredToastWrapsInNarrowWindowAndRunsActions() throws IOException {
+    StackState state = new StackState();
+    String title = "Export of monthly_orders_2026.csv finished";
+    String body =
+        "Wrote 4,280 rows to the exports folder. Open the file now or inspect its location.";
+    state.toasts.show(
+        Callout.Kind.SUCCESS,
+        title,
+        Toasts.options()
+            .icon(Symbol.ARROW_DOWNLOAD)
+            .text(body)
+            .action("Open", () -> state.action = "open")
+            .action("Show in folder", () -> state.action = "folder"));
+    App<StackState> app = stackApp(state);
+    Path folder = out.resolve("structured");
+    List<Path> files =
+        Script.run("size 300 260 scale 2\nframe\nadvance 0.3\nframe\nsnap shown\n", app, folder);
+    Golden.assertSnaps("toast-structured-dark-2x-", files, "shown");
+    String tree = Files.readString(folder.resolve("shown.tree.txt"));
+    assertTrue(tree.contains("role=status label=\"" + title + "\""), tree);
+    assertTrue(tree.contains("label=\"arrow_download\""), tree);
+    assertTrue(tree.contains("#action-0 role=button label=\"Open\""), tree);
+    assertTrue(tree.contains("#action-1 role=button label=\"Show in folder\""), tree);
+    assertFalse(tree.contains("…"), "title and body wrap without ellipsis:\n" + tree);
+    // Nothing overflows the narrow 300px window (toast stays inside stack's 16px side margins).
+    assertTrue(rightOf(tree, "#toast-1") <= 300 - 16, tree);
+    assertTrue(rightOf(tree, "#close-1") <= rightOf(tree, "#toast-1"), tree);
+    assertTrue(rightOf(tree, "#action-1") <= rightOf(tree, "#toast-1"), tree);
+
+    // Pressing the second action runs its handler and closes the toast.
+    Script.run("press #action-1\nframe\nadvance 0.3\nframe\n", app, out);
+    assertEquals("folder", state.action);
+    assertTrue(state.toasts.isEmpty());
+
+    // Handle.finish into a structured toast keeps focus on Close and prefers mark over icon.
+    Script.run("press #input\nframe\n", app, out);
+    Toasts.Handle handle = state.toasts.progress("Syncing workspace…");
+    app.invalidate();
+    Script.run("frame\nadvance 0.3\nframe\nkey Tab\nframe\n", app, out);
+    assertEquals("close-2", app.focused().key());
+    handle.finish(
+        Callout.Kind.INFO,
+        "Workspace synced",
+        Toasts.options()
+            .icon(Symbol.ARROW_DOWNLOAD)
+            .mark(() -> Avatar.avatar("prod-eu"))
+            .text("All local changes match the server.")
+            .action("Inspect", () -> state.action = "inspect"));
+    app.invalidate();
+    Script.run("frame\nadvance 0.3\nframe\n", app, out);
+    assertEquals("close-2", app.focused().key(), "Close keeps focus across finish");
+    String finished = app.tree().dump();
+    assertTrue(finished.contains("role=img label=\"prod-eu\""), finished);
+    assertFalse(finished.contains("label=\"arrow_download\""), "mark wins over icon:\n" + finished);
+    assertTrue(finished.contains("#action-0 role=button label=\"Inspect\""), finished);
+  }
+
+  private static float rightOf(String dump, String key) {
+    String line =
+        dump.lines().filter(l -> l.contains(" " + key + " ")).findFirst().orElseThrow();
+    String[] parts = line.strip().split(" ");
+    for (int i = 0; i < parts.length - 1; i++) {
+      int comma = parts[i].indexOf(',');
+      int cross = parts[i + 1].indexOf('x');
+      if (comma > 0 && cross > 0 && Character.isDigit(parts[i].charAt(0))) {
+        return Float.parseFloat(parts[i].substring(0, comma))
+            + Float.parseFloat(parts[i + 1].substring(0, cross));
+      }
+    }
+    throw new AssertionError("no bounds in: " + line);
   }
 
   private static float topOf(String dump, String key) {

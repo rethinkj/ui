@@ -1,0 +1,21 @@
+# ShortcutFieldTest: keycaps on body and small text, then the field records Ctrl+Shift+K;
+# Escape, Tab and Shift+Tab are not recorded, Backspace clears.
+size 300 100 scale 2
+frame
+focus #shortcut
+frame
+key K control shift
+frame
+advance 1
+frame
+snap recorded
+key Escape
+frame
+key Tab
+frame
+snap tabbed
+key Tab shift
+frame
+key Backspace
+frame
+snap cleared

@@ -1,0 +1,30 @@
+el 0,0 300x100
+  el 12,12 276x18
+    text "Press" 12,13 34x15
+    el label="Ctrl+K" 50,12 55x18
+      el label="Ctrl" 50,12 33x18
+        text "Ctrl" 56,14 21x14
+      el label="K" 85,12 20x18
+        text "K" 91,14 8x14
+    text "to search" 109,13 57x15
+  el 12,38 276x18
+    text "Press" 12,40 32x14
+    el label="Ctrl+Shift+P" 48,38 95x18
+      el label="Ctrl" 48,38 33x18
+        text "Ctrl" 54,40 21x14
+      el label="Shift" 83,38 38x18
+        text "Shift" 89,40 26x14
+      el label="P" 123,38 20x18
+        text "P" 129,40 8x14
+    text "for commands" 147,40 82x14
+  el #shortcut role=textbox 12,64 276x24 value="Ctrl+Shift+K" focused
+    el 17,67 244x18
+      el label="Ctrl+Shift+K" 17,67 95x18
+        el label="Ctrl" 17,67 33x18
+          text "Ctrl" 23,69 21x14
+        el label="Shift" 52,67 38x18
+          text "Shift" 58,69 26x14
+        el label="K" 92,67 20x18
+          text "K" 98,69 8x14
+    el role=button label="Clear" 265,66 20x20
+      text label="dismiss" "\u{F368}" 267,68 16x16

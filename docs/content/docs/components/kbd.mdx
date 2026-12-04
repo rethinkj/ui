@@ -1,0 +1,51 @@
+---
+title: Kbd and ShortcutField
+description: Keycap badges for keyboard shortcuts and a focusable field that records key combinations.
+---
+
+`Kbd.kbd` renders a key or key combination as compact keycap badges, reusing [`Menu.shortcutText`](/api/com/rethinkj/ui/kit/Menu.html#shortcutText(com.rethinkj.ui.Key)) platform modifier formatting and `Texts.CURRENT` key translations (`Ctrl`/`Strg`, `Win`/`Super`). `ShortcutField.shortcutField` is a focusable input that records the next key combination, displays it with `Kbd`, and supports clearing and cancelling.
+
+Javadoc: [`Kbd`](/api/com/rethinkj/ui/kit/Kbd.html), [`ShortcutField`](/api/com/rethinkj/ui/kit/ShortcutField.html).
+
+<Shot src="examples/docs/kbd/view-{theme}" alt="Kbd keycaps aligned on body and small text baselines above a form with a filled ShortcutField showing Ctrl+Enter and an empty ShortcutField showing Press a shortcut" />
+
+## Kbd
+
+Use `Kbd.kbd(Key)` for a `Key` value or `Kbd.kbd(String...)` for English key names translated through `Texts#key`. Place it in a `Style.Align.BASELINE` row to align keycap text cleanly with body or small text:
+
+```java snippet="kbd"
+```
+
+| Method | Description |
+| --- | --- |
+| `Kbd.kbd(key)` | Keycaps for a `Key` in platform modifier order (`Win`/`Super`, `Ctrl`, `Alt`, `Shift`) |
+| `Kbd.kbd(keys...)` | Keycaps for English key names in the order given, each translated via `Texts#key` |
+
+## ShortcutField
+
+Store each `Key` in your app state (or bind to a [`Prop<Key>`](/docs/concepts/editing#components-that-take-a-prop) from an `Editing` for form validation errors):
+
+```java snippet="kbd-state"
+```
+
+```java snippet="shortcut-field"
+```
+
+| Method | Description |
+| --- | --- |
+| `ShortcutField.shortcutField(value, onChange)` | Records a `Key` combination; `null` handler disables the field |
+| `ShortcutField.shortcutField(prop)` | Binds to a [`Prop`](/docs/concepts/editing#components-that-take-a-prop); shows validation errors and disables when read-only |
+
+## Keyboard
+
+- **Any non-modifier key** (with or without modifiers) records the combination and calls `onChange`. Bare modifier keys (`Shift`, `Control`, `Alt`, `Meta`) are ignored while waiting for the key.
+- **Tab** and **Shift+Tab** without other modifiers move focus as usual (including to and from the trailing clear button); modified combinations such as `Ctrl+Tab` are recorded.
+- **Backspace** or **Delete** without modifiers, or the trailing clear button, clears the shortcut (`onChange.accept(null)`).
+- **Escape** without modifiers is never recorded: the value stays and the key goes on, so that it cancels the dialog or popover the field is in.
+
+## In a tree dump
+
+`Kbd` has no role and uses the joined key names as its label. `ShortcutField` is `role=textbox` with the formatted shortcut in `value="..."`, named after its label in a form, with a `role=button` clear control while a value is set:
+
+```text file="examples/src/test/resources/golden/docs/kbd/view.tree.txt" start="role=textbox" count="9"
+```

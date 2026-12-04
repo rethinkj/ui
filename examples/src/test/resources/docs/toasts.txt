@@ -9,3 +9,20 @@ frame
 advance 0.3
 frame
 snap shown
+press #close-1
+frame
+advance 0.3
+frame
+press #close-2
+frame
+advance 0.3
+frame
+press #close-3
+frame
+advance 0.3
+frame
+key F6
+frame
+advance 0.3
+frame
+snap structured

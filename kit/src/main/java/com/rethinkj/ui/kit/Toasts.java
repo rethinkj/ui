@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * A stack of short notifications at the bottom center of the window: several show at once with the
@@ -28,9 +29,13 @@ import java.util.Objects;
  * message without an icon. Each toast has a close button, closes on Escape while focused inside
  * it, leaves the keyboard focus where it is ({@link El#keepFocus}), closes itself after {@link
  * Theme.Motion#toast} seconds of the app's clock ({@link El#onShownFor}), and pauses that timer
- * while the pointer is over it ({@link El#pauseShownOnHover}). A message wraps onto two lines at
- * most and then ends in an ellipsis, with the whole in a tooltip that shows on hover and, in place of
- * the close button's, while the focus is in the toast.
+ * while the pointer is over it ({@link El#pauseShownOnHover}). A compact message wraps onto two
+ * lines at most and then ends in an ellipsis, with the whole in a tooltip that shows on hover and,
+ * in place of the close button's, while the focus is in the toast.
+ *
+ * <p>For richer notifications with a strong wrapping title, a muted wrapping body, a custom icon or
+ * mark, and several actions, pass {@link #options()} to {@link #show(Callout.Kind, String,
+ * Options)} or {@link Handle#finish(Callout.Kind, String, Options)}.
  *
  * <p>{@link #progress(String)} opens a toast with a {@link Progress} bar that does not time out
  * while running; its {@link Handle} updates the progress or message and turns it into a result
@@ -38,8 +43,8 @@ import java.util.Objects;
  * Handle#close}.
  *
  * <p>In a tree dump the stack is an overlay {@code edge bottom center}, and each toast is {@code
- * role=status} with its message as the label. For a single neutral message owned by a field in the
- * app's state, see {@link Toast}.
+ * role=status} with its message or title as the label. For a single neutral message owned by a
+ * field in the app's state, see {@link Toast}.
  */
 public final class Toasts {
 
@@ -48,6 +53,79 @@ public final class Toasts {
   private final List<Entry> visible = new ArrayList<>();
   private final Deque<Entry> queue = new ArrayDeque<>();
   private long nextId = 1;
+
+  private record Action(String text, Runnable onAction) {}
+
+  /**
+   * What a structured toast sets beyond its kind and title: a wrapping muted body, a custom
+   * leading icon or mark, and action buttons; {@link #options()} starts empty with the kind's icon
+   * and no body or actions.
+   */
+  public static final class Options {
+    private String text;
+    private Icon icon;
+    private Supplier<El> mark;
+    private final List<Action> actions;
+
+    private Options() {
+      this.actions = new ArrayList<>();
+    }
+
+    private Options(String text, Icon icon, Supplier<El> mark, List<Action> actions) {
+      this.text = text;
+      this.icon = icon;
+      this.mark = mark;
+      this.actions = actions;
+    }
+
+    /** Wrapping muted body text below the title; null or empty for none. */
+    public Options text(String text) {
+      this.text = text;
+      return this;
+    }
+
+    /**
+     * Leading icon in place of the kind's symbol, colored with the kind's mark color or muted when
+     * the kind is null; null keeps the kind's symbol.
+     */
+    public Options icon(Icon icon) {
+      this.icon = icon;
+      return this;
+    }
+
+    /**
+     * Builds the element shown in place of the leading icon, such as a square {@link Avatar}, anew
+     * on each build of the view; it takes precedence over {@link #icon(Icon)}, and the toast then
+     * shows no color of its kind. Null for none.
+     */
+    public Options mark(Supplier<El> mark) {
+      this.mark = mark;
+      return this;
+    }
+
+    /**
+     * Appends a ghost action button below the text; pressing it runs {@code onAction} and then
+     * closes the toast.
+     *
+     * @param text the button's label
+     * @param onAction runs when the action is pressed, before closing
+     */
+    public Options action(String text, Runnable onAction) {
+      Objects.requireNonNull(text, "text");
+      Objects.requireNonNull(onAction, "onAction");
+      actions.add(new Action(text, onAction));
+      return this;
+    }
+
+    private Options copy() {
+      return new Options(text, icon, mark, List.copyOf(actions));
+    }
+  }
+
+  /** Default options for a structured toast: the kind's icon and no body, mark or actions. */
+  public static Options options() {
+    return new Options();
+  }
 
   /**
    * A handle to a running progress toast, returned by {@link #progress(String)} and {@link
@@ -108,6 +186,32 @@ public final class Toasts {
         entry.message = message;
         entry.action = action;
         entry.onAction = onAction;
+        entry.options = null;
+      }
+    }
+
+    /**
+     * Turns the progress toast into a structured result toast configured through {@code options},
+     * which then closes after {@link Theme.Motion#toast} seconds. When {@code options} is null,
+     * shows a plain compact toast as {@link #finish(Callout.Kind, String)}.
+     *
+     * @param kind sets the icon and color; null for neutral
+     * @param title what happened
+     * @param options structured body, custom icon or mark, and actions; null for plain
+     */
+    public void finish(Callout.Kind kind, String title, Options options) {
+      if (options == null) {
+        finish(kind, title, null, null);
+        return;
+      }
+      Objects.requireNonNull(title, "title");
+      if (!entry.closed && entry.progress) {
+        entry.progress = false;
+        entry.kind = kind;
+        entry.message = title;
+        entry.action = null;
+        entry.onAction = null;
+        entry.options = options.copy();
       }
     }
 
@@ -123,6 +227,7 @@ public final class Toasts {
     String message;
     String action;
     Runnable onAction;
+    Options options;
     boolean progress;
     double fraction;
     boolean closed;
@@ -134,6 +239,7 @@ public final class Toasts {
         String message,
         String action,
         Runnable onAction,
+        Options options,
         boolean progress,
         double fraction) {
       this.id = id;
@@ -141,6 +247,7 @@ public final class Toasts {
       this.message = message;
       this.action = action;
       this.onAction = onAction;
+      this.options = options;
       this.progress = progress;
       this.fraction = fraction;
     }
@@ -175,7 +282,25 @@ public final class Toasts {
     if (action != null) {
       Objects.requireNonNull(onAction, "onAction");
     }
-    add(new Entry(nextId++, kind, message, action, onAction, false, Double.NaN));
+    add(new Entry(nextId++, kind, message, action, onAction, null, false, Double.NaN));
+  }
+
+  /**
+   * Shows a structured toast of the given kind with a strong wrapping title and what {@code
+   * options} adds (body text, custom icon or mark, and action buttons). When {@code options} is
+   * null, shows a plain compact toast as {@link #show(Callout.Kind, String)}.
+   *
+   * @param kind sets the icon and color; null for neutral
+   * @param title what happened
+   * @param options structured body, custom icon or mark, and actions; null for plain
+   */
+  public void show(Callout.Kind kind, String title, Options options) {
+    if (options == null) {
+      show(kind, title);
+      return;
+    }
+    Objects.requireNonNull(title, "title");
+    add(new Entry(nextId++, kind, title, null, null, options.copy(), false, Double.NaN));
   }
 
   /**
@@ -194,7 +319,7 @@ public final class Toasts {
    */
   public Handle progress(String message, double fraction) {
     Objects.requireNonNull(message, "message");
-    Entry entry = new Entry(nextId++, null, message, null, null, true, fraction);
+    Entry entry = new Entry(nextId++, null, message, null, null, null, true, fraction);
     add(entry);
     return new Handle(entry);
   }
@@ -261,6 +386,14 @@ public final class Toasts {
 
   private El item(Theme theme, Entry entry) {
     Runnable onClose = () -> close(entry);
+    El close = Button.close(onClose).key("close-" + entry.id);
+    // Close lies in a keyed row in all layouts, so that it keeps the focus as a progress toast
+    // finishes into a result.
+    El buttons =
+        row().key("buttons").align(Style.Align.CENTER).gap(theme.space().xs()).shrink(0);
+    if (!entry.progress && entry.options != null) {
+      return structured(theme, entry, onClose, close, buttons);
+    }
     // Whether the message ends in an ellipsis is known only after layout, so this build reads the
     // last one's; a message with a new size or place builds again in the same frame (onResize).
     // shortcut: a progress message that comes to be cut at the same size shows Close's tooltip
@@ -269,17 +402,12 @@ public final class Toasts {
     boolean cut = entry.shown != null && entry.shown.text().shortened();
     El message = message(entry).onResize((width, height) -> {});
     entry.shown = message;
-    El close = Button.close(onClose).key("close-" + entry.id);
     // While the focus is in the toast, the whole of a cut message shows at once, in place of the
     // tooltip of Close, which would only name the button and cover the message's.
     El frame = Toast.frame(theme, row(), entry.message, onClose)
         .key("toast-" + entry.id)
         .whenFocusWithin(
             cut ? e -> Tooltip.showWholeInstead(theme, message, entry.message, close) : null);
-    // Close lies in a keyed row in both layouts, so that it keeps the focus as a progress toast
-    // finishes into a result.
-    El buttons =
-        row().key("buttons").align(Style.Align.CENTER).gap(theme.space().xs()).shrink(0);
     if (entry.progress) {
       El header = row() // a control high, beside Close
           .minSize(0, theme.size().control())
@@ -334,6 +462,61 @@ public final class Toasts {
         .align(Style.Align.CENTER)
         .child(content)
         .child(buttons);
+  }
+
+  private El structured(Theme theme, Entry entry, Runnable onClose, El close, El buttons) {
+    entry.shown = null;
+    Options options = entry.options;
+    El body = col()
+        .grow(1)
+        .minSize(0, 0)
+        .padding(theme.space().s(), 0, 0, 0)
+        .gap(theme.space().xs())
+        .child(label(Label.Variant.STRONG, entry.message).wrapText().minSize(0, 0));
+    if (options.text != null && !options.text.isEmpty()) {
+      body.child(label(Label.Variant.MUTED, options.text).wrapText().minSize(0, 0));
+    }
+    if (!options.actions.isEmpty()) {
+      El actions = row()
+          .wrap()
+          .minSize(0, 0)
+          .align(Style.Align.CENTER)
+          .gap(theme.space().xs())
+          .margin(theme.space().s(), 0, 0, 0);
+      for (int i = 0; i < options.actions.size(); i++) {
+        Action action = options.actions.get(i);
+        actions.child(Toast.action(action.text(), action.onAction(), onClose).key("action-" + i));
+      }
+      body.child(actions);
+    }
+    El frame = Toast.frame(theme, row(), entry.message, onClose)
+        .key("toast-" + entry.id)
+        .onShownFor(theme.motion().toast(), onClose)
+        .pauseShownOnHover()
+        .padding(
+            theme.space().m(),
+            theme.space().m(),
+            options.actions.isEmpty() ? theme.space().l() : theme.space().m(),
+            theme.space().l())
+        .gap(theme.space().m())
+        .align(Style.Align.START)
+        .minSize(0, 0)
+        .shrink(0); // as high as its text, also where the stack is higher than the window
+    frame.style().maxWidth = Len.px(theme.size().drawer());
+    if (options.mark != null) {
+      frame.child(options.mark.get().shrink(0));
+    } else if (options.icon != null || entry.kind != null) {
+      Icon symbol = options.icon != null ? options.icon : Callout.symbol(entry.kind);
+      int color = entry.kind != null
+          ? theme.callout().of(entry.kind).mark()
+          : theme.text().muted();
+      frame.child(row()
+          .h(theme.size().control())
+          .align(Style.Align.CENTER)
+          .shrink(0)
+          .child(Icon.Picture.color(Icon.icon(symbol), color)));
+    }
+    return frame.child(body).child(buttons.alignSelf(Style.Align.START).child(close));
   }
 
   /**
