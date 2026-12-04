@@ -391,6 +391,11 @@ public interface Texts {
     return "Breadcrumb";
   }
 
+  /** Default label of a {@link TileGrid}. */
+  default String tileGrid() {
+    return "Tiles";
+  }
+
   /** The popover of a {@link HuePicker#button}. */
   default String color() {
     return "Color";

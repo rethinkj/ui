@@ -3,19 +3,24 @@ package com.rethinkj.ui.kit;
 import com.rethinkj.ui.El;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.IntSupplier;
 
 /**
- * One stop for Tab among several elements, as WAI-ARIA's toolbar has it: Tab reaches the element
- * the arrows last went to, Arrow Left and Right (or Up and Down in vertical mode) go to the
- * previous and the next, around the ends, Home and End to the first and the last. The others pass
- * Tab by ({@link El#skipTab}); the one a key went to takes the focus with {@link
- * El#autofocus(Object)}, keyed by the count of moves, in the build after the key alone, so that
- * later builds leave the focus alone, also where a change of the elements gives the stop another
- * identity. Kept in a component's state between builds.
+ * One stop for Tab among several elements, as WAI-ARIA's toolbar and grid have it: Tab reaches the
+ * element the arrows last went to, Home and End go to the first and the last. In 1D mode Arrow
+ * Left and Right (or Up and Down in vertical mode) go to the previous and the next, around the
+ * ends; in 2D mode ({@link #Roving(IntSupplier)}) Arrow Left and Right step along the order and
+ * Arrow Up and Down step by the column count, stopping at the edges. The others pass Tab by ({@link
+ * El#skipTab}); the one a key went to takes the focus with {@link El#autofocus(Object)}, keyed by
+ * the count of moves, in the build after the key alone, so that later builds leave the focus alone,
+ * also where a change of the elements gives the stop another identity. Kept in a component's state
+ * between builds.
  */
 final class Roving {
 
   private final boolean vertical;
+  private final IntSupplier columns;
   private int active;
   private int moves;
   private boolean moved; // a key moved to the active stop, which has yet to take the focus
@@ -29,6 +34,16 @@ final class Roving {
   /** Horizontal ({@code false}) or vertical ({@code true}, Arrow Up and Down) roving. */
   Roving(boolean vertical) {
     this.vertical = vertical;
+    this.columns = null;
+  }
+
+  /**
+   * 2D roving across rows of {@code columns.getAsInt()} stops: Arrow Left and Right move by one,
+   * Arrow Up and Down by the column count, stopping at the edges, Home and End to the ends.
+   */
+  Roving(IntSupplier columns) {
+    this.vertical = false;
+    this.columns = Objects.requireNonNull(columns, "columns");
   }
 
   /** Gives {@code stops}, in their order, one stop for Tab, and {@code around} the keys. */
@@ -62,17 +77,33 @@ final class Roving {
       if (k.modifiers() != 0) {
         return false;
       }
-      String next = vertical ? "ArrowDown" : "ArrowRight";
-      String previous = vertical ? "ArrowUp" : "ArrowLeft";
-      int to = k.name().equals(next)
-          ? (active + 1) % count
-          : k.name().equals(previous)
-              ? (active + count - 1) % count
-              : switch (k.name()) {
-                case "Home" -> 0;
-                case "End" -> count - 1;
-                default -> -1;
-              };
+      int to;
+      if (columns != null) {
+        int cols = Math.max(1, columns.getAsInt());
+        int row = active / cols;
+        int lastRow = (count - 1) / cols;
+        to = switch (k.name()) {
+          case "ArrowRight" -> Math.min(active + 1, count - 1);
+          case "ArrowLeft" -> Math.max(active - 1, 0);
+          case "ArrowDown" -> row < lastRow ? Math.min(active + cols, count - 1) : active;
+          case "ArrowUp" -> row > 0 ? active - cols : active;
+          case "Home" -> 0;
+          case "End" -> count - 1;
+          default -> -1;
+        };
+      } else {
+        String next = vertical ? "ArrowDown" : "ArrowRight";
+        String previous = vertical ? "ArrowUp" : "ArrowLeft";
+        to = k.name().equals(next)
+            ? (active + 1) % count
+            : k.name().equals(previous)
+                ? (active + count - 1) % count
+                : switch (k.name()) {
+                  case "Home" -> 0;
+                  case "End" -> count - 1;
+                  default -> -1;
+                };
+      }
       if (to < 0) {
         return false;
       }
@@ -93,6 +124,15 @@ final class Roving {
 
   /** Makes the stop of {@code id} the one Tab reaches where a build has it, without the focus. */
   void at(Object id) {
+    visit(id);
+  }
+
+  /**
+   * Like {@link #at(Object)}, and also moves the current index now so keys pressed before the next
+   * build start from {@code index}.
+   */
+  void at(int index, Object id) {
+    active = index;
     visit(id);
   }
 

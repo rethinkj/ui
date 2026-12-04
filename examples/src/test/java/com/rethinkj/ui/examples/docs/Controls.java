@@ -42,6 +42,7 @@ import com.rethinkj.ui.kit.Slider;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.TextField;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.kit.TileGrid;
 import com.rethinkj.ui.kit.Toggle;
 import com.rethinkj.ui.kit.ValueField;
 import com.rethinkj.ui.render.Pixels;
@@ -129,6 +130,29 @@ final class Controls {
   LocalDate day = LocalDate.of(2026, 11, 28);
   final Calendar.State calendar = new Calendar.State();
   // docs:end calendar-state
+  // docs:start tile-grid-state
+  enum Template {
+    BLANK(Symbol.DOCUMENT, "Blank", "Empty project"),
+    SQL_QUERY(Symbol.DATABASE, "SQL query", "Tables & views"),
+    REST_API(Symbol.CODE, "REST API", "JSON endpoints"),
+    DASHBOARD(Symbol.TABLE, "Dashboard", "Metrics & grid"),
+    REPORT(Symbol.DOCUMENT_DATA, "Report", "Charts & export"),
+    EXTENSION(Symbol.APPS, "Extension", "Custom plugin");
+
+    final Symbol icon;
+    final String title;
+    final String detail;
+
+    Template(Symbol icon, String title, String detail) {
+      this.icon = icon;
+      this.title = title;
+      this.detail = detail;
+    }
+  }
+
+  Template template = Template.SQL_QUERY;
+  final TileGrid.State templates = new TileGrid.State();
+  // docs:end tile-grid-state
   // docs:start date-picker-state
   LocalDate release = LocalDate.of(2026, 11, 28);
   final DatePicker.State releasePicker = new DatePicker.State();
@@ -809,6 +833,35 @@ final class Controls {
     El panel = Card.card(
         Card.header("Schedule", null), Calendar.calendar(state.day, state.calendar, state::day));
     // docs:end calendar
+    return Frame.of(panel);
+  }
+
+  void template(Template value) {
+    template = value;
+  }
+
+  static El tileGrids(Controls state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start tile-grid
+    El grid = TileGrid.tileGrid(
+            List.of(Template.values()),
+            state.template,
+            item -> TileGrid.tile(
+                item.title,
+                col()
+                    .align(Style.Align.CENTER)
+                    .gap(theme.space().xs())
+                    .children(
+                        Icon.icon(item.icon, Icon.Variant.MUTED, theme.size().control()),
+                        Label.label(Label.Variant.STRONG, item.title),
+                        Label.label(Label.Variant.SMALL, item.detail))),
+            state.templates,
+            state::template,
+            TileGrid.options().tileWidth(120))
+        .label("Templates");
+    El panel = Card.card(Card.header("New workspace", "Pick a starting template"), grid)
+        .wFull();
+    // docs:end tile-grid
     return Frame.of(panel);
   }
 

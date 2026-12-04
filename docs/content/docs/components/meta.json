@@ -52,6 +52,7 @@
     "radio",
     "segmented",
     "hue-picker",
+    "tile-grid",
     "calendar",
     "date-picker",
     "number-field",
