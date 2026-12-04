@@ -154,6 +154,10 @@ final class Lines {
   private Object highlightKey;
   private Object[] states;
   private int known;
+  // After an edit whose trailing lines kept their states in place: once highlighting reaches
+  // preservedAt with the same state, known jumps back to preservedKnown in O(1).
+  private int preservedAt;
+  private int preservedKnown;
   private Spans[] spans;
   private Budget budget;
   // The line a bracket lookup could not read the marks of, for want of its state or of the
@@ -163,8 +167,22 @@ final class Lines {
   private Object bracketFoldsKey;
   private boolean bracketFoldsMarked;
   private El.BracketFolds bracketFolds;
+  // Candidate bracket folds from before a single-line edit, reusable if the line's end state and
+  // marked brackets stay the same after re-highlighting just that line.
+  private PendingFoldReuse pendingFoldReuse;
   // The scan for them that the frame's budget stopped, which the next frame goes on with.
   Brackets.Pairs foldScan;
+
+  private record PendingFoldReuse(
+      El.BracketFolds previous,
+      boolean marked,
+      Object key,
+      int line,
+      int at,
+      int localFrom,
+      int localTo,
+      int delta,
+      Spans oldSpans) {}
 
   /** For tests: how many lines have been shaped for the texts that showed these lines. */
   int shaped;
@@ -266,10 +284,38 @@ final class Lines {
     int oldCount = count;
     int newCount = count - (last - first) + added;
     int delta = inserted.length() - removed;
+    PendingFoldReuse candidateFoldReuse = null;
+    if (within && bracketFolds != null && bracketFolds.complete() && !containsBracket(inserted)) {
+      int localFrom = at - starts[first];
+      int localTo = localFrom + removed;
+      if (bracketFoldsMarked) {
+        if (states != null
+            && first < known
+            && Objects.equals(bracketFoldsKey, highlightKey)
+            && spans[first] != null
+            && Objects.equals(spans[first].startState, states[first])
+            && !hasBracketInRange(spans[first], localFrom, localTo)) {
+          candidateFoldReuse = new PendingFoldReuse(
+              bracketFolds,
+              true,
+              bracketFoldsKey,
+              first,
+              at,
+              localFrom,
+              localTo,
+              delta,
+              spans[first]);
+        }
+      } else if (removed == 0) {
+        candidateFoldReuse = new PendingFoldReuse(
+            bracketFolds, false, null, first, at, localFrom, localTo, delta, null);
+      }
+    }
     if (newCount > starts.length) {
       starts = Arrays.copyOf(starts, Math.max(newCount, starts.length * 3 / 2));
     }
     if (states != null) {
+      int oldKnown = known;
       if (newCount > states.length) {
         states = Arrays.copyOf(states, starts.length);
         spans = Arrays.copyOf(spans, starts.length);
@@ -281,6 +327,13 @@ final class Lines {
       if (newCount < oldCount) { // what lay after the last line
         Arrays.fill(states, newCount, oldCount, null);
         Arrays.fill(spans, newCount, oldCount, null);
+      }
+      if (oldKnown > last + 1 && preservedKnown == 0) {
+        preservedAt = first + 1 + added;
+        preservedKnown = oldKnown - (last - first) + added;
+      } else {
+        preservedAt = 0;
+        preservedKnown = 0;
       }
       known = Math.min(known, first + 1);
     }
@@ -296,6 +349,7 @@ final class Lines {
     count = newCount;
     length += delta;
     bracketFolds = null;
+    pendingFoldReuse = candidateFoldReuse;
     foldScan = null;
     if (widestLine >= first && widestLine <= last) {
       widest = 0;
@@ -392,31 +446,48 @@ final class Lines {
    * start state was computed.
    */
   Spans spans(int line, String text, Highlighter highlighter, Object key) {
-    if (states == null || !Objects.equals(key, highlightKey)) {
+    if (states == null || (key != highlightKey && !Objects.equals(key, highlightKey))) {
       highlightKey = key;
       states = new Object[starts.length];
       spans = new Spans[starts.length];
       known = 1; // the first line starts in null
+      preservedAt = 0;
+      preservedKnown = 0;
       chunkWidths.clear(); // measured with the old spans, which they would keep
       bracketFolds = null;
-      foldScan = null;
+      pendingFoldReuse = null;
       foldScan = null;
     }
     for (int l = known - 1; l < line; l++) {
+      Object endState;
       Spans kept = spans[l];
-      if (kept != null && Objects.equals(kept.startState, states[l])) {
-        states[l + 1] = kept.endState;
+      if (kept != null
+          && (kept.startState == states[l] || Objects.equals(kept.startState, states[l]))) {
+        endState = kept.endState;
       } else {
         if (!takeBudget()) {
           return null;
         }
         Spans scratch = new Spans(end(l) - start(l), true);
-        states[l + 1] = ask(highlighter, text, l, scratch);
+        endState = ask(highlighter, text, l, scratch);
       }
+      if (preservedKnown > 0
+          && l + 1 == preservedAt
+          && (endState == states[l + 1] || Objects.equals(endState, states[l + 1]))) {
+        known = preservedKnown;
+        preservedKnown = 0;
+        l = known - 2;
+        continue;
+      }
+      if (preservedKnown > 0 && l + 1 >= preservedAt) {
+        preservedKnown = 0;
+      }
+      states[l + 1] = endState;
       known = l + 2;
     }
     Spans kept = spans[line];
-    if (kept != null && Objects.equals(kept.startState, states[line])) {
+    if (kept != null
+        && (kept.startState == states[line] || Objects.equals(kept.startState, states[line]))) {
       return kept;
     }
     if (!takeBudget()) {
@@ -428,8 +499,18 @@ final class Lines {
     out.endState = endState;
     spans[line] = out;
     if (known == line + 1 && line + 1 < count) {
-      states[line + 1] = endState;
-      known = line + 2;
+      if (preservedKnown > 0
+          && line + 1 == preservedAt
+          && (endState == states[line + 1] || Objects.equals(endState, states[line + 1]))) {
+        known = preservedKnown;
+        preservedKnown = 0;
+      } else {
+        if (preservedKnown > 0 && line + 1 >= preservedAt) {
+          preservedKnown = 0;
+        }
+        states[line + 1] = endState;
+        known = line + 2;
+      }
     }
     return out;
   }
@@ -460,6 +541,106 @@ final class Lines {
     bracketFoldsMarked = marked;
     bracketFoldsKey = key;
     bracketFolds = folds;
+    pendingFoldReuse = null;
+  }
+
+  /**
+   * Reuses the cached bracket folds from before a single-line edit if the edited line kept its end
+   * state and marked brackets, shifting offsets past the edit; null if a full scan is needed.
+   */
+  El.BracketFolds reuseBracketFolds(
+      String text, Highlighter highlighter, boolean marked, Object key) {
+    PendingFoldReuse pending = pendingFoldReuse;
+    if (pending == null) {
+      return null;
+    }
+    pendingFoldReuse = null;
+    if (pending.marked() != marked || !Objects.equals(pending.key(), key)) {
+      return null;
+    }
+    if (marked) {
+      Spans fresh = spans(pending.line(), text, highlighter, key);
+      if (fresh == null
+          || !Objects.equals(fresh.endState, pending.oldSpans().endState)
+          || !bracketsMatchShifted(
+              pending.oldSpans(), fresh, pending.localFrom(), pending.delta())) {
+        return null;
+      }
+    }
+    El.BracketFolds previous = pending.previous();
+    int delta = pending.delta();
+    El.BracketFolds shifted;
+    if (delta == 0) {
+      shifted = previous;
+    } else {
+      int at = pending.at();
+      List<El.BracketFold> oldFolds = previous.folds();
+      El.BracketFold[] next = new El.BracketFold[oldFolds.size()];
+      for (int i = 0; i < oldFolds.size(); i++) {
+        El.BracketFold f = oldFolds.get(i);
+        int open = f.open() >= at ? f.open() + delta : f.open();
+        int close = f.close() >= at ? f.close() + delta : f.close();
+        next[i] =
+            open == f.open() && close == f.close() ? f : new El.BracketFold(f.lines(), open, close);
+      }
+      shifted = new El.BracketFolds(List.of(next), count, true);
+    }
+    bracketFolds(marked, key, shifted);
+    return shifted;
+  }
+
+  private static boolean containsBracket(String s) {
+    for (int i = 0; i < s.length(); i++) {
+      switch (s.charAt(i)) {
+        case '(', '[', '{', ')', ']', '}' -> {
+          return true;
+        }
+        default -> {}
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasBracketInRange(Spans sp, int from, int to) {
+    if (from >= to || sp.bracketCount == 0) {
+      return false;
+    }
+    int[] marks = sp.brackets();
+    for (int i = 0; i < sp.bracketCount; i++) {
+      int m = marks[i];
+      if (m >= from && m < to) {
+        return true;
+      }
+      if (m >= to) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  private static boolean bracketsMatchShifted(
+      Spans oldSpans, Spans newSpans, int localFrom, int delta) {
+    int[] oldMarks = oldSpans.brackets();
+    int oldN = oldSpans.bracketCount;
+    int[] newMarks = newSpans.brackets();
+    int newN = newSpans.bracketCount;
+    int oi = 0;
+    int ni = 0;
+    while (oi < oldN && ni < newN) {
+      int om = oldMarks[oi++];
+      while (oi < oldN && oldMarks[oi] == om) {
+        oi++;
+      }
+      int nm = newMarks[ni++];
+      while (ni < newN && newMarks[ni] == nm) {
+        ni++;
+      }
+      int expected = om < localFrom ? om : om + delta;
+      if (nm != expected) {
+        return false;
+      }
+    }
+    return oi == oldN && ni == newN;
   }
 
   private boolean takeBudget() {
