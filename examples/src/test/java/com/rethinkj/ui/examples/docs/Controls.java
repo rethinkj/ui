@@ -86,6 +86,7 @@ final class Controls {
   Theme.Hue color = Theme.Hue.TEAL;
   final Popover.State colorPopover = new Popover.State();
   int fontSize = 13;
+  int zoom = 125;
   String filter = "";
   String table = "";
   String password = "hunter2";
@@ -331,6 +332,28 @@ final class Controls {
 
   void fontSize(int value) {
     fontSize = value;
+  }
+
+  void zoom(int value) {
+    zoom = value;
+  }
+
+  static El sliderOptions(Controls state) {
+    // docs:start slider-options
+    El zoom = Slider.slider(
+            state.zoom,
+            50,
+            200,
+            5,
+            state::zoom,
+            Slider.options()
+                .detents(100, 125, 150, 200)
+                .readout(percent -> percent + "%")
+                .leading(Icon.icon(Symbol.SEARCH, Icon.Variant.MUTED)))
+        .label("Zoom")
+        .w(260);
+    // docs:end slider-options
+    return Frame.of(zoom);
   }
 
   static El choices(Controls state) {
