@@ -485,6 +485,7 @@ public final class FilterList {
     String workName;
     Work work;
     String asked;
+    String answered;
     List<Entry> answer = List.of();
     String failure;
     // Sub-states of a Joined list, one per part.
@@ -495,6 +496,19 @@ public final class FilterList {
     /** The text typed in the field, which filters the list. */
     public String text() {
       return query;
+    }
+
+    /**
+     * Asks background sources again for the current text on the next build. {@link Entries#of} and
+     * {@link Entries#inOrder} refilter when the app passes a new list and {@link Entries#by} asks
+     * on every build, so this matters for {@link Entries#background}: the results shown so far
+     * stay, without a "Loading…" row, until the new ones arrive, and the highlighted entry stays
+     * highlighted when it is among them. Call this on the app's thread, for example from the
+     * completion handler of a background deletion.
+     */
+    public void refresh() {
+      stop(true);
+      picked |= highlight >= 0; // the entry highlighted now, not the best, stays highlighted
     }
 
     /** Highlights a row, and tells {@link #onHighlight} of a new entry. */
@@ -543,6 +557,7 @@ public final class FilterList {
       }
       app = null;
       workName = null;
+      answered = null;
       answer = List.of();
       failure = null;
       source = null;
@@ -556,14 +571,22 @@ public final class FilterList {
 
     /** Gives up the app's work on its way, as the list closes. */
     void cancel() {
+      stop(false);
+    }
+
+    /** Gives up the work on its way; with {@code quietly}, its text's answer shows until anew. */
+    private void stop(boolean quietly) {
       if (work != null) {
         work.cancel();
         work = null;
       }
       asked = null;
+      if (!quietly) {
+        answered = null;
+      }
       if (parts != null) {
         for (State part : parts) {
-          part.cancel();
+          part.stop(quietly);
         }
       }
     }
@@ -868,6 +891,9 @@ public final class FilterList {
       if (s.work != null) {
         s.work.cancel();
       }
+      if (s.asked != null) {
+        s.answered = null; // another text: what was found is not for it
+      }
       s.asked = query;
       Function<String, List<Entry>> find = f.find();
       s.work = f.app()
@@ -877,15 +903,17 @@ public final class FilterList {
               found -> {
                 s.answer = List.copyOf(found);
                 s.failure = null;
+                s.answered = query;
                 s.work = null;
               },
               error -> {
                 s.answer = List.of();
                 s.failure = error.getMessage() == null ? error.toString() : error.getMessage();
+                s.answered = query;
                 s.work = null;
               });
     }
-    boolean loading = s.work != null;
+    boolean loading = s.work != null && !query.equals(s.answered);
     if (s.shown != null
         && s.shown.entries() == s.answer
         && query.equals(s.shown.query())

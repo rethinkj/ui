@@ -8,14 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
+import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -261,6 +265,77 @@ class FilterListTest {
     tree = run(sources.app, "frame\nawait\nframe");
     assertEquals(List.of("columns:fi"), ComboBoxTest.options(tree));
     assertEquals(List.of("tables:fi", "columns:fi"), sources.asked, "each source asked once");
+  }
+
+  /** A background source over a mutable list of keyed entries, pausing on its second search. */
+  static final class Refreshing {
+    final FilterList.State list = new FilterList.State();
+    final CopyOnWriteArrayList<String> items =
+        new CopyOnWriteArrayList<>(List.of("alpha", "beta", "gamma"));
+    final AtomicInteger calls = new AtomicInteger();
+    final CountDownLatch started = new CountDownLatch(1);
+    final CountDownLatch release = new CountDownLatch(1);
+    App<Refreshing> app;
+
+    List<FilterList.Entry> find(String text) {
+      if (calls.incrementAndGet() == 2) {
+        started.countDown();
+        try {
+          release.await();
+        } catch (InterruptedException _) {
+          Thread.currentThread().interrupt();
+        }
+      }
+      return items.stream()
+          .map(name -> FilterList.entry(name, () -> {}).key("key:" + name))
+          .toList();
+    }
+  }
+
+  @Test
+  void refreshReRunsABackgroundSourceWithoutLoadingAndKeepsTheHighlight() throws Exception {
+    Refreshing r = new Refreshing();
+    r.app = new App<>(r, x -> {
+      FilterList.shown(x.list, FilterList.Entries.background(x.app, "items", x::find));
+      return col();
+    });
+    r.app.resize(320, 200, 1);
+    try {
+      r.app.frame();
+      r.app.await(Duration.ofSeconds(5));
+      r.app.frame();
+      assertEquals(
+          List.of("alpha", "beta", "gamma"),
+          r.list.shown.entries().stream().map(FilterList.Entry::text).toList());
+      assertEquals("alpha", r.list.shown.entry(r.list.highlight).text());
+
+      // Move the highlight down once, to an entry that is not the best.
+      assertTrue(
+          FilterList.key(new Key("ArrowDown", 0, false), r.list, CommandPalette.ROWS, _ -> {}));
+      assertEquals("beta", r.list.shown.entry(r.list.highlight).text());
+
+      // Remove another entry and refresh: old rows stay without Loading… while the search runs.
+      r.items.remove("alpha");
+      r.list.refresh();
+      r.app.invalidate();
+      r.app.frame();
+      assertTrue(r.started.await(5, TimeUnit.SECONDS));
+      assertFalse(r.list.shown.loading());
+      assertEquals("beta", r.list.shown.entry(r.list.highlight).text());
+
+      // Once the refreshed search finishes, the removed row is gone and beta stays highlighted.
+      r.release.countDown();
+      r.app.await(Duration.ofSeconds(5));
+      r.app.frame();
+      assertEquals(
+          List.of("beta", "gamma"),
+          r.list.shown.entries().stream().map(FilterList.Entry::text).toList());
+      assertEquals("beta", r.list.shown.entry(r.list.highlight).text());
+      assertFalse(r.list.shown.loading());
+    } finally {
+      r.list.cancel();
+      r.release.countDown();
+    }
   }
 
   @Test

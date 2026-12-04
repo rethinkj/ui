@@ -7,6 +7,7 @@ import static com.rethinkj.ui.kit.Button.Variant.GHOST;
 import static com.rethinkj.ui.kit.Button.Variant.PRIMARY;
 import static com.rethinkj.ui.kit.Button.Variant.SECONDARY;
 
+import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Style;
@@ -51,6 +52,7 @@ final class Overlays {
   final FilterTree.State branchTree = new FilterTree.State().open("Local", "Local/feat/");
   String branch = "main";
   final CommandPalette.State palette = new CommandPalette.State();
+  App<?> app; // set by whoever makes the app
   boolean autocommit = true;
   boolean renaming;
   boolean editing;
@@ -317,6 +319,25 @@ final class Overlays {
 
   void revenue() {
     said = "revenue";
+  }
+
+  // docs:start command-palette-refresh
+  void dropTable(String table) { // a row action of an Entries.background source
+    app.background("drop " + table, () -> drop(table), this::tableDropped, this::dropFailed);
+  }
+
+  void tableDropped(String table) { // back on the app's thread
+    said = "dropped " + table;
+    palette.refresh(); // the typed text is searched again; the highlighted entry stays
+  }
+  // docs:end command-palette-refresh
+
+  void dropFailed(Exception error) {
+    said = error.getMessage();
+  }
+
+  static String drop(String table) {
+    return table;
   }
 
   void chooseModel(String chosen) {
