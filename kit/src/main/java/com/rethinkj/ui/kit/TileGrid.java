@@ -307,11 +307,11 @@ public final class TileGrid {
         selected);
   }
 
-  /** How many tiles of {@code tileWidth} separated by {@code gap} fit inside {@code width}. */
+  /**
+   * How many tiles of {@code tileWidth} separated by {@code gap} fit inside {@code width}; at least
+   * one, also for a width not yet measured (NaN, which the cast makes 0).
+   */
   static int columns(float width, float tileWidth, float gap) {
-    if (!(width > 0)) {
-      return 1;
-    }
     return Math.max(1, (int) Math.floor((width + gap) / (tileWidth + gap)));
   }
 
