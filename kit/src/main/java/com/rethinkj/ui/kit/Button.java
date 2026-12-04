@@ -412,7 +412,6 @@ public final class Button {
   public static El button(Variant variant, String text, Runnable onPress, Options options) {
     Theme theme = Theme.CURRENT.get();
     State state = state(options, onPress);
-    boolean hasSubtitle = options.hasSubtitle();
     boolean stacked = options.isStacked();
     String fullLabel = fullLabel(text, options);
     boolean armed = armed(options, state, fullLabel);
