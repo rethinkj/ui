@@ -1948,6 +1948,7 @@ public final class GpuRenderer implements AutoCloseable {
       return;
     }
     closed = true;
+    shown.clear();
     context.remove(this);
     if (ownsContext) {
       context.release();

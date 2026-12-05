@@ -46,9 +46,10 @@ import java.util.concurrent.FutureTask;
  * it in {@link #forWindows}. If that adapter cannot present to the window, {@link #deviceFor} makes
  * the device anew on one that can.
  *
- * <p>The context counts its users and closes the instance, and with it everything made on it,
- * when the last lets go. It belongs to the thread that created or adopted it, as every object of
- * the GPU layer does.
+ * <p>The context counts its users (open presenters and any {@link GpuPresenter.Hold}) and closes
+ * the instance, and with it everything made on it, when the last lets go. When a renderer closes,
+ * {@link #remove} drops resident images that no remaining renderer's last scene shows. It belongs
+ * to the thread that created or adopted it, as every object of the GPU layer does.
  *
  * <p>A lost device is not made anew: on Direct3D 12 a window's surface cannot be configured for
  * a new device while the lost one holds its swapchain (DXGI refuses a second swapchain for the
@@ -59,7 +60,7 @@ import java.util.concurrent.FutureTask;
  */
 final class GpuContext {
 
-  /** The context of each thread's windows, while one of them is open. */
+  /** The context of each thread's windows, while a presenter or hold is open. */
   private static final ThreadLocal<GpuContext> WINDOWS = new ThreadLocal<>();
 
   /** A context for the next windows' thread being made by {@link #prepare}, or null; on LOCK. */
@@ -240,8 +241,8 @@ final class GpuContext {
   Device deviceFor(Surface surface) {
     Device device = device(surface);
     if (surface.capabilities(device).formats().isEmpty()) {
-      if (ahead && users == 1) {
-        // Made before there was a surface, on an adapter that cannot present to it.
+      if (ahead) {
+        // ahead is cleared on the first successful surface, so no presenter uses this device yet.
         ahead = false;
         device.close(); // and the shader, layouts and pipelines on it
         this.device = null;
@@ -481,8 +482,21 @@ final class GpuContext {
     renderers.add(renderer);
   }
 
+  /** Removes {@code renderer} and drops resident images that no remaining renderer shows. */
   void remove(GpuRenderer renderer) {
     renderers.remove(renderer);
+    if (closed) {
+      return;
+    }
+    Iterator<Map.Entry<Image, Resident>> entries = images.entrySet().iterator();
+    while (entries.hasNext()) {
+      Map.Entry<Image, Resident> entry = entries.next();
+      if (!shownElsewhere(entry.getKey(), null)) {
+        entry.getValue().close();
+        imageBytes -= entry.getValue().bytes();
+        entries.remove();
+      }
+    }
   }
 
   /**
