@@ -32,6 +32,8 @@ On first run, native libraries are extracted to a per-user cache folder:
 
 Each set of libraries is extracted once, into a folder named after their hashes, and later starts load them from there. On Windows, the first load of a DLL that Microsoft Defender has not seen before can take several seconds, because Defender checks it with its cloud service. A build from source makes the same DLLs each time with the same sources and Visual Studio version, so a new checkout reuses the libraries an earlier one extracted.
 
+On Linux, before extracting or loading from `rethinkj.ui.natives.dir`, rethinkj UI looks for the same set of libraries in read-only shared stores, in this order: `$RETHINKJ_UI_NATIVES_STORE`, `/usr/lib/rethinkj-ui/natives/` and `$XDG_DATA_HOME/rethinkj-ui/natives/` (defaults to `~/.local/share/rethinkj-ui/natives/`). It uses a store's subfolder only when it has the same hash-named folder, with the same `manifest.txt` and files of the same sizes, so apps that ship the same libraries share one copy in memory.
+
 System properties:
 - `rethinkj.ui.natives.cache` — Extract native libraries to a custom cache folder.
 - `rethinkj.ui.natives.dir` — Load native libraries directly from a pre-extracted folder containing the libraries and `manifest.txt` (useful for packaged apps).

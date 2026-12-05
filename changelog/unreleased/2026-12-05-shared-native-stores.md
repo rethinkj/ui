@@ -1,0 +1,1 @@
+- On Linux, native libraries now load from a read-only shared store (`$RETHINKJ_UI_NATIVES_STORE`, `/usr/lib/rethinkj-ui/natives` or `~/.local/share/rethinkj-ui/natives`) when it holds the same hash-named set of libraries, instead of extracting them to the cache or loading a packaged app's own copy.

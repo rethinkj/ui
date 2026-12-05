@@ -315,7 +315,7 @@ class NativesTest {
   }
 
   @Test
-  void findsDefaultSharedStoresForLinuxAndEnvOverride() {
+  void findsSharedStoresOnLinuxOnly() {
     String home = temp.resolve("home").toString();
     Path custom = temp.resolve("custom-store");
     Path xdgData = temp.resolve("xdg-data");
@@ -338,10 +338,9 @@ class NativesTest {
         Natives.defaultStores("linux-x64", Map.of("XDG_DATA_HOME", "relative")::get, home));
 
     assertEquals(
-        List.of(custom),
+        List.of(),
         Natives.defaultStores(
             "windows-x64", Map.of(Natives.STORE_ENV, custom.toString())::get, home));
-    assertEquals(List.of(), Natives.defaultStores("windows-x64", _ -> null, home));
     assertEquals(List.of(), Natives.defaultStores(null, _ -> null, home));
   }
 

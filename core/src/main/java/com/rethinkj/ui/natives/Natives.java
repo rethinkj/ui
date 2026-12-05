@@ -24,7 +24,6 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
@@ -131,15 +130,7 @@ public final class Natives {
     this.platform = platform(osName, osArch);
     this.dir = dir == null ? null : dir.toAbsolutePath();
     this.cache = cache == null ? null : cache.toAbsolutePath();
-    List<Path> normalizedStores = new ArrayList<>();
-    if (stores != null) {
-      for (Path store : stores) {
-        if (store != null) {
-          normalizedStores.add(store.toAbsolutePath());
-        }
-      }
-    }
-    this.stores = List.copyOf(normalizedStores);
+    this.stores = stores.stream().map(Path::toAbsolutePath).toList();
     this.resources = resources;
   }
 
@@ -258,24 +249,20 @@ public final class Natives {
    * the exact library set described by {@code read}, or {@code null} otherwise.
    */
   private Path findShared(Manifest read, Path referenceDir) {
-    if (stores.isEmpty()) {
-      return null;
-    }
-    String expectedFolder = read.folderName();
     for (Path store : stores) {
-      Path candidate = store.resolve(expectedFolder);
-      if (referenceDir != null && candidate.equals(referenceDir)) {
-        return candidate;
-      }
-      if (matchesStoreFolder(candidate, read, expectedFolder, referenceDir)) {
+      Path candidate = store.resolve(read.folderName());
+      if (matchesStoreFolder(candidate, read, referenceDir)) {
         return candidate;
       }
     }
     return null;
   }
 
-  private boolean matchesStoreFolder(
-      Path candidate, Manifest expected, String expectedFolder, Path referenceDir) {
+  /**
+   * Whether {@code candidate} holds the libraries of {@code expected}, each of the size of the one
+   * in {@code referenceDir}, or in the natives module if that is null.
+   */
+  private boolean matchesStoreFolder(Path candidate, Manifest expected, Path referenceDir) {
     Path candidateManifest = candidate.resolve(MANIFEST);
     if (!Files.isRegularFile(candidateManifest)) {
       return false;
@@ -286,33 +273,25 @@ public final class Natives {
     } catch (IOException | IllegalArgumentException _) {
       return false;
     }
-    if (!stored.folderName().equals(expectedFolder)) {
+    if (!stored.folderName().equals(expected.folderName())) {
       return false;
     }
     for (Library library : expected.libraries()) {
-      Path file = candidate.resolve(library.file());
-      if (!Files.isRegularFile(file)) {
+      long size =
+          referenceDir == null ? size(library) : sizeOf(referenceDir.resolve(library.file()));
+      // An unknown size (-1) matches nothing, so the cache's unpacking checks the hash instead.
+      if (!hasSize(candidate.resolve(library.file()), size)) {
         return false;
-      }
-      if (referenceDir != null) {
-        if (!hasSameSize(file, referenceDir.resolve(library.file()))) {
-          return false;
-        }
-      } else {
-        long expectedSize = size(library);
-        if (expectedSize >= 0 && !hasSize(file, expectedSize)) {
-          return false;
-        }
       }
     }
     return true;
   }
 
-  private static boolean hasSameSize(Path a, Path b) {
+  private static long sizeOf(Path file) {
     try {
-      return Files.size(a) == Files.size(b);
+      return Files.size(file);
     } catch (IOException _) {
-      return false;
+      return -1;
     }
   }
 
@@ -698,12 +677,12 @@ public final class Natives {
 
   /**
    * Read-only shared store roots checked by exact manifest hash before unpacking or loading a
-   * packaged app's private copy: {@value #STORE_ENV}, {@code /usr/lib/rethinkj-ui/natives}, and
-   * {@code $XDG_DATA_HOME/rethinkj-ui/natives} (or {@code ~/.local/share/rethinkj-ui/natives}) on
-   * Linux.
+   * packaged app's private copy, on Linux only: {@value #STORE_ENV}, {@code
+   * /usr/lib/rethinkj-ui/natives}, and {@code $XDG_DATA_HOME/rethinkj-ui/natives} (or {@code
+   * ~/.local/share/rethinkj-ui/natives}).
    */
   static List<Path> defaultStores(String platform, UnaryOperator<String> env, String userHome) {
-    if (platform == null) {
+    if (platform == null || !platform.startsWith("linux-")) {
       return List.of();
     }
     Set<Path> result = new LinkedHashSet<>();
@@ -711,18 +690,15 @@ public final class Natives {
     if (envStore != null) {
       result.add(envStore);
     }
-    if (platform.startsWith("linux-")) {
-      result.add(LINUX_SYSTEM_STORE);
-      Path dataHome = absolute(env.apply("XDG_DATA_HOME"));
-      if (dataHome == null) {
-        Path home = absolute(userHome);
-        if (home != null) {
-          dataHome = home.resolve(".local").resolve("share");
-        }
-      }
-      if (dataHome != null) {
-        result.add(dataHome.resolve("rethinkj-ui").resolve("natives"));
-      }
+    result.add(LINUX_SYSTEM_STORE);
+    // The XDG base directory specification says to ignore a relative path.
+    Path dataHome = absolute(env.apply("XDG_DATA_HOME"));
+    Path home = absolute(userHome);
+    if (dataHome == null && home != null) {
+      dataHome = home.resolve(".local").resolve("share");
+    }
+    if (dataHome != null) {
+      result.add(dataHome.resolve("rethinkj-ui").resolve("natives"));
     }
     return List.copyOf(result);
   }
