@@ -338,6 +338,11 @@ class NativesTest {
         Natives.defaultStores("linux-x64", Map.of("XDG_DATA_HOME", "relative")::get, home));
 
     assertEquals(
+        Path.of("relative-store").toAbsolutePath(),
+        Natives.defaultStores("linux-x64", Map.of(Natives.STORE_ENV, "relative-store")::get, home)
+            .getFirst());
+
+    assertEquals(
         List.of(),
         Natives.defaultStores(
             "windows-x64", Map.of(Natives.STORE_ENV, custom.toString())::get, home));

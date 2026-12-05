@@ -280,7 +280,8 @@ public final class Natives {
       long size =
           referenceDir == null ? size(library) : sizeOf(referenceDir.resolve(library.file()));
       // An unknown size (-1) matches nothing, so the cache's unpacking checks the hash instead.
-      if (!hasSize(candidate.resolve(library.file()), size)) {
+      Path file = candidate.resolve(library.file());
+      if (!hasSize(file, size) || !Files.isReadable(file)) {
         return false;
       }
     }
@@ -686,9 +687,14 @@ public final class Natives {
       return List.of();
     }
     Set<Path> result = new LinkedHashSet<>();
-    Path envStore = absolute(env.apply(STORE_ENV));
-    if (envStore != null) {
-      result.add(envStore);
+    String envStore = env.apply(STORE_ENV);
+    if (envStore != null && !envStore.isBlank()) {
+      try {
+        // Unlike an XDG variable, a relative value is meant against the working folder.
+        result.add(Path.of(envStore).toAbsolutePath());
+      } catch (InvalidPathException _) {
+        // Not a path; the other stores still apply.
+      }
     }
     result.add(LINUX_SYSTEM_STORE);
     // The XDG base directory specification says to ignore a relative path.
