@@ -23,7 +23,7 @@ Pass state methods as the start, success, and failure handlers:
 - `app.background(name, compute, onResult, onFailure)` runs `compute` on a virtual thread, then delivers the result to `onResult` or any thrown exception to `onFailure` on the app thread.
 - It returns a [`Work`](/api/com/rethinkj/ui/Work.html) handle. Calling `work.cancel()` interrupts the worker thread and prevents `onResult` or `onFailure` from running (even if a result was already queued).
 - Pass only immutable values or thread-safe resources (like a query string or connection) into `compute` — never touch app state or `El` objects from the background thread.
-- Background virtual threads are daemon threads and do not prevent the JVM from exiting.
+- Background threads are virtual by default, so they do not prevent the JVM from exiting.
 
 ## Report progress
 

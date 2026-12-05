@@ -3990,7 +3990,8 @@ public final class App<S> {
   /**
    * Sets the factory that creates the threads of {@link #background} and {@link Lane} work started
    * after this call. The factory names the threads it makes; {@code null} restores the default, a
-   * virtual thread named after the work. Call it on the app's thread, before starting the work.
+   * virtual thread named after the work. Call it on the app's thread, before starting the work. A
+   * thread of the factory that is not a daemon keeps the JVM alive until its work returns.
    */
   public void threadFactory(ThreadFactory factory) {
     scheduler.threadFactory(factory);
@@ -4022,7 +4023,7 @@ public final class App<S> {
    * }</pre>
    *
    * <p>An {@link Error} the computation throws, such as running out of memory, is thrown on the
-   * app's thread when its turn comes, as from a task. Virtual threads do not keep the JVM alive:
+   * app's thread when its turn comes, as from a task. Virtual threads, the default ({@link #threadFactory}), do not keep the JVM alive:
    * work that runs when {@code main} returns is dropped. {@link #await} waits for the work, which
    * makes scripts and tests deterministic.
    *

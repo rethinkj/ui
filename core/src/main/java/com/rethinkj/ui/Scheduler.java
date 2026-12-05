@@ -44,7 +44,8 @@ final class Scheduler {
   private final ConcurrentLinkedQueue<BooleanSupplier> posted = new ConcurrentLinkedQueue<>();
   private final AtomicBoolean woken = new AtomicBoolean(); // wake ran for what posted holds
   private volatile Runnable wake;
-  private volatile boolean shut; // App#shutdown ran: what is posted from now on is dropped
+  // App#shutdown ran: what is posted from now on is dropped, and what waits runs no handler.
+  volatile boolean shut;
   private ThreadFactory threadFactory; // of App#threadFactory, or null for virtual threads
   boolean holdPosts; // for Script: posted tasks join the queue only at await()
   private final Set<Work> running = new LinkedHashSet<>(); // of background(); guarded by itself
@@ -144,6 +145,9 @@ final class Scheduler {
     while (!timers.isEmpty() && timers.peek().at() <= time) {
       Runnable action = timers.poll().action();
       queued.add(() -> {
+        if (shut) {
+          return false; // a handler before it in this frame shut the app down
+        }
         handling.run(); // before it runs, as for a task
         action.run();
         return true;
@@ -180,6 +184,9 @@ final class Scheduler {
   void post(Runnable task) {
     Objects.requireNonNull(task, "task");
     offer(() -> {
+      if (shut) {
+        return false; // posted before App#shutdown, or while it ran
+      }
       handling.run(); // before it runs: a task that throws may have changed something
       task.run();
       return true;
@@ -192,10 +199,6 @@ final class Scheduler {
       return joined.get();
     }
     posted.add(task);
-    if (shut) { // shutdown cleared posted between the check and the add
-      posted.remove(task);
-      return joined.get();
-    }
     long count = joined.incrementAndGet();
     Runnable w = wake;
     if (w != null && woken.compareAndSet(false, true)) {
@@ -240,8 +243,8 @@ final class Scheduler {
     }
     // Outside the lock, which cancel takes; a lane piece that waits leaves its lane unrun.
     active.forEach(Work::cancel);
+    reportsTaken = reports.get(); // its reports count as taken: awaitProgress waits for others
     posted.clear();
-    queued.clear();
     timers.clear();
   }
 
@@ -294,7 +297,7 @@ final class Scheduler {
       work.ended = true; // before the delivery is posted: no report comes after it
       try {
         offer(() -> {
-          if (work.cancelled) {
+          if (work.cancelled || shut) {
             return false; // costs no rebuild
           }
           work.delivered = true; // before the handlers: a report that waits does not run
@@ -370,7 +373,7 @@ final class Scheduler {
       synchronized (this) {
         value = report.value;
       }
-      if (work.cancelled || work.delivered) {
+      if (work.cancelled || work.delivered || shut) {
         return false; // the reports ended with the work, and cost no rebuild
       }
       handling.run();
