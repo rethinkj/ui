@@ -24,6 +24,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -3987,6 +3988,16 @@ public final class App<S> {
   }
 
   /**
+   * Sets the factory that creates the threads of {@link #background} and {@link Lane} work started
+   * after this call. The factory names the threads it makes; {@code null} restores the default, a
+   * virtual thread named after the work. Call it on the app's thread, before starting the work. A
+   * thread of the factory that is not a daemon keeps the JVM alive until its work returns.
+   */
+  public void threadFactory(ThreadFactory factory) {
+    scheduler.threadFactory(factory);
+  }
+
+  /**
    * Runs {@code compute} on a virtual thread of its own and hands its result to {@code onResult},
    * or what it throws to {@code onFailure}, on the app's thread as a {@link #post posted} task. Call
    * it on the app's thread, usually in a handler, and keep the {@link Work} to {@link Work#cancel}
@@ -4012,7 +4023,7 @@ public final class App<S> {
    * }</pre>
    *
    * <p>An {@link Error} the computation throws, such as running out of memory, is thrown on the
-   * app's thread when its turn comes, as from a task. Virtual threads do not keep the JVM alive:
+   * app's thread when its turn comes, as from a task. Virtual threads, the default ({@link #threadFactory}), do not keep the JVM alive:
    * work that runs when {@code main} returns is dropped. {@link #await} waits for the work, which
    * makes scripts and tests deterministic.
    *
@@ -4088,6 +4099,18 @@ public final class App<S> {
    */
   public Lane lane(String name) {
     return new Lane(scheduler, name);
+  }
+
+  /**
+   * Cancels all running and waiting work of {@link #background} and {@link #lane}, drops pending
+   * {@link #after} actions and posted or queued tasks, and detaches {@link #onPost}. After this,
+   * no {@code onResult}, {@code onProgress}, {@code onFailure}, or {@link Work#onEnd} handler runs,
+   * tasks posted with {@link #post} and actions of {@link #after} are dropped, and work started
+   * with {@link #background} or a {@link Lane} is cancelled at once. Calling this again does
+   * nothing. Call it on the app's thread.
+   */
+  public void shutdown() {
+    scheduler.shutdown();
   }
 
   /**

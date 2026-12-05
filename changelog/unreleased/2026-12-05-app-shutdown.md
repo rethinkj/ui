@@ -1,0 +1,1 @@
+- Added `App.shutdown()` to cancel all running and queued `App.background` and `Lane` work, drop pending `App.after` actions and posted or queued tasks, and detach `App.onPost`, and added `App.threadFactory(ThreadFactory)` to customize how background and lane threads are created (`null` restores the default virtual threads).

@@ -4,6 +4,8 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -21,6 +23,7 @@ import com.rethinkj.ui.Scrollbars;
 import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.Shader;
 import com.rethinkj.ui.Shadow;
+import com.rethinkj.ui.gpu.Device;
 import com.rethinkj.ui.gpu.GpuException;
 import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.text.Atlas;
@@ -278,6 +281,49 @@ class GpuRendererTest {
     } finally {
       renderer.close();
       context[0].release();
+    }
+  }
+
+  /**
+   * A closing renderer takes the images only it showed off the GPU, and a hold keeps the windows'
+   * context, with its device and pipelines, while no renderer is open.
+   */
+  @Test
+  void aHoldKeepsTheWindowsContextAndAClosingRendererTakesItsImagesAlong() {
+    GpuContext[] context = new GpuContext[1];
+    GpuRenderer first = openOrSkip(() -> new GpuRenderer(context[0] = GpuContext.forWindows()));
+    GpuPresenter.Hold hold = GpuPresenter.hold();
+    try {
+      GpuRenderer second = new GpuRenderer(GpuContext.forWindows());
+      Image a = Image.of(Examples.photo(64, 48));
+      Image b = Image.of(Examples.photo(48, 64));
+      first.render(scene(El.image(a).absolute(0, 0)), 120, 120, 1);
+      second.render(scene(El.image(b).absolute(0, 0)), 120, 120, 1);
+      first.close();
+      context[0].release();
+      assertEquals(b.bytes(), context[0].imageBytes(), "only b, which the second still shows");
+
+      Device device = context[0].device(null);
+      int pipelines = context[0].pipelines();
+      second.close();
+      context[0].release();
+      assertFalse(context[0].isClosed(), "the hold keeps it");
+      assertEquals(0, context[0].imagesResident());
+
+      assertSame(context[0], GpuContext.forWindows());
+      GpuRenderer third = new GpuRenderer(context[0]);
+      assertSame(device, context[0].device(null));
+      third.render(scene(El.image(a).absolute(0, 0)), 120, 120, 1);
+      assertEquals(pipelines, context[0].pipelines(), "nothing compiled again");
+      third.close();
+      context[0].release();
+      hold.close();
+      assertTrue(context[0].isClosed());
+    } finally {
+      hold.close();
+      while (!context[0].isClosed()) { // the thread's windows' context must not outlive the test
+        context[0].release();
+      }
     }
   }
 

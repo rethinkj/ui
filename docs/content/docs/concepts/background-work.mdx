@@ -23,7 +23,7 @@ Pass state methods as the start, success, and failure handlers:
 - `app.background(name, compute, onResult, onFailure)` runs `compute` on a virtual thread, then delivers the result to `onResult` or any thrown exception to `onFailure` on the app thread.
 - It returns a [`Work`](/api/com/rethinkj/ui/Work.html) handle. Calling `work.cancel()` interrupts the worker thread and prevents `onResult` or `onFailure` from running (even if a result was already queued).
 - Pass only immutable values or thread-safe resources (like a query string or connection) into `compute` — never touch app state or `El` objects from the background thread.
-- Background virtual threads are daemon threads and do not prevent the JVM from exiting.
+- Background threads are virtual by default, so they do not prevent the JVM from exiting.
 
 ## Report progress
 
@@ -69,6 +69,10 @@ Create a lane once with `app.lane(name)` and store it in your state. A lane prov
 ```
 
 `app.after(seconds, action)` runs `action` on the first frame at or after the delay on the app clock. In a desktop window it wakes automatically; in a headless script it triggers when `advance` reaches that time.
+
+## Shutting down and custom threads
+
+Call `app.shutdown()` on the app thread when tearing down an `App` to cancel and interrupt all running and queued background and lane work, drop pending `App.after` timers and queued tasks, and detach `App.onPost`. After `shutdown()`, no `onResult`, `onProgress`, `onFailure`, or `Work.onEnd` handler runs, and calling `shutdown()` again does nothing. To control how background and lane threads are created (for example, custom naming or context propagation), call `app.threadFactory(factory)` on the app thread before starting work; pass `null` to restore the default virtual threads.
 
 ## Testing background work in scripts
 
