@@ -571,10 +571,7 @@ final class Flexbox {
     itemCount = 0;
     int childCount = node.children.length;
     if (items.length < childCount) {
-      int capacity = childCount <= MAX_POOLED_ITEMS
-          ? Math.min(Math.max(childCount, Math.max(8, items.length * 2)), MAX_POOLED_ITEMS)
-          : childCount;
-      items = Arrays.copyOf(items, capacity);
+      items = Arrays.copyOf(items, childCount);
     }
     for (Node child : node.children) {
       if (child.style.position != Style.Position.ABSOLUTE
@@ -756,12 +753,7 @@ final class Flexbox {
 
   private void addLine(int start, int end) {
     if (lineCount == lines.length) {
-      int capacity = lines.length == 0
-          ? 4
-          : lineCount < MAX_POOLED_LINES
-              ? Math.min(lines.length * 2, MAX_POOLED_LINES)
-              : lines.length * 2;
-      lines = Arrays.copyOf(lines, capacity);
+      lines = Arrays.copyOf(lines, Math.max(4, lines.length * 2));
     }
     Line line = lines[lineCount];
     if (line == null) {
