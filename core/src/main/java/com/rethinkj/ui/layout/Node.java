@@ -3,6 +3,7 @@ package com.rethinkj.ui.layout;
 import static com.rethinkj.ui.layout.Maybe.clamp;
 import static com.rethinkj.ui.layout.Maybe.definite;
 import static com.rethinkj.ui.layout.Maybe.or;
+import static com.rethinkj.ui.layout.Maybe.resolveOrZero;
 import static com.rethinkj.ui.layout.Maybe.size;
 import static com.rethinkj.ui.layout.Maybe.some;
 
@@ -65,9 +66,21 @@ final class Node {
   float y;
   float width;
   float height;
-  Edges padding;
-  Edges border;
-  Edges margin;
+
+  /** Padding, border and margin as the latest full layout resolved them, auto margins as zero. */
+  float paddingLeft;
+
+  float paddingTop;
+  float paddingRight;
+  float paddingBottom;
+  float borderLeft;
+  float borderTop;
+  float borderRight;
+  float borderBottom;
+  float marginLeft;
+  float marginTop;
+  float marginRight;
+  float marginBottom;
 
   private In performed;
   private Out performedOut;
@@ -115,13 +128,23 @@ final class Node {
         return out;
       }
     }
-    Out out = children.length == 0 ? leaf(in) : new Flexbox(this, in).layout();
+    Out out = children.length == 0 ? leaf(in) : Flexbox.layout(this, in);
     if (in.perform) {
       performed = in;
       performedOut = out;
-      padding = Edges.padding(style, in.parentWidth);
-      border = Edges.border(style, in.parentWidth);
-      margin = Edges.margin(style, in.parentWidth);
+      float parentWidth = in.parentWidth;
+      paddingLeft = resolveOrZero(style.paddingLeft, parentWidth);
+      paddingTop = resolveOrZero(style.paddingTop, parentWidth);
+      paddingRight = resolveOrZero(style.paddingRight, parentWidth);
+      paddingBottom = resolveOrZero(style.paddingBottom, parentWidth);
+      borderLeft = resolveOrZero(style.borderLeft, parentWidth);
+      borderTop = resolveOrZero(style.borderTop, parentWidth);
+      borderRight = resolveOrZero(style.borderRight, parentWidth);
+      borderBottom = resolveOrZero(style.borderBottom, parentWidth);
+      marginLeft = resolveOrZero(style.marginLeft, parentWidth);
+      marginTop = resolveOrZero(style.marginTop, parentWidth);
+      marginRight = resolveOrZero(style.marginRight, parentWidth);
+      marginBottom = resolveOrZero(style.marginBottom, parentWidth);
     } else {
       if (measured == null) {
         measured = new HashMap<>();
@@ -139,10 +162,11 @@ final class Node {
     Style s = style;
     float parentWidth = in.parentWidth;
     float parentHeight = in.parentHeight;
-    Edges padding = Edges.padding(s, parentWidth);
-    Edges border = Edges.border(s, parentWidth);
-    float edgesWidth = padding.horizontal() + border.horizontal();
-    float edgesHeight = padding.vertical() + border.vertical();
+    float paddingTop = resolveOrZero(s.paddingTop, parentWidth);
+    float borderTop = resolveOrZero(s.borderTop, parentWidth);
+    float edgesWidth = Edges.width(s, parentWidth);
+    float edgesHeight = (paddingTop + resolveOrZero(s.paddingBottom, parentWidth))
+        + (borderTop + resolveOrZero(s.borderBottom, parentWidth));
 
     float nodeWidth = in.knownWidth;
     float nodeHeight = in.knownHeight;
@@ -209,7 +233,7 @@ final class Node {
           measure.measure(knownWidth, knownHeight, availableWidth, availableHeight);
       contentWidth = content.width();
       contentHeight = content.height();
-      baseline = padding.top() + border.top() + content.baseline();
+      baseline = paddingTop + borderTop + content.baseline();
     }
 
     float width = clamp(or(nodeWidth, contentWidth + insetWidth), minWidth, maxWidth);

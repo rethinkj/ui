@@ -5,47 +5,39 @@ import static com.rethinkj.ui.layout.Maybe.resolveOrZero;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 
-/** Four resolved edge widths. Percentages on all four sides refer to the parent's width. */
-record Edges(float left, float top, float right, float bottom) {
+/**
+ * Resolved edge widths. Percentages on all four sides refer to the parent's width.
+ */
+final class Edges {
 
-  static Edges padding(Style s, float parentWidth) {
-    return new Edges(
-        resolveOrZero(s.paddingLeft, parentWidth),
-        resolveOrZero(s.paddingTop, parentWidth),
-        resolveOrZero(s.paddingRight, parentWidth),
-        resolveOrZero(s.paddingBottom, parentWidth));
+  private Edges() {}
+
+  /** Horizontal padding plus border width. */
+  static float width(Style s, float parentWidth) {
+    return (resolveOrZero(s.paddingLeft, parentWidth) + resolveOrZero(s.paddingRight, parentWidth))
+        + (resolveOrZero(s.borderLeft, parentWidth) + resolveOrZero(s.borderRight, parentWidth));
   }
 
-  static Edges border(Style s, float parentWidth) {
-    return new Edges(
-        resolveOrZero(s.borderLeft, parentWidth),
-        resolveOrZero(s.borderTop, parentWidth),
-        resolveOrZero(s.borderRight, parentWidth),
-        resolveOrZero(s.borderBottom, parentWidth));
-  }
-
-  /** Auto margins count as zero. */
-  static Edges margin(Style s, float parentWidth) {
-    return new Edges(
-        resolveOrZero(s.marginLeft, parentWidth),
-        resolveOrZero(s.marginTop, parentWidth),
-        resolveOrZero(s.marginRight, parentWidth),
-        resolveOrZero(s.marginBottom, parentWidth));
-  }
-
-  float horizontal() {
-    return left + right;
-  }
-
-  float vertical() {
-    return top + bottom;
+  /** Vertical padding plus border height. */
+  static float height(Style s, float parentWidth) {
+    return (resolveOrZero(s.paddingTop, parentWidth) + resolveOrZero(s.paddingBottom, parentWidth))
+        + (resolveOrZero(s.borderTop, parentWidth) + resolveOrZero(s.borderBottom, parentWidth));
   }
 
   /**
    * By {@link Side#ordinal()}: the edges inside the box {@code (x, y, width, height)} in window
    * coordinates, each as wide as rounding both its sides leaves it, as layout rounds the boxes.
    */
-  float[] bySide(float x, float y, float width, float height, boolean round) {
+  static float[] bySide(
+      float left,
+      float top,
+      float right,
+      float bottom,
+      float x,
+      float y,
+      float width,
+      float height,
+      boolean round) {
     float[] out = new float[4];
     out[Side.TOP.ordinal()] = span(y, top, round);
     out[Side.BOTTOM.ordinal()] = span(y + height - bottom, bottom, round);
