@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,6 +14,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.foreign.Arena;
 import java.lang.foreign.ValueLayout;
+import java.lang.ref.Reference;
+import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -47,24 +50,78 @@ class FontTest {
    * they go once two frames have not used them.
    */
   @Test
-  void keepsTheRunsOfTheLastFrameBeyondTheCacheSize() {
+  void keepsTheRunsOfTheLastFrameBeyondTheCacheSize() throws IOException {
     TextLibraries.assumeLoaded();
-    Font font = Font.sans();
+    Atlas atlas = new Atlas();
+    Font font = Font.of(defaultFontBytes("Inter-Regular.ttf")); // a cache of its own
     GlyphRun[] lines = new GlyphRun[2000];
     for (int i = 0; i < lines.length; i++) {
       lines[i] = font.shape("kept line " + i, 14, 1);
     }
-    Font.nextFrame();
+    atlas.nextFrame();
     for (int i = 0; i < lines.length; i++) {
       assertSame(lines[i], font.shape("kept line " + i, 14, 1), "line " + i);
     }
     for (int frame = 0; frame < 2; frame++) {
-      Font.nextFrame();
+      atlas.nextFrame();
       for (int i = 0; i < lines.length; i++) {
         font.shape("other line " + frame + " " + i, 14, 1);
       }
     }
     assertFalse(font.shaped("kept line"));
+    font.close();
+  }
+
+  @Test
+  void anotherWindowShapingTwoFramesKeepsTheRunsOfThisOne() throws IOException {
+    TextLibraries.assumeLoaded();
+    Atlas first = new Atlas();
+    Atlas second = new Atlas();
+    Font font = Font.of(defaultFontBytes("Inter-Regular.ttf")); // a cache of its own
+    GlyphRun[] firstLines = new GlyphRun[2000];
+    for (int i = 0; i < firstLines.length; i++) {
+      firstLines[i] = font.shape("window a line " + i, 14, 1);
+    }
+    first.nextFrame();
+    for (int i = 0; i < firstLines.length; i++) {
+      font.shape("window a line " + i, 14, 1); // the second window shows them too, then moves on
+    }
+    second.nextFrame();
+    for (int frame = 0; frame < 2; frame++) {
+      for (int i = 0; i < 2000; i++) {
+        font.shape("window b " + frame + " line " + i, 14, 1);
+      }
+      second.nextFrame();
+    }
+    for (int i = 0; i < firstLines.length; i++) {
+      assertSame(firstLines[i], font.shape("window a line " + i, 14, 1), "line " + i);
+    }
+    Reference.reachabilityFence(first);
+    Reference.reachabilityFence(second);
+    font.close();
+  }
+
+  @Test
+  void closedFallbackFontAndItsDerivedChainCanBeCollected() {
+    TextLibraries.assumeLoaded();
+    List<WeakReference<Font>> refs = deriveAndCloseCustomFallback();
+    WeakReference<Font> customRef = refs.get(0);
+    WeakReference<Font> chainRef = refs.get(1);
+    for (int attempt = 0;
+        attempt < 50 && (customRef.get() != null || chainRef.get() != null);
+        attempt++) {
+      System.gc();
+    }
+    assertNull(customRef.get(), "closed custom font should be collected");
+    assertNull(chainRef.get(), "derived fallback chain should be collected");
+  }
+
+  private static List<WeakReference<Font>> deriveAndCloseCustomFallback() {
+    Font custom = Font.resource(FontTest.class, "/fonts/NotoSansHebrew-Regular.ttf");
+    Font chain = Font.sans().withFallback(custom);
+    chain.shape("ab שלום", 14, 1);
+    custom.close();
+    return List.of(new WeakReference<>(custom), new WeakReference<>(chain));
   }
 
   @Test

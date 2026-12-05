@@ -319,6 +319,7 @@ public final class Atlas {
   // In access order: the least recently used first.
   private final LinkedHashMap<Object, Entry> entries = new LinkedHashMap<>(256, 0.75f, true);
   private long frame;
+  volatile Font.Frame shaped;
 
   /** Pages of {@link #PAGE_SIZE} texels, up to 16 MiB of them and 16384 glyphs. */
   public Atlas() {
@@ -345,12 +346,13 @@ public final class Atlas {
 
   /**
    * Starts a frame: glyphs used before may be evicted from now on, those used after this call not
-   * until the next one. A scene calls this when it is built. It also starts a frame of the fonts'
-   * caches of shaped runs, which keep the runs of the last two frames that shaped text.
+   * until the next one. A scene calls this when it is built. It also hands the current frame of the
+   * fonts' caches of shaped runs to this atlas, so those runs stay cached until this atlas shapes
+   * another frame or is collected.
    */
   public void nextFrame() {
     frame++;
-    Font.nextFrame();
+    Font.nextFrame(this);
   }
 
   /**
