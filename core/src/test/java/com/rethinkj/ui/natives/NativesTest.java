@@ -314,6 +314,94 @@ class NativesTest {
         () -> natives.find("vulkan"), "There is no native library 'vulkan'", "lists first, second");
   }
 
+  @Test
+  void findsDefaultSharedStoresForLinuxAndEnvOverride() {
+    String home = temp.resolve("home").toString();
+    Path custom = temp.resolve("custom-store");
+    Path xdgData = temp.resolve("xdg-data");
+
+    assertEquals(
+        List.of(
+            custom,
+            Path.of("/usr/lib/rethinkj-ui/natives"),
+            xdgData.resolve("rethinkj-ui/natives")),
+        Natives.defaultStores(
+            "linux-x64",
+            Map.of(Natives.STORE_ENV, custom.toString(), "XDG_DATA_HOME", xdgData.toString())::get,
+            home));
+
+    // Relative XDG_DATA_HOME is ignored per the XDG base directory specification.
+    assertEquals(
+        List.of(
+            Path.of("/usr/lib/rethinkj-ui/natives"),
+            temp.resolve("home/.local/share/rethinkj-ui/natives")),
+        Natives.defaultStores("linux-x64", Map.of("XDG_DATA_HOME", "relative")::get, home));
+
+    assertEquals(
+        List.of(custom),
+        Natives.defaultStores(
+            "windows-x64", Map.of(Natives.STORE_ENV, custom.toString())::get, home));
+    assertEquals(List.of(), Natives.defaultStores("windows-x64", _ -> null, home));
+    assertEquals(List.of(), Natives.defaultStores(null, _ -> null, home));
+  }
+
+  @Test
+  void reusesMatchingSharedStoreForClassPathWithoutTouchingCache() throws IOException {
+    ClassLoader module = module(temp.resolve("jar"));
+    Manifest expected = manifest(temp.resolve("jar"));
+    Path storeRoot = temp.resolve("shared-store");
+    Path sharedFolder = Files.createDirectories(storeRoot.resolve(expected.folderName()));
+    Path jarNatives = temp.resolve("jar").resolve(Natives.RESOURCES + "linux-x64");
+    Files.copy(jarNatives.resolve(Natives.MANIFEST), sharedFolder.resolve(Natives.MANIFEST));
+    Files.copy(jarNatives.resolve("first.so"), sharedFolder.resolve("first.so"));
+    Files.copy(jarNatives.resolve("second.so"), sharedFolder.resolve("second.so"));
+
+    // Even when cache is null (or unwritable), the matching shared store is used directly.
+    Natives natives = new Natives("Linux", "amd64", null, null, List.of(storeRoot), module);
+    assertEquals(sharedFolder, natives.prepare());
+  }
+
+  @Test
+  void packagedAppReusesSharedStoreOnlyWhenHashAndSizesMatch() throws IOException {
+    module(temp.resolve("jar"));
+    Path appDir = temp.resolve("jar").resolve(Natives.RESOURCES + "linux-x64");
+    Manifest expected = manifest(temp.resolve("jar"));
+    Path storeRoot = temp.resolve("shared-store");
+    Path sharedFolder = Files.createDirectories(storeRoot.resolve(expected.folderName()));
+    Files.copy(appDir.resolve(Natives.MANIFEST), sharedFolder.resolve(Natives.MANIFEST));
+    Files.copy(appDir.resolve("first.so"), sharedFolder.resolve("first.so"));
+    Files.copy(appDir.resolve("second.so"), sharedFolder.resolve("second.so"));
+
+    // Exact match -> packaged app shares the store folder (same OS inode across apps).
+    Natives matched =
+        new Natives("Linux", "amd64", appDir, temp.resolve("cache"), List.of(storeRoot), nothing());
+    assertEquals(sharedFolder, matched.prepare());
+
+    // If the packaged app's binary was signed/patched (different size), keep using appDir.
+    Files.writeString(appDir.resolve("first.so"), "signed by packager with different length");
+    Natives patched =
+        new Natives("Linux", "amd64", appDir, temp.resolve("cache"), List.of(storeRoot), nothing());
+    assertEquals(appDir, patched.prepare());
+  }
+
+  @Test
+  void ignoresSharedStoreWithMismatchedHashOrMissingFiles() throws IOException {
+    ClassLoader module = module(temp.resolve("jar"));
+    Manifest expected = manifest(temp.resolve("jar"));
+    Path storeRoot = temp.resolve("shared-store");
+    Path incomplete = Files.createDirectories(storeRoot.resolve(expected.folderName()));
+    Path jarNatives = temp.resolve("jar").resolve(Natives.RESOURCES + "linux-x64");
+    Files.copy(jarNatives.resolve(Natives.MANIFEST), incomplete.resolve(Natives.MANIFEST));
+    Files.copy(jarNatives.resolve("first.so"), incomplete.resolve("first.so"));
+    // second.so intentionally missing -> must fall back to cache unpack.
+
+    Path cache = temp.resolve("cache");
+    Natives natives = new Natives("Linux", "amd64", null, cache, List.of(storeRoot), module);
+    Path resolved = natives.prepare();
+    assertEquals(cache.resolve(expected.folderName()), resolved);
+    assertUnpacked(resolved);
+  }
+
   private static Natives natives(ClassLoader module, Path cache) {
     return new Natives("Linux", "amd64", null, cache, module);
   }

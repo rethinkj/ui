@@ -24,11 +24,14 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 
 /**
@@ -58,6 +61,13 @@ import java.util.function.UnaryOperator;
  *       Linux.
  * </ul>
  *
+ * <p>On Linux, before unpacking into the cache or loading from a packaged app's {@value
+ * #DIR_PROPERTY} folder, {@code Natives} checks read-only shared stores for a subfolder matching
+ * the exact manifest hash ({@code <platform>-<hash>}): {@code $RETHINKJ_UI_NATIVES_STORE} (if set),
+ * {@code /usr/lib/rethinkj-ui/natives}, and {@code $XDG_DATA_HOME/rethinkj-ui/natives} (by default
+ * {@code ~/.local/share/rethinkj-ui/natives}). When the exact hash and file sizes match, processes
+ * share the same library files in the OS page cache without version conflicts.
+ *
  * <p>Loaded libraries stay loaded for the life of the process. Nothing is read or loaded before
  * the first {@link #lookup}, so rendering without a window never touches a library. Every failure
  * is an {@link UnsatisfiedLinkError} whose message says what is wrong and what to do.
@@ -66,10 +76,12 @@ public final class Natives {
 
   public static final String DIR_PROPERTY = "rethinkj.ui.natives.dir";
   public static final String CACHE_PROPERTY = "rethinkj.ui.natives.cache";
+  public static final String STORE_ENV = "RETHINKJ_UI_NATIVES_STORE";
 
   static final String RESOURCES = "META-INF/rethinkj-ui/natives/";
   static final String MANIFEST = "manifest.txt";
   static final List<String> PLATFORMS = List.of("windows-x64", "linux-x64");
+  private static final Path LINUX_SYSTEM_STORE = Path.of("/usr/lib/rethinkj-ui/natives");
 
   /** {@code void *dlopen(const char *file, int mode)} and {@code char *dlerror(void)}. */
   private static final FunctionDescriptor DLOPEN =
@@ -85,6 +97,7 @@ public final class Natives {
   private final String platform;
   private final Path dir;
   private final Path cache;
+  private final List<Path> stores;
   private final ClassLoader resources;
 
   private final Map<String, SymbolLookup> loaded = new HashMap<>();
@@ -97,11 +110,36 @@ public final class Natives {
    * @param resources where to find the natives module
    */
   Natives(String osName, String osArch, Path dir, Path cache, ClassLoader resources) {
+    this(osName, osArch, dir, cache, List.of(), resources);
+  }
+
+  /**
+   * @param dir the folder to load from instead of the class path, or null
+   * @param cache the cache folder to unpack into, or null if there is none
+   * @param stores read-only content-addressed shared store roots checked by manifest hash
+   * @param resources where to find the natives module
+   */
+  Natives(
+      String osName,
+      String osArch,
+      Path dir,
+      Path cache,
+      List<Path> stores,
+      ClassLoader resources) {
     this.osName = osName;
     this.osArch = osArch;
     this.platform = platform(osName, osArch);
     this.dir = dir == null ? null : dir.toAbsolutePath();
     this.cache = cache == null ? null : cache.toAbsolutePath();
+    List<Path> normalizedStores = new ArrayList<>();
+    if (stores != null) {
+      for (Path store : stores) {
+        if (store != null) {
+          normalizedStores.add(store.toAbsolutePath());
+        }
+      }
+    }
+    this.stores = List.copyOf(normalizedStores);
     this.resources = resources;
   }
 
@@ -130,13 +168,15 @@ public final class Natives {
     if (system == null) {
       String osName = System.getProperty("os.name", "");
       String osArch = System.getProperty("os.arch", "");
+      String platform = platform(osName, osArch);
+      String home = System.getProperty("user.home");
       Path cache = property(CACHE_PROPERTY);
       if (cache == null) {
-        String home = System.getProperty("user.home");
-        cache = defaultCache(platform(osName, osArch), System::getenv, home);
+        cache = defaultCache(platform, System::getenv, home);
       }
       Path dir = property(DIR_PROPERTY);
-      system = new Natives(osName, osArch, dir, cache, Natives.class.getClassLoader());
+      List<Path> stores = defaultStores(platform, System::getenv, home);
+      system = new Natives(osName, osArch, dir, cache, stores, Natives.class.getClassLoader());
     }
     return system;
   }
@@ -177,8 +217,9 @@ public final class Natives {
     }
     if (dir != null) {
       Manifest read = fromFolder();
+      Path shared = findShared(read, dir);
       manifest = read;
-      folder = dir;
+      folder = shared != null ? shared : dir;
       return folder;
     }
     if (platform == null) {
@@ -192,6 +233,12 @@ public final class Natives {
           null);
     }
     Manifest read = fromClassPath();
+    Path shared = findShared(read, null);
+    if (shared != null) {
+      manifest = read;
+      folder = shared;
+      return folder;
+    }
     if (cache == null) {
       throw error(
           "There is no folder to unpack the native libraries into, because neither"
@@ -204,6 +251,69 @@ public final class Natives {
     manifest = read;
     folder = target;
     return folder;
+  }
+
+  /**
+   * Returns a matching {@code <store>/<platform>-<hash>} folder when a shared store already holds
+   * the exact library set described by {@code read}, or {@code null} otherwise.
+   */
+  private Path findShared(Manifest read, Path referenceDir) {
+    if (stores.isEmpty()) {
+      return null;
+    }
+    String expectedFolder = read.folderName();
+    for (Path store : stores) {
+      Path candidate = store.resolve(expectedFolder);
+      if (referenceDir != null && candidate.equals(referenceDir)) {
+        return candidate;
+      }
+      if (matchesStoreFolder(candidate, read, expectedFolder, referenceDir)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  private boolean matchesStoreFolder(
+      Path candidate, Manifest expected, String expectedFolder, Path referenceDir) {
+    Path candidateManifest = candidate.resolve(MANIFEST);
+    if (!Files.isRegularFile(candidateManifest)) {
+      return false;
+    }
+    Manifest stored;
+    try {
+      stored = Manifest.parse(Files.readString(candidateManifest), candidateManifest.toString());
+    } catch (IOException | IllegalArgumentException _) {
+      return false;
+    }
+    if (!stored.folderName().equals(expectedFolder)) {
+      return false;
+    }
+    for (Library library : expected.libraries()) {
+      Path file = candidate.resolve(library.file());
+      if (!Files.isRegularFile(file)) {
+        return false;
+      }
+      if (referenceDir != null) {
+        if (!hasSameSize(file, referenceDir.resolve(library.file()))) {
+          return false;
+        }
+      } else {
+        long expectedSize = size(library);
+        if (expectedSize >= 0 && !hasSize(file, expectedSize)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  private static boolean hasSameSize(Path a, Path b) {
+    try {
+      return Files.size(a) == Files.size(b);
+    } catch (IOException _) {
+      return false;
+    }
   }
 
   private Manifest fromFolder() {
@@ -584,6 +694,37 @@ public final class Natives {
       }
     }
     return base == null ? null : base.resolve("rethinkj-ui").resolve("natives");
+  }
+
+  /**
+   * Read-only shared store roots checked by exact manifest hash before unpacking or loading a
+   * packaged app's private copy: {@value #STORE_ENV}, {@code /usr/lib/rethinkj-ui/natives}, and
+   * {@code $XDG_DATA_HOME/rethinkj-ui/natives} (or {@code ~/.local/share/rethinkj-ui/natives}) on
+   * Linux.
+   */
+  static List<Path> defaultStores(String platform, UnaryOperator<String> env, String userHome) {
+    if (platform == null) {
+      return List.of();
+    }
+    Set<Path> result = new LinkedHashSet<>();
+    Path envStore = absolute(env.apply(STORE_ENV));
+    if (envStore != null) {
+      result.add(envStore);
+    }
+    if (platform.startsWith("linux-")) {
+      result.add(LINUX_SYSTEM_STORE);
+      Path dataHome = absolute(env.apply("XDG_DATA_HOME"));
+      if (dataHome == null) {
+        Path home = absolute(userHome);
+        if (home != null) {
+          dataHome = home.resolve(".local").resolve("share");
+        }
+      }
+      if (dataHome != null) {
+        result.add(dataHome.resolve("rethinkj-ui").resolve("natives"));
+      }
+    }
+    return List.copyOf(result);
   }
 
   private static Path absolute(String path) {
