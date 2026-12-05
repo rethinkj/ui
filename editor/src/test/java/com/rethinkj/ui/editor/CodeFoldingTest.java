@@ -277,6 +277,35 @@ class CodeFoldingTest {
   }
 
   @Test
+  void deletedCustomFoldDoesNotMoveOntoTheNextStatement() {
+    customFoldAfterHostDeletion(0, List.of());
+  }
+
+  @Test
+  void survivingCustomFoldMovesWithItsStatementAfterHostDeletion() {
+    customFoldAfterHostDeletion(3, List.of(new El.Fold(0, 2)));
+  }
+
+  private static void customFoldAfterHostDeletion(int firstLine, List<El.Fold> expected) {
+    String first = "SELECT id,\n  total\nFROM orders;\n";
+    String second = "SELECT id,\n  name\nFROM customers;";
+    Doc doc = new Doc(first + second);
+    doc.editor.foldRanges(List.of(new El.Fold(0, 2), new El.Fold(3, 5)));
+    El.Fold folded = new El.Fold(firstLine, firstLine + 2);
+    doc.editor.folds(List.of(folded));
+    App<Doc> app = app(doc, QUOTED);
+    app.resize(420, 240, 1);
+    app.frame();
+    assertEquals(List.of(folded), doc.editor.folds());
+
+    doc.text = second;
+    doc.editor.foldRanges(List.of(new El.Fold(0, 2)));
+    app.invalidate();
+    app.frame();
+    assertEquals(expected, doc.editor.folds());
+  }
+
+  @Test
   void customFoldRangesFoldNonBracketBlocks() throws IOException {
     Doc doc = new Doc("SELECT id,\n  total\nFROM orders\nWHERE total > 0;");
     doc.editor.foldRanges(List.of(new El.Fold(0, 3)));
