@@ -15,11 +15,11 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.ref.WeakReference;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * A TrueType or OpenType font, shaped with HarfBuzz and rasterized with FreeType. The
@@ -68,21 +67,22 @@ public final class Font implements AutoCloseable {
   private static final Font[] DEFAULT_FONTS = new Font[DEFAULT_FILES.length];
 
   /**
-   * Shaped runs kept per font, the least recently used dropped first, but none that the last two
-   * frames that shaped text used: a view that shapes more texts than this finds them again in its
-   * next rebuild. Runs are dropped when a new one is added.
+   * Shaped runs kept per font, the least recently used dropped first, except those of the current
+   * frame or of any reachable atlas's last frame that shaped text: a view that shapes more texts
+   * than this finds them again in its next rebuild. Runs are dropped when a new one is added.
    */
   private static final int CACHED_RUNS = 1024;
 
-  /** Shaped runs kept per font at most, even of the last two frames: a bound on the memory. */
+  /** Shaped runs kept per font at most, even when recent: a bound on the memory. */
   private static final int MAX_RUNS = 16_384;
 
-  /** The frame of the caches of shaped runs, counted from the first shape after each start. */
-  // shortcut: one count for every app, so another window that shapes text in two frames between
-  // two rebuilds of this one lets this one's runs go; count per app when several windows shape
-  // large views at once.
-  // Twice the frame, plus 1 once a frame has started: one value, so that both change at once.
-  private static final AtomicLong FRAME = new AtomicLong();
+  private static final Object FRAME_LOCK = new Object();
+
+  /**
+   * The current frame of the caches of shaped runs, handed to the atlas that calls {@link
+   * #nextFrame(Atlas)}.
+   */
+  private static volatile Frame frame = new Frame();
 
   /** Applied before the caller's features, so that {@code +calt} turns contextual forms on. */
   private static final String DEFAULT_FEATURES = "-calt";
@@ -110,7 +110,7 @@ public final class Font implements AutoCloseable {
   private final Font base;
   private final List<Font> fallback; // fonts with native objects, tried in order after base
   private final boolean system; // whether the system's fonts come after those
-  private final Map<List<Object>, Font> derived = new HashMap<>(); // of a base: its chains
+  private final List<WeakReference<Font>> derived = new ArrayList<>(); // of a base: its chains
   private final int styleFlags; // FreeType's bold and italic flags
   private final Arena arena;
   private final MemorySegment face;
@@ -161,14 +161,35 @@ public final class Font implements AutoCloseable {
 
   private record Key(String text, float size, float pixelSize, List<String> features) {}
 
-  /** A cached run and the frame it was last used in. */
+  /** One frame of shaping, owned by the atlas that ends it via {@link #nextFrame(Atlas)}. */
+  static final class Frame {
+    private volatile WeakReference<Atlas> atlas; // null while current
+    private volatile boolean used;
+
+    /** Whether runs from this frame are still recent: current, or their atlas's last shaped frame. */
+    boolean recent() {
+      WeakReference<Atlas> ref = atlas;
+      if (ref == null) {
+        return true;
+      }
+      Atlas owner = ref.get();
+      return owner != null && owner.shaped == this;
+    }
+  }
+
+  /** A cached run and the last two frames it was used in, which may be of two windows. */
   private static final class Shaped {
     final GlyphRun run;
-    long used;
+    Frame used;
+    Frame before;
 
-    Shaped(GlyphRun run, long used) {
+    Shaped(GlyphRun run, Frame used) {
       this.run = run;
       this.used = used;
+    }
+
+    boolean recent() {
+      return used.recent() || before != null && before.recent();
     }
   }
 
@@ -320,8 +341,8 @@ public final class Font implements AutoCloseable {
    * cluster of a text is drawn by the first of these fonts that has all its characters, at the
    * same size and on the same baseline; see {@link #shape}. Metrics, and so the height of a line,
    * stay this font's. A font in {@code fonts} that falls back itself brings its fallbacks along,
-   * after it. The result is the same object for the same arguments, so that it keeps the shaped
-   * runs of earlier calls; it owns nothing and closing it does nothing.
+   * after it. The result is the same object for the same arguments while that object is in use, so
+   * that it keeps the shaped runs of earlier calls; it owns nothing and closing it does nothing.
    *
    * @throws IllegalStateException if this font is closed
    */
@@ -416,8 +437,18 @@ public final class Font implements AutoCloseable {
     }
     synchronized (this) {
       checkOpen();
-      return derived.computeIfAbsent(
-          List.of(fallback, system), k -> new Font(this, fallback, system));
+      Iterator<WeakReference<Font>> it = derived.iterator();
+      while (it.hasNext()) {
+        Font existing = it.next().get();
+        if (existing == null) {
+          it.remove();
+        } else if (existing.system == system && existing.fallback.equals(fallback)) {
+          return existing;
+        }
+      }
+      Font font = new Font(this, fallback, system);
+      derived.add(new WeakReference<>(font));
+      return font;
     }
   }
 
@@ -552,40 +583,48 @@ public final class Font implements AutoCloseable {
     Key key = new Key(text, size, size * scale, List.of(features));
     synchronized (this) {
       checkOpen();
-      long now = frame(); // in the monitor, so that the runs' frames grow in their LRU order
+      Frame now = frame; // in the monitor, so that the runs' frames follow LRU order
+      if (!now.used) {
+        now.used = true;
+      }
       Shaped shaped = runs.get(key);
       if (shaped == null) {
         shaped = new Shaped(shape(key), now);
         runs.put(key, shaped);
-        trim(now);
+        trim();
+      } else if (shaped.used != now) {
+        shaped.before = shaped.used;
+        shaped.used = now;
       }
-      shaped.used = now;
       return shaped.run;
     }
   }
 
   /**
-   * Starts a frame of the caches of shaped runs: runs not used since the frame before this one
-   * may be dropped from now on. {@link Atlas#nextFrame} calls this.
+   * Ends the current frame of the caches of shaped runs for {@code atlas} if any text was shaped in
+   * it, making that frame {@code atlas}'s last shaped frame and letting its previous one go. {@link
+   * Atlas#nextFrame} calls this.
    */
-  static void nextFrame() {
-    FRAME.getAndUpdate(frame -> frame | 1);
-  }
-
-  /** The current frame, moved on by the first shape after {@link #nextFrame}, not by idle frames. */
-  private static long frame() {
-    return FRAME.updateAndGet(frame -> frame + (frame & 1)) >> 1;
+  static void nextFrame(Atlas atlas) {
+    synchronized (FRAME_LOCK) {
+      Frame current = frame;
+      if (current.used) {
+        atlas.shaped = current;
+        current.atlas = new WeakReference<>(atlas);
+        frame = new Frame();
+      }
+    }
   }
 
   /**
    * Drops the least recently used runs beyond {@link #CACHED_RUNS}, but below {@link #MAX_RUNS}
-   * none used in this frame or the one before.
+   * none that are recent.
    */
-  private void trim(long now) {
+  private void trim() {
     Iterator<Shaped> eldest = runs.values().iterator();
     while (runs.size() > CACHED_RUNS) {
-      if (eldest.next().used >= now - 1 && runs.size() <= MAX_RUNS) {
-        return; // so is every run after it
+      if (eldest.next().recent() && runs.size() <= MAX_RUNS) {
+        return; // it keeps the runs after it, of other windows too, until MAX_RUNS
       }
       eldest.remove();
     }
