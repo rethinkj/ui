@@ -70,6 +70,10 @@ Create a lane once with `app.lane(name)` and store it in your state. A lane prov
 
 `app.after(seconds, action)` runs `action` on the first frame at or after the delay on the app clock. In a desktop window it wakes automatically; in a headless script it triggers when `advance` reaches that time.
 
+## Shutting down and custom threads
+
+Call `app.shutdown()` on the app thread when tearing down an `App` to cancel and interrupt all running and queued background and lane work, drop pending `App.after` timers and queued tasks, and detach `App.onPost`. After `shutdown()`, no `onResult`, `onProgress`, `onFailure`, or `Work.onEnd` handler runs, and calling `shutdown()` again does nothing. To control how background and lane threads are created (for example, custom naming or context propagation), call `app.threadFactory(factory)` on the app thread before starting work; pass `null` to restore the default virtual threads.
+
 ## Testing background work in scripts
 
 Scripts do not sleep for real wall-clock time. Use `await` to wait for `App.background` tasks to finish and queue their callbacks for the next `frame`:
