@@ -48,8 +48,7 @@ import com.rethinkj.ui.Style.Align;
 import com.rethinkj.ui.Style.Content;
 import com.rethinkj.ui.layout.Node.In;
 import com.rethinkj.ui.layout.Node.Out;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
 
 /**
  * One run of the flexbox algorithm for one container and its direct children, following the steps
@@ -63,63 +62,103 @@ final class Flexbox {
   /** A length items may exceed their line by and still stay on it, far below a device pixel. */
   private static final float WRAP_SLACK = 1e-3f;
 
+  private static final int MAX_POOL_DEPTH = 64;
+  private static final int MAX_POOLED_ITEMS = 256;
+  private static final int MAX_POOLED_LINES = 256;
+
+  private static final ThreadLocal<Pool> POOL = ThreadLocal.withInitial(Pool::new);
+
+  private static final class Pool {
+    final Flexbox[] stack = new Flexbox[MAX_POOL_DEPTH];
+    int depth;
+  }
+
+  static Out layout(Node node, In in) {
+    Pool pool = POOL.get();
+    int depth = pool.depth;
+    Flexbox flexbox;
+    boolean pooled = depth < MAX_POOL_DEPTH;
+    if (pooled) {
+      flexbox = pool.stack[depth];
+      if (flexbox == null) {
+        flexbox = new Flexbox();
+        pool.stack[depth] = flexbox;
+      }
+      pool.depth = depth + 1;
+    } else {
+      flexbox = new Flexbox();
+    }
+    try {
+      flexbox.init(node, in);
+      return flexbox.layout();
+    } finally {
+      if (pooled) {
+        flexbox.release();
+        pool.depth = depth;
+      }
+    }
+  }
+
   // An item's node, style and limits go by the same names as the container's, which it reads
   // only as Flexbox.this where it needs them.
   @SuppressWarnings("java:S9396")
   private final class Item {
-    final Node node;
-    final Style s;
+    Node node;
+    Style s;
 
     /** {@code flex-shrink}, or 0 when an {@link El#scroll} area scrolls along the main axis. */
-    final float shrink;
+    float shrink;
 
     /** Width divided by height, or NaN. */
-    final float ratio;
+    float ratio;
 
     /** Padding plus border. */
-    final float edgesM;
+    float edgesM;
 
-    final float edgesC;
+    float edgesC;
 
     /** What {@code box-sizing: content-box} leaves out of the main size properties. */
-    final float boxM;
+    float boxM;
 
-    final float sizeM;
-    final float sizeC;
-    final float minM;
-    final float minC;
-    final float maxM;
-    final float maxC;
+    float sizeM;
+    float sizeC;
+    float minM;
+    float minC;
+    float maxM;
+    float maxC;
 
     // Minimum and maximum, each taken through the aspect ratio from the other axis when unset.
-    final float ratioMinM;
-    final float ratioMinC;
-    final float ratioMaxM;
-    final float ratioMaxC;
+    float ratioMinM;
+    float ratioMinC;
+    float ratioMaxM;
+    float ratioMaxC;
 
-    final Align align;
-    final boolean crossSizeIsAuto;
-    final boolean fitsCross; // fit-content across: measured as auto, never stretched
-    final boolean scrollsMain;
-    final boolean scrolls;
-    final boolean scrollsVertically;
+    Align align;
+    boolean crossSizeIsAuto;
+    boolean fitsCross; // fit-content across: measured as auto, never stretched
+    boolean scrollsMain;
+    boolean scrolls;
+    boolean scrollsVertically;
 
     /** The offset of {@code position: relative}. */
-    final float insetM;
+    float insetM;
 
-    final float insetC;
+    float insetC;
 
     /** The margins as resolved here, auto ones as zero, which may differ from the node's own. */
-    final Edges margin;
+    float marginLeft;
 
+    float marginTop;
+    float marginRight;
+    float marginBottom;
     float marginStartM;
     float marginEndM;
     float marginStartC;
     float marginEndC;
-    final boolean autoStartM;
-    final boolean autoEndM;
-    final boolean autoStartC;
-    final boolean autoEndC;
+    boolean autoStartM;
+    boolean autoEndM;
+    boolean autoStartC;
+    boolean autoEndC;
 
     boolean basisIsDefinite;
     float basis;
@@ -143,7 +182,7 @@ final class Flexbox {
     float offsetM;
     float offsetC;
 
-    Item(Node node) {
+    void init(Node node) {
       this.node = node;
       this.s = node.style;
       Style container = Flexbox.this.s;
@@ -158,10 +197,8 @@ final class Flexbox {
       float basisWidth = width(basisM, innerC);
       float basisHeight = height(basisM, innerC);
 
-      Edges padding = Edges.padding(s, innerWidth);
-      Edges border = Edges.border(s, innerWidth);
-      float edgesWidth = padding.horizontal() + border.horizontal();
-      float edgesHeight = padding.vertical() + border.vertical();
+      float edgesWidth = Edges.width(s, innerWidth);
+      float edgesHeight = Edges.height(s, innerWidth);
       boolean contentBox = s.boxSizing == Style.BoxSizing.CONTENT_BOX;
       float boxWidth = contentBox ? edgesWidth : 0;
       float boxHeight = contentBox ? edgesHeight : 0;
@@ -207,15 +244,43 @@ final class Flexbox {
       insetM = main(insetX, insetY);
       insetC = cross(insetX, insetY);
 
-      margin = Edges.margin(s, innerWidth);
-      marginStartM = isRow ? margin.left() : margin.top();
-      marginEndM = isRow ? margin.right() : margin.bottom();
-      marginStartC = isRow ? margin.top() : margin.left();
-      marginEndC = isRow ? margin.bottom() : margin.right();
+      marginLeft = resolveOrZero(s.marginLeft, innerWidth);
+      marginTop = resolveOrZero(s.marginTop, innerWidth);
+      marginRight = resolveOrZero(s.marginRight, innerWidth);
+      marginBottom = resolveOrZero(s.marginBottom, innerWidth);
+      marginStartM = isRow ? marginLeft : marginTop;
+      marginEndM = isRow ? marginRight : marginBottom;
+      marginStartC = isRow ? marginTop : marginLeft;
+      marginEndC = isRow ? marginBottom : marginRight;
       autoStartM = (isRow ? s.marginLeft : s.marginTop).isAuto();
       autoEndM = (isRow ? s.marginRight : s.marginBottom).isAuto();
       autoStartC = (isRow ? s.marginTop : s.marginLeft).isAuto();
       autoEndC = (isRow ? s.marginBottom : s.marginRight).isAuto();
+
+      basisIsDefinite = false;
+      basis = 0;
+      innerBasis = 0;
+      minimumM = 0;
+      hypotheticalM = 0;
+      hypotheticalOuterM = 0;
+      hypotheticalC = 0;
+      hypotheticalOuterC = 0;
+      targetM = 0;
+      targetC = 0;
+      outerTargetM = 0;
+      outerTargetC = 0;
+      frozen = false;
+      violation = 0;
+      contentFlexFraction = 0;
+      baseline = 0;
+      offsetM = 0;
+      offsetC = 0;
+    }
+
+    void clear() {
+      node = null;
+      s = null;
+      align = null;
     }
 
     float marginM() {
@@ -254,14 +319,16 @@ final class Flexbox {
   }
 
   private static final class Line {
-    final int start;
-    final int end;
+    int start;
+    int end;
     float cross;
     float offset;
 
-    Line(int start, int end) {
+    void init(int start, int end) {
       this.start = start;
       this.end = end;
+      this.cross = 0;
+      this.offset = 0;
     }
 
     int count() {
@@ -269,29 +336,35 @@ final class Flexbox {
     }
   }
 
-  private final Node node;
-  private final In in;
-  private final Style s;
+  private Node node;
+  private In in;
+  private Style s;
 
-  private final boolean isRow;
-  private final boolean isReverse;
-  private final boolean isWrap;
-  private final boolean isWrapReverse;
-  private final Align alignItems;
-  private final Content alignContent;
-  private final Content justifyContent;
+  private boolean isRow;
+  private boolean isReverse;
+  private boolean isWrap;
+  private boolean isWrapReverse;
+  private Align alignItems;
+  private Content alignContent;
+  private Content justifyContent;
 
-  private final Edges padding;
-  private final Edges border;
+  private float paddingLeft;
+  private float paddingTop;
+  private float paddingRight;
+  private float paddingBottom;
+  private float borderLeft;
+  private float borderTop;
+  private float borderRight;
+  private float borderBottom;
 
   /** Width and height of padding plus border. */
-  private final float edgesWidth;
+  private float edgesWidth;
 
-  private final float edgesHeight;
-  private final float minWidth;
-  private final float minHeight;
-  private final float maxWidth;
-  private final float maxHeight;
+  private float edgesHeight;
+  private float minWidth;
+  private float minHeight;
+  private float maxWidth;
+  private float maxHeight;
 
   private float minM;
   private float minC;
@@ -318,6 +391,7 @@ final class Flexbox {
   private float innerM;
 
   private float innerC;
+
   private boolean knownMainIsDefinite;
   private boolean hasDefiniteMain;
   private boolean hasDefiniteCross;
@@ -334,10 +408,14 @@ final class Flexbox {
   private float innerContainerM;
   private float innerContainerC;
 
-  private List<Item> items;
-  private List<Line> lines;
+  private Item[] items = new Item[0];
+  private int itemCount;
+  private Line[] lines = new Line[0];
+  private int lineCount;
 
-  Flexbox(Node node, In in) {
+  private Flexbox() {}
+
+  private void init(Node node, In in) {
     this.node = node;
     this.in = in;
     this.s = node.style;
@@ -352,10 +430,16 @@ final class Flexbox {
 
     float parentWidth = in.parentWidth();
     float parentHeight = in.parentHeight();
-    padding = Edges.padding(s, parentWidth);
-    border = Edges.border(s, parentWidth);
-    edgesWidth = padding.horizontal() + border.horizontal();
-    edgesHeight = padding.vertical() + border.vertical();
+    paddingLeft = resolveOrZero(s.paddingLeft, parentWidth);
+    paddingTop = resolveOrZero(s.paddingTop, parentWidth);
+    paddingRight = resolveOrZero(s.paddingRight, parentWidth);
+    paddingBottom = resolveOrZero(s.paddingBottom, parentWidth);
+    borderLeft = resolveOrZero(s.borderLeft, parentWidth);
+    borderTop = resolveOrZero(s.borderTop, parentWidth);
+    borderRight = resolveOrZero(s.borderRight, parentWidth);
+    borderBottom = resolveOrZero(s.borderBottom, parentWidth);
+    edgesWidth = (paddingLeft + paddingRight) + (borderLeft + borderRight);
+    edgesHeight = (paddingTop + paddingBottom) + (borderTop + borderBottom);
     boolean contentBox = s.boxSizing == Style.BoxSizing.CONTENT_BOX;
     float boxWidth = contentBox ? edgesWidth : 0;
     float boxHeight = contentBox ? edgesHeight : 0;
@@ -364,6 +448,56 @@ final class Flexbox {
     minHeight = size(s.minHeight, s.minWidth, parentHeight, parentWidth, ratio, false, boxHeight);
     maxWidth = size(s.maxWidth, s.maxHeight, parentWidth, parentHeight, ratio, true, boxWidth);
     maxHeight = size(s.maxHeight, s.maxWidth, parentHeight, parentWidth, ratio, false, boxHeight);
+
+    minM = 0;
+    minC = 0;
+    maxM = 0;
+    maxC = 0;
+    insetStartM = 0;
+    insetEndM = 0;
+    insetStartC = 0;
+    insetEndC = 0;
+    scrollbarM = 0;
+    scrollbarC = 0;
+    gapM = 0;
+    gapC = 0;
+    knownM = 0;
+    knownC = 0;
+    innerM = 0;
+    innerC = 0;
+    knownMainIsDefinite = false;
+    hasDefiniteMain = false;
+    hasDefiniteCross = false;
+    crossSpaceIsDefinite = false;
+    availableM = 0;
+    availableC = 0;
+    containerM = 0;
+    containerC = 0;
+    innerContainerM = 0;
+    innerContainerC = 0;
+    itemCount = 0;
+    lineCount = 0;
+  }
+
+  private void release() {
+    node = null;
+    in = null;
+    s = null;
+    alignItems = null;
+    alignContent = null;
+    justifyContent = null;
+    if (items.length > MAX_POOLED_ITEMS) {
+      items = new Item[0];
+    } else {
+      for (int i = 0; i < itemCount; i++) {
+        items[i].clear();
+      }
+    }
+    itemCount = 0;
+    if (lines.length > MAX_POOLED_LINES) {
+      lines = new Line[0];
+    }
+    lineCount = 0;
   }
 
   Out layout() {
@@ -434,11 +568,21 @@ final class Flexbox {
     constants(knownWidth, knownHeight);
 
     // 9.2 Line length determination
-    items = new ArrayList<>(node.children.length);
+    itemCount = 0;
+    int childCount = node.children.length;
+    if (items.length < childCount) {
+      items = Arrays.copyOf(items, childCount);
+    }
     for (Node child : node.children) {
       if (child.style.position != Style.Position.ABSOLUTE
           && child.style.display != Style.Display.NONE) {
-        items.add(new Item(child));
+        Item item = items[itemCount];
+        if (item == null) {
+          item = new Item();
+          items[itemCount] = item;
+        }
+        itemCount++;
+        item.init(child);
       }
     }
     availableM = some(knownM)
@@ -465,8 +609,8 @@ final class Flexbox {
     if (!in.perform() && in.axis() == (isRow ? HORIZONTAL : VERTICAL)) {
       return new Out(width(containerM, 0), height(containerM, 0), Float.NaN);
     }
-    for (Line line : lines) {
-      resolveFlexibleLengths(line);
+    for (int i = 0; i < lineCount; i++) {
+      resolveFlexibleLengths(lines[i]);
     }
 
     // 9.4 Cross size determination
@@ -506,10 +650,10 @@ final class Flexbox {
     // A box that scrolls vertically keeps room for a vertical scrollbar, which takes up width.
     float scrollbarWidth = s.overflowY == Style.Overflow.SCROLL ? s.scrollbarWidth : 0;
     float scrollbarHeight = s.overflowX == Style.Overflow.SCROLL ? s.scrollbarWidth : 0;
-    float left = padding.left() + border.left();
-    float top = padding.top() + border.top();
-    float right = padding.right() + border.right() + scrollbarWidth;
-    float bottom = padding.bottom() + border.bottom() + scrollbarHeight;
+    float left = paddingLeft + borderLeft;
+    float top = paddingTop + borderTop;
+    float right = paddingRight + borderRight + scrollbarWidth;
+    float bottom = paddingBottom + borderBottom + scrollbarHeight;
     insetStartM = isRow ? left : top;
     insetEndM = isRow ? right : bottom;
     insetStartC = isRow ? top : left;
@@ -539,7 +683,8 @@ final class Flexbox {
   /** Step 3: the flex base size and the hypothetical main size of each item. */
   private void flexBaseSizes() {
     float basisM = knownMainIsDefinite ? innerM : Float.NaN;
-    for (Item item : items) {
+    for (int i = 0; i < itemCount; i++) {
+      Item item = items[i];
       // The space across for sizing the item, without its margins.
       float spaceC;
       if (definite(availableC)) {
@@ -606,13 +751,26 @@ final class Flexbox {
     }
   }
 
+  private void addLine(int start, int end) {
+    if (lineCount == lines.length) {
+      lines = Arrays.copyOf(lines, Math.max(4, lines.length * 2));
+    }
+    Line line = lines[lineCount];
+    if (line == null) {
+      line = new Line();
+      lines[lineCount] = line;
+    }
+    line.init(start, end);
+    lineCount++;
+  }
+
   /** Step 5: collect the items into lines. */
   private void collectLines() {
-    lines = new ArrayList<>(1);
-    int count = items.size();
+    lineCount = 0;
+    int count = itemCount;
     // Wrapping needs a definite main size.
     if (!isWrap || !knownMainIsDefinite) {
-      lines.add(new Line(0, count));
+      addLine(0, count);
       return;
     }
     float space;
@@ -631,10 +789,10 @@ final class Flexbox {
     }
 
     if (space == MAX_CONTENT) {
-      lines.add(new Line(0, count));
+      addLine(0, count);
     } else if (space == MIN_CONTENT) {
       for (int i = 0; i < count; i++) {
-        lines.add(new Line(i, i + 1));
+        addLine(i, i + 1);
       }
     } else {
       int start = 0;
@@ -642,13 +800,13 @@ final class Flexbox {
         float length = 0;
         int end = start;
         for (; end < count; end++) {
-          length += items.get(end).hypotheticalOuterM + (end == start ? 0 : gapM);
+          length += items[end].hypotheticalOuterM + (end == start ? 0 : gapM);
           // A rounding error of a scaled, content-sized parent does not break a line.
           if (length > space + WRAP_SLACK && end != start) {
             break;
           }
         }
-        lines.add(new Line(start, end));
+        addLine(start, end);
         start = end;
       }
     }
@@ -659,17 +817,18 @@ final class Flexbox {
     float insetM = insetStartM + insetEndM;
     float outer;
     if (definite(availableM) || (availableM == MIN_CONTENT && isWrap)) {
-      float longest = lines.isEmpty() ? 0 : Float.NEGATIVE_INFINITY;
-      for (Line line : lines) {
+      float longest = lineCount == 0 ? 0 : Float.NEGATIVE_INFINITY;
+      for (int l = 0; l < lineCount; l++) {
+        Line line = lines[l];
         float length = 0;
         for (int i = line.start; i < line.end; i++) {
-          Item item = items.get(i);
+          Item item = items[i];
           length += Math.max(clamp(item.basis, item.minM, item.maxM) + item.marginM(), item.edgesM);
         }
         longest = Math.max(longest, length + gaps(gapM, line.count()));
       }
       outer = longest + insetM;
-      if (definite(availableM) && lines.size() > 1) {
+      if (definite(availableM) && lineCount > 1) {
         outer = Math.max(outer, availableM);
       }
     } else {
@@ -683,11 +842,12 @@ final class Flexbox {
   /** <a href="https://www.w3.org/TR/css-flexbox-1/#intrinsic-main-sizes">9.9.1</a> */
   private float intrinsicMainSize() {
     float mainSize = 0;
-    for (Line line : lines) {
+    for (int l = 0; l < lineCount; l++) {
+      Line line = lines[l];
       float sum = 0;
       float largest = 0;
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         float margin = item.marginM();
         float preferred = item.sizeM;
         // Rows clamp against the larger of flex basis and width, which is what browsers do;
@@ -766,7 +926,7 @@ final class Flexbox {
 
     float hypothetical = 0;
     for (int i = line.start; i < line.end; i++) {
-      hypothetical += items.get(i).hypotheticalOuterM;
+      hypothetical += items[i].hypotheticalOuterM;
     }
     float usedFlexFactor = totalGap + hypothetical;
     boolean growing = usedFlexFactor < space;
@@ -775,7 +935,7 @@ final class Flexbox {
 
     // Freeze the items that cannot flex.
     for (int i = line.start; i < line.end; i++) {
-      Item item = items.get(i);
+      Item item = items[i];
       item.targetM = item.hypotheticalM;
       if (exact
           || (item.s.grow == 0 && item.shrink == 0)
@@ -791,7 +951,7 @@ final class Flexbox {
 
     float used = 0;
     for (int i = line.start; i < line.end; i++) {
-      Item item = items.get(i);
+      Item item = items[i];
       used += item.frozen ? item.outerTargetM : item.basis + item.marginM();
     }
     float initialFreeSpace = or(innerM - (totalGap + used), 0);
@@ -802,7 +962,7 @@ final class Flexbox {
       float sumGrow = 0;
       float sumShrink = 0;
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         if (item.frozen) {
           itemsSpace += item.outerTargetM;
         } else {
@@ -831,7 +991,7 @@ final class Flexbox {
       if (freeSpace != 0 && Float.isFinite(freeSpace) && Math.abs(freeSpace) >= Float.MIN_NORMAL) {
         if (growing && sumGrow > 0) {
           for (int i = line.start; i < line.end; i++) {
-            Item item = items.get(i);
+            Item item = items[i];
             if (!item.frozen) {
               item.targetM = item.basis + freeSpace * (item.s.grow / sumGrow);
             }
@@ -839,14 +999,14 @@ final class Flexbox {
         } else if (shrinking && sumShrink > 0) {
           float sumScaledShrink = 0;
           for (int i = line.start; i < line.end; i++) {
-            Item item = items.get(i);
+            Item item = items[i];
             if (!item.frozen) {
               sumScaledShrink += item.innerBasis * item.shrink;
             }
           }
           if (sumScaledShrink > 0) {
             for (int i = line.start; i < line.end; i++) {
-              Item item = items.get(i);
+              Item item = items[i];
               if (!item.frozen) {
                 float scaledShrink = item.innerBasis * item.shrink;
                 item.targetM = item.basis + freeSpace * (scaledShrink / sumScaledShrink);
@@ -859,7 +1019,7 @@ final class Flexbox {
       // Clamp, and freeze the items that the clamping moved against the direction of the total.
       float totalViolation = 0;
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         if (!item.frozen) {
           float clamped = Math.max(clamp(item.targetM, item.minimumM, item.maxM), item.edgesM);
           item.violation = clamped - item.targetM;
@@ -869,7 +1029,7 @@ final class Flexbox {
         }
       }
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         if (!item.frozen) {
           if (totalViolation > 0) {
             item.frozen = item.violation > 0;
@@ -886,11 +1046,11 @@ final class Flexbox {
     if (shrinking && Float.isFinite(innerM)) {
       float usedM = totalGap;
       for (int i = line.start; i < line.end; i++) {
-        usedM += items.get(i).outerTargetM;
+        usedM += items[i].outerTargetM;
       }
       float overflow = usedM - innerM;
       for (int i = line.start; i < line.end && overflow > 0; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         if (item.s.minYields && item.shrink > 0) {
           float cut = Math.min(overflow, item.targetM - item.edgesM);
           if (cut > 0) {
@@ -908,7 +1068,8 @@ final class Flexbox {
     // The cross size of a single line in a container of known cross size does not depend on
     // the items, and neither does that of the items stretched to it.
     boolean lineCrossIsKnown = !isWrap && some(knownC);
-    for (Item item : items) {
+    for (int i = 0; i < itemCount; i++) {
+      Item item = items[i];
       if (lineCrossIsKnown && item.stretches() && !item.alignsBaseline()) {
         continue;
       }
@@ -945,10 +1106,11 @@ final class Flexbox {
     if (!isRow) {
       return;
     }
-    for (Line line : lines) {
+    for (int l = 0; l < lineCount; l++) {
+      Line line = lines[l];
       int aligned = 0;
       for (int i = line.start; i < line.end; i++) {
-        if (items.get(i).alignsBaseline()) {
+        if (items[i].alignsBaseline()) {
           aligned++;
         }
       }
@@ -956,7 +1118,7 @@ final class Flexbox {
         continue;
       }
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         if (!item.alignsBaseline()) {
           continue;
         }
@@ -979,17 +1141,18 @@ final class Flexbox {
   /** Step 8: the cross size of each line. */
   private void lineCrossSizes() {
     if (!isWrap && some(knownC)) {
-      lines.get(0).cross = Math.max(clamp(knownC, minC, maxC) - insetStartC - insetEndC, 0);
+      lines[0].cross = Math.max(clamp(knownC, minC, maxC) - insetStartC - insetEndC, 0);
       return;
     }
-    for (Line line : lines) {
+    for (int l = 0; l < lineCount; l++) {
+      Line line = lines[l];
       float maxBaseline = 0;
       for (int i = line.start; i < line.end; i++) {
-        maxBaseline = Math.max(maxBaseline, items.get(i).baseline);
+        maxBaseline = Math.max(maxBaseline, items[i].baseline);
       }
       float cross = 0;
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         cross = Math.max(
             cross,
             item.alignsBaseline()
@@ -1000,7 +1163,7 @@ final class Flexbox {
     }
     if (!isWrap) {
       float insetC = insetStartC + insetEndC;
-      Line line = lines.get(0);
+      Line line = lines[0];
       line.cross = clamp(line.cross, minC - insetC, maxC - insetC);
     }
   }
@@ -1011,23 +1174,24 @@ final class Flexbox {
       return;
     }
     float inner = or(Math.max(clamp(or(knownC, minC), minC, maxC) - insetStartC - insetEndC, 0), 0);
-    float total = gaps(gapC, lines.size());
-    for (Line line : lines) {
-      total += line.cross;
+    float total = gaps(gapC, lineCount);
+    for (int l = 0; l < lineCount; l++) {
+      total += lines[l].cross;
     }
     if (total < inner) {
-      float addition = (inner - total) / lines.size();
-      for (Line line : lines) {
-        line.cross += addition;
+      float addition = (inner - total) / lineCount;
+      for (int l = 0; l < lineCount; l++) {
+        lines[l].cross += addition;
       }
     }
   }
 
   /** Step 11: the used cross size of each item. */
   private void usedCrossSizes() {
-    for (Line line : lines) {
+    for (int l = 0; l < lineCount; l++) {
+      Line line = lines[l];
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         // Here the maximum does not transfer through the aspect ratio; browsers agree on that.
         item.targetC = item.stretches()
             ? clamp(Math.max(line.cross - item.marginC(), 0), item.minC, item.maxC)
@@ -1039,11 +1203,12 @@ final class Flexbox {
 
   /** Step 12: main-axis auto margins and {@code justify-content}. */
   private void distributeFreeSpace() {
-    for (Line line : lines) {
+    for (int l = 0; l < lineCount; l++) {
+      Line line = lines[l];
       float used = 0;
       int autoMargins = 0;
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         used += item.outerTargetM;
         autoMargins += (item.autoStartM ? 1 : 0) + (item.autoEndM ? 1 : 0);
       }
@@ -1051,7 +1216,7 @@ final class Flexbox {
       if (freeSpace > 0 && autoMargins > 0) {
         float margin = freeSpace / autoMargins;
         for (int i = line.start; i < line.end; i++) {
-          Item item = items.get(i);
+          Item item = items[i];
           if (item.autoStartM) {
             item.marginStartM = margin;
           }
@@ -1065,7 +1230,7 @@ final class Flexbox {
       int count = line.count();
       Content mode = fallback(freeSpace, count, justifyContent);
       for (int n = 0; n < count; n++) {
-        Item item = items.get(isReverse ? line.end - 1 - n : line.start + n);
+        Item item = items[isReverse ? line.end - 1 - n : line.start + n];
         item.offsetM = alignmentOffset(freeSpace, count, gapM, mode, isReverse, n == 0);
       }
     }
@@ -1073,18 +1238,19 @@ final class Flexbox {
 
   /** Steps 13 and 14: cross-axis auto margins, then {@code align-self}. */
   private void crossAxisMarginsAndAlignment() {
-    for (Line line : lines) {
+    for (int l = 0; l < lineCount; l++) {
+      Line line = lines[l];
       float maxBaseline = 0;
       float maxBelowBaseline = 0;
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         maxBaseline = Math.max(maxBaseline, item.baseline);
         if (item.alignsBaseline()) {
           maxBelowBaseline = Math.max(maxBelowBaseline, item.outerTargetC - item.baseline);
         }
       }
       for (int i = line.start; i < line.end; i++) {
-        Item item = items.get(i);
+        Item item = items[i];
         float freeSpace = line.cross - item.outerTargetC;
         // An item larger than its line starts at the line's start and overflows its end: only
         // free space goes to auto margins (9.6, step 13).
@@ -1120,12 +1286,12 @@ final class Flexbox {
   /** Step 15. Returns the sum of the lines' cross sizes. */
   private float containerCrossSize() {
     float linesCross = 0;
-    for (Line line : lines) {
-      linesCross += line.cross;
+    for (int l = 0; l < lineCount; l++) {
+      linesCross += lines[l].cross;
     }
     float insetC = insetStartC + insetEndC;
     float outer = Math.max(
-        clamp(or(knownC, linesCross + gaps(gapC, lines.size()) + insetC), minC, maxC),
+        clamp(or(knownC, linesCross + gaps(gapC, lineCount) + insetC), minC, maxC),
         insetC - scrollbarC);
     containerC = outer;
     innerContainerC = Math.max(outer - insetC, 0);
@@ -1134,11 +1300,11 @@ final class Flexbox {
 
   /** Step 16: {@code align-content}. */
   private void alignLines(float linesCross) {
-    int count = lines.size();
+    int count = lineCount;
     float freeSpace = innerContainerC - linesCross - gaps(gapC, count);
     Content mode = fallback(freeSpace, count, alignContent);
     for (int n = 0; n < count; n++) {
-      Line line = lines.get(isWrapReverse ? count - 1 - n : n);
+      Line line = lines[isWrapReverse ? count - 1 - n : n];
       line.offset = alignmentOffset(freeSpace, count, gapC, mode, isWrapReverse, n == 0);
     }
   }
@@ -1146,11 +1312,11 @@ final class Flexbox {
   /** The final layout of every item, which also places what is inside it. */
   private void placeItems() {
     float offsetC = insetStartC;
-    for (int n = 0; n < lines.size(); n++) {
-      Line line = lines.get(isWrapReverse ? lines.size() - 1 - n : n);
+    for (int n = 0; n < lineCount; n++) {
+      Line line = lines[isWrapReverse ? lineCount - 1 - n : n];
       float offsetM = insetStartM;
       for (int k = 0; k < line.count(); k++) {
-        Item item = items.get(isReverse ? line.end - 1 - k : line.start + k);
+        Item item = items[isReverse ? line.end - 1 - k : line.start + k];
         Out out = child(
             item,
             true,
@@ -1168,7 +1334,11 @@ final class Flexbox {
         item.baseline = (isRow ? startC : startM) + baseline(out, item);
 
         Node child = item.node;
-        child.margin = item.margin; // placed with these, unresolved while the row's width was not
+        // Placed with these, unresolved while the row's width was not.
+        child.marginLeft = item.marginLeft;
+        child.marginTop = item.marginTop;
+        child.marginRight = item.marginRight;
+        child.marginBottom = item.marginBottom;
         child.x = width(startM + item.insetM, startC + item.insetC);
         child.y = height(startM + item.insetM, startC + item.insetC);
         child.width = out.width();
@@ -1201,10 +1371,10 @@ final class Flexbox {
     };
 
     // Insets and percentages refer to the padding box.
-    float left = border.left();
-    float top = border.top();
-    float right = border.right() + (s.overflowY == Style.Overflow.SCROLL ? s.scrollbarWidth : 0);
-    float bottom = border.bottom() + (s.overflowX == Style.Overflow.SCROLL ? s.scrollbarWidth : 0);
+    float left = borderLeft;
+    float top = borderTop;
+    float right = borderRight + (s.overflowY == Style.Overflow.SCROLL ? s.scrollbarWidth : 0);
+    float bottom = borderBottom + (s.overflowX == Style.Overflow.SCROLL ? s.scrollbarWidth : 0);
     float width = width(containerM, containerC);
     float height = height(containerM, containerC);
 
@@ -1256,22 +1426,22 @@ final class Flexbox {
 
   /** 8.5: the first baseline of the container, from its first line. */
   private float firstBaseline() {
-    if (lines.isEmpty()) {
+    if (lineCount == 0) {
       return Float.NaN;
     }
-    Line line = lines.get(isWrapReverse ? lines.size() - 1 : 0);
+    Line line = lines[isWrapReverse ? lineCount - 1 : 0];
     if (line.count() == 0) {
       return Float.NaN;
     }
     if (!isRow) {
-      return items.get(isReverse ? line.end - 1 : line.start).baseline;
+      return items[isReverse ? line.end - 1 : line.start].baseline;
     }
     for (int i = line.start; i < line.end; i++) {
-      if (items.get(i).alignsBaseline()) {
-        return items.get(i).baseline;
+      if (items[i].alignsBaseline()) {
+        return items[i].baseline;
       }
     }
-    return items.get(line.start).baseline;
+    return items[line.start].baseline;
   }
 
   // Alignment, shared by justify-content and align-content

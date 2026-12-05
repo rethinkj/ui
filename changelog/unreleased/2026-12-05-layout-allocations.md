@@ -1,0 +1,1 @@
+- Flexbox layout allocates much less per frame by reusing per-thread layout state, items and lines across containers and resolving padding, border and margin directly as primitives.

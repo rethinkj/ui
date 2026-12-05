@@ -190,10 +190,8 @@ final class Absolute {
       Axis horizontal,
       Axis vertical) {
     Style s = node.style;
-    Edges padding = Edges.padding(s, areaWidth);
-    Edges border = Edges.border(s, areaWidth);
-    float edgesWidth = padding.horizontal() + border.horizontal();
-    float edgesHeight = padding.vertical() + border.vertical();
+    float edgesWidth = Edges.width(s, areaWidth);
+    float edgesHeight = Edges.height(s, areaWidth);
     boolean contentBox = s.boxSizing == Style.BoxSizing.CONTENT_BOX;
     float boxWidth = contentBox ? edgesWidth : 0;
     float boxHeight = contentBox ? edgesHeight : 0;

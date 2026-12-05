@@ -4,6 +4,7 @@ import static com.rethinkj.ui.layout.Maybe.availableMax;
 import static com.rethinkj.ui.layout.Maybe.or;
 import static com.rethinkj.ui.layout.Maybe.pixels;
 import static com.rethinkj.ui.layout.Maybe.resolve;
+import static com.rethinkj.ui.layout.Maybe.resolveOrZero;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Measure;
@@ -61,7 +62,10 @@ public final class Flex {
     Style s = node.style;
     float parentWidth = pixels(availableWidth);
     float parentHeight = pixels(availableHeight);
-    Edges margin = Edges.margin(s, parentWidth);
+    float marginLeft = resolveOrZero(s.marginLeft, parentWidth);
+    float marginTop = resolveOrZero(s.marginTop, parentWidth);
+    float marginRight = resolveOrZero(s.marginRight, parentWidth);
+    float marginBottom = resolveOrZero(s.marginBottom, parentWidth);
     Out out = node.layout(new In(
         true,
         true,
@@ -72,15 +76,15 @@ public final class Flex {
         true,
         parentWidth,
         parentHeight,
-        availableMax(availableWidth - margin.horizontal(), 0),
-        availableMax(availableHeight - margin.vertical(), 0)));
+        availableMax(availableWidth - (marginLeft + marginRight), 0),
+        availableMax(availableHeight - (marginTop + marginBottom), 0)));
     // shortcut: a root with position: absolute is placed like a relative one, so its insets
     // move it but do not size it. Upgrade when a root needs to stretch between insets.
     node.x = originX
-        + margin.left()
+        + marginLeft
         + or(resolve(s.left, parentWidth), or(-resolve(s.right, parentWidth), 0));
     node.y = originY
-        + margin.top()
+        + marginTop
         + or(resolve(s.top, parentHeight), or(-resolve(s.bottom, parentHeight), 0));
     node.width = out.width();
     node.height = out.height();
@@ -99,13 +103,23 @@ public final class Flex {
     float y = parentY + node.y;
     float w = node.width;
     float h = node.height;
-    Edges b = node.border;
-    Edges p = node.padding;
-    Edges m = node.margin;
+    Style s = node.style;
+    float pl = node.paddingLeft;
+    float pt = node.paddingTop;
+    float pr = node.paddingRight;
+    float pb = node.paddingBottom;
+    float bl = node.borderLeft;
+    float bt = node.borderTop;
+    float br = node.borderRight;
+    float bb = node.borderBottom;
+    float ml = node.marginLeft;
+    float mt = node.marginTop;
+    float mr = node.marginRight;
+    float mb = node.marginBottom;
     node.el.placeEdges(
-        p.bySide(x + b.left(), y + b.top(), w - b.horizontal(), h - b.vertical(), round),
-        b.bySide(x, y, w, h, round),
-        m.bySide(x - m.left(), y - m.top(), w + m.horizontal(), h + m.vertical(), round));
+        Edges.bySide(pl, pt, pr, pb, x + bl, y + bt, w - (bl + br), h - (bt + bb), round),
+        Edges.bySide(bl, bt, br, bb, x, y, w, h, round),
+        Edges.bySide(ml, mt, mr, mb, x - ml, y - mt, w + (ml + mr), h + (mt + mb), round));
     if (round) {
       node.el.place(
           round(x) - round(parentX),
@@ -115,18 +129,16 @@ public final class Flex {
     } else {
       node.el.place(node.x, node.y, node.width, node.height);
     }
-    if (node.style.overflowX == Style.Overflow.SCROLL
-        || node.style.overflowY == Style.Overflow.SCROLL) {
+    if (s.overflowX == Style.Overflow.SCROLL || s.overflowY == Style.Overflow.SCROLL) {
       float right = 0;
       float bottom = 0;
       for (Node child : node.children) {
         if (child.style.display != Style.Display.NONE && !child.el.isExiting()) {
-          right = Math.max(right, child.x + child.width + child.margin.right());
-          bottom = Math.max(bottom, child.y + child.height + child.margin.bottom());
+          right = Math.max(right, child.x + child.width + child.marginRight);
+          bottom = Math.max(bottom, child.y + child.height + child.marginBottom);
         }
       }
-      node.el.placeOverflow(
-          right + p.right() + b.right() - w, bottom + p.bottom() + b.bottom() - h);
+      node.el.placeOverflow(right + pr + br - w, bottom + pb + bb - h);
     }
     for (Node child : node.children) {
       place(child, x, y, round);
