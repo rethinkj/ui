@@ -102,7 +102,7 @@ class FontTest {
   }
 
   @Test
-  void closedFallbackFontAndItsDerivedChainCanBeCollected() throws InterruptedException {
+  void closedFallbackFontAndItsDerivedChainCanBeCollected() {
     TextLibraries.assumeLoaded();
     List<WeakReference<Font>> refs = deriveAndCloseCustomFallback();
     WeakReference<Font> customRef = refs.get(0);
@@ -111,7 +111,6 @@ class FontTest {
         attempt < 50 && (customRef.get() != null || chainRef.get() != null);
         attempt++) {
       System.gc();
-      Thread.sleep(20);
     }
     assertNull(customRef.get(), "closed custom font should be collected");
     assertNull(chainRef.get(), "derived fallback chain should be collected");
