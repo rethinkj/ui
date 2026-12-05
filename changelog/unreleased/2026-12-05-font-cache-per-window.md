@@ -1,0 +1,1 @@
+- Fixed: in an app with several windows, a window that shapes text no longer makes the others shape theirs again, and a font chain made with `Font.withFallback` no longer keeps a closed font in memory once nothing uses the chain.
