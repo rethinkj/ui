@@ -561,6 +561,32 @@ class MarkdownTest {
   }
 
   @Test
+  void tabReachesEveryHeadingAnchorInALongVirtualDocument() throws IOException {
+    String gap = "Short paragraph.\n\n";
+    String source = "# First\n\n" + gap.repeat(80) + "## Second\n\n" + gap.repeat(80)
+        + "## Third\n\n" + gap.repeat(80);
+    App<Doc> app = app(source);
+    String tree = run(app, "frame");
+    assertTrue(tree.contains("#heading-first"), tree);
+    assertFalse(tree.contains("#heading-second"), "second heading should not be built initially");
+    assertFalse(tree.contains("#heading-third"), "third heading should not be built initially");
+
+    // Forward traversal with Tab and Enter
+    run(app, "key Tab\nframe\nkey Enter\nframe");
+    assertEquals(List.of("#first"), app.state().links);
+    run(app, "key Tab\nframe\nkey Enter\nframe");
+    assertEquals(List.of("#first", "#second"), app.state().links);
+    run(app, "key Tab\nframe\nkey Enter\nframe");
+    assertEquals(List.of("#first", "#second", "#third"), app.state().links);
+
+    // Reverse traversal with Shift+Tab and Enter
+    run(app, "key Tab shift\nframe\nkey Enter\nframe");
+    assertEquals(List.of("#first", "#second", "#third", "#second"), app.state().links);
+    run(app, "key Tab shift\nframe\nkey Enter\nframe");
+    assertEquals(List.of("#first", "#second", "#third", "#second", "#first"), app.state().links);
+  }
+
+  @Test
   void aHeadingShowsItsLinkAnchorOnHoverAndCopiesItsLinkFromTheMenu() throws IOException {
     App<Doc> app = app(DOC);
     String tree = run(app, "frame");

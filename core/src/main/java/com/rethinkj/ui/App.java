@@ -1894,8 +1894,8 @@ public final class App<S> {
       tabScan = TAB_SCAN;
       at = at >= 0 ? at : step > 0 ? -1 : order.size();
       El el = null;
-      boolean built = false; // a row was built for a gap: the order is stale
-      for (int i = 1; i <= order.size() && el == null && !built; i++) {
+      Set<Object> passedEmptyLists = null;
+      for (int i = 1; i <= order.size() && el == null; i++) {
         Object stop = order.get(Math.floorMod(at + i * step, order.size()));
         if (stop instanceof El next) {
           el = enter(next, step);
@@ -1910,14 +1910,35 @@ public final class App<S> {
             }
           }
         } else if (stop instanceof Gap gap) {
+          El list = gap.list();
+          Object listId = animator.identity(list);
+          if (passedEmptyLists != null && passedEmptyLists.contains(listId)) {
+            continue; // already tried this list's gaps in this keypress
+          }
           boolean[] made = {false};
           // Behind the travel, only where the focus was: Tab enters a list at the rows in view.
           el = throughGap(gap, step, made, gap.after() == step > 0);
-          built = made[0];
+          if (made[0] && el == null) {
+            // Layout left no stop: continue in the rebuilt order past this list.
+            if (passedEmptyLists == null) {
+              passedEmptyLists = new HashSet<>();
+            }
+            passedEmptyLists.add(listId);
+            order = tabOrder();
+            order.removeIf(
+                stop2 -> stop2 instanceof El el2 && el2.skipsTab() && el2 != focus.element());
+            El currentList = animator.element(listId);
+            if (currentList == null) {
+              return true; // an edit removed the list
+            }
+            int farIndex = order.indexOf(new Gap(currentList, step > 0));
+            if (farIndex == -1) {
+              return true; // the list no longer participates in the order
+            }
+            at = farIndex;
+            i = 0; // the next step is past the list
+          }
         }
-      }
-      if (built && el == null) {
-        return true; // the layout clipped away what the row function made focusable
       }
       if (el != null) {
         if (animator.identity(el) == null) {
@@ -3198,6 +3219,9 @@ public final class App<S> {
       return false;
     }
     if (el.isFocusable() && !el.skipsTab()) {
+      return true;
+    }
+    if (el.hasLineEndsTabStop()) {
       return true;
     }
     if (el.isVirtualList()) { // in the order Tab goes, so that the budget ends far from it

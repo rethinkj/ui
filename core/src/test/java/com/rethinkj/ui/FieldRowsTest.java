@@ -253,4 +253,116 @@ class FieldRowsTest {
     assertEquals(0, list(app).scrollY(), "its row scrolled back into view");
     assertTrue(line(app, "name-0").endsWith(" focused caret 8 anchor 0"), line(app, "name-0"));
   }
+
+  @Test
+  void tabSkipsUnbuiltLineEndsStopAndPassiveRowsStayUnasked() {
+    for (boolean reverse : new boolean[] {false, true}) {
+      List<Integer> passiveCalls = new ArrayList<>();
+      App<Object> app = new App<>(
+          new Object(),
+          ignored -> col()
+              .size(280, 240)
+              .children(
+                  El.el().key("before").h(20).w(280).focusable(),
+                  El.el().key("rows").h(200).w(280).rows(100, 28, i -> {
+                    if (i == 50) {
+                      return El.el()
+                          .key("row50")
+                          .h(28)
+                          .child(El.text("hinted")
+                              .editable(s -> {})
+                              .multiline()
+                              .w(280)
+                              .h(28)
+                              .readOnly()
+                              .skipTab()
+                              .lineEnds(line -> null)
+                              .lineEndsTabStop());
+                    } else if (i == 20) {
+                      return El.el()
+                          .key("row20")
+                          .h(28)
+                          .child(El.text("passive")
+                              .editable(s -> {})
+                              .multiline()
+                              .w(280)
+                              .h(28)
+                              .readOnly()
+                              .skipTab()
+                              .lineEnds(line -> {
+                                passiveCalls.add(line);
+                                return null;
+                              }));
+                    } else {
+                      return El.el().key("row" + i).h(28);
+                    }
+                  }),
+                  El.el().key("after").h(20).w(280).focusable()));
+      app.textRendering(TextRendering.LINUX);
+      app.resize(280, 240, 1);
+      app.frame();
+      scrollToRow(app, reverse ? 99 : 0);
+      assertNull(find(app, "row50"), "row50 should be unbuilt before Tab");
+      app.focus(find(app, reverse ? "after" : "before"));
+      app.frame();
+      key(app, "Tab", reverse ? Key.SHIFT : 0);
+      assertSame(
+          find(app, reverse ? "before" : "after"),
+          app.focused(),
+          "Focus should skip row50 and land on outer element");
+      assertTrue(passiveCalls.isEmpty(), "LineEnds of passive row20 should not be called");
+    }
+  }
+
+  @Test
+  void tabPassesThroughFoldedAndOffscreenLineEndsStops() {
+    for (boolean reverse : new boolean[] {false, true}) {
+      List<Integer> asked = new ArrayList<>();
+      App<Object> app = new App<>(
+          new Object(),
+          ignored -> col()
+              .size(280, 240)
+              .children(
+                  El.el().key("before").h(20).w(280).focusable(),
+                  El.el().key("rows").h(200).w(280).rows(100, 28, i -> {
+                    if (i == 50) {
+                      return El.el()
+                          .key("row50")
+                          .h(28)
+                          .child(El.text("line\n".repeat(9999) + "last")
+                              .editable(s -> {})
+                              .multiline()
+                              .w(280)
+                              .h(28)
+                              .readOnly()
+                              .skipTab()
+                              .folds(List.of(new El.Fold(1, 9000)), f -> {})
+                              .lineEnds(line -> {
+                                asked.add(line);
+                                if (line == 500 || line == 9999) {
+                                  return List.of(El.text("stop").focusable());
+                                }
+                                return null;
+                              })
+                              .lineEndsTabStop());
+                    } else {
+                      return El.el().key("row" + i).h(28);
+                    }
+                  }),
+                  El.el().key("after").h(20).w(280).focusable()));
+      app.textRendering(TextRendering.LINUX);
+      app.resize(280, 240, 1);
+      app.frame();
+      scrollToRow(app, reverse ? 99 : 0);
+      assertNull(find(app, "row50"), "row50 should be unbuilt before Tab");
+      app.focus(find(app, reverse ? "after" : "before"));
+      app.frame();
+      key(app, "Tab", reverse ? Key.SHIFT : 0);
+      assertSame(find(app, reverse ? "before" : "after"), app.focused(), "Focus should skip row50");
+      assertFalse(asked.isEmpty(), "the hinted row was actually laid out");
+      assertFalse(asked.contains(500), "Should not ask for folded line 500");
+      assertFalse(asked.contains(9999), "Should not ask for offscreen line 9999");
+      assertTrue(asked.size() < 100, "Only a few visible lines should be asked, not all");
+    }
+  }
 }
