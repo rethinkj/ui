@@ -1,0 +1,1 @@
+- Added `GpuPresenter.hold()` to keep a thread's shared GPU context (instance, device, and compiled pipelines) alive while no presenter is open, and closing a `GpuPresenter` now releases GPU images that no remaining presenter on the thread shows.

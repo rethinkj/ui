@@ -121,7 +121,8 @@ public final class Lane {
 
   /** The computation of the current work has ended, on its thread: the next begins. */
   synchronized void next() {
-    current = waiting.poll();
+    // After App#shutdown began, the pieces that wait are withdrawn by its cancel, never started.
+    current = scheduler.shut ? null : waiting.poll();
     if (current != null) {
       current.thread.start();
     }

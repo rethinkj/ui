@@ -34,11 +34,13 @@ import java.util.Objects;
  *
  * <p>The presenters of one thread share one wgpu instance, adapter and device, with the shader,
  * a render pipeline per surface format and the images on the GPU: the first presenter makes them,
- * on an adapter that can present to its surface, and they are closed with the last presenter. A
- * window that opens next to others, as one torn off during a drag, shows its first frame without
- * making a device (60 to 240 ms) or compiling the pipeline (about 130 ms on Direct3D 12). What
- * belongs to one surface stays its own: the surface and its configuration, the buffers of the
- * instances and clips, and the texture of its app's glyph atlas.
+ * on an adapter that can present to its surface, and they are closed with the last presenter, or
+ * with the last {@link Hold} from {@link #hold} if the app keeps the context open while no
+ * presenter is open. A window that opens next to others, as one torn off during a drag, or while a
+ * {@link Hold} is open, shows its first frame without making a device (60 to 240 ms) or compiling
+ * the pipeline (about 130 ms on Direct3D 12). What belongs to one surface stays its own: the
+ * surface and its configuration, the buffers of the instances and clips, and the texture of its
+ * app's glyph atlas.
  *
  * <p>The first presenter of a thread takes the device and makes the surface when it draws its first
  * frame, or when one of its methods below first needs them, not when it is made: the app builds its
@@ -131,6 +133,61 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
    */
   public GpuPresenter(WindowHandle handle, boolean transparent) {
     this(null, Objects.requireNonNull(handle, "handle"), transparent, FORMATS);
+  }
+
+  /**
+   * Keeps the current thread's shared GPU context (instance, device and compiled pipelines) alive
+   * while no presenter is open, so a presenter opened later on the same thread reuses them without
+   * making a new device or compiling pipelines again.
+   *
+   * <p>The device is still created by the first presenter that draws on the thread (or adopted
+   * from {@link #prepare}); once created, it stays alive until every presenter and every {@link
+   * Hold} on the thread are closed. Close the returned handle on the thread that created it, after
+   * the last presenter.
+   *
+   * @throws UnsatisfiedLinkError if wgpu-native cannot be loaded
+   */
+  public static Hold hold() {
+    return new Hold(GpuContext.forWindows(), Thread.currentThread());
+  }
+
+  /**
+   * Thread-bound handle returned by {@link #hold} that keeps the thread's shared GPU context alive
+   * while no presenter is open.
+   */
+  public static final class Hold implements AutoCloseable {
+
+    private final GpuContext context;
+    private final Thread owner;
+    private boolean closed;
+
+    private Hold(GpuContext context, Thread owner) {
+      this.context = context;
+      this.owner = owner;
+    }
+
+    /**
+     * Releases this hold on the thread's shared GPU context; if no presenter or other hold remains
+     * open on the thread, the instance, device and compiled pipelines are closed. Closing again
+     * does nothing.
+     *
+     * @throws IllegalStateException if called from a thread other than the one that created this
+     *     hold
+     */
+    @Override
+    public void close() {
+      if (Thread.currentThread() != owner) {
+        throw new IllegalStateException("The GPU hold belongs to the thread \""
+            + owner.getName()
+            + "\"; it cannot be closed on the thread \""
+            + Thread.currentThread().getName()
+            + "\".");
+      }
+      if (!closed) {
+        closed = true;
+        context.release();
+      }
+    }
   }
 
   /**
@@ -354,7 +411,8 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
   /**
    * How many images went to the GPU for this window: each when it is first drawn on the device,
    * which the presenters of a thread share, and again only when it is drawn after the renderer
-   * gave it up to stay within the scene's {@link Scene#imageMemory}.
+   * gave it up to stay within the scene's {@link Scene#imageMemory} or after a closing presenter
+   * dropped images that no remaining presenter showed.
    */
   public long imageUploads() {
     ready();
@@ -429,8 +487,9 @@ public final class GpuPresenter implements WindowLoop.Presenter, AutoCloseable {
 
   /**
    * Releases the wgpu surface and what the renderer made for it, without touching the window or
-   * caller-owned native surface; the last presenter of the thread also releases the device and the
-   * instance. Closing it again does nothing.
+   * caller-owned native surface, and drops GPU images that no remaining presenter on the thread
+   * shows. When no other presenter or {@link Hold} remains open on the thread, this also releases
+   * the device and the instance. Closing it again does nothing.
    */
   @Override
   public void close() {

@@ -85,7 +85,9 @@ public final class Work {
             ? handler
             : () -> {
               before.run();
-              handler.run();
+              if (!scheduler.shut) { // the handler before it may have shut the app down
+                handler.run();
+              }
             };
         if (cancelled) {
           scheduler.waitFor(this); // forgotten by await at the cancel: wait for the end after all

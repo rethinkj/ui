@@ -10,6 +10,7 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -43,6 +44,9 @@ final class Scheduler {
   private final ConcurrentLinkedQueue<BooleanSupplier> posted = new ConcurrentLinkedQueue<>();
   private final AtomicBoolean woken = new AtomicBoolean(); // wake ran for what posted holds
   private volatile Runnable wake;
+  // App#shutdown ran: what is posted from now on is dropped, and what waits runs no handler.
+  volatile boolean shut;
+  private ThreadFactory threadFactory; // of App#threadFactory, or null for virtual threads
   boolean holdPosts; // for Script: posted tasks join the queue only at await()
   private final Set<Work> running = new LinkedHashSet<>(); // of background(); guarded by itself
   // Counts what joined the queue, posted, enqueued or taken: a report takes the place of a report
@@ -141,6 +145,9 @@ final class Scheduler {
     while (!timers.isEmpty() && timers.peek().at() <= time) {
       Runnable action = timers.poll().action();
       queued.add(() -> {
+        if (shut) {
+          return false; // a handler before it in this frame shut the app down
+        }
         handling.run(); // before it runs, as for a task
         action.run();
         return true;
@@ -155,7 +162,11 @@ final class Scheduler {
 
   /** Runs {@code action} once the app's clock reaches {@code at}; see {@link App#after}. */
   void after(double at, Runnable action) {
-    timers.add(new Timer(at, timersAsked++, Objects.requireNonNull(action, "action")));
+    Objects.requireNonNull(action, "action");
+    if (shut) {
+      return;
+    }
+    timers.add(new Timer(at, timersAsked++, action));
   }
 
   /** An action asked for with {@link App#after}, due at a time of the clock. */
@@ -173,6 +184,9 @@ final class Scheduler {
   void post(Runnable task) {
     Objects.requireNonNull(task, "task");
     offer(() -> {
+      if (shut) {
+        return false; // posted before App#shutdown, or while it ran
+      }
       handling.run(); // before it runs: a task that throws may have changed something
       task.run();
       return true;
@@ -181,6 +195,9 @@ final class Scheduler {
 
   /** Posts a task; returns the count of {@link #joined} that it made. */
   private long offer(BooleanSupplier task) {
+    if (shut) {
+      return joined.get();
+    }
     posted.add(task);
     long count = joined.incrementAndGet();
     Runnable w = wake;
@@ -202,7 +219,33 @@ final class Scheduler {
 
   /** Sets what {@link #post} calls when a task arrives; see {@link App#onPost}. */
   void onPost(Runnable wake) {
-    this.wake = wake;
+    this.wake = shut ? null : wake;
+  }
+
+  /** Sets the factory for background and lane threads; see {@link App#threadFactory}. */
+  void threadFactory(ThreadFactory factory) {
+    this.threadFactory = factory;
+  }
+
+  /**
+   * Cancels all running and waiting work, drops pending timers and posted or queued tasks, and
+   * detaches {@link #onPost}. Calling this again does nothing.
+   */
+  void shutdown() {
+    if (shut) {
+      return;
+    }
+    shut = true;
+    wake = null;
+    List<Work> active;
+    synchronized (running) {
+      active = new ArrayList<>(running);
+    }
+    // Outside the lock, which cancel takes; a lane piece that waits leaves its lane unrun.
+    active.forEach(Work::cancel);
+    reportsTaken = reports.get(); // its reports count as taken: awaitProgress waits for others
+    posted.clear();
+    timers.clear();
   }
 
   <T, P> Work start(
@@ -235,11 +278,13 @@ final class Scheduler {
     Objects.requireNonNull(onResult, "onResult");
     Objects.requireNonNull(onFailure, "onFailure");
     Work work = new Work(name, this, lane);
-    Callable<? extends T> compute = computation.apply(work);
-    synchronized (running) {
-      running.add(work);
+    if (shut) {
+      work.cancelled = true;
+      work.end();
+      return work;
     }
-    work.thread = Thread.ofVirtual().name(name).unstarted(() -> {
+    Callable<? extends T> compute = computation.apply(work);
+    Runnable body = () -> {
       T result = null;
       Throwable failure = null;
       try {
@@ -252,7 +297,7 @@ final class Scheduler {
       work.ended = true; // before the delivery is posted: no report comes after it
       try {
         offer(() -> {
-          if (work.cancelled) {
+          if (work.cancelled || shut) {
             return false; // costs no rebuild
           }
           work.delivered = true; // before the handlers: a report that waits does not run
@@ -274,7 +319,14 @@ final class Scheduler {
           lane.next(); // after the end: the app hears of it before the next piece's answers
         }
       }
-    });
+    };
+    work.thread = threadFactory == null
+        ? Thread.ofVirtual().name(name).unstarted(body)
+        : Objects.requireNonNull(
+            threadFactory.newThread(body), "threadFactory.newThread returned null");
+    synchronized (running) {
+      running.add(work);
+    }
     if (lane == null) {
       work.thread.start();
     } else {
@@ -297,7 +349,7 @@ final class Scheduler {
 
     @Override
     public void report(P value) {
-      if (work.cancelled || work.ended) {
+      if (work.cancelled || work.ended || shut) {
         return; // dropped where it is made
       }
       synchronized (this) {
@@ -321,7 +373,7 @@ final class Scheduler {
       synchronized (this) {
         value = report.value;
       }
-      if (work.cancelled || work.delivered) {
+      if (work.cancelled || work.delivered || shut) {
         return false; // the reports ended with the work, and cost no rebuild
       }
       handling.run();
