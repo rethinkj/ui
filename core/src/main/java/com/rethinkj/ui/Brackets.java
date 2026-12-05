@@ -1,11 +1,8 @@
 package com.rethinkj.ui;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /** Bracket matching and foldable bracket ranges for {@link El}. */
@@ -121,6 +118,10 @@ final class Brackets {
       if (cached != null) {
         return cached;
       }
+      El.BracketFolds reused = lines.reuseBracketFolds(text, highlighter, marked, cacheKey);
+      if (reused != null) {
+        return reused;
+      }
     }
     int lineCount = lines != null ? lines.count() : countLines(text);
     if (lineCount <= 2) {
@@ -188,14 +189,92 @@ final class Brackets {
     private final int[][] opens = new int[3][16]; // per kind: the open brackets' positions
     private final int[][] lines = new int[3][16]; // and their lines
     private final int[] depths = new int[3];
-    private final Map<Integer, El.BracketFold> byFirst = new HashMap<>();
+    // Primitive open-addressed map from first line -> widest (last, open, close).
+    private int[] foldFirst = new int[32];
+    private int[] foldLast = new int[32];
+    private int[] foldOpen = new int[32];
+    private int[] foldClose = new int[32];
+    private int foldCount;
 
     Pairs(Object key) {
       this.key = key;
+      Arrays.fill(foldFirst, -1);
+    }
+
+    private static int mix(int x) {
+      x ^= x >>> 16;
+      x *= 0x7feb352d;
+      x ^= x >>> 15;
+      return x;
+    }
+
+    private void putFold(int first, int last, int open, int close) {
+      if ((foldCount + 1) * 2 > foldFirst.length) {
+        growFolds();
+      }
+      int mask = foldFirst.length - 1;
+      for (int i = mix(first) & mask; ; i = (i + 1) & mask) {
+        int k = foldFirst[i];
+        if (k == -1) {
+          foldFirst[i] = first;
+          foldLast[i] = last;
+          foldOpen[i] = open;
+          foldClose[i] = close;
+          foldCount++;
+          return;
+        }
+        if (k == first) {
+          if (close >= foldClose[i]) {
+            foldLast[i] = last;
+            foldOpen[i] = open;
+            foldClose[i] = close;
+          }
+          return;
+        }
+      }
+    }
+
+    private void growFolds() {
+      int[] oldFirst = foldFirst;
+      int[] oldLast = foldLast;
+      int[] oldOpen = foldOpen;
+      int[] oldClose = foldClose;
+      int cap = oldFirst.length * 2;
+      int[] nf = new int[cap];
+      Arrays.fill(nf, -1);
+      int[] nl = new int[cap];
+      int[] no = new int[cap];
+      int[] nc = new int[cap];
+      int mask = cap - 1;
+      for (int i = 0; i < oldFirst.length; i++) {
+        int k = oldFirst[i];
+        if (k != -1) {
+          int slot = mix(k) & mask;
+          while (nf[slot] != -1) {
+            slot = (slot + 1) & mask;
+          }
+          nf[slot] = k;
+          nl[slot] = oldLast[i];
+          no[slot] = oldOpen[i];
+          nc[slot] = oldClose[i];
+        }
+      }
+      foldFirst = nf;
+      foldLast = nl;
+      foldOpen = no;
+      foldClose = nc;
     }
 
     void step(char c, int at, int line) {
-      int kind = PAIRS.indexOf(c);
+      int kind = switch (c) {
+        case '(' -> 0;
+        case '[' -> 1;
+        case '{' -> 2;
+        case ')' -> 3;
+        case ']' -> 4;
+        case '}' -> 5;
+        default -> -1;
+      };
       if (kind < 0) {
         return;
       }
@@ -212,17 +291,25 @@ final class Brackets {
         int depth = --depths[kind - 3];
         int first = lines[kind - 3][depth];
         if (line > first + 1) {
-          El.BracketFold fold =
-              new El.BracketFold(new El.Fold(first, line - 1), opens[kind - 3][depth], at);
-          byFirst.merge(first, fold, (a, b) -> a.close() >= b.close() ? a : b);
+          putFold(first, line - 1, opens[kind - 3][depth], at);
         }
       }
     }
 
     List<El.BracketFold> folds() {
-      List<El.BracketFold> out = new ArrayList<>(byFirst.values());
-      out.sort(Comparator.comparingInt(f -> f.lines().first()));
-      return List.copyOf(out);
+      if (foldCount == 0) {
+        return List.of();
+      }
+      El.BracketFold[] out = new El.BracketFold[foldCount];
+      int n = 0;
+      for (int i = 0; i < foldFirst.length; i++) {
+        int first = foldFirst[i];
+        if (first != -1) {
+          out[n++] = new El.BracketFold(new El.Fold(first, foldLast[i]), foldOpen[i], foldClose[i]);
+        }
+      }
+      Arrays.sort(out, Comparator.comparingInt(f -> f.lines().first()));
+      return List.of(out);
     }
   }
 

@@ -279,6 +279,9 @@ public final class GlyphRun {
 
   /** Glyphs {@code from} to {@code to}, exclusive, moved left so that the pen starts at 0. */
   public GlyphRun slice(int from, int to) {
+    if (from == 0 && to == glyphs.length && pen[0] == 0) {
+      return this;
+    }
     float start = pen[from];
     float[] moved = Arrays.copyOfRange(pen, from, to + 1);
     for (int i = 0; i < moved.length; i++) {

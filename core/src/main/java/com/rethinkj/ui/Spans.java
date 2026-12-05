@@ -30,20 +30,23 @@ public final class Spans {
   static final int GUIDE = 5;
   static final int SQUIGGLE = 6;
 
+  private static final int[] EMPTY_INTS = new int[0];
+
   private final int length;
   private final boolean discard; // only the state is wanted: adds do nothing
   int count;
-  int[] kinds = new int[4];
-  int[] froms = new int[4];
-  int[] tos = new int[4];
-  int[] colors = new int[4];
-  Font[] fonts = new Font[4];
-  float[] rooms = new float[4];
-  float[] radii = new float[4];
-  int[] lineBackgrounds = new int[0]; // from the bottom up
-  int[] brackets = new int[0]; // the positions of brackets of the code, sorted once read
+  int[] kinds = EMPTY_INTS;
+  int[] froms = EMPTY_INTS;
+  int[] tos = EMPTY_INTS;
+  int[] colors = EMPTY_INTS;
+  private Font[] fonts;
+  private float[] rooms;
+  private float[] radii;
+  int[] lineBackgrounds = EMPTY_INTS; // from the bottom up
+  int[] brackets = EMPTY_INTS; // the positions of brackets of the code, sorted once read
   int bracketCount;
   private boolean bracketsSorted = true;
+  private int kindMask;
   private boolean styled; // a color, a font or background room, which the glyphs need
   private boolean roomed; // a background with horizontal room
 
@@ -86,13 +89,15 @@ public final class Spans {
           .append(' ')
           .append(
               kinds[i] == FONT
-                  ? fonts[i].toString()
+                  ? fontAt(i).toString()
                   : Integer.toHexString(colors[i]).toUpperCase(Locale.ROOT));
-      if (rooms[i] > 0) {
-        out.append(" room ").append(number(rooms[i]));
+      float room = roomAt(i);
+      if (room > 0) {
+        out.append(" room ").append(number(room));
       }
-      if (radii[i] > 0) {
-        out.append(" radius ").append(number(radii[i]));
+      float radius = radiusAt(i);
+      if (radius > 0) {
+        out.append(" radius ").append(number(radius));
       }
       out.append('\n');
     }
@@ -230,27 +235,61 @@ public final class Spans {
       return this;
     }
     if (count == kinds.length) {
-      int size = count * 2;
+      int size = Math.max(4, count * 2);
       kinds = Arrays.copyOf(kinds, size);
       froms = Arrays.copyOf(froms, size);
       tos = Arrays.copyOf(tos, size);
       colors = Arrays.copyOf(colors, size);
-      fonts = Arrays.copyOf(fonts, size);
-      rooms = Arrays.copyOf(rooms, size);
-      radii = Arrays.copyOf(radii, size);
+      if (fonts != null) {
+        fonts = Arrays.copyOf(fonts, size);
+      }
+      if (rooms != null) {
+        rooms = Arrays.copyOf(rooms, size);
+      }
+      if (radii != null) {
+        radii = Arrays.copyOf(radii, size);
+      }
     }
     kinds[count] = kind;
     froms[count] = from;
     tos[count] = to;
     colors[count] = argb;
-    fonts[count] = font;
-    rooms[count] = room;
-    radii[count] = radius;
+    if (font != null) {
+      if (fonts == null) {
+        fonts = new Font[kinds.length];
+      }
+      fonts[count] = font;
+    }
+    if (room > 0) {
+      if (rooms == null) {
+        rooms = new float[kinds.length];
+      }
+      rooms[count] = room;
+    }
+    if (radius > 0) {
+      if (radii == null) {
+        radii = new float[kinds.length];
+      }
+      radii[count] = radius;
+    }
     count++;
+    kindMask |= 1 << kind;
     boolean hasRoom = kind == BACKGROUND && room > 0;
     styled |= kind == COLOR || kind == FONT || hasRoom;
     roomed |= hasRoom;
     return this;
+  }
+
+  Font fontAt(int i) {
+    return fonts == null ? null : fonts[i];
+  }
+
+  float roomAt(int i) {
+    return rooms == null ? 0 : rooms[i];
+  }
+
+  float radiusAt(int i) {
+    return radii == null ? 0 : radii[i];
   }
 
   /** Whether a color, a font or background room is set on a range: the glyphs depend on it. */
@@ -265,11 +304,6 @@ public final class Spans {
 
   /** Whether a range of this kind is set. */
   boolean has(int kind) {
-    for (int i = 0; i < count; i++) {
-      if (kinds[i] == kind) {
-        return true;
-      }
-    }
-    return false;
+    return (kindMask & (1 << kind)) != 0;
   }
 }

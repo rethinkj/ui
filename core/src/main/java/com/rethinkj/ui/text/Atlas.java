@@ -9,9 +9,9 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.ref.Cleaner;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -289,9 +289,6 @@ public final class Atlas {
     }
   }
 
-  private record GlyphKey(
-      Font font, float pixelSize, TextRendering.Hinting hinting, int glyph, int quarter) {}
-
   private record VectorKey(Vector vector, int width, int height, int color) {}
 
   private static final double[] LINEAR = new double[256];
@@ -305,9 +302,139 @@ public final class Atlas {
   private static final class Entry {
     Slot slot;
     long used;
+    Entry prev;
+    Entry next;
+    final GlyphBucket bucket;
+    final long glyphKey;
+    final VectorKey vectorKey;
 
-    Entry(Slot slot) {
+    Entry(Slot slot, GlyphBucket bucket, long glyphKey) {
       this.slot = slot;
+      this.bucket = bucket;
+      this.glyphKey = glyphKey;
+      this.vectorKey = null;
+    }
+
+    Entry(Slot slot, VectorKey vectorKey) {
+      this.slot = slot;
+      this.bucket = null;
+      this.glyphKey = 0;
+      this.vectorKey = vectorKey;
+    }
+  }
+
+  /** Open-addressed glyph lookup table for one (font, pixelSize, hinting) combination. */
+  private static final class GlyphBucket {
+    private static final long EMPTY = -1L;
+
+    final Font font;
+    final int pixelSizeBits;
+    final TextRendering.Hinting hinting;
+    private long[] keys;
+    private Entry[] values;
+    private int count;
+
+    GlyphBucket(Font font, int pixelSizeBits, TextRendering.Hinting hinting) {
+      this.font = font;
+      this.pixelSizeBits = pixelSizeBits;
+      this.hinting = hinting;
+      this.keys = new long[64];
+      Arrays.fill(this.keys, EMPTY);
+      this.values = new Entry[64];
+    }
+
+    private static int mix(long key) {
+      int h = (int) (key ^ (key >>> 32));
+      h ^= h >>> 16;
+      h *= 0x7feb352d;
+      h ^= h >>> 15;
+      return h;
+    }
+
+    Entry get(long key) {
+      long[] ks = keys;
+      int mask = ks.length - 1;
+      for (int i = mix(key) & mask; ; i = (i + 1) & mask) {
+        long k = ks[i];
+        if (k == key) {
+          return values[i];
+        }
+        if (k == EMPTY) {
+          return null;
+        }
+      }
+    }
+
+    void put(long key, Entry entry) {
+      if ((count + 1) * 2 > keys.length) {
+        grow();
+      }
+      int mask = keys.length - 1;
+      for (int i = mix(key) & mask; ; i = (i + 1) & mask) {
+        long k = keys[i];
+        if (k == EMPTY) {
+          keys[i] = key;
+          values[i] = entry;
+          count++;
+          return;
+        }
+        if (k == key) {
+          values[i] = entry;
+          return;
+        }
+      }
+    }
+
+    void remove(long key) {
+      long[] ks = keys;
+      Entry[] vs = values;
+      int mask = ks.length - 1;
+      for (int i = mix(key) & mask; ; i = (i + 1) & mask) {
+        long k = ks[i];
+        if (k == EMPTY) {
+          return;
+        }
+        if (k == key) {
+          count--;
+          int gap = i;
+          int j = (i + 1) & mask;
+          while (ks[j] != EMPTY) {
+            int home = mix(ks[j]) & mask;
+            if (((gap - home) & mask) < ((j - home) & mask)) {
+              ks[gap] = ks[j];
+              vs[gap] = vs[j];
+              gap = j;
+            }
+            j = (j + 1) & mask;
+          }
+          ks[gap] = EMPTY;
+          vs[gap] = null;
+          return;
+        }
+      }
+    }
+
+    private void grow() {
+      long[] oldKeys = keys;
+      Entry[] oldValues = values;
+      int cap = oldKeys.length * 2;
+      long[] nextKeys = new long[cap];
+      Arrays.fill(nextKeys, EMPTY);
+      Entry[] nextValues = new Entry[cap];
+      int mask = cap - 1;
+      for (int i = 0; i < oldKeys.length; i++) {
+        long k = oldKeys[i];
+        if (k != EMPTY) {
+          int slot = mix(k) & mask;
+          while (nextKeys[slot] != EMPTY) {
+            slot = (slot + 1) & mask;
+          }
+          nextKeys[slot] = k;
+          nextValues[slot] = oldValues[i];
+        }
+      }
+      keys = nextKeys;
+      values = nextValues;
     }
   }
 
@@ -316,8 +443,13 @@ public final class Atlas {
   private final int maxEntries;
   private final List<Page> pages = new ArrayList<>();
   private final List<Page> colorPages = new ArrayList<>();
-  // In access order: the least recently used first.
-  private final LinkedHashMap<Object, Entry> entries = new LinkedHashMap<>(256, 0.75f, true);
+  private final List<GlyphBucket> glyphBuckets = new ArrayList<>();
+  private GlyphBucket lastBucket;
+  private final Map<VectorKey, Entry> vectorEntries = new HashMap<>();
+  // Intrusive LRU list: head is least recently used, tail is most recently used.
+  private Entry head;
+  private Entry tail;
+  private int entryCount;
   private long frame;
 
   /** Pages of {@link #PAGE_SIZE} texels, up to 16 MiB of them and 16384 glyphs. */
@@ -394,7 +526,7 @@ public final class Atlas {
       return new int[0];
     }
     list.removeIf(Page::isDropped);
-    for (Entry entry : entries.values()) { // no entry lies in a dropped page
+    for (Entry entry = head; entry != null; entry = entry.next) { // no entry lies in a dropped page
       Slot slot = entry.slot;
       if (slot.color() == color && !slot.isEmpty() && moved[slot.page()] != slot.page()) {
         entry.slot = new Slot(
@@ -411,6 +543,27 @@ public final class Atlas {
     return moved;
   }
 
+  private GlyphBucket bucket(Font font, float pixelSize, TextRendering.Hinting hinting) {
+    int sizeBits = Float.floatToIntBits(pixelSize);
+    GlyphBucket b = lastBucket;
+    if (b != null && b.font == font && b.pixelSizeBits == sizeBits && b.hinting == hinting) {
+      return b;
+    }
+    for (int i = 0; i < glyphBuckets.size(); i++) {
+      GlyphBucket candidate = glyphBuckets.get(i);
+      if (candidate.font == font
+          && candidate.pixelSizeBits == sizeBits
+          && candidate.hinting == hinting) {
+        lastBucket = candidate;
+        return candidate;
+      }
+    }
+    GlyphBucket created = new GlyphBucket(font, sizeBits, hinting);
+    glyphBuckets.add(created);
+    lastBucket = created;
+    return created;
+  }
+
   /**
    * The slot of a glyph, rasterized and stored if it is not there yet. It stays where it is at
    * least until the next {@link #nextFrame}.
@@ -423,17 +576,33 @@ public final class Atlas {
     if (quarter < 0 || quarter > 3) {
       throw new IllegalArgumentException("quarter must be from 0 to 3, was " + quarter);
     }
-    GlyphKey key = new GlyphKey(font, pixelSize, hinting, glyph, quarter);
-    Entry entry = entries.get(key);
-    if (entry == null) {
-      entry = new Entry(store(font.rasterize(glyph, pixelSize, hinting, quarter)));
-      entries.put(key, entry);
+    GlyphBucket bucket = bucket(font, pixelSize, hinting);
+    long packed = (Integer.toUnsignedLong(glyph) << 2) | quarter;
+    Entry entry = bucket.get(packed);
+    if (entry != null) {
+      if (entry.used != frame) {
+        entry.used = frame;
+        moveToLast(entry);
+        if (!entry.slot.isEmpty()) {
+          pages(entry.slot.color()).get(entry.slot.page()).used = frame;
+        }
+        if (entryCount > maxEntries) {
+          trim();
+        }
+      }
+      return entry.slot;
     }
+    entry = new Entry(store(font.rasterize(glyph, pixelSize, hinting, quarter)), bucket, packed);
+    bucket.put(packed, entry);
+    linkLast(entry);
+    entryCount++;
     entry.used = frame;
     if (!entry.slot.isEmpty()) {
       pages(entry.slot.color()).get(entry.slot.page()).used = frame;
     }
-    trim();
+    if (entryCount > maxEntries) {
+      trim();
+    }
     return entry.slot;
   }
 
@@ -450,22 +619,28 @@ public final class Atlas {
   public Slot vector(Vector vector, int width, int height, int color) {
     int keyColor = vector.usesCurrentColor() ? color : 0;
     VectorKey key = new VectorKey(vector, width, height, keyColor);
-    Entry entry = entries.get(key);
+    Entry entry = vectorEntries.get(key);
     if (entry == null) {
       if (width <= 0 || height <= 0 || width + 1 > pageSize || height + 1 > pageSize) {
         return new Slot(-1, 0, 0, 0, 0, 0, 0, true);
       }
       Pixels pixels = vector.rasterize(width, height, color);
       byte[] premul = premultiplied(pixels.rgba());
-      entry =
-          new Entry(store(new Font.Bitmap(0, 0, pixels.width(), pixels.height(), premul, true)));
-      entries.put(key, entry);
+      entry = new Entry(
+          store(new Font.Bitmap(0, 0, pixels.width(), pixels.height(), premul, true)), key);
+      vectorEntries.put(key, entry);
+      linkLast(entry);
+      entryCount++;
+    } else if (entry.used != frame) {
+      moveToLast(entry);
     }
     entry.used = frame;
     if (!entry.slot.isEmpty()) {
       pages(entry.slot.color()).get(entry.slot.page()).used = frame;
     }
-    trim();
+    if (entryCount > maxEntries) {
+      trim();
+    }
     return entry.slot;
   }
 
@@ -517,7 +692,7 @@ public final class Atlas {
 
   /** The number of glyphs kept. */
   public int size() {
-    return entries.size();
+    return entryCount;
   }
 
   /** The bytes the pages take, across both coverage and color pages; a dropped page takes none. */
@@ -614,20 +789,71 @@ public final class Atlas {
     return oldest;
   }
 
+  private void linkLast(Entry entry) {
+    Entry last = tail;
+    entry.prev = last;
+    entry.next = null;
+    tail = entry;
+    if (last == null) {
+      head = entry;
+    } else {
+      last.next = entry;
+    }
+  }
+
+  private void unlink(Entry entry) {
+    Entry prev = entry.prev;
+    Entry next = entry.next;
+    if (prev == null) {
+      head = next;
+    } else {
+      prev.next = next;
+    }
+    if (next == null) {
+      tail = prev;
+    } else {
+      next.prev = prev;
+    }
+    entry.prev = null;
+    entry.next = null;
+  }
+
+  private void moveToLast(Entry entry) {
+    if (entry != tail) {
+      unlink(entry);
+      linkLast(entry);
+    }
+  }
+
+  private void removeEntry(Entry entry) {
+    unlink(entry);
+    entryCount--;
+    if (entry.bucket != null) {
+      entry.bucket.remove(entry.glyphKey);
+    } else {
+      vectorEntries.remove(entry.vectorKey);
+    }
+  }
+
   /** Forgets every glyph of a page. */
   private void forget(boolean color, int index) {
-    entries.values().removeIf(entry -> entry.slot.color() == color && entry.slot.page() == index);
+    for (Entry entry = head; entry != null; ) {
+      Entry next = entry.next;
+      if (entry.slot.color() == color && entry.slot.page() == index) {
+        removeEntry(entry);
+      }
+      entry = next;
+    }
   }
 
   /** Forgets the least recently used glyphs beyond the bound, as far as this frame allows. */
   private void trim() {
-    Iterator<Map.Entry<Object, Entry>> eldest = entries.entrySet().iterator();
-    while (entries.size() > maxEntries) {
-      Entry entry = eldest.next().getValue();
+    while (entryCount > maxEntries && head != null) {
+      Entry entry = head;
       if (entry.used == frame) {
         return; // so is everything after it
       }
-      eldest.remove();
+      removeEntry(entry);
       if (!entry.slot.isEmpty()) {
         pages(entry.slot.color()).get(entry.slot.page()).live--;
       }

@@ -579,9 +579,22 @@ public final class El {
     List<Block> blocks = List.of();
     Function<Block, El> blockBuilder;
     Function<Block, El> blockGutter;
+
+    private record LineCellKey(
+        int line,
+        int lastLine,
+        int start,
+        int end,
+        boolean caret,
+        float height,
+        float scale,
+        float width) {}
+
     // Laid out block gutter cells without looks, by block, ordinal, height and scale: scrolling
     // only moves them.
     Map<List<Object>, El> blockGutterCells = Map.of();
+    // Laid out line gutter cells without looks: scrolling and caret moves only move them.
+    Map<LineCellKey, El> lineGutterCells = Map.of();
     Consumer<Block> onReveal;
     List<El> blockElements = List.of();
     Object blocksShown; // what the block elements were built for: their placed bands and scroll
@@ -2412,6 +2425,8 @@ public final class El {
     }
     field.gutter = Context.captured(Objects.requireNonNull(cells, "cells"));
     field.gutterRail = rail;
+    field.lineGutterCells = Map.of();
+    field.gutterShown = null;
     if (rail != null && rail.key == null) {
       rail.key("rail");
     }
@@ -3148,32 +3163,55 @@ public final class El {
         }
       }
     }
+    Lines shownLines = text.shownIndex();
+    Map<Field.LineCellKey, El> nextLineCells =
+        starts.isEmpty() ? Map.of() : HashMap.newHashMap(starts.size());
+    int builtLineCells = 0;
     for (Text.Start start : starts) {
       if (replacedInGutter != null && replacedInGutter.contains(start.line())) {
         continue;
       }
       boolean caret = caretLine >= start.line() && caretLine <= start.lastLine();
-      El cell = gutterCell(start.line(), start.lastLine(), caret);
-      if (cell == null) {
-        throw new IllegalStateException(
-            "The gutter's function returned null for line " + start.line());
-      }
-      if (cell.key == null) {
-        cell.key("line-" + start.line());
-      }
-      cell.fieldPartKey =
-          new FieldPart(PartKind.GUTTER, start.line()); // the view's keys may repeat
       float cellHeight = start.height() / scale;
-      cell.style.width = Len.px(field.gutterWidth);
-      cell.style.height = Len.px(cellHeight);
-      if (cellHeight < rowHeight) {
-        cell.clip();
+      int lineStart = shownLines.start(start.line());
+      int lineEnd = shownLines.end(start.lastLine());
+      Field.LineCellKey key = new Field.LineCellKey(
+          start.line(),
+          start.lastLine(),
+          lineStart,
+          lineEnd,
+          caret,
+          cellHeight,
+          scale,
+          field.gutterWidth);
+      El cell = field.lineGutterCells.get(key);
+      if (cell == null) {
+        cell = field.gutter.cell(new Gutter.Line(start.line(), lineStart, lineEnd, caret));
+        if (cell == null) {
+          throw new IllegalStateException(
+              "The gutter's function returned null for line " + start.line());
+        }
+        if (cell.key == null) {
+          cell.key("line-" + start.line());
+        }
+        cell.fieldPartKey =
+            new FieldPart(PartKind.GUTTER, start.line()); // the view's keys may repeat
+        cell.style.width = Len.px(field.gutterWidth);
+        cell.style.height = Len.px(cellHeight);
+        if (cellHeight < rowHeight) {
+          cell.clip();
+        }
+        scaleText(cell, scale, text.systemFonts(), resolvedLineHeight);
+        Flex.layout(cell, field.gutterWidth, cellHeight);
+        builtLineCells++;
       }
-      scaleText(cell, scale, text.systemFonts(), resolvedLineHeight);
-      Flex.layout(cell, field.gutterWidth, cellHeight);
+      if (cell.looksStill()) {
+        nextLineCells.put(key, cell);
+      }
       cell.place(0, start.top() / scale, field.gutterWidth, cellHeight);
       column.children.add(cell);
     }
+    field.lineGutterCells = nextLineCells;
     if (blockCells != null) {
       column.children.addAll(blockCells);
     }
@@ -3206,7 +3244,7 @@ public final class El {
     }
     children.add(at, column);
     setScroll(scrollX, scrollY);
-    text.shownIndex().gutterCells += starts.size();
+    shownLines.gutterCells += builtLineCells;
     return true;
   }
 

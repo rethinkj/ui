@@ -179,7 +179,105 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
   }
 
   static String[] splitLines(String displayed) {
-    return displayed.isEmpty() ? new String[0] : displayed.split("\n", -1);
+    if (displayed.isEmpty()) {
+      return new String[0];
+    }
+    int count = 1;
+    for (int i = displayed.indexOf('\n'); i >= 0; i = displayed.indexOf('\n', i + 1)) {
+      count++;
+    }
+    String[] out = new String[count];
+    int pos = 0;
+    int idx = 0;
+    for (int nl = displayed.indexOf('\n'); nl >= 0; nl = displayed.indexOf('\n', pos)) {
+      out[idx++] = displayed.substring(pos, nl);
+      pos = nl + 1;
+    }
+    out[idx] = displayed.substring(pos);
+    return out;
+  }
+
+  /** Line strings and starts produced by updating an earlier split across a changed range. */
+  record Split(String[] lines, int[] starts) {}
+
+  /**
+   * Updates {@code oldLines} and {@code oldStarts} (the split of {@code oldText}) for {@code
+   * newText}, reusing unchanged line strings outside the changed span.
+   */
+  static Split updateLines(
+      String oldText,
+      String[] oldLines,
+      int[] oldStarts,
+      String newText,
+      int firstChanged,
+      int oldLastChanged) {
+    if (newText.isEmpty()) {
+      return new Split(new String[0], new int[] {0});
+    }
+    if (oldLines.length == 0 || oldText == null) {
+      String[] lines = splitLines(newText);
+      return new Split(lines, lineStarts(lines));
+    }
+    int oldLineCount = oldLines.length;
+    int firstLine = lineOfOffset(oldStarts, oldLineCount, firstChanged);
+    int lastLine = lineOfOffset(oldStarts, oldLineCount, oldLastChanged);
+    int delta = newText.length() - oldText.length();
+    int regionStart = oldStarts[firstLine];
+    int regionEnd =
+        lastLine + 1 < oldLineCount ? oldStarts[lastLine + 1] - 1 + delta : newText.length();
+    int addedLines = 1;
+    for (int nl = newText.indexOf('\n', regionStart);
+        nl >= 0 && nl < regionEnd;
+        nl = newText.indexOf('\n', nl + 1)) {
+      addedLines++;
+    }
+    int tailCount = oldLineCount - lastLine - 1;
+    int newLineCount = firstLine + addedLines + tailCount;
+    String[] lines = new String[newLineCount];
+    int[] starts = new int[newLineCount + 1];
+    System.arraycopy(oldLines, 0, lines, 0, firstLine);
+    System.arraycopy(oldStarts, 0, starts, 0, firstLine + 1);
+    int pos = regionStart;
+    int idx = firstLine;
+    for (int nl = newText.indexOf('\n', pos);
+        nl >= 0 && nl < regionEnd;
+        nl = newText.indexOf('\n', pos)) {
+      lines[idx] = newText.substring(pos, nl);
+      starts[idx + 1] = nl + 1;
+      idx++;
+      pos = nl + 1;
+    }
+    lines[idx] = newText.substring(pos, regionEnd);
+    starts[idx + 1] = regionEnd + 1;
+    if (tailCount > 0) {
+      int dst = firstLine + addedLines;
+      System.arraycopy(oldLines, lastLine + 1, lines, dst, tailCount);
+      for (int i = 0; i < tailCount; i++) {
+        starts[dst + 1 + i] = oldStarts[lastLine + 2 + i] + delta;
+      }
+    }
+    return new Split(lines, starts);
+  }
+
+  private static int lineOfOffset(int[] starts, int lineCount, int offset) {
+    int i = Arrays.binarySearch(starts, 0, lineCount, offset);
+    return i >= 0 ? i : Math.max(0, -i - 2);
+  }
+
+  /** Pre-interned base lines so repeated live diffs do not re-hash the unchanged base text. */
+  static final class BaseIndex {
+    final String[] lines;
+    final int[] ids;
+    final Map<String, Integer> dict;
+
+    BaseIndex(String[] lines) {
+      this.lines = lines;
+      this.dict = HashMap.newHashMap(lines.length);
+      this.ids = new int[lines.length];
+      for (int i = 0; i < lines.length; i++) {
+        ids[i] = dict.computeIfAbsent(lines[i], k -> dict.size());
+      }
+    }
   }
 
   /** Where each line starts in its normalized text, and one past the end after the last line. */
@@ -203,6 +301,14 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
   }
 
   static Diff diffLines(String[] oldLines, String[] newLines) {
+    return diffLines(oldLines, null, newLines);
+  }
+
+  static Diff diffLines(BaseIndex base, String[] newLines) {
+    return diffLines(base.lines, base, newLines);
+  }
+
+  private static Diff diffLines(String[] oldLines, BaseIndex base, String[] newLines) {
     int oldLen = oldLines.length;
     int newLen = newLines.length;
     int prefix = 0;
@@ -232,14 +338,39 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     }
     int n = oldEnd - prefix;
     int m = newEnd - prefix;
-    Map<String, Integer> ids = HashMap.newHashMap(n + m);
-    int[] oldIds = new int[n];
-    for (int i = 0; i < n; i++) {
-      oldIds[i] = ids.computeIfAbsent(oldLines[prefix + i], k -> ids.size());
-    }
+    int[] oldIds;
     int[] newIds = new int[m];
-    for (int i = 0; i < m; i++) {
-      newIds[i] = ids.computeIfAbsent(newLines[prefix + i], k -> ids.size());
+    if (base != null) {
+      oldIds = Arrays.copyOfRange(base.ids, prefix, oldEnd);
+      Map<String, Integer> dict = base.dict;
+      Map<String, Integer> extra = null;
+      int nextId = dict.size();
+      for (int i = 0; i < m; i++) {
+        String line = newLines[prefix + i];
+        Integer id = dict.get(line);
+        if (id != null) {
+          newIds[i] = id;
+        } else {
+          if (extra == null) {
+            extra = new HashMap<>();
+          }
+          Integer extraId = extra.get(line);
+          if (extraId == null) {
+            extraId = nextId++;
+            extra.put(line, extraId);
+          }
+          newIds[i] = extraId;
+        }
+      }
+    } else {
+      Map<String, Integer> ids = HashMap.newHashMap(n + m);
+      oldIds = new int[n];
+      for (int i = 0; i < n; i++) {
+        oldIds[i] = ids.computeIfAbsent(oldLines[prefix + i], k -> ids.size());
+      }
+      for (int i = 0; i < m; i++) {
+        newIds[i] = ids.computeIfAbsent(newLines[prefix + i], k -> ids.size());
+      }
     }
     int[] edits = myers(oldIds, newIds, MAX_DISTANCE);
     if (edits == null) { // too far apart to pair lines: the middle is one hunk, without words

@@ -53,9 +53,6 @@ final class JsLexer {
       new State(MODE_DOUBLE_STRING, null, false, false);
   private static final State STATE_TEMPLATE = new State(MODE_TEMPLATE, null, false, false);
 
-  private static final String OPERATORS = "+-*/%<>=!&|^~?:;,.()[]{}@";
-  private static final String BRACKETS = "()[]{}";
-
   private static final Set<String> JS_KEYWORDS = Set.of(
       "as",
       "async",
@@ -165,6 +162,82 @@ final class JsLexer {
 
   private static final int LONGEST_KEYWORD = 10; // instanceof, implements
 
+  private static final String[][] JS_KEYWORDS_BY_FIRST = bucketByFirst(JS_KEYWORDS);
+  private static final String[][] TS_KEYWORDS_BY_FIRST = bucketByFirst(TS_KEYWORDS);
+
+  private static String[][] bucketByFirst(Set<String> words) {
+    java.util.List<java.util.List<String>> buckets = new java.util.ArrayList<>(26);
+    for (int i = 0; i < 26; i++) {
+      buckets.add(new java.util.ArrayList<>());
+    }
+    for (String kw : words) {
+      buckets.get(kw.charAt(0) - 'a').add(kw);
+    }
+    String[][] out = new String[26][];
+    for (int i = 0; i < 26; i++) {
+      var list = buckets.get(i);
+      if (!list.isEmpty()) {
+        out[i] = list.toArray(String[]::new);
+      }
+    }
+    return out;
+  }
+
+  private static String matchKeyword(String[][] byFirst, String line, int start, int len) {
+    char first = line.charAt(start);
+    if (first < 'a' || first > 'z' || len < 2 || len > LONGEST_KEYWORD) {
+      return null;
+    }
+    String[] bucket = byFirst[first - 'a'];
+    if (bucket == null) {
+      return null;
+    }
+    for (String kw : bucket) {
+      if (kw.length() == len && line.regionMatches(start, kw, 0, len)) {
+        return kw;
+      }
+    }
+    return null;
+  }
+
+  private static boolean isOperator(char c) {
+    return switch (c) {
+      case '+',
+          '-',
+          '*',
+          '/',
+          '%',
+          '<',
+          '>',
+          '=',
+          '!',
+          '&',
+          '|',
+          '^',
+          '~',
+          '?',
+          ':',
+          ';',
+          ',',
+          '.',
+          '(',
+          ')',
+          '[',
+          ']',
+          '{',
+          '}',
+          '@' -> true;
+      default -> false;
+    };
+  }
+
+  private static boolean isBracket(char c) {
+    return switch (c) {
+      case '(', ')', '[', ']', '{', '}' -> true;
+      default -> false;
+    };
+  }
+
   private JsLexer() {}
 
   static Object highlight(
@@ -221,7 +294,7 @@ final class JsLexer {
       mode = MODE_CODE;
     }
 
-    Set<String> keywords = typescript ? TS_KEYWORDS : JS_KEYWORDS;
+    String[][] keywordsByFirst = typescript ? TS_KEYWORDS_BY_FIRST : JS_KEYWORDS_BY_FIRST;
 
     while (i < n) {
       char c = line.charAt(i);
@@ -373,24 +446,21 @@ final class JsLexer {
             }
             boolean wasAfterControl = afterControlKeyword;
             afterControlKeyword = false;
-            if (!prevWasDot && i - start <= LONGEST_KEYWORD) {
-              String word = line.substring(start, i);
-              if (keywords.contains(word)) {
-                if (spans != null) {
-                  spans.color(start, i, colors.keyword());
-                }
-                // `of` after a binding on its line (`item of`) or in a for header is the for-of
-                // separator, where a regular expression may follow; elsewhere it is a name.
-                boolean inControlHeader = parenDepth > 0
-                    && parenDepth <= 64
-                    && (controlParens & (1L << (parenDepth - 1))) != 0;
-                regexAllowed = REGEX_PRECEDING_KEYWORDS.contains(word)
-                    || word.equals("of") && (!regexAllowed && seenToken || inControlHeader);
-                afterControlKeyword =
-                    isControlHeaderKeyword(word) || wasAfterControl && word.equals("await");
-              } else {
-                regexAllowed = false;
+            String word =
+                !prevWasDot ? matchKeyword(keywordsByFirst, line, start, i - start) : null;
+            if (word != null) {
+              if (spans != null) {
+                spans.color(start, i, colors.keyword());
               }
+              // `of` after a binding on its line (`item of`) or in a for header is the for-of
+              // separator, where a regular expression may follow; elsewhere it is a name.
+              boolean inControlHeader = parenDepth > 0
+                  && parenDepth <= 64
+                  && (controlParens & (1L << (parenDepth - 1))) != 0;
+              regexAllowed = REGEX_PRECEDING_KEYWORDS.contains(word)
+                  || word.equals("of") && (!regexAllowed && seenToken || inControlHeader);
+              afterControlKeyword =
+                  isControlHeaderKeyword(word) || wasAfterControl && word.equals("await");
             } else {
               regexAllowed = false;
             }
@@ -466,10 +536,10 @@ final class JsLexer {
             prevWasDot = true;
             seenToken = true;
             afterControlKeyword = false;
-          } else if (OPERATORS.indexOf(c) >= 0) {
+          } else if (isOperator(c)) {
             if (spans != null) {
               spans.color(i, i + 1, colors.operator());
-              if (BRACKETS.indexOf(c) >= 0) {
+              if (isBracket(c)) {
                 spans.bracket(i);
               }
             }

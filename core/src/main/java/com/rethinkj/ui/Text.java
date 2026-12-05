@@ -1200,7 +1200,7 @@ public final class Text implements Measure {
             out = new ArrayList<>();
           }
           out.add(
-              new Mark(new Box(x0, top, x1 - x0, lineHeight), sp.colors[i], false, sp.radii[i]));
+              new Mark(new Box(x0, top, x1 - x0, lineHeight), sp.colors[i], false, sp.radiusAt(i)));
         }
       }
     }
@@ -1487,10 +1487,11 @@ public final class Text implements Measure {
     // For each position, the room before it and the room after it.
     TreeMap<Integer, float[]> gaps = new TreeMap<>();
     for (int i = 0; i < spans.count; i++) {
-      if (spans.kinds[i] != Spans.BACKGROUND || spans.rooms[i] <= 0) {
+      float rawRoom = spans.roomAt(i);
+      if (spans.kinds[i] != Spans.BACKGROUND || rawRoom <= 0) {
         continue;
       }
-      float room = (float) (Math.round(spans.rooms[i] * scale * grid) / grid);
+      float room = (float) (Math.round(rawRoom * scale * grid) / grid);
       if (room <= 0) {
         continue;
       }
@@ -1678,7 +1679,7 @@ public final class Text implements Measure {
             byChar,
             Math.clamp((long) spans.froms[i] - offset, 0, limit),
             Math.clamp((long) spans.tos[i] - offset, 0, limit),
-            spans.fonts[i]);
+            spans.fontAt(i));
       }
     }
     List<GlyphRun> parts = new ArrayList<>();
@@ -2335,7 +2336,12 @@ public final class Text implements Measure {
 
     /** The colors of the glyphs of characters {@code from} to {@code to}, or null. */
     int[] colors(int from, int to) {
-      return colors == null ? null : Arrays.copyOfRange(colors, glyphAt[from], glyphAt[to]);
+      if (colors == null) {
+        return null;
+      }
+      int gFrom = glyphAt[from];
+      int gTo = glyphAt[to];
+      return gFrom == 0 && gTo == colors.length ? colors : Arrays.copyOfRange(colors, gFrom, gTo);
     }
 
     /** The width of characters {@code from} to {@code to}, without the white space at the end. */
@@ -3805,7 +3811,10 @@ public final class Text implements Measure {
           switch (kind) {
             case Spans.BACKGROUND ->
               ranges.add(new Mark(
-                  new Box(x0, top, x1 - x0, lineHeight), spans.colors[i], false, spans.radii[i]));
+                  new Box(x0, top, x1 - x0, lineHeight),
+                  spans.colors[i],
+                  false,
+                  spans.radiusAt(i)));
             case Spans.GUIDE ->
               ranges.add(
                   new Mark(new Box(Math.round(x0), top, thick, lineHeight), spans.colors[i]));

@@ -53,9 +53,6 @@ public record Java(Theme.Code colors) implements Language {
     TEXT_BLOCK
   }
 
-  private static final String OPERATORS = "+-*/%<>=!~^&|?:;,.()[]{}@";
-  private static final String BRACKETS = "()[]{}";
-
   private static final Set<String> KEYWORDS = Set.of(
       "abstract",
       "assert",
@@ -118,6 +115,79 @@ public record Java(Theme.Code colors) implements Language {
 
   private static final int LONGEST_KEYWORD = 12; // synchronized
 
+  private static final String[][] KEYWORDS_BY_FIRST = new String[26][];
+
+  static {
+    java.util.List<java.util.List<String>> buckets = new java.util.ArrayList<>(26);
+    for (int i = 0; i < 26; i++) {
+      buckets.add(new java.util.ArrayList<>());
+    }
+    for (String kw : KEYWORDS) {
+      buckets.get(kw.charAt(0) - 'a').add(kw);
+    }
+    for (int i = 0; i < 26; i++) {
+      var list = buckets.get(i);
+      if (!list.isEmpty()) {
+        KEYWORDS_BY_FIRST[i] = list.toArray(String[]::new);
+      }
+    }
+  }
+
+  private static boolean isKeyword(String line, int start, int len) {
+    char first = line.charAt(start);
+    if (first < 'a' || first > 'z' || len < 2 || len > LONGEST_KEYWORD) {
+      return false;
+    }
+    String[] bucket = KEYWORDS_BY_FIRST[first - 'a'];
+    if (bucket == null) {
+      return false;
+    }
+    for (String kw : bucket) {
+      if (kw.length() == len && line.regionMatches(start, kw, 0, len)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean isOperator(char c) {
+    return switch (c) {
+      case '+',
+          '-',
+          '*',
+          '/',
+          '%',
+          '<',
+          '>',
+          '=',
+          '!',
+          '~',
+          '^',
+          '&',
+          '|',
+          '?',
+          ':',
+          ';',
+          ',',
+          '.',
+          '(',
+          ')',
+          '[',
+          ']',
+          '{',
+          '}',
+          '@' -> true;
+      default -> false;
+    };
+  }
+
+  private static boolean isBracket(char c) {
+    return switch (c) {
+      case '(', ')', '[', ']', '{', '}' -> true;
+      default -> false;
+    };
+  }
+
   @Override
   public Object line(String line, Object state, Spans out) {
     LineState s = (LineState) state;
@@ -149,13 +219,19 @@ public record Java(Theme.Code colors) implements Language {
       }
       start = i;
       char c = line.charAt(i);
+      if (c == ' ' || c == '\t') {
+        i++;
+        continue;
+      }
       char next = i + 1 < n ? line.charAt(i + 1) : 0;
-      if (opensTextBlock(line, i)) {
-        s = LineState.TEXT_BLOCK;
-        i += 3;
-      } else if (c == '"') {
-        i = scanQuoted(line, i, '"');
-        out.color(start, i, colors.string());
+      if (c == '"') {
+        if (opensTextBlock(line, i)) {
+          s = LineState.TEXT_BLOCK;
+          i += 3;
+        } else {
+          i = scanQuoted(line, i, '"');
+          out.color(start, i, colors.string());
+        }
       } else if (c == '\'') {
         i = scanQuoted(line, i, '\'');
         out.color(start, i, colors.string());
@@ -182,17 +258,18 @@ public record Java(Theme.Code colors) implements Language {
         i = scanIdent(line, i);
         int len = i - start;
         if (len == 3
+            && c == 'n'
             && line.startsWith("non", start)
             && line.startsWith("-sealed", i)
             && (i + 7 >= n || !isIdentPart(line.charAt(i + 7)))) {
           i += 7;
           out.color(start, i, colors.keyword());
-        } else if (len <= LONGEST_KEYWORD && KEYWORDS.contains(line.substring(start, i))) {
+        } else if (isKeyword(line, start, len)) {
           out.color(start, i, colors.keyword());
         }
-      } else if (OPERATORS.indexOf(c) >= 0) {
+      } else if (isOperator(c)) {
         out.color(i, i + 1, colors.operator());
-        if (BRACKETS.indexOf(c) >= 0) {
+        if (isBracket(c)) {
           out.bracket(i);
         }
         i++;
@@ -247,30 +324,36 @@ public record Java(Theme.Code colors) implements Language {
     }
     while (i < n) {
       char c = line.charAt(i);
-      char next = i + 1 < n ? line.charAt(i + 1) : 0;
-      if (opensTextBlock(line, i)) {
-        int close = scanTextBlock(line, i + 3);
-        if (close < 0) {
-          return CommentState.TEXT_BLOCK;
+      if (c == '"') {
+        if (opensTextBlock(line, i)) {
+          int close = scanTextBlock(line, i + 3);
+          if (close < 0) {
+            return CommentState.TEXT_BLOCK;
+          }
+          i = close;
+        } else {
+          i = scanQuoted(line, i, '"');
         }
-        i = close;
-      } else if (c == '"') {
-        i = scanQuoted(line, i, '"');
       } else if (c == '\'') {
         i = scanQuoted(line, i, '\'');
-      } else if (c == '/' && next == '/') {
-        out.comment(i, n, false, false);
-        return null;
-      } else if (c == '/' && next == '*') {
-        boolean doc =
-            i + 2 < n && line.charAt(i + 2) == '*' && !(i + 3 < n && line.charAt(i + 3) == '/');
-        int close = line.indexOf("*/", i + (doc ? 3 : 2));
-        if (close < 0) {
-          out.comment(i, n, doc, false);
-          return doc ? CommentState.DOC_BLOCK : CommentState.BLOCK;
+      } else if (c == '/' && i + 1 < n) {
+        char next = line.charAt(i + 1);
+        if (next == '/') {
+          out.comment(i, n, false, false);
+          return null;
+        } else if (next == '*') {
+          boolean doc =
+              i + 2 < n && line.charAt(i + 2) == '*' && !(i + 3 < n && line.charAt(i + 3) == '/');
+          int close = line.indexOf("*/", i + (doc ? 3 : 2));
+          if (close < 0) {
+            out.comment(i, n, doc, false);
+            return doc ? CommentState.DOC_BLOCK : CommentState.BLOCK;
+          }
+          out.comment(i, close + 2, doc, false);
+          i = close + 2;
+        } else {
+          i++;
         }
-        out.comment(i, close + 2, doc, false);
-        i = close + 2;
       } else {
         i++;
       }
@@ -317,7 +400,19 @@ public record Java(Theme.Code colors) implements Language {
    * line. Otherwise, as while typing {@code """;}, the quotes are strings on this line only.
    */
   private static boolean opensTextBlock(String line, int at) {
-    return line.startsWith("\"\"\"", at) && line.substring(at + 3).isBlank();
+    int n = line.length();
+    if (at + 2 >= n
+        || line.charAt(at) != '"'
+        || line.charAt(at + 1) != '"'
+        || line.charAt(at + 2) != '"') {
+      return false;
+    }
+    for (int i = at + 3; i < n; i++) {
+      if (!Character.isWhitespace(line.charAt(i))) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**
