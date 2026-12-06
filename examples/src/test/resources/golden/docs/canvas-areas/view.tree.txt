@@ -5,27 +5,27 @@ el role=graphics-document label="Diagram" 0,0 560x200 value="Zoom 74%"
   el #billing role=group label="billing" 402,53 142x94
     el 402,53 142x94
       text "billing" 409,57 128x11
-  el 197,108 17x9
-  el 146,104 11x9
-  el 397,104 17x9
-  el 332,101 11x9
+  el #orders-customers/from-hover 197,108 17x9
+  el #orders-customers/to-hover 146,104 11x9
+  el #invoices-orders/from-hover 397,104 17x9
+  el #invoices-orders/to-hover 332,101 11x9
   el #orders-customers role=graphics-symbol label="orders_customer_fk" 180,109 34x8
     el 181,112 33x1
-  el 176,109 8x3
+  el #orders-customers/run-1 176,109 8x3
     el 179,110 1x2
-  el 146,105 33x8
+  el #orders-customers/run-2 146,105 33x8
     el 146,108 33x1
-  el 179,108 5x5
-  el 175,108 5x5
+  el #orders-customers/bend-1 179,108 5x5
+  el #orders-customers/bend-2 175,108 5x5
   el 198,109 6x7
   el #invoices-orders role=graphics-symbol label="invoices_order_fk" 373,105 41x8
     el 373,108 41x1
-  el 369,106 8x2
+  el #invoices-orders/run-1 369,106 8x2
     el 372,106 1x3
-  el 332,102 40x8
+  el #invoices-orders/run-2 332,102 40x8
     el 332,105 41x1
-  el 372,106 3x3
-  el 370,105 3x3
+  el #invoices-orders/bend-1 372,106 3x3
+  el #invoices-orders/bend-2 370,105 3x3
   el 398,105 6x7
   el #customers role=graphics-object label="customers" 28,82 118x53
     el 28,82 118x53

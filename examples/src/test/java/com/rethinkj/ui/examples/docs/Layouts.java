@@ -928,6 +928,49 @@ final class Layouts {
     return col().wFull().hFull().fill(theme.surface().window()).children(bar, cards);
   }
 
+  static El titleBarLeading(Layouts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start title-bar-leading
+    El mainMenu = Menu.dropdown(
+        Button.icon(GHOST, Symbol.NAVIGATION, "Main menu", state.mainMenu::toggle),
+        state.mainMenu,
+        List.of(
+            Menu.submenu("File", List.of(Menu.item("New file", state::newFile))),
+            Menu.submenu("Edit", List.of(Menu.item("Undo", state::undo)))));
+    El icon = AppIcon.appIcon(16, theme.accent().color(), Symbol.DATABASE);
+    El branch = Button.menu(
+        GHOST,
+        state.branch,
+        state.branchMenu,
+        List.of(
+            Menu.item("main", () -> state.switchBranch("main")).icon(Symbol.BRANCH),
+            Menu.item("feat/compact-header", () -> state.switchBranch("feat/compact-header"))
+                .icon(Symbol.BRANCH)),
+        Button.options().icon(Symbol.BRANCH));
+    El bar = TitleBar.titleBar(
+        mainMenu,
+        icon,
+        "Workbench",
+        List.of(branch),
+        null,
+        List.of(Button.icon(GHOST, Symbol.WEATHER_MOON, "Dark theme", state::toggleDark)
+            .checked(state.dark)));
+    // docs:end title-bar-leading
+    float gap = theme.space().m();
+    El cards = Split.cards(
+            Split.Direction.ROW,
+            state.sidebar,
+            Split.Position.first(160),
+            state::sidebar,
+            Card.card(Label.label("Schema")).grow(1),
+            120,
+            Card.card(Label.label("Query")).grow(1),
+            200)
+        .grow(1)
+        .margin(0, gap, gap, gap);
+    return col().wFull().hFull().fill(theme.surface().window()).children(bar, cards);
+  }
+
   static El titleBarCompact(Layouts state) {
     Theme theme = Theme.CURRENT.get();
     // docs:start title-bar-compact

@@ -12,6 +12,7 @@ import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.kit.Tooltip;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Draws a canvas's edges as its children, under its nodes. Each run of an edge is a band from the
@@ -69,9 +70,17 @@ final class Edges {
     };
   }
 
-  /** Adds the edges with these routes, one for each, null for one that is not drawn. */
+  /**
+   * Adds the edges with these routes, one for each, null for one that is not drawn. {@code taken}
+   * holds the keys of the canvas's nodes, areas and edges, which no part of an edge may have.
+   */
   static void add(
-      El canvas, List<Edge> edges, List<Routing.Route> routes, View view, EdgeStyle style) {
+      El canvas,
+      List<Edge> edges,
+      List<Routing.Route> routes,
+      View view,
+      EdgeStyle style,
+      Set<String> taken) {
     Theme theme = Theme.CURRENT.get();
     DiagramTexts texts = DiagramTexts.CURRENT.get();
     // A bend's arc cuts its corner, at most a radius from both runs.
@@ -147,11 +156,11 @@ final class Edges {
     // The boxes over bends and markers first, under every edge's runs, so that a run's band takes
     // the pointer where they overlap.
     for (Drawn shown : drawn) {
-      bendHovers(canvas, shown);
-      markerHovers(canvas, shown, view, style);
+      bendHovers(canvas, shown, taken);
+      markerHovers(canvas, shown, view, style, taken);
     }
     for (Drawn shown : drawn) {
-      add(canvas, shown, view, style, theme, texts);
+      add(canvas, shown, view, style, theme, texts, taken);
     }
   }
 
@@ -282,7 +291,13 @@ final class Edges {
   }
 
   private static void add(
-      El canvas, Drawn shown, View view, EdgeStyle style, Theme theme, DiagramTexts texts) {
+      El canvas,
+      Drawn shown,
+      View view,
+      EdgeStyle style,
+      Theme theme,
+      DiagramTexts texts,
+      Set<String> taken) {
     Edge edge = shown.edge;
     float[][] points = shown.points;
     float[] radii = shown.radii;
@@ -343,6 +358,8 @@ final class Edges {
           if (circles == null) circles = new ArrayList<>(2);
           marker(fromMarker, a, b, marker, stroke, color, theme, marks, circles, originX, originY);
         }
+      } else {
+        band.key(key(taken, edge, "run-" + k));
       }
       if (k == n - 2 && toMarker != Marker.NONE) {
         if (marks == null) marks = new ArrayList<>(2);
@@ -359,7 +376,8 @@ final class Edges {
     }
     for (int k = 1; k + 1 < n; k++) {
       if (radii[k] > 0) {
-        canvas.child(bend(points[k - 1], points[k], points[k + 1], radii[k], width, color));
+        canvas.child(bend(points[k - 1], points[k], points[k + 1], radii[k], width, color)
+            .key(key(taken, edge, "bend-" + k)));
       }
     }
     if (circles != null) {
@@ -410,7 +428,8 @@ final class Edges {
   }
 
   /** The boxes over an edge's markers, where they are shown. */
-  private static void markerHovers(El canvas, Drawn shown, View view, EdgeStyle style) {
+  private static void markerHovers(
+      El canvas, Drawn shown, View view, EdgeStyle style, Set<String> taken) {
     if (shown.edge.label() == null) {
       return;
     }
@@ -421,15 +440,31 @@ final class Edges {
     float stroke = Math.clamp(marker / 5, 1, shown.width);
     float[][] points = shown.points;
     int n = points.length;
-    hover(canvas, shown, shown.edge.fromMarker(), points[0], points[1], marker, stroke);
-    hover(canvas, shown, shown.edge.toMarker(), points[n - 1], points[n - 2], marker, stroke);
+    hover(
+        canvas,
+        shown,
+        shown.edge.fromMarker(),
+        points[0],
+        points[1],
+        marker,
+        stroke,
+        key(taken, shown.edge, "from-hover"));
+    hover(
+        canvas,
+        shown,
+        shown.edge.toMarker(),
+        points[n - 1],
+        points[n - 2],
+        marker,
+        stroke,
+        key(taken, shown.edge, "to-hover"));
   }
 
   /**
    * Under the runs, a box over each bend too wide for the bands of its runs to reach its middle,
    * which shows the edge's tooltip there.
    */
-  private static void bendHovers(El canvas, Drawn shown) {
+  private static void bendHovers(El canvas, Drawn shown, Set<String> taken) {
     Edge edge = shown.edge;
     if (edge.label() == null) {
       return;
@@ -455,7 +490,8 @@ final class Edges {
       float x2 = corner[0] + outX * radius;
       float y2 = corner[1] + outY * radius;
       canvas.child(Tooltip.tooltip(
-          el().absolute(Math.min(x1, x2), Math.min(y1, y2))
+          el().key(key(taken, edge, "bend-hover-" + k))
+              .absolute(Math.min(x1, x2), Math.min(y1, y2))
               .size(Math.abs(x2 - x1), Math.abs(y2 - y1)),
           edge.label(),
           shown.tooltipOptions));
@@ -468,7 +504,14 @@ final class Edges {
    * the others.
    */
   private static void hover(
-      El canvas, Drawn shown, Marker marker, float[] end, float[] next, float size, float width) {
+      El canvas,
+      Drawn shown,
+      Marker marker,
+      float[] end,
+      float[] next,
+      float size,
+      float width,
+      String key) {
     if (marker == Marker.NONE) {
       return;
     }
@@ -477,9 +520,21 @@ final class Edges {
     float half = SPREAD * size + width / 2;
     float left = direction < 0 ? end[0] - length : end[0];
     canvas.child(Tooltip.tooltip(
-        el().absolute(left, end[1] - half).size(length, 2 * half),
+        el().key(key).absolute(left, end[1] - half).size(length, 2 * half),
         shown.edge.label(),
         shown.tooltipOptions));
+  }
+
+  /**
+   * The key of a part of an edge: the edge's key, {@code /} and the part, with one more {@code /}
+   * while a node, area or edge has it. A part has no {@code /}, so two parts never share a key.
+   */
+  private static String key(Set<String> taken, Edge edge, String part) {
+    String key = edge.key() + "/" + part;
+    while (taken.contains(key)) {
+      key += "/";
+    }
+    return key;
   }
 
   /** How far a run stops short of a bend with this radius: a pixel under it. */

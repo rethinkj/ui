@@ -1,19 +1,19 @@
 el role=graphics-document label="Diagram" 0,0 560x280 value="Zoom 108%"
-  el 299,84 24x11
-  el 237,84 15x11
-  el 298,109 25x12
-  el 237,219 25x12
+  el #order-customer/from-hover 299,84 24x11
+  el #order-customer/to-hover 237,84 15x11
+  el #order-billing/from-hover 298,109 25x12
+  el #order-billing/to-hover 237,219 25x12
   el #order-customer role=graphics-symbol label="order_customer_fk" 237,86 86x8
     el 237,89 86x1
   el 300,85 8x9
   el #order-billing role=graphics-symbol label="order_billing_fk" 282,111 41x8 value="Highlighted"
     el 285,114 38x2
-  el 276,117 8x106
+  el #order-billing/run-1 276,117 8x106
     el 279,120 2x100
-  el 237,221 41x8
+  el #order-billing/run-2 237,221 41x8
     el 237,224 38x2
-  el 279,114 14x14
-  el 267,212 14x14
+  el #order-billing/bend-1 279,114 14x14
+  el #order-billing/bend-2 267,212 14x14
   el 299,110 10x10
   el 251,220 10x10
   el #customer role=graphics-object label="customer" 64,42 173x86

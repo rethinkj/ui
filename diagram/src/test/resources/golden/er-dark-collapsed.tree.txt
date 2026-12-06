@@ -32,28 +32,28 @@ el 0,0 720x360
           text "billing" 297,214 26x11
     el #shop.order/order_customer_fk role=graphics-symbol label="order_customer_fk" 359,172 11x8
       el 359,175 11x1
-    el 355,168 8x7
+    el #shop.order/order_customer_fk/run-1 355,168 8x7
       el 358,168 1x8
-    el 350,164 8x8
+    el #shop.order/order_customer_fk/run-2 350,164 8x8
       el 350,167 9x1
-    el 358,173 3x3
-    el 356,167 3x3
+    el #shop.order/order_customer_fk/bend-1 358,173 3x3
+    el #shop.order/order_customer_fk/bend-2 356,167 3x3
     el #shop.order/order_billing_fk role=graphics-symbol label="order_billing_fk" 362,172 8x8
       el 362,175 8x1
-    el 358,176 8x7
+    el #shop.order/order_billing_fk/run-1 358,176 8x7
       el 361,176 1x8
-    el 350,180 11x8
+    el #shop.order/order_billing_fk/run-2 350,180 11x8
       el 350,183 12x1
-    el 361,175 3x3
-    el 359,181 3x3
+    el #shop.order/order_billing_fk/bend-1 361,175 3x3
+    el #shop.order/order_billing_fk/bend-2 359,181 3x3
     el #shop.category/category_parent_fk role=graphics-symbol label="category_parent_fk" 350,200 7x6
       el 350,201 8x1
-    el 354,199 8x2
+    el #shop.category/category_parent_fk/run-1 354,199 8x2
       el 357,199 1x3
-    el 350,195 7x5
+    el #shop.category/category_parent_fk/run-2 350,195 7x5
       el 350,198 8x1
-    el 355,199 3x3
-    el 355,198 3x3
+    el #shop.category/category_parent_fk/bend-1 355,199 3x3
+    el #shop.category/category_parent_fk/bend-2 355,198 3x3
     el #shop.customer role=graphics-object label="customer, 2 columns, referenced by order" 290,164 60x8
       el role=list 290,164 60x8
         text "customer" 294,165 52x6

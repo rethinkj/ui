@@ -1,0 +1,1 @@
+- Hovering an edge in a `Canvas` no longer restarts its tooltip delay when panning brings another edge into or out of view: every band, bend arc and hover box of an edge now has a stable key derived from the edge's key (`<key>/run-<n>`, `<key>/bend-<n>`, `<key>/bend-hover-<n>`, `<key>/from-hover`, `<key>/to-hover`).

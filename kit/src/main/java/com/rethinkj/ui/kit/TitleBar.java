@@ -17,12 +17,13 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The title bar of a frameless window ({@code Window.options().frameless()}): the app's icon, the
- * title, the app's own parts at the start, such as a menu bar ({@link MenuBar#menuBar}), an
- * optional field in the middle, such as a search ({@link #search}), the app's actions at the end,
- * and minimize, maximize and close buttons, on the window's background. The system moves the
- * window by the bar, double-clicks maximize it, and acts on the buttons ({@link El#windowPart});
- * the app's parts take their presses, as they have handlers.
+ * The title bar of a frameless window ({@code Window.options().frameless()}): an optional leading
+ * part such as a main menu button, the app's icon, the title, the app's own parts at the start,
+ * such as a menu bar ({@link MenuBar#menuBar}), an optional field in the middle, such as a search
+ * ({@link #search}), the app's actions at the end, and minimize, maximize and close buttons, on
+ * the window's background. The system moves the window by the bar, double-clicks maximize it, and
+ * acts on the buttons ({@link El#windowPart}); the app's parts take their presses, as they have
+ * handlers.
  *
  * <pre>{@code
  * col().wFull().hFull().children(
@@ -77,6 +78,29 @@ public final class TitleBar {
    *     buttons, or {@code List.of()}
    */
   public static El titleBar(El icon, String title, List<El> start, El center, List<El> end) {
+    return titleBar(null, icon, title, start, center, end);
+  }
+
+  /**
+   * A title bar with an optional leading part before the icon and title, and parts of the app's own
+   * at the start, in the middle and at the end.
+   *
+   * @param leading before the icon and title at the bar's leading inset, such as a main menu
+   *     button; in a narrow window it shortens as a start part does; null for none
+   * @param icon before the title, in a square of the theme's icon size, such as {@link
+   *     AppIcon#appIcon}; null for none
+   * @param title the window's title; null or blank for none
+   * @param start after the title (or at the bar's leading edge with neither leading part, icon nor
+   *     title), such as a menu bar or compact header switchers, or {@code List.of()}; its parts sit
+   *     {@link Theme.Spacing#s} apart and the gaps between them move the window
+   * @param center in the middle of the space between the start and the end, such as {@link
+   *     #search}, which makes the bar {@link Theme.Caption#tall} and gives way first in a narrow
+   *     window; null for none
+   * @param end the app's actions, such as icon buttons ({@link Button#icon}), before the window's
+   *     buttons, or {@code List.of()}
+   */
+  public static El titleBar(
+      El leading, El icon, String title, List<El> start, El center, List<El> end) {
     Theme theme = Theme.CURRENT.get();
     WindowState window = WindowState.CURRENT.get();
     Theme.Caption caption = theme.caption();
@@ -96,6 +120,9 @@ public final class TitleBar {
     // window's buttons keep their width.
     El lead =
         row().grow(1).basis(0).hFull().minSize(0, 0).align(Style.Align.CENTER).clip();
+    if (leading != null) {
+      lead.child(shortening(leading).margin(0, 0, 0, inset));
+    }
     if (icon != null) {
       float side = theme.size().icon();
       lead.child(el().size(side, side).shrink(0).margin(0, 0, 0, inset).child(icon));
@@ -110,10 +137,7 @@ public final class TitleBar {
     float before = inset;
     for (El part : start) {
       if (part != null) {
-        if (hasEllipsis(part)) { // as a button's text: it shortens, and below that it is cut
-          part.shrink(1).minSize(0, 0).clip();
-        }
-        lead.child(part.margin(0, 0, 0, before));
+        lead.child(shortening(part).margin(0, 0, 0, before));
         before = gap;
       }
     }
@@ -166,9 +190,10 @@ public final class TitleBar {
 
   /**
    * A soft wash of a project color for a title bar's {@link El#background(Background)}: a radial
-   * gradient centered at the bar's top edge above the app's icon ({@link Theme.Spacing#m} plus half
-   * of {@link Theme.Sizes#icon}), reaching {@link Theme.Caption#glowRadius} across the bar and
-   * fading to transparent at its bottom edge so there is no seam. At the center the color has
+   * gradient centered at the bar's top edge above the icon's place at the bar's leading edge
+   * ({@link Theme.Spacing#m} plus half of {@link Theme.Sizes#icon}; it does not move with a leading
+   * part), reaching {@link Theme.Caption#glowRadius} across the bar and fading to transparent at
+   * its bottom edge so there is no seam. At the center the color has
    * {@link Theme.Caption#glow} opacity, or less where a color much lighter or darker than the
    * theme's hues would leave muted text below 4.5:1 over it; the rim is the same color at alpha 0.
    * It stays unchanged while the window is inactive.
@@ -243,6 +268,11 @@ public final class TitleBar {
               .justify(Style.Content.END));
     }
     return field;
+  }
+
+  /** A part whose text ends in an ellipsis, as a button's: it shortens, and below that is cut. */
+  private static El shortening(El part) {
+    return hasEllipsis(part) ? part.shrink(1).minSize(0, 0).clip() : part;
   }
 
   private static boolean hasEllipsis(El el) {
