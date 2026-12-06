@@ -17,12 +17,28 @@ public interface Notifications {
       + " which set App.notifications, or set them in a test.";
 
   /** For an app that no runner runs: every notification fails, saying so. */
-  Notifications NONE = (title, body, clicked, failed) -> failed.accept(MISSING);
+  Notifications NONE = (title, body, clicked, failed) -> {
+    failed.accept(MISSING);
+    return () -> {};
+  };
+
+  /** A shown desktop notification. */
+  @FunctionalInterface
+  interface Handle {
+
+    /**
+     * Withdraws the notification from the desktop and the notification center where the system can.
+     * Does nothing if it is gone already (clicked, dismissed, or closed before), and may be called
+     * more than once.
+     */
+    void close();
+  }
 
   /**
    * Shows a desktop notification with {@code title} and {@code body}. Calls {@code clicked} at
    * most once when the user clicks it while the app runs, or {@code failed} at most once with what
-   * went wrong as the system says it, now or later, on any thread.
+   * went wrong as the system says it, now or later, on any thread. Returns a handle whose {@link
+   * Handle#close()} withdraws the notification where the system can.
    */
-  void show(String title, String body, Runnable clicked, Consumer<String> failed);
+  Handle show(String title, String body, Runnable clicked, Consumer<String> failed);
 }

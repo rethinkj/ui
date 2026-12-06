@@ -3,6 +3,7 @@ package com.rethinkj.ui.examples.docs;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.MessageBox;
+import com.rethinkj.ui.Notifications;
 import com.rethinkj.ui.Tray;
 import com.rethinkj.ui.kit.AppIcon;
 import com.rethinkj.ui.kit.Symbol;
@@ -117,12 +118,20 @@ final class Desktop {
   // docs:end open-uri
 
   // docs:start notify
+  static Notifications.Handle exportNotice;
+
   static void finished(App<?> app) {
-    app.notify(
+    exportNotice = app.notify(
         "Export finished",
         "orders.csv is ready.",
         Desktop::showExport,
         error -> notNotified(app, error));
+  }
+
+  static void openedInWindow() {
+    if (exportNotice != null) {
+      exportNotice.close(); // withdraw the desktop notification if it is still showing
+    }
   }
 
   static void showExport() {
