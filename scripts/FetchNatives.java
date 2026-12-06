@@ -46,11 +46,13 @@ import java.util.zip.ZipFile;
  * fetched/resources/META-INF/rethinkj-ui/natives/<platform>/} and writes {@code manifest.txt}
  * beside them. When {@code fetched/} already matches {@code natives.properties}, it does nothing.
  *
- * <p>A library with a {@code <name>.cmake} line comes from a source archive instead: the tool
- * builds it with cmake in {@code fetched/builds/<name>/}, with those options, and takes the entry
- * from the build folder. A build is reused while the archive, the options, the entry and any build
- * dependencies stay the same. A source archive may also be a {@code .tar.xz} file, which {@code
- * tar} unpacks.
+ * <p>A library with a {@code <name>.cmake} or {@code <name>.cargo} line comes from a source archive
+ * instead: the tool builds it in {@code fetched/builds/<name>/}, with those options, and takes the
+ * entry from the build folder. A source library may also declare a pinned {@code
+ * <name>.overlay.*} archive to unpack into a subfolder of the source tree (for example a Git
+ * submodule that GitHub's commit archive omits). A build is reused while the archive, the options,
+ * the overlay, the entry and any build dependencies stay the same. A source archive may also be a
+ * {@code .tar.xz} file, which {@code tar} unpacks.
  *
  * <p>Optional {@code dependencies} are built from source in order and installed into a shared
  * prefix {@code fetched/builds/prefix/}, which later cmake builds receive as {@code
@@ -81,21 +83,35 @@ final class FetchNatives {
   private static final Pattern ENTRY = Pattern.compile("([A-Za-z0-9._+-]+/)*[A-Za-z0-9._+-]+");
   private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
   private static final Pattern CMAKE_OPTION = Pattern.compile("-D[A-Za-z0-9_]+=[A-Za-z0-9._+-]*");
+  private static final Pattern CARGO_OPTION = Pattern.compile("--?[A-Za-z0-9_=-]+");
   // How SDL's cmake reports an option: "--   SDL_X11   (Wanted: ON): OFF".
   private static final Pattern CMAKE_RESULT =
       Pattern.compile("--\\s+(\\S+)\\s+\\(Wanted: ON\\): (\\S+)");
 
-  /** {@code cmake} is null for a release archive, else the options to build the source with. */
+  /** A pinned archive unpacked into a subfolder of a source tree before building. */
+  record Overlay(String path, URI archive, String archiveSha256) {
+    String archiveName() {
+      String p = archive.getPath();
+      return p.substring(p.lastIndexOf('/') + 1);
+    }
+  }
+
+  /**
+   * {@code cmake} and {@code cargo} are both null for a release archive; otherwise one holds the
+   * options to build the source with.
+   */
   record Library(
       String name,
       String version,
       URI archive,
       String archiveSha256,
       String entry,
-      List<String> cmake) {
+      List<String> cmake,
+      List<String> cargo,
+      Overlay overlay) {
 
     boolean built() {
-      return cmake != null;
+      return cmake != null || cargo != null;
     }
 
     String file() {
@@ -165,10 +181,20 @@ final class FetchNatives {
     Path archives = fetched.resolve("archives");
     Files.createDirectories(archives);
     for (Library dependency : dependencies) {
-      download(label, dependency, archives);
+      download(
+          label,
+          dependency.archive(),
+          dependency.archiveName(),
+          dependency.archiveSha256(),
+          archives);
     }
     for (Library library : libraries) {
-      download(label, library, archives);
+      download(label, library.archive(), library.archiveName(), library.archiveSha256(), archives);
+      if (library.overlay() != null) {
+        Overlay overlay = library.overlay();
+        download(
+            label, overlay.archive(), overlay.archiveName(), overlay.archiveSha256(), archives);
+      }
     }
 
     Path builds = fetched.resolve("builds");
@@ -199,7 +225,8 @@ final class FetchNatives {
         Path archive = archives.resolve(library.archiveName());
         if (library.built()) {
           Files.copy(
-              build(label, config, platform, library, archive, builds, prefix, prefixInputs), file);
+              build(label, config, platform, library, archives, builds, prefix, prefixInputs),
+              file);
         } else {
           try (ZipFile zip = new ZipFile(archive.toFile())) {
             ZipEntry entry = entry(zip, library.entry());
@@ -286,19 +313,20 @@ final class FetchNatives {
     return true;
   }
 
-  private static void download(String label, Library library, Path archives)
+  private static void download(
+      String label, URI archiveUri, String archiveName, String expectedSha256, Path archives)
       throws IOException, InterruptedException, Failure {
-    Path archive = archives.resolve(library.archiveName());
+    Path archive = archives.resolve(archiveName);
     if (Files.isRegularFile(archive)) {
-      if (sha256(archive).equals(library.archiveSha256())) {
+      if (sha256(archive).equals(expectedSha256)) {
         return;
       }
       System.out.println(label + ": " + archive + " lacks the pinned SHA-256, replacing it");
     }
-    System.out.println(label + ": downloading " + library.archive());
-    Path part = Files.createTempFile(archives, library.archiveName() + ".", ".part");
+    System.out.println(label + ": downloading " + archiveUri);
+    Path part = Files.createTempFile(archives, archiveName + ".", ".part");
     try {
-      HttpRequest request = HttpRequest.newBuilder(library.archive())
+      HttpRequest request = HttpRequest.newBuilder(archiveUri)
           .timeout(Duration.ofMinutes(2))
           .header("User-Agent", "FetchNatives")
           .build();
@@ -316,22 +344,22 @@ final class FetchNatives {
           }
           failure = "HTTP status " + response.statusCode() + " from " + response.uri();
           if (response.statusCode() < 500) {
-            throw cannotDownload(label, library, archive, failure);
+            throw cannotDownload(label, archiveUri, archive, failure);
           }
         } catch (IOException e) {
           failure = describe(e);
         }
         if (attempt == 3) {
-          throw cannotDownload(label, library, archive, failure);
+          throw cannotDownload(label, archiveUri, archive, failure);
         }
         System.out.println(label + ": " + failure + ", trying again");
         Thread.sleep(attempt * 2000L);
       }
       String actual = sha256(part);
-      if (!actual.equals(library.archiveSha256())) {
-        throw new Failure(label + ": the archive downloaded from " + library.archive() + "\n"
+      if (!actual.equals(expectedSha256)) {
+        throw new Failure(label + ": the archive downloaded from " + archiveUri + "\n"
             + "has the SHA-256 " + actual + ",\n"
-            + "but natives.properties pins " + library.archiveSha256() + ".\n"
+            + "but natives.properties pins " + expectedSha256 + ".\n"
             + "Either the download was damaged, then build again, or the release was replaced."
             + " Change the pinned value only after checking the new archive.");
       }
@@ -354,7 +382,26 @@ final class FetchNatives {
             + " (lower-case letters, digits and _).");
       }
       List<String> cmake = null;
-      if (properties.getProperty(name + ".cmake") != null || !packaged) {
+      List<String> cargo = null;
+      boolean hasCmake = properties.getProperty(name + ".cmake") != null;
+      boolean hasCargo = properties.getProperty(name + ".cargo") != null;
+      if (hasCmake && hasCargo) {
+        throw new Failure(
+            config + ": '" + name + "' cannot set both " + name + ".cmake and " + name + ".cargo.");
+      }
+      if (hasCargo) {
+        if (!packaged) {
+          throw new Failure(
+              config + ": build dependency '" + name + "' cannot use " + name + ".cargo.");
+        }
+        cargo = List.of(value(properties, config, name + ".cargo", null).split("\\s+"));
+        for (String option : cargo) {
+          if (!CARGO_OPTION.matcher(option).matches()) {
+            throw new Failure(
+                config + ": '" + option + "' in " + name + ".cargo is not a cargo option.");
+          }
+        }
+      } else if (hasCmake || !packaged) {
         cmake = List.of(value(properties, config, name + ".cmake", null).split("\\s+"));
         for (String option : cmake) {
           if (!CMAKE_OPTION.matcher(option).matches()) {
@@ -362,6 +409,24 @@ final class FetchNatives {
                 + " -D<name>=<value>.");
           }
         }
+      }
+      boolean source = cmake != null || cargo != null;
+      Overlay overlay = null;
+      if (properties.getProperty(name + ".overlay.path") != null
+          || properties.getProperty(name + ".overlay.archive") != null
+          || properties.getProperty(name + ".overlay.archive.sha256") != null) {
+        if (!source) {
+          throw new Failure(config + ": '" + name + "' sets an overlay without " + name
+              + ".cmake or " + name + ".cargo.");
+        }
+        String overlayPath = value(properties, config, name + ".overlay.path", ENTRY);
+        URI overlayArchive = uri(
+            config,
+            name + ".overlay.archive",
+            value(properties, config, name + ".overlay.archive", null),
+            true);
+        String overlaySha = value(properties, config, name + ".overlay.archive.sha256", SHA256);
+        overlay = new Overlay(overlayPath, overlayArchive, overlaySha);
       }
       String entry = null;
       if (packaged) {
@@ -377,10 +442,12 @@ final class FetchNatives {
               config,
               name + ".archive",
               value(properties, config, name + ".archive", null),
-              cmake != null),
+              source),
           value(properties, config, name + ".archive.sha256", SHA256),
           entry,
-          cmake);
+          cmake,
+          cargo,
+          overlay);
       if (packaged && library.file().equals(MANIFEST)) {
         throw new Failure(config + ": a library cannot be called " + MANIFEST + ".");
       }
@@ -436,16 +503,16 @@ final class FetchNatives {
   }
 
   /**
-   * Builds the library from its source archive with cmake in {@code builds/<name>/} and returns
-   * the built file: with make for Linux, with Visual Studio's compiler for Windows. A build of the
-   * same archive, options, entry and dependencies is reused.
+   * Builds the library from its source archive (with cmake or cargo) in {@code builds/<name>/} and
+   * returns the built file. A build of the same archive, options, overlay, entry and dependencies
+   * is reused.
    */
   private static Path build(
       String label,
       Path config,
       String platform,
       Library library,
-      Path archive,
+      Path archives,
       Path builds,
       Path prefix,
       String prefixInputs)
@@ -453,17 +520,203 @@ final class FetchNatives {
     Path work = builds.resolve(library.name());
     Path built = work.resolve(library.file());
     Path stamp = work.resolve("inputs.txt");
-    String inputs = library.archiveSha256() + "\n" + String.join(" ", library.cmake()) + "\n"
-        + library.entry() + "\n" + prefixInputs;
+    String overlayInput = library.overlay() == null
+        ? ""
+        : library.overlay().path() + "=" + library.overlay().archiveSha256() + "\n";
+    String inputs = library.cargo() != null
+        ? library.archiveSha256() + "\n" + String.join(" ", library.cargo()) + "\n"
+            + library.version() + "\n" + library.entry() + "\n" + overlayInput
+        : library.archiveSha256() + "\n" + String.join(" ", library.cmake()) + "\n"
+            + library.entry() + "\n" + overlayInput + prefixInputs;
     if (Files.isRegularFile(built)
         && Files.isRegularFile(stamp)
         && Files.readString(stamp).equals(inputs)) {
       System.out.println(label + ": " + library.name() + " is already built");
       return built;
     }
-    buildFromSource(label, config, platform, library, archive, builds, prefix, false);
+    if (library.cargo() != null) {
+      buildWithCargo(label, config, platform, library, archives, builds);
+    } else {
+      buildFromSource(
+          label,
+          config,
+          platform,
+          library,
+          archives.resolve(library.archiveName()),
+          builds,
+          prefix,
+          false);
+    }
     Files.writeString(stamp, inputs);
     return built;
+  }
+
+  /**
+   * Builds a Rust library from its source archive with Cargo in {@code builds/<name>/}. On Windows,
+   * runs in Visual Studio's x64 developer environment so {@code link.exe} and the Windows SDK are
+   * available, and locates {@code cargo.exe} and {@code libclang.dll} when not already on PATH or
+   * in {@code LIBCLANG_PATH}.
+   */
+  private static void buildWithCargo(
+      String label, Path config, String platform, Library library, Path archives, Path builds)
+      throws IOException, InterruptedException, Failure {
+    Path work = builds.resolve(library.name());
+    WindowsTools windows = null;
+    Map<String, String> env = null;
+    String cargoExecutable = "cargo";
+    if (platform.startsWith("windows-")) {
+      windows = WindowsTools.find(label, library);
+      env = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+      env.putAll(windows.environment());
+      Path cargo = WindowsTools.cargo(label, library, env);
+      cargoExecutable = cargo.toString();
+      WindowsTools.ensureLibclang(env);
+    } else {
+      require(
+          label, library, "cargo", "Rust and Cargo 1.87 or later", "cargo (or https://rustup.rs)");
+      env = new HashMap<>(System.getenv());
+      ensureLinuxBindgenHeaders(env);
+    }
+    if (library.name().equals("wgpu_native")) {
+      env.put("WGPU_NATIVE_VERSION", library.version());
+    }
+
+    deleteTree(work);
+    Path source = Files.createDirectories(work.resolve("source"));
+    Path tree = work.resolve("build");
+    Path log = work.resolve("build.log");
+    long start = System.nanoTime();
+    System.out.println(label + ": building " + library.name() + " " + library.version() + " from "
+        + library.archiveName() + ", log in " + log);
+    Path archive = archives.resolve(library.archiveName());
+    unpack(label, library, archive, source, log, windows);
+    Path root = singleRoot(source, "Cargo.toml");
+    if (library.overlay() != null) {
+      Overlay overlay = library.overlay();
+      Path overlayTemp = Files.createDirectories(work.resolve("overlay"));
+      unpack(label, library, archives.resolve(overlay.archiveName()), overlayTemp, log, windows);
+      Path overlayRoot = singleRoot(overlayTemp, null);
+      Path target = root.resolve(overlay.path()).normalize();
+      if (!target.startsWith(root) || target.equals(root)) {
+        throw new Failure(config + ": " + library.name() + ".overlay.path escapes source root.");
+      }
+      deleteTree(target);
+      Files.createDirectories(target.getParent());
+      Files.move(overlayRoot, target);
+      deleteTree(overlayTemp);
+    }
+
+    List<String> command = new ArrayList<>();
+    command.add(cargoExecutable);
+    command.add("build");
+    command.add("--manifest-path");
+    command.add(root.resolve("Cargo.toml").toString());
+    command.add("--target-dir");
+    command.add(tree.toString());
+    command.addAll(library.cargo());
+    run(label, library, command, log, env, windows != null);
+
+    Path entry = tree.resolve(library.entry());
+    if (!Files.isRegularFile(entry)) {
+      throw new Failure(config + ": the build of " + library.name() + " made no file "
+          + library.entry() + ". Correct " + library.name() + ".entry.");
+    }
+    Files.copy(entry, work.resolve(library.file()));
+    deleteTree(source);
+    deleteTree(tree);
+    System.out.printf(
+        Locale.ROOT,
+        "%s: built %s in %d s%n",
+        label,
+        library.name(),
+        (System.nanoTime() - start) / 1_000_000_000L);
+  }
+
+  /**
+   * When only the {@code libclang} runtime library is installed on Linux (without {@code
+   * libclang-dev} / Clang's resource headers), bindgen cannot find {@code stddef.h}. Point it at
+   * the C compiler's builtin include folder as a fallback when no Clang headers are present.
+   */
+  private static void ensureLinuxBindgenHeaders(Map<String, String> env)
+      throws IOException, InterruptedException {
+    String existing = env.get("BINDGEN_EXTRA_CLANG_ARGS");
+    if (existing != null && !existing.isBlank()) {
+      return;
+    }
+    for (Path base : List.of(Path.of("/usr/lib/clang"), Path.of("/usr/lib"))) {
+      if (!Files.isDirectory(base)) {
+        continue;
+      }
+      try (Stream<Path> dirs = Files.list(base)) {
+        for (Path dir : dirs.toList()) {
+          String name = dir.getFileName().toString();
+          if (base.getFileName().toString().equals("clang")
+              && Files.isRegularFile(dir.resolve("include").resolve("stddef.h"))) {
+            return;
+          }
+          if (name.startsWith("llvm-")) {
+            Path clangDir = dir.resolve("lib").resolve("clang");
+            if (Files.isDirectory(clangDir)) {
+              try (Stream<Path> versions = Files.list(clangDir)) {
+                if (versions.anyMatch(
+                    v -> Files.isRegularFile(v.resolve("include").resolve("stddef.h")))) {
+                  return;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    String cc = env.get("CC") == null || env.get("CC").isBlank()
+        ? "cc"
+        : env.get("CC").trim().split("\\s+")[0];
+    try {
+      Process process = new ProcessBuilder(cc, "-print-file-name=include")
+          .redirectErrorStream(true)
+          .start();
+      String out =
+          new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+      if (process.waitFor() == 0 && !out.isEmpty()) {
+        Path include = Path.of(out);
+        if (Files.isRegularFile(include.resolve("stddef.h"))) {
+          env.put("BINDGEN_EXTRA_CLANG_ARGS", "-isystem " + include);
+        }
+      }
+    } catch (IOException e) {
+      // let bindgen report the missing headers
+    }
+  }
+
+  private static void unpack(
+      String label, Library library, Path archive, Path target, Path log, WindowsTools windows)
+      throws IOException, InterruptedException, Failure {
+    String name = archive.getFileName().toString();
+    if (name.endsWith(".tar.xz") && windows != null) {
+      windows.untar(label, library, archive, target, log);
+    } else if (name.endsWith(".tar.xz")) {
+      // The JDK cannot read xz. GNU tar strips a leading / and refuses names that contain "..".
+      run(
+          label,
+          library,
+          List.of("tar", "-xJf", archive.toString(), "-C", target.toString()),
+          log,
+          null);
+    } else {
+      unzip(archive, target);
+    }
+  }
+
+  private static Path singleRoot(Path source, String markerFile) throws IOException {
+    try (Stream<Path> children = Files.list(source)) {
+      List<Path> list = children.toList();
+      if ((markerFile == null || !Files.exists(source.resolve(markerFile)))
+          && list.size() == 1
+          && Files.isDirectory(list.getFirst())) {
+        return list.getFirst();
+      }
+    }
+    return source;
   }
 
   private static void buildFromSource(
@@ -632,6 +885,23 @@ final class FetchNatives {
   private static void run(
       String label, Library library, List<String> command, Path log, WindowsTools windows)
       throws IOException, InterruptedException, Failure {
+    run(
+        label,
+        library,
+        command,
+        log,
+        windows == null ? null : windows.environment(),
+        windows != null);
+  }
+
+  private static void run(
+      String label,
+      Library library,
+      List<String> command,
+      Path log,
+      Map<String, String> environment,
+      boolean isWindows)
+      throws IOException, InterruptedException, Failure {
     Files.writeString(
         log,
         "$ " + String.join(" ", command) + "\n",
@@ -640,9 +910,9 @@ final class FetchNatives {
     ProcessBuilder builder = new ProcessBuilder(command)
         .redirectErrorStream(true)
         .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
-    if (windows != null) {
+    if (environment != null) {
       builder.environment().clear();
-      builder.environment().putAll(windows.environment());
+      builder.environment().putAll(environment);
     }
     int status = builder.start().waitFor();
     if (status != 0) {
@@ -650,7 +920,7 @@ final class FetchNatives {
       throw new Failure(label + ": building " + library.name() + " failed: " + command.getFirst()
           + " ended with status " + status + ". The end of " + log + ":\n\n  "
           + String.join("\n  ", lines.subList(Math.max(0, lines.size() - 20), lines.size()))
-          + (windows != null
+          + (isWindows
               ? "\n\nWhen cmake fails, the usual cause is a Visual Studio installation without a"
                   + " Windows SDK, which its\ninstaller adds, or a CMake older than 3.16. Fix that"
                   + " and build again, or build without the native libraries:"
@@ -935,6 +1205,55 @@ final class FetchNatives {
       Files.delete(zip);
     }
 
+    /** Finds {@code cargo.exe} on PATH or in {@code %USERPROFILE%\.cargo\bin}, updating PATH. */
+    static Path cargo(String label, Library library, Map<String, String> environment)
+        throws Failure {
+      Path cargo = onPath(environment, "cargo.exe");
+      if (cargo != null) {
+        return cargo;
+      }
+      String home = environment.get("USERPROFILE");
+      if (home != null && !home.isBlank()) {
+        Path bin = Path.of(home.strip(), ".cargo", "bin");
+        Path candidate = bin.resolve("cargo.exe");
+        if (Files.isRegularFile(candidate)) {
+          String existing = environment.get("PATH");
+          environment.put("PATH", existing == null ? bin.toString() : bin + ";" + existing);
+          return candidate;
+        }
+      }
+      throw new Failure(label + ": building " + library.name() + " needs Rust and Cargo 1.87 or"
+          + " later, but cargo.exe is not on the PATH or in %USERPROFILE%\\.cargo\\bin.\n"
+          + "Install Rust from https://rustup.rs/ and build again,\n"
+          + "or build without the native libraries: mvn verify -P '!" + label + "'");
+    }
+
+    /** Sets {@code LIBCLANG_PATH} when unset and {@code libclang.dll} is in a standard folder. */
+    static void ensureLibclang(Map<String, String> environment) {
+      String existing = environment.get("LIBCLANG_PATH");
+      if (existing != null && !existing.isBlank()) {
+        return;
+      }
+      List<Path> candidates = new ArrayList<>();
+      String programFiles = environment.get("ProgramFiles");
+      candidates.add(Path.of(
+          programFiles == null || programFiles.isBlank()
+              ? "C:\\Program Files"
+              : programFiles.strip(),
+          "LLVM",
+          "bin"));
+      String vs = environment.get("VSINSTALLDIR");
+      if (vs != null && !vs.isBlank()) {
+        candidates.add(Path.of(vs.strip(), "VC", "Tools", "Llvm", "x64", "bin"));
+      }
+      for (Path dir : candidates) {
+        if (Files.isRegularFile(dir.resolve("libclang.dll"))) {
+          environment.put("LIBCLANG_PATH", dir.toString());
+          return;
+        }
+      }
+    }
+
     private static Path system32(String file) {
       String root = System.getenv("SystemRoot");
       return Path.of(
@@ -1036,9 +1355,8 @@ final class FetchNatives {
     return null;
   }
 
-  private static Failure cannotDownload(
-      String label, Library library, Path archive, String reason) {
-    return new Failure(label + ": cannot download " + library.archive() + "\n"
+  private static Failure cannotDownload(String label, URI archiveUri, Path archive, String reason) {
+    return new Failure(label + ": cannot download " + archiveUri + "\n"
         + "  (" + reason + ")\n"
         + "\n"
         + "The build needs each archive once and works offline afterwards. Either\n"

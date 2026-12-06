@@ -28,7 +28,7 @@ env:
   MAVEN_ARGS: --global-settings .github/maven-settings.xml -Daether.connector.http.retryHandler.count=8 -Daether.transport.http.retryHandler.count=8
   # The libraries of natives-linux-x64/natives.properties builds from source.
   LINUX_PACKAGES: >-
-    build-essential cmake pkg-config xz-utils libx11-dev libxext-dev libxrandr-dev
+    build-essential cmake pkg-config xz-utils libclang-dev libx11-dev libxext-dev libxrandr-dev
     libxcursor-dev libxfixes-dev libxi-dev libxtst-dev libwayland-dev libxkbcommon-dev
     libegl-dev libdbus-1-dev
 
