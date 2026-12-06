@@ -138,7 +138,14 @@ final class Path {
 
   /** Computes the user-space bounding box of this path's flattened geometry. */
   Bounds bounds() {
-    List<Subpath> subs = flatten(Transform.IDENTITY, 0.25);
+    // The control points hold the curve, so a tolerance relative to their extent keeps the box
+    // exact to a thousandth of the path's size at any user-space scale.
+    double extent = 0;
+    for (int i = 2; i < coords.length; i += 2) {
+      extent = Math.max(
+          extent, Math.max(Math.abs(coords[i] - coords[0]), Math.abs(coords[i + 1] - coords[1])));
+    }
+    List<Subpath> subs = flatten(Transform.IDENTITY, extent * 1e-3);
     double minX = Double.POSITIVE_INFINITY;
     double minY = Double.POSITIVE_INFINITY;
     double maxX = Double.NEGATIVE_INFINITY;
