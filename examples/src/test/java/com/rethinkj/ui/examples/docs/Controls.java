@@ -1034,14 +1034,19 @@ final class Controls {
     // docs:start icon-own
     Icon stop = Icon.glyph(Font.sans(), 0x25A0, "stop");
     Icon brand = Icon.image(state.logo, "brand");
+    Icon mark = Icon.mask(state.logo, "mark");
     El stopButton =
         Button.icon(GHOST, stop, "Stop", state::cancel, Button.options().tone(Button.Tone.DANGER));
     El stopOff = Button.icon(GHOST, stop, "Stop", null, Button.options().tone(Button.Tone.DANGER));
     El brandButton = Button.icon(GHOST, brand, "Workspace", state::run);
     El brandOff = Button.icon(GHOST, brand, "Workspace", null);
+    El markButton =
+        Button.icon(GHOST, mark, "Mark", state::run, Button.options().tone(Button.Tone.DANGER));
+    El markOff = Button.icon(GHOST, mark, "Mark", null, Button.options().tone(Button.Tone.DANGER));
     // docs:end icon-own
-    return Frame.of(
-        row().gap(theme.space().s()).children(stopButton, stopOff, brandButton, brandOff));
+    return Frame.of(row()
+        .gap(theme.space().s())
+        .children(stopButton, stopOff, brandButton, brandOff, markButton, markOff));
   }
 
   static El svgIcons(Controls state) {
