@@ -1326,7 +1326,7 @@ public final class Text implements Measure {
       float lastWidth = last.width;
       if (ellipsis) { // room for the ellipsis after a short line, as far as the line may grow
         float dots = shaping.shape(ELLIPSIS, size, scale, features).width();
-        lastWidth = Math.max(last.width, Math.min(last.width + dots, limit));
+        lastWidth = Math.clamp(limit, last.width, last.width + dots);
       }
       spans.add(new Span(last.paragraph, last.from, end, lastWidth, runsOn));
     }
