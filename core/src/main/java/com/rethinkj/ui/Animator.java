@@ -96,6 +96,7 @@ final class Animator {
   private List<Object> revealed; // while tracking key-driven reveals of existing scroll areas
   private boolean visiting; // in visit, where a coupled area's partner may not have its offset yet
   private boolean started;
+  private double presentedAt; // the time of the last present
   private long created; // entries made so far, which orders overlays by when they opened
   private long passes; // updates so far, to find two scroll areas with one ScrollState
 
@@ -148,6 +149,7 @@ final class Animator {
    * have faded out out of the tree.
    */
   void present(double now) {
+    presentedAt = now;
     moving.removeIf(entry -> {
       if (entries.get(entry.id) != entry || entry.tracks == null) {
         return true; // forgotten with an element above it that has faded out, or dropped motion
@@ -454,16 +456,16 @@ final class Animator {
   }
 
   /**
-   * The laid-out rectangles of the elements whose rectangle is still moving at {@code now},
-   * relative to their parent's border box without scroll offsets.
+   * The rectangles layout gave the elements whose rectangle the last present left moving, relative
+   * to their parent's border box without scroll offsets.
    */
-  Map<El, Rect> laidOutRectangles(double now) {
+  Map<El, Rect> laidOutRectangles() {
     if (moving.isEmpty()) {
       return Map.of();
     }
     Map<El, Rect> rects = null;
     for (Entry entry : moving) {
-      if (entry.tracks != null && !entry.isRectangleAtRest(now)) {
+      if (entry.tracks != null && !entry.isRectangleAtRest(presentedAt)) {
         if (rects == null) {
           rects = new IdentityHashMap<>();
         }

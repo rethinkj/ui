@@ -1362,7 +1362,7 @@ class FocusTest {
   }
 
   @Test
-  void layoutMotionKeepsFocusWhileInsideClipAtTargetAndLosesItWhenClippedAtTarget() {
+  void keepsTheFocusWhileLayoutMotionMovesIt() {
     App<Object> app = start(
         new App<>(
             new Object(),

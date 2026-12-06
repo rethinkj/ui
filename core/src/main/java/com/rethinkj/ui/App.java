@@ -3544,9 +3544,9 @@ public final class App<S> {
    * The elements Tab moves through, in tree order: those that are focusable, take input and are not
    * clipped away for good. An element that fades in counts from the frame that adds it, whatever
    * its opacity on the way, and one the view makes invisible, or that is leaving, does not.
-   * Elements with layout motion are judged by the rectangle layout gave them, not where motion
-   * draws them on the way. Along an axis an ancestor scrolls, an element outside its visible part
-   * counts, since focusing it scrolls it into view.
+   * One that layout motion moves counts on its way if it does where it is shown or where layout put
+   * it. Along an axis an ancestor scrolls, an element outside its visible part counts, since
+   * focusing it scrolls it into view.
    */
   List<El> focusables() {
     return elements(tabOrder());
@@ -3556,18 +3556,13 @@ public final class App<S> {
   private List<Object> tabOrder() {
     List<Object> found = new ArrayList<>();
     if (root != null) {
-      float far = Float.POSITIVE_INFINITY;
       El modal = modal(); // the focus stays inside it
       focusables(
           modal != null ? modal : root,
-          0,
-          0,
-          -far,
-          -far,
-          far,
-          far,
+          Frame.ALL,
+          Frame.ALL,
           root.shownOverlays(),
-          animator.laidOutRectangles(time),
+          animator.laidOutRectangles(),
           found);
     }
     return found;
@@ -3583,80 +3578,117 @@ public final class App<S> {
     return elements;
   }
 
-  /** The overlays shown come right after their anchor and what is inside it. */
+  /** Where a parent's border box starts and the part of the window that its clips leave visible. */
+  private record Frame(float x, float y, float left, float top, float right, float bottom) {
+
+    static final Frame ALL = new Frame(
+        0,
+        0,
+        Float.NEGATIVE_INFINITY,
+        Float.NEGATIVE_INFINITY,
+        Float.POSITIVE_INFINITY,
+        Float.POSITIVE_INFINITY);
+
+    boolean isEmpty() {
+      return right <= left || bottom <= top;
+    }
+
+    boolean shows(float l, float t, float r, float b) {
+      return l < right && r > left && t < bottom && b > top;
+    }
+
+    /** The frame of the children of an element at this place, clipped as its overflow says. */
+    Frame inside(Style s, float l, float t, float r, float b) {
+      if (s.overflowX == Style.Overflow.VISIBLE && s.overflowY == Style.Overflow.VISIBLE) {
+        return new Frame(l, t, left, top, right, bottom);
+      }
+      boolean scrollsX = s.overflowX == Style.Overflow.SCROLL;
+      boolean scrollsY = s.overflowY == Style.Overflow.SCROLL;
+      float far = Float.POSITIVE_INFINITY;
+      return new Frame(
+          l,
+          t,
+          scrollsX ? -far : Math.max(l, left),
+          scrollsY ? -far : Math.max(t, top),
+          scrollsX ? far : Math.min(r, right),
+          scrollsY ? far : Math.min(b, bottom));
+    }
+
+    /** This frame cut off at the content box of a field at this place, as far as it scrolls. */
+    Frame part(El field, float l, float r) {
+      return new Frame(
+          x,
+          y,
+          Math.max(
+              left,
+              l + field.border(Side.LEFT) + field.padding(Side.LEFT) - (float) field.scrollX()),
+          top,
+          Math.min(
+              right,
+              r
+                  - field.border(Side.RIGHT)
+                  - field.padding(Side.RIGHT)
+                  - field.coverX()
+                  + (float) (field.maxScrollX() - field.scrollX())),
+          bottom);
+    }
+  }
+
+  /**
+   * The overlays shown come right after their anchor and what is inside it. An element counts
+   * where it is shown or where layout put it, so that one that layout motion moves keeps counting
+   * on its way, both {@code shownIn} and {@code laidIn} being the frames of its parent.
+   */
   private static void focusables(
       El el,
-      float parentX,
-      float parentY,
-      float clipLeft,
-      float clipTop,
-      float clipRight,
-      float clipBottom,
+      Frame shownIn,
+      Frame laidIn,
       List<El> shown,
       Map<El, Animator.Rect> laidOut,
       List<Object> found) {
     if (!el.isPlaced() || el.targetOpacity() == 0 || el.isExiting() || el.isInert()) {
       return;
     }
+    float left = shownIn.x() + el.x();
+    float top = shownIn.y() + el.y();
+    float right = left + el.width();
+    float bottom = top + el.height();
     Animator.Rect rect = laidOut.isEmpty() ? null : laidOut.get(el);
-    float left = parentX + (rect == null ? el.x() : el.x() + (rect.x() - el.placedX()));
-    float top = parentY + (rect == null ? el.y() : el.y() + (rect.y() - el.placedY()));
-    float right = left + (rect == null ? el.width() : rect.width());
-    float bottom = top + (rect == null ? el.height() : rect.height());
+    float laidLeft = laidIn.x() + (rect == null ? el.x() : el.x() + rect.x() - el.placedX());
+    float laidTop = laidIn.y() + (rect == null ? el.y() : el.y() + rect.y() - el.placedY());
+    float laidRight = laidLeft + (rect == null ? el.width() : rect.width());
+    float laidBottom = laidTop + (rect == null ? el.height() : rect.height());
     if (el.isFocusable()
-        && left < clipRight
-        && right > clipLeft
-        && top < clipBottom
-        && bottom > clipTop) {
+        && (shownIn.shows(left, top, right, bottom)
+            || laidIn.shows(laidLeft, laidTop, laidRight, laidBottom))) {
       found.add(el);
     }
     Style s = el.style();
-    if (s.overflowX != Style.Overflow.VISIBLE || s.overflowY != Style.Overflow.VISIBLE) {
-      clipLeft = Math.max(left, clipLeft);
-      clipTop = Math.max(top, clipTop);
-      clipRight = Math.min(right, clipRight);
-      clipBottom = Math.min(bottom, clipBottom);
-      float far = Float.POSITIVE_INFINITY;
-      if (s.overflowX == Style.Overflow.SCROLL) {
-        clipLeft = -far;
-        clipRight = far;
-      }
-      if (s.overflowY == Style.Overflow.SCROLL) {
-        clipTop = -far;
-        clipBottom = far;
-      }
-    }
-    if (clipRight > clipLeft && clipBottom > clipTop) { // else nothing below shows
+    Frame shownFrame = shownIn.inside(s, left, top, right, bottom);
+    Frame laidFrame = laidIn.inside(s, laidLeft, laidTop, laidRight, laidBottom);
+    if (!shownFrame.isEmpty() || !laidFrame.isEmpty()) { // else nothing below shows
       boolean list = el.isVirtualList(); // a gap at each end, also of no rows, marks them
       if (list) {
         found.add(new Gap(el, false));
       }
       for (El child : el.children()) {
-        float l = clipLeft;
-        float r = clipRight;
-        if (el.isFieldPart(child)) { // cut off at the content box, as far as the field scrolls
-          l = Math.max(
-              l, left + el.border(Side.LEFT) + el.padding(Side.LEFT) - (float) el.scrollX());
-          r = Math.min(
-              r,
-              right
-                  - el.border(Side.RIGHT)
-                  - el.padding(Side.RIGHT)
-                  - el.coverX()
-                  + (float) (el.maxScrollX() - el.scrollX()));
+        Frame shownChild = shownFrame;
+        Frame laidChild = laidFrame;
+        if (el.isFieldPart(child)) {
+          shownChild = shownFrame.part(el, left, right);
+          laidChild = laidFrame.part(el, laidLeft, laidRight);
         }
-        if (r > l) {
-          focusables(child, left, top, l, clipTop, r, clipBottom, shown, laidOut, found);
+        if (!shownChild.isEmpty() || !laidChild.isEmpty()) {
+          focusables(child, shownChild, laidChild, shown, laidOut, found);
         }
       }
       if (list) {
         found.add(new Gap(el, true));
       }
     }
-    float far = Float.POSITIVE_INFINITY;
     for (El overlay : el.overlays()) {
       if (shown.contains(overlay)) {
-        focusables(overlay, 0, 0, -far, -far, far, far, shown, laidOut, found);
+        focusables(overlay, Frame.ALL, Frame.ALL, shown, laidOut, found);
       }
     }
   }
