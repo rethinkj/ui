@@ -516,6 +516,49 @@ class FieldStateTest {
     assertEquals(before, rows.told);
   }
 
+  @Test
+  void aPressInTheSameFrameAsAScrollHearsAReturningRowsSelectionFirst() {
+    TextLibraries.assumeLoaded();
+    Rows rows = new Rows();
+    int[] caret = {-1};
+    int[] caretAtPress = {-1};
+    App<Rows> app = new App<>(rows, r -> {
+      r.field = El.text(r.text).h(24).editable(value -> r.text = value);
+      r.list = el().wFull().h(200).rows(100, 20, index -> {
+        if (index != 0) {
+          return el().h(20);
+        }
+        return El.text("word")
+            .h(20)
+            .editable(value -> {})
+            .fieldState(r.inRow)
+            .onSelect((c, a) -> caret[0] = c);
+      });
+      return col()
+          .wFull()
+          .hFull()
+          .onAnyPointerDown(() -> caretAtPress[0] = caret[0])
+          .child(r.field)
+          .child(r.list);
+    });
+    app.textRendering(TextRendering.LINUX);
+    app.resize(400, 240, 1);
+    app.frame();
+    app.focus(rows.field); // focus outside the list
+    app.frame();
+    app.wheel(30, 60, 0, 1000);
+    app.frame();
+    assertFalse(rows.list.hasRow(0), "scrolled out of view");
+    int before = caret[0];
+    rows.inRow.select(3, 3);
+    assertEquals(before, caret[0], "not told while the row is out");
+    app.wheel(30, 60, 0, -1000);
+    app.pointerDown(30, 10);
+    app.frame();
+    assertTrue(rows.list.hasRow(0), "scrolled back");
+    assertEquals(3, caretAtPress[0], "onSelect ran before the press handler");
+  }
+
   /** A focused field whose row shrank out of the rows in view, with a selection set meanwhile. */
   private static Rows focusInARowThatLayoutLeftOut() {
     TextLibraries.assumeLoaded();
