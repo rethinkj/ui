@@ -5,9 +5,11 @@ import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.render.Pixels;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -208,6 +210,7 @@ public final class Svg implements Vector {
   private static final class Parser {
     private final Xml.Node root;
     private final Map<String, Xml.Node> byId = new HashMap<>();
+    private final Map<Xml.Node, Xml.Node> parents = new IdentityHashMap<>();
     private Map<String, Paint> gradients = new HashMap<>();
     private Map<String, List<ClipItem>> clipPaths = new HashMap<>();
     private final Css css = new Css();
@@ -281,6 +284,7 @@ public final class Svg implements Vector {
         css.addStylesheet(node.text());
       }
       for (Xml.Node child : node.children()) {
+        parents.put(child, node);
         indexIdsAndStyles(child);
       }
     }
@@ -362,19 +366,32 @@ public final class Svg implements Vector {
 
     private List<Paint.Stop> parseStops(Xml.Node gradient) {
       List<Paint.Stop> stops = new ArrayList<>();
+      List<Xml.Node> stopAncestors = null;
+      Integer inheritedColor = null;
       double prevOffset = 0.0;
       for (Xml.Node child : gradient.children()) {
         if (!child.tag().equals("stop")) {
           continue;
         }
-        Map<String, String> merged = mergedAttrs(child, List.of(gradient));
+        if (stopAncestors == null) {
+          stopAncestors = ancestorsOf(gradient);
+          stopAncestors.add(gradient);
+          inheritedColor = inheritedColor(stopAncestors);
+        }
+        Map<String, String> merged = mergedAttrs(child, stopAncestors);
         double offset = parseStopOffset(merged.get("offset"), prevOffset);
         offset = Math.clamp(offset, prevOffset, 1.0);
         prevOffset = offset;
         String colorStr = merged.get("stop-color");
         boolean isCurrent = colorStr != null && colorStr.trim().equalsIgnoreCase("currentcolor");
         int argb = Colors.BLACK;
-        if (!isCurrent && colorStr != null) {
+        if (isCurrent) {
+          Integer stopColor = applyColor(inheritedColor, merged);
+          if (stopColor != null) {
+            argb = stopColor;
+            isCurrent = false;
+          }
+        } else if (colorStr != null) {
           Integer parsed = Paint.parseColor(colorStr);
           if (parsed != null) {
             argb = parsed;
@@ -385,6 +402,36 @@ public final class Svg implements Vector {
       }
       stops.sort(Comparator.comparingDouble(Paint.Stop::offset));
       return stops;
+    }
+
+    private List<Xml.Node> ancestorsOf(Xml.Node node) {
+      List<Xml.Node> chain = new ArrayList<>();
+      for (Xml.Node parent = parents.get(node); parent != null; parent = parents.get(parent)) {
+        chain.add(parent);
+      }
+      Collections.reverse(chain);
+      return chain;
+    }
+
+    private Integer inheritedColor(List<Xml.Node> nodes) {
+      Integer color = null;
+      for (int i = 0; i < nodes.size(); i++) {
+        color = applyColor(color, mergedAttrs(nodes.get(i), nodes.subList(0, i)));
+      }
+      return color;
+    }
+
+    private static Integer applyColor(Integer inherited, Map<String, String> attrs) {
+      String colorAttr = attrs.get("color");
+      if (colorAttr == null) {
+        return inherited;
+      }
+      if (colorAttr.trim().equalsIgnoreCase("initial")) {
+        return null; // the initial color is the one the graphic is rasterized with
+      }
+      // CSS Color: color: currentColor and color: inherit both keep the inherited color.
+      Integer parsed = Paint.parseColor(colorAttr);
+      return parsed != null ? parsed : inherited;
     }
 
     private void collectClipItems(
@@ -712,19 +759,7 @@ public final class Svg implements Vector {
       double miterLimit = base.miterLimit();
       double[] dashArray = base.dashArray();
       double dashOffset = base.dashOffset();
-      Integer color = base.color();
-
-      String colorAttr = attrs.get("color");
-      if (colorAttr != null) {
-        if (colorAttr.trim().equalsIgnoreCase("currentcolor")) {
-          color = null;
-        } else {
-          Integer parsedColor = Paint.parseColor(colorAttr);
-          if (parsedColor != null) {
-            color = parsedColor;
-          }
-        }
-      }
+      Integer color = applyColor(base.color(), attrs);
 
       Paint parsedFill = Paint.parse(attrs.get("fill"), gradients);
       if (parsedFill != null) {
@@ -863,10 +898,11 @@ public final class Svg implements Vector {
         return elem.attrs();
       }
       Map<String, String> merged = new LinkedHashMap<>(elem.attrs());
-      css.apply(elem, ancestors, merged);
-      if (inlineStyle != null && !inlineStyle.isBlank()) {
-        merged.putAll(Css.parseDeclarations(inlineStyle));
-      }
+      // Cascade: stylesheet, inline style, then their !important declarations in the same order.
+      css.apply(elem, ancestors, merged, false);
+      merged.putAll(Css.parseDeclarations(inlineStyle, false));
+      css.apply(elem, ancestors, merged, true);
+      merged.putAll(Css.parseDeclarations(inlineStyle, true));
       return merged;
     }
 
