@@ -1,0 +1,1 @@
+- Fixed: text that two apps show is no longer shaped again after the other app rebuilt twice, and an app on a thread whose earlier app is gone keeps the text of its frame cached.
