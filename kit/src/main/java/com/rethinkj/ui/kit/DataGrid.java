@@ -4119,7 +4119,7 @@ public final class DataGrid {
         ? column.detail().apply(i)
         : null;
     if (detail != null && status != Status.CHANGED && status != Status.ERROR) {
-      box.value(detail); // a change says itself there, and the detail's text alone says it
+      box.value(tip(detail)); // a change says itself there, and the detail's text alone says it
     }
     boolean alone = icon != null && icon.alone();
     boolean right = !treeCell && column.align() == Align.RIGHT;
@@ -4137,7 +4137,7 @@ public final class DataGrid {
     } else if (!append && !pending) {
       if (view != null) {
         // What the view stands for, in a dump.
-        box.label(value == null ? nullText(b, i, c) : value);
+        box.label(value == null ? nullText(b, i, c) : tip(value));
         if (findMatches != null) {
           box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
         }
@@ -4213,7 +4213,7 @@ public final class DataGrid {
           }
         } else {
           // What the icon stands for, in a dump.
-          box.label(value == null ? nullText(b, i, c) : value);
+          box.label(value == null ? nullText(b, i, c) : tip(value));
           if (findMatches != null) {
             box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
           }
