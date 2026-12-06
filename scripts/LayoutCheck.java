@@ -27,10 +27,13 @@ import java.util.stream.Collectors;
  * mvn -q -pl core -am compile
  * J=target/layout-check
  * mkdir -p $J
- * # The headers and the library of the release the natives module packages. On Linux, the same
- * # version's wgpu-linux-x86_64-release.zip from github.com/gfx-rs/wgpu-native/releases.
- * A=$PWD/natives-windows-x64/fetched/archives/wgpu-windows-x86_64-msvc-release.zip
- * (cd $J &amp;&amp; jar xf $A include lib)
+ * # The headers of the source archives natives.properties pins, and the library built from them.
+ * N=natives-linux-x64/fetched
+ * mkdir -p $J/include/webgpu $J/lib
+ * unzip -p $N/archives/&lt;wgpu_native.archive file&gt; '*&#47;ffi/wgpu.h' &gt; $J/include/webgpu/wgpu.h
+ * unzip -p $N/archives/&lt;wgpu_native.overlay.archive file&gt; '*&#47;webgpu.h' \
+ *     &gt; $J/include/webgpu/webgpu.h
+ * cp $N/builds/wgpu_native/libwgpu_native.so $J/lib  # wgpu_native.dll on Windows
  * $JEXTRACT/bin/jextract --dump-includes $J/includes.txt -I $J/include/webgpu \
  *     $J/include/webgpu/wgpu.h
  * grep -E '^--include-[a-z]+ +(wgpu|WGPU)' $J/includes.txt | grep -v WGPUProc &gt; $J/wgpu.txt
