@@ -185,21 +185,34 @@ final class Edges {
   }
 
   /**
-   * An edge as the canvas shows it: its points, the radius of each bend, its line, and how far the
-   * band along each run reaches across it, towards lower and higher coordinates.
+   * An edge as the canvas shows it: its route, its rounded points and their indices in the route,
+   * the radius of each bend, its line, and how far the band along each run reaches across it,
+   * towards lower and higher coordinates.
    */
   private static final class Drawn {
     private final Edge edge;
+    private final Routing.Route route;
     private final float[][] points;
+    private final int[] corners;
     private final float[] radii;
     private final float width;
     private final int color;
     private final float[][] bands;
     private final Tooltip.Options tooltipOptions;
 
-    Drawn(Edge edge, float[][] points, float[] radii, float width, int color, float[][] bands) {
+    Drawn(
+        Edge edge,
+        Routing.Route route,
+        float[][] points,
+        int[] corners,
+        float[] radii,
+        float width,
+        int color,
+        float[][] bands) {
       this.edge = edge;
+      this.route = route;
       this.points = points;
+      this.corners = corners;
       this.radii = radii;
       this.width = width;
       this.color = color;
@@ -214,7 +227,8 @@ final class Edges {
       Edge edge, Routing.Route route, View view, EdgeStyle style, int color) {
     boolean highlighted = edge.emphasis() == Emphasis.HIGHLIGHTED;
     float width = highlighted ? style.highlightedWidth() : style.width();
-    float[][] points = points(route, view, width);
+    List<Integer> corners = new ArrayList<>();
+    float[][] points = points(route, view, width, corners);
     int n = points.length;
     float reach = REACH * style.marker() * view.zoom() + style.hit() + width / 2;
     float minX = Float.POSITIVE_INFINITY;
@@ -248,7 +262,15 @@ final class Edges {
     for (int k = 0; k + 1 < n; k++) {
       bands[k] = new float[] {half, half};
     }
-    return new Drawn(edge, points, radii, width, color, bands);
+    return new Drawn(
+        edge,
+        route,
+        points,
+        corners.stream().mapToInt(Integer::intValue).toArray(),
+        radii,
+        width,
+        color,
+        bands);
   }
 
   /**
@@ -359,7 +381,7 @@ final class Edges {
           marker(fromMarker, a, b, marker, stroke, color, theme, marks, circles, originX, originY);
         }
       } else {
-        band.key(key(taken, edge, "run-" + k));
+        band.key(key(taken, edge, "run-" + shown.corners[k]));
       }
       if (k == n - 2 && toMarker != Marker.NONE) {
         if (marks == null) marks = new ArrayList<>(2);
@@ -373,11 +395,31 @@ final class Edges {
         Tooltip.tooltip(band, edge.label(), shown.tooltipOptions);
       }
       canvas.child(band);
+      // Where rounding merged several route segments into this run, each inner segment keeps a
+      // hit band of its own over it, from where its unrounded corners lie, so that a pan that
+      // snaps a jog under a pixel flat keeps the key under the pointer.
+      int last = shown.corners[k + 1];
+      if (edge.label() != null) {
+        for (int j = shown.corners[k] + 1; j < last; j++) {
+          float p = unrounded(shown.route, j, along, view);
+          float q = j + 1 == last ? to : unrounded(shown.route, j + 1, along, view);
+          float segmentLow = Math.clamp(Math.min(p, q), low, low + length);
+          float segmentLength = Math.clamp(Math.max(p, q), low, low + length) - segmentLow;
+          if (segmentLength > 0) {
+            canvas.child(Tooltip.tooltip(
+                el().key(key(taken, edge, "run-" + j))
+                    .absolute(vertical ? originX : segmentLow, vertical ? segmentLow : originY)
+                    .size(vertical ? bandW : segmentLength, vertical ? segmentLength : bandH),
+                edge.label(),
+                shown.tooltipOptions));
+          }
+        }
+      }
     }
     for (int k = 1; k + 1 < n; k++) {
       if (radii[k] > 0) {
         canvas.child(bend(points[k - 1], points[k], points[k + 1], radii[k], width, color)
-            .key(key(taken, edge, "bend-" + k)));
+            .key(key(taken, edge, "bend-" + shown.corners[k])));
       }
     }
     if (circles != null) {
@@ -387,11 +429,22 @@ final class Edges {
     }
   }
 
+  /** A route corner's coordinate in the canvas along {@code along}, 0 for x and 1 for y. */
+  private static float unrounded(Routing.Route route, int i, int along, View view) {
+    Routing.Point corner = route.points().get(i);
+    return (float)
+        (along == 0
+            ? (corner.x() - view.left()) * view.zoom()
+            : (corner.y() - view.top()) * view.zoom());
+  }
+
   /**
    * The route's points in the canvas, its ends on the nodes' edges and every line where it is
-   * sharpest, without points that do not bend it.
+   * sharpest, without points that do not bend it; adds each point's index in {@link
+   * Routing.Route#points()} to {@code indices}.
    */
-  private static float[][] points(Routing.Route route, View view, float width) {
+  private static float[][] points(
+      Routing.Route route, View view, float width, List<Integer> indices) {
     List<Routing.Point> corners = route.points();
     List<float[]> points = new ArrayList<>();
     for (int i = 0; i < corners.size(); i++) {
@@ -406,6 +459,7 @@ final class Edges {
         }
       }
       points.add(new float[] {x, y});
+      indices.add(i);
     }
     // A point between runs in one direction does not bend the line.
     for (int k = 1; k + 1 < points.size(); ) {
@@ -417,12 +471,14 @@ final class Edges {
           && Math.signum(b[1] - a[1]) == Math.signum(c[1] - b[1]);
       if (straight) {
         points.remove(k);
+        indices.remove(k);
       } else {
         k++;
       }
     }
     if (points.size() == 1) {
       points.add(points.getFirst().clone()); // both ends in one place: a run of no length
+      indices.add(indices.getFirst());
     }
     return points.toArray(float[][]::new);
   }
@@ -490,7 +546,7 @@ final class Edges {
       float x2 = corner[0] + outX * radius;
       float y2 = corner[1] + outY * radius;
       canvas.child(Tooltip.tooltip(
-          el().key(key(taken, edge, "bend-hover-" + k))
+          el().key(key(taken, edge, "bend-hover-" + shown.corners[k]))
               .absolute(Math.min(x1, x2), Math.min(y1, y2))
               .size(Math.abs(x2 - x1), Math.abs(y2 - y1)),
           edge.label(),

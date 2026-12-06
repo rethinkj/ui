@@ -29,7 +29,7 @@ final class SystemNotifications implements Notifications {
   }
 
   @Override
-  public void show(String title, String body, Runnable clicked, Consumer<String> failed) {
+  public Handle show(String title, String body, Runnable clicked, Consumer<String> failed) {
     Runnable onClick = () -> {
       // Unminimize before App.notify's posted handle.raise() brings the window to the front.
       app.post(() -> {
@@ -40,10 +40,9 @@ final class SystemNotifications implements Notifications {
       clicked.run();
     };
     if (WINDOWS) {
-      Win32Notifications.show(window, title, body, onClick, failed);
-    } else {
-      LinuxNotifications.show(window, title, body, onClick, failed);
+      return Win32Notifications.show(window, title, body, onClick, failed);
     }
+    return LinuxNotifications.show(window, title, body, onClick, failed);
   }
 
   /**

@@ -1,0 +1,1 @@
+- Hovering an edge in a `Canvas` no longer restarts its tooltip delay when panning by a fraction of a pixel or at a non-integer zoom snaps a sub-pixel jog flat: edge part keys now follow the unrounded route's corner indices, and a merged run keeps a hit band for each of its inner segments.

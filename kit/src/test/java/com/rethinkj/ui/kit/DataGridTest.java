@@ -666,6 +666,31 @@ class DataGridTest {
     assertEquals(Style.Overflow.CLIP, note.style().overflowX, "and clipped by it");
   }
 
+  @Test
+  void aCutOffNullShownCellShowsItsWholeTextInATooltip() throws IOException {
+    String label = "(database null)";
+    List<DataGrid.Column> columns = List.of(
+        new DataGrid.Column("narrow", 40, DataGrid.DataType.TEXT, row -> null),
+        new DataGrid.Column("wide", 200, DataGrid.DataType.TEXT, row -> null));
+    App<Object> app = new App<>(
+        new Object(),
+        s -> Theme.CURRENT.with(
+            T,
+            () -> col()
+                .size(560, 240)
+                .child(DataGrid.dataGrid(columns, 1, DataGrid.options().nullShown(label))
+                    .key("grid")
+                    .grow(1))));
+    run(app, "frame\nmove #cell-0-0\nframe\nadvance 1\nframe");
+    assertTrue(text(find(app, "cell-0-0")).text().shortened());
+    assertTrue(
+        app.tree().dump().contains("role=tooltip label=\"" + label + "\""),
+        app.tree().dump());
+    run(app, "move #cell-0-1\nframe\nadvance 1\nframe");
+    assertFalse(text(find(app, "cell-0-1")).text().shortened());
+    assertFalse(app.tree().dump().contains("role=tooltip"), app.tree().dump());
+  }
+
   private static El text(El cell) {
     return cell.children().getFirst();
   }

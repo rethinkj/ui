@@ -3,6 +3,7 @@ package com.rethinkj.ui.window;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import com.rethinkj.ui.Notifications;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -14,6 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
@@ -160,22 +162,43 @@ final class LinuxNotifications {
     }
   }
 
-  private record Request(
-      String appName,
-      String appId,
-      String appIcon,
-      String title,
-      String body,
-      Runnable clicked,
-      Consumer<String> failed) {}
+  private static final class Request {
+    final String appName;
+    final String appId;
+    final String appIcon;
+    final String title;
+    final String body;
+    final Runnable clicked;
+    final Consumer<String> failed;
+    final AtomicBoolean closed = new AtomicBoolean();
+    int id; // written and read only on the listener thread
+
+    Request(
+        String appName,
+        String appId,
+        String appIcon,
+        String title,
+        String body,
+        Runnable clicked,
+        Consumer<String> failed) {
+      this.appName = appName;
+      this.appId = appId;
+      this.appIcon = appIcon;
+      this.title = title;
+      this.body = body;
+      this.clicked = clicked;
+      this.failed = failed;
+    }
+  }
 
   private static final Object LOCK = new Object();
   private static final ConcurrentLinkedQueue<Request> OUTGOING = new ConcurrentLinkedQueue<>();
+  private static final ConcurrentLinkedQueue<Request> CLOSING = new ConcurrentLinkedQueue<>();
   private static boolean started;
   // The unique bus name that answered Notify: only its signals click or close, as with libnotify.
   private static String service; // on the listener thread
 
-  static void show(
+  static Notifications.Handle show(
       Window window, String title, String body, Runnable clicked, Consumer<String> failed) {
     String id = Window.appId();
     String name = Window.appName();
@@ -184,7 +207,8 @@ final class LinuxNotifications {
     }
     Path icon = window != null ? SystemNotifications.iconFile(window, id) : null;
     String appIcon = icon != null ? icon.toUri().toString() : "";
-    OUTGOING.add(new Request(name, id, appIcon, title, body, clicked, failed));
+    Request req = new Request(name, id, appIcon, title, body, clicked, failed);
+    OUTGOING.add(req);
     synchronized (LOCK) {
       if (!started) {
         started = true;
@@ -192,6 +216,14 @@ final class LinuxNotifications {
       }
       LOCK.notifyAll();
     }
+    return () -> {
+      if (req.closed.compareAndSet(false, true)) {
+        CLOSING.add(req);
+        synchronized (LOCK) {
+          LOCK.notifyAll();
+        }
+      }
+    };
   }
 
   private static void loop() {
@@ -200,6 +232,9 @@ final class LinuxNotifications {
     while (true) {
       Request req;
       while ((req = OUTGOING.poll()) != null) {
+        if (req.closed.get()) {
+          continue;
+        }
         if (conn.equals(MemorySegment.NULL)) {
           String[] error = new String[1];
           conn = connect(error);
@@ -210,15 +245,20 @@ final class LinuxNotifications {
         }
         send(conn, req, handlers);
       }
+      while ((req = CLOSING.poll()) != null) {
+        if (!conn.equals(MemorySegment.NULL) && req.id != 0 && handlers.remove(req.id) != null) {
+          closeNotification(conn, req.id);
+        }
+      }
       if (!conn.equals(MemorySegment.NULL)) {
         drain(conn, handlers);
       }
-      if (!OUTGOING.isEmpty()) {
+      if (!OUTGOING.isEmpty() || !CLOSING.isEmpty()) {
         continue;
       }
       if (conn.equals(MemorySegment.NULL) || handlers.isEmpty()) {
         synchronized (LOCK) {
-          while (OUTGOING.isEmpty()) {
+          while (OUTGOING.isEmpty() && CLOSING.isEmpty()) {
             try {
               LOCK.wait();
             } catch (InterruptedException _) {
@@ -308,6 +348,7 @@ final class LinuxNotifications {
           service = sender(reply);
           int id = readUint32(arena, reply);
           if (id != 0) {
+            req.id = id;
             handlers.put(id, req.clicked);
           }
         } finally {
@@ -319,6 +360,38 @@ final class LinuxNotifications {
       }
     } catch (Throwable t) {
       fail(req, "Could not show desktop notification: " + t.getMessage());
+    }
+  }
+
+  private static void closeNotification(MemorySegment conn, int id) {
+    try (Arena arena = Arena.ofConfined()) {
+      MemorySegment msg = (MemorySegment) H.NEW_METHOD_CALL_H.invokeExact(
+          arena.allocateFrom(BUS_NAME),
+          arena.allocateFrom(OBJECT_PATH),
+          arena.allocateFrom(INTERFACE),
+          arena.allocateFrom("CloseNotification"));
+      if (msg.equals(MemorySegment.NULL)) {
+        return;
+      }
+      MemorySegment error = arena.allocate(DBUS_ERROR_SIZE, 8);
+      H.ERROR_INIT_H.invokeExact(error);
+      try {
+        MemorySegment iter = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
+        H.ITER_INIT_APPEND_H.invokeExact(msg, iter);
+        if (!appendInt(arena, iter, DBUS_TYPE_UINT32, id)) {
+          return;
+        }
+        MemorySegment reply = (MemorySegment)
+            H.SEND_WITH_REPLY_AND_BLOCK_H.invokeExact(conn, msg, NOTIFY_TIMEOUT_MS, error);
+        if (!reply.equals(MemorySegment.NULL)) {
+          H.MESSAGE_UNREF_H.invokeExact(reply);
+        }
+      } finally {
+        H.ERROR_FREE_H.invokeExact(error);
+        H.MESSAGE_UNREF_H.invokeExact(msg);
+      }
+    } catch (Throwable _) {
+      // best-effort: the notification may be gone already
     }
   }
 
