@@ -821,7 +821,7 @@ el 0,0 900x520
             el 61,448 1x24
             el #total-0 role=gridcell label="id" 62,448 119x24 pos=1/12
               text "COUNT" 86,453 44x15
-              text "500000" 134,452 43x16
+              text "500001" 134,452 43x16
             el 181,448 1x24
       el 9,482 882x29
         text #status "500,000 of 1,000,000 orders · 3 orders selected · 4 changes" 25,489 367x16
