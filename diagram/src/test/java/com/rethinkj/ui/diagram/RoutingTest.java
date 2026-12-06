@@ -12,6 +12,7 @@ import com.rethinkj.ui.diagram.Routing.Point;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -360,5 +361,106 @@ class RoutingTest {
         fannedBefore.get(1).points().getLast().y(),
         fanned.get(1).points().getLast().y(),
         1e-6);
+  }
+
+  @Test
+  void reusedRerouterMatchesFreshRerouteAcrossDragSteps() {
+    int rows = 6;
+    int cols = 6;
+    Random random = new Random(13);
+    List<Node> nodes = new ArrayList<>();
+    for (int r = 0; r < rows; r++) {
+      for (int c = 0; c < cols; c++) {
+        nodes.add(
+            new Node("n" + r + "_" + c, null, c * 220, r * 140, 120, 60 + ((r + c) % 3) * 20));
+      }
+    }
+    int movedIdx = nodes.size();
+    Node dragged = new Node("d", null, 330, 210, 120, 80);
+    nodes.add(dragged);
+
+    Marker[] markers = Marker.values();
+    List<Edge> edges = new ArrayList<>();
+    // Kept straight edges on shared lines and shared ports with different markers.
+    edges.add(edge("ks1", "n1_1", 30, "n1_2", 30));
+    edges.add(edge("ks2", "n1_1", 30, "n1_2", 30));
+    edges.add(new Edge(
+        "km1", null, new Port("n2_1", 30), new Port("n2_2", 30), Marker.ONE, Marker.ZERO_OR_MANY));
+    edges.add(
+        new Edge("km2", null, new Port("n2_1", 30), new Port("n2_2", 30), Marker.NONE, Marker.ONE));
+    for (int i = 0; i < 120; i++) {
+      int r1 = random.nextInt(rows);
+      int c1 = random.nextInt(cols);
+      int r2 = Math.clamp(r1 + random.nextInt(3) - 1, 0, rows - 1);
+      int c2 = Math.clamp(c1 + random.nextInt(3) - 1, 0, cols - 1);
+      if (r1 == r2 && c1 == c2) {
+        c2 = (c2 + 1) % cols;
+      }
+      edges.add(new Edge(
+          "e" + i,
+          null,
+          new Port("n" + r1 + "_" + c1, 10 + random.nextInt(3) * 20),
+          new Port("n" + r2 + "_" + c2, 10 + random.nextInt(3) * 20),
+          markers[random.nextInt(markers.length)],
+          markers[random.nextInt(markers.length)]));
+    }
+    // Attached edges: self-loop C, same-port self-loop, shared port with different markers,
+    // duplicate straight lines, and edges spanning across the grid.
+    edges.add(edge("d_loop", "d", 20, "d", 60));
+    edges.add(edge("d_self", "d", 40, "d", 40));
+    edges.add(edge("d_straight1", "d", 30, "n1_2", 30));
+    edges.add(edge("d_straight2", "d", 30, "n1_2", 30));
+    edges.add(new Edge(
+        "d_fan",
+        null,
+        new Port("d", 30),
+        new Port("n2_2", 30),
+        Marker.ZERO_OR_ONE,
+        Marker.ONE_OR_MANY));
+    edges.add(edge("d_nw", "d", 15, "n0_0", 25));
+    edges.add(edge("d_se", "d", 65, "n5_5", 35));
+    edges.add(edge("d_cross", "n4_0", 30, "d", 50));
+
+    List<Routing.Route> base = Routing.route(nodes, edges, STYLE);
+    Routing.Rerouter rerouter = new Routing.Rerouter(nodes, edges, STYLE, base, "d");
+
+    // 20 positions: in gaps, aligned with rows/straight lines, purely horizontal step, over and
+    // beside other nodes, and outside the initial grid bounds.
+    double[][] positions = {
+      {220, 140}, // exact overlay on n1_1 (lands straight edges on ks1/ks2)
+      {300, 140}, // purely horizontal move (same y as previous step)
+      {335, 142}, // grazing beside n1_1 / n1_2
+      {440, 280}, // directly over n2_2
+      {110, 70},
+      {550, 350},
+      {0, 140},
+      {224, 280},
+      {660, 420},
+      {780, 420}, // purely horizontal move
+      {125, 280}, // narrow gap beside n2_0
+      {880, 560},
+      {-180, -120}, // outside top-left of initial grid
+      {1400, 900}, // outside bottom-right of initial grid
+      {440, 0},
+      {440, 700},
+      {220, 420},
+      {660, 140},
+      {330, 210}, // back to start
+      {510, 275},
+    };
+    for (double[] pos : positions) {
+      List<Node> step = new ArrayList<>(nodes);
+      step.set(movedIdx, dragged.movedTo(pos[0], pos[1]));
+      List<Routing.Route> reused = rerouter.reroute(step);
+      List<Routing.Route> fresh = Routing.reroute(step, edges, STYLE, nodes, base, "d");
+      assertEquals(fresh.size(), reused.size());
+      for (int i = 0; i < edges.size(); i++) {
+        Edge edge = edges.get(i);
+        if (!edge.from().node().equals("d") && !edge.to().node().equals("d")) {
+          assertSame(base.get(i), reused.get(i));
+        }
+        assertEquals(fresh.get(i).points(), reused.get(i).points());
+      }
+    }
   }
 }

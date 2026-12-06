@@ -249,6 +249,7 @@ public final class Canvas {
     // The rerouted routes of the latest step of a drag and the nodes they were routed from.
     private List<Node> draggedNodes;
     private List<Routing.Route> draggedRoutes;
+    private Routing.Rerouter rerouter;
 
     /** A viewport at 100 % with the diagram's origin at the canvas's top left. */
     public Viewport() {
@@ -414,15 +415,19 @@ public final class Canvas {
       boolean sameBase = sameEdges(edges, routedEdges) && style.equals(routedStyle);
       if (sameBase && sameNodes(nodes, routedNodes)) {
         draggedNodes = null;
-        draggedRoutes = null;
+        draggedRoutes = null; // the rerouter stays: a drag back to where it started keeps going
         return routes;
       }
       if (dragged != null && sameBase && onlyMoved(nodes, routedNodes, dragged)) {
         if (!sameNodes(nodes, draggedNodes)) {
           // Kept only once all of it worked, so that a failure leaves the last routes as they were.
           List<Node> copiedNodes = List.copyOf(nodes);
-          List<Routing.Route> rerouted =
-              Routing.reroute(copiedNodes, routedEdges, style, routedNodes, routes, dragged);
+          Routing.Rerouter active = rerouter;
+          if (active == null || !active.moved.equals(dragged)) {
+            active = new Routing.Rerouter(routedNodes, routedEdges, style, routes, dragged);
+          }
+          List<Routing.Route> rerouted = active.reroute(copiedNodes);
+          rerouter = active;
           draggedNodes = copiedNodes;
           draggedRoutes = rerouted;
         }
@@ -438,6 +443,7 @@ public final class Canvas {
       routes = routed;
       draggedNodes = null;
       draggedRoutes = null;
+      rerouter = null;
       return routes;
     }
 
@@ -887,10 +893,14 @@ public final class Canvas {
           onMove.accept(viewport.draggedFrom);
         } finally {
           viewport.dragged = null;
+          viewport.rerouter = null;
         }
         return;
       }
-      case END -> viewport.dragged = null;
+      case END -> {
+        viewport.dragged = null;
+        viewport.rerouter = null;
+      }
       default -> {}
     }
     // The zoom of now, not of the view the press came in: a fit or a key may have changed it.
