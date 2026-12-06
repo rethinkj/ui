@@ -152,7 +152,9 @@ public final class Canvas {
    * beside the others, also where several meet at one port, and loops one from a node to itself on
    * the side where fewer other edges end when both sides are as good.
    *
-   * @param key unique among the canvas's nodes and edges; the element of its first run has it
+   * @param key unique among the canvas's nodes and edges; the element of its first run has it, and
+   *     the edge's other elements have it followed by {@code /} and their part, so no node, area or
+   *     edge key may collide with those
    * @param label what the edge is, for the tree dump and screen readers, and the text of its
    *     tooltip; null for neither
    * @param from where it starts

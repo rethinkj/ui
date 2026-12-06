@@ -343,6 +343,8 @@ final class Edges {
           if (circles == null) circles = new ArrayList<>(2);
           marker(fromMarker, a, b, marker, stroke, color, theme, marks, circles, originX, originY);
         }
+      } else {
+        band.key(edge.key() + "/run-" + k);
       }
       if (k == n - 2 && toMarker != Marker.NONE) {
         if (marks == null) marks = new ArrayList<>(2);
@@ -359,7 +361,8 @@ final class Edges {
     }
     for (int k = 1; k + 1 < n; k++) {
       if (radii[k] > 0) {
-        canvas.child(bend(points[k - 1], points[k], points[k + 1], radii[k], width, color));
+        canvas.child(bend(points[k - 1], points[k], points[k + 1], radii[k], width, color)
+            .key(edge.key() + "/bend-" + k));
       }
     }
     if (circles != null) {
@@ -421,8 +424,17 @@ final class Edges {
     float stroke = Math.clamp(marker / 5, 1, shown.width);
     float[][] points = shown.points;
     int n = points.length;
-    hover(canvas, shown, shown.edge.fromMarker(), points[0], points[1], marker, stroke);
-    hover(canvas, shown, shown.edge.toMarker(), points[n - 1], points[n - 2], marker, stroke);
+    hover(
+        canvas, shown, shown.edge.fromMarker(), points[0], points[1], marker, stroke, "from-hover");
+    hover(
+        canvas,
+        shown,
+        shown.edge.toMarker(),
+        points[n - 1],
+        points[n - 2],
+        marker,
+        stroke,
+        "to-hover");
   }
 
   /**
@@ -455,7 +467,8 @@ final class Edges {
       float x2 = corner[0] + outX * radius;
       float y2 = corner[1] + outY * radius;
       canvas.child(Tooltip.tooltip(
-          el().absolute(Math.min(x1, x2), Math.min(y1, y2))
+          el().key(edge.key() + "/bend-hover-" + k)
+              .absolute(Math.min(x1, x2), Math.min(y1, y2))
               .size(Math.abs(x2 - x1), Math.abs(y2 - y1)),
           edge.label(),
           shown.tooltipOptions));
@@ -468,7 +481,14 @@ final class Edges {
    * the others.
    */
   private static void hover(
-      El canvas, Drawn shown, Marker marker, float[] end, float[] next, float size, float width) {
+      El canvas,
+      Drawn shown,
+      Marker marker,
+      float[] end,
+      float[] next,
+      float size,
+      float width,
+      String part) {
     if (marker == Marker.NONE) {
       return;
     }
@@ -477,7 +497,9 @@ final class Edges {
     float half = SPREAD * size + width / 2;
     float left = direction < 0 ? end[0] - length : end[0];
     canvas.child(Tooltip.tooltip(
-        el().absolute(left, end[1] - half).size(length, 2 * half),
+        el().key(shown.edge.key() + "/" + part)
+            .absolute(left, end[1] - half)
+            .size(length, 2 * half),
         shown.edge.label(),
         shown.tooltipOptions));
   }
