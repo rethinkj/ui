@@ -5,6 +5,8 @@ description: Hover and keyboard-focus tooltips for text, shortcuts, errors, trun
 
 `Tooltip.tooltip` displays a floating hint when the user hovers over an element (after a short delay) or focuses it via keyboard. Moving quickly between adjacent tooltipped items (such as toolbar buttons) shows subsequent tooltips immediately. When the pointer rests on a tooltipped element inside another one, such as an icon button in a panel with a tooltip, only the inner tooltip shows. This holds for a control in the rows of a list or grid inside it too, and the whole text of a cut label counts as such a tooltip.
 
+Its text wraps at the theme's tooltip width. A text taller than the window shows the lines that fit, and the last one ends in an ellipsis.
+
 Tooltips are display-only and take no input. For interactive floating content, use [Popover](/docs/components/popover).
 
 Javadoc: [`Tooltip`](/api/com/rethinkj/ui/kit/Tooltip.html).

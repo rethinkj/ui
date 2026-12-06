@@ -1933,9 +1933,10 @@ public final class El {
    * alone shows nothing of the line. Layout sizes the text as before; give
    * the element a width or let it shrink below its text ({@code minSize(0, 0)}), as a table cell
    * does. The tree dump shows the whole string, and {@link Text#shortened} says whether a line was
-   * shortened. A single-line text field is shortened while it does not have the focus, when it
-   * shows its start anyway, as a read-only value that can still be selected and copied; with the
-   * focus it scrolls as fields do. Multi-line fields are not shortened.
+   * shortened. In an overlay that does not scroll, a wrapping text shows only the lines that fit in
+   * the window and ends the last in the ellipsis. A single-line text field is shortened while it
+   * does not have the focus, when it shows its start anyway, as a read-only value that can still be
+   * selected and copied; with the focus it scrolls as fields do. Multi-line fields are not shortened.
    */
   public El ellipsis() {
     textOnly("ellipsis").ellipsis(true);
