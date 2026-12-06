@@ -87,6 +87,9 @@ final class Animator {
   /** Where an element is in a virtual list: the list, its identity and the index of the row. */
   record InRow(El list, Object listId, int row) {}
 
+  /** The laid-out rectangle of a moving element, relative to its parent's border box. */
+  record Rect(float x, float y, float width, float height) {}
+
   private Map<Id, Entry> entries = new HashMap<>();
   private final Set<Entry> moving = new LinkedHashSet<>();
   private final List<ScrollState> pendingFollows = new ArrayList<>();
@@ -448,6 +451,26 @@ final class Animator {
   /** Whether the last update or present left something short of its target. */
   boolean isMoving() {
     return !moving.isEmpty();
+  }
+
+  /**
+   * The laid-out rectangles of the elements whose rectangle is still moving at {@code now},
+   * relative to their parent's border box without scroll offsets.
+   */
+  Map<El, Rect> laidOutRectangles(double now) {
+    if (moving.isEmpty()) {
+      return Map.of();
+    }
+    Map<El, Rect> rects = null;
+    for (Entry entry : moving) {
+      if (entry.tracks != null && !entry.isRectangleAtRest(now)) {
+        if (rects == null) {
+          rects = new IdentityHashMap<>();
+        }
+        rects.put(entry.el, new Rect(entry.x, entry.y, entry.width, entry.height));
+      }
+    }
+    return rects == null ? Map.of() : rects;
   }
 
   /**
@@ -1252,6 +1275,13 @@ final class Animator {
       };
     }
 
+    boolean isRectangleAtRest(double now) {
+      return tracks[0].isAtRest(now)
+          && tracks[1].isAtRest(now)
+          && tracks[2].isAtRest(now)
+          && tracks[3].isAtRest(now);
+    }
+
     boolean isAtRest(double now) {
       if (tracks == null) {
         return true;
@@ -1268,10 +1298,7 @@ final class Animator {
       el.place(at(0, now), at(1, now), at(2, now), at(3, now));
       el.shownSlide(at(SLIDE, now), at(SLIDE + 1, now));
       el.shownScale(at(SCALE, now));
-      el.moving(!(tracks[0].isAtRest(now)
-          && tracks[1].isAtRest(now)
-          && tracks[2].isAtRest(now)
-          && tracks[3].isAtRest(now)
+      el.moving(!(isRectangleAtRest(now)
           && tracks[SLIDE].isAtRest(now)
           && tracks[SLIDE + 1].isAtRest(now)
           && tracks[SCALE].isAtRest(now)));

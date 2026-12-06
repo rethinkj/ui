@@ -1360,4 +1360,44 @@ class FocusTest {
     app.frame();
     assertSame(find(app.tree(), "row2"), app.focused(), "also after a rebuild");
   }
+
+  @Test
+  void layoutMotionKeepsFocusWhileInsideClipAtTargetAndLosesItWhenClippedAtTarget() {
+    App<Object> app = start(
+        new App<>(
+            new Object(),
+            s -> col()
+                .wFull()
+                .child(row()
+                    .key("card")
+                    .wFull()
+                    .h(40)
+                    .clip()
+                    .children(
+                        el().key("first").focusable().size(120, 40).shrink(0),
+                        el().grow(1),
+                        el().key("action")
+                            .focusable()
+                            .size(60, 40)
+                            .shrink(0)
+                            .motion(Spring.SNAP)))),
+        300,
+        40);
+    app.focus(find(app.tree(), "action"));
+    app.frame();
+    assertEquals("action", focusedKey(app));
+    assertEquals(240, app.focused().x());
+
+    // Narrow so the target (140..200) is inside the card's clip (0..200), while the mid-motion
+    // rectangle (240..300) still lies outside it.
+    app.resize(200, 40, 1);
+    app.frame();
+    assertEquals("action", focusedKey(app), "focus stays while layout motion moves it into view");
+    assertEquals(240, app.focused().x(), "still drawn at its old place on the resize frame");
+
+    // Narrow further so the laid-out place (120..180) is clipped away by the card (0..100).
+    app.resize(100, 40, 1);
+    app.frame();
+    assertEquals("first", focusedKey(app), "focus recovers once the laid-out place is clipped");
+  }
 }

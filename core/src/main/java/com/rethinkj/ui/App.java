@@ -3543,9 +3543,10 @@ public final class App<S> {
   /**
    * The elements Tab moves through, in tree order: those that are focusable, take input and are not
    * clipped away for good. An element that fades in counts from the frame that adds it, whatever
-   * its opacity on the way, and one the view makes invisible, or that is leaving, does not. Along
-   * an axis an ancestor scrolls, an element outside its visible part counts, since focusing it
-   * scrolls it into view.
+   * its opacity on the way, and one the view makes invisible, or that is leaving, does not.
+   * Elements with layout motion are judged by the rectangle layout gave them, not where motion
+   * draws them on the way. Along an axis an ancestor scrolls, an element outside its visible part
+   * counts, since focusing it scrolls it into view.
    */
   List<El> focusables() {
     return elements(tabOrder());
@@ -3558,7 +3559,16 @@ public final class App<S> {
       float far = Float.POSITIVE_INFINITY;
       El modal = modal(); // the focus stays inside it
       focusables(
-          modal != null ? modal : root, 0, 0, -far, -far, far, far, root.shownOverlays(), found);
+          modal != null ? modal : root,
+          0,
+          0,
+          -far,
+          -far,
+          far,
+          far,
+          root.shownOverlays(),
+          animator.laidOutRectangles(time),
+          found);
     }
     return found;
   }
@@ -3583,14 +3593,16 @@ public final class App<S> {
       float clipRight,
       float clipBottom,
       List<El> shown,
+      Map<El, Animator.Rect> laidOut,
       List<Object> found) {
     if (!el.isPlaced() || el.targetOpacity() == 0 || el.isExiting() || el.isInert()) {
       return;
     }
-    float left = parentX + el.x();
-    float top = parentY + el.y();
-    float right = left + el.width();
-    float bottom = top + el.height();
+    Animator.Rect rect = laidOut.isEmpty() ? null : laidOut.get(el);
+    float left = parentX + (rect == null ? el.x() : el.x() + (rect.x() - el.placedX()));
+    float top = parentY + (rect == null ? el.y() : el.y() + (rect.y() - el.placedY()));
+    float right = left + (rect == null ? el.width() : rect.width());
+    float bottom = top + (rect == null ? el.height() : rect.height());
     if (el.isFocusable()
         && left < clipRight
         && right > clipLeft
@@ -3634,7 +3646,7 @@ public final class App<S> {
                   + (float) (el.maxScrollX() - el.scrollX()));
         }
         if (r > l) {
-          focusables(child, left, top, l, clipTop, r, clipBottom, shown, found);
+          focusables(child, left, top, l, clipTop, r, clipBottom, shown, laidOut, found);
         }
       }
       if (list) {
@@ -3644,7 +3656,7 @@ public final class App<S> {
     float far = Float.POSITIVE_INFINITY;
     for (El overlay : el.overlays()) {
       if (shown.contains(overlay)) {
-        focusables(overlay, 0, 0, -far, -far, far, far, shown, found);
+        focusables(overlay, 0, 0, -far, -far, far, far, shown, laidOut, found);
       }
     }
   }

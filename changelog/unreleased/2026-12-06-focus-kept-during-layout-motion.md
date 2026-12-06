@@ -1,0 +1,1 @@
+- Fixed a focused element with `motion` losing the focus when a resize moves it within a clipping container: the focus, Tab and focus recovery now judge an element by where layout places it, not by where its motion still draws it.
