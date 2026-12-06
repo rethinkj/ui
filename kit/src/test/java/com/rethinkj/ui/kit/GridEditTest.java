@@ -491,43 +491,40 @@ class GridEditTest {
     // Refused boolean on paid (row 0 = key 10, column 4): follows layout, removal and keyed rows.
     ledger.refuse = "Locked";
     run(app, "press #cell-0-4\nkey Space\nframe");
-    assertTrue(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
-    assertTrue(
-        app.tree().dump().contains("role=alert label=\"Locked\""), app.tree().dump());
-
+    refusedOn(app, "cell-0-4");
     app.post(() -> ledger.layout = layout); // paid is shown at 1
     run(app, "await\nframe");
-    assertTrue(line(app, "cell-0-1").contains(" invalid"), line(app, "cell-0-1"));
-    assertFalse(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
-    assertTrue(
-        app.tree().dump().contains("role=alert label=\"Locked\""), app.tree().dump());
-
+    refusedOn(app, "cell-0-1");
     app.post(() -> ledger.layout = null); // back to 4 without the layout
     run(app, "await\nframe");
-    assertTrue(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
-    assertFalse(line(app, "cell-0-1").contains(" invalid"), line(app, "cell-0-1"));
-    assertTrue(
-        app.tree().dump().contains("role=alert label=\"Locked\""), app.tree().dump());
-
+    refusedOn(app, "cell-0-4");
     app.post(() -> ledger.changes.rows(keyed(30, 20, 10))); // row 10 moved to 2
     run(app, "await\nframe");
-    assertTrue(line(app, "cell-2-4").contains(" invalid"), line(app, "cell-2-4"));
-    assertFalse(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
-    assertTrue(
-        app.tree().dump().contains("role=alert label=\"Locked\""), app.tree().dump());
+    refusedOn(app, "cell-2-4");
 
     app.post(() -> ledger.changes.rows(keyed(30, 20))); // row 10 is gone
     run(app, "await\nframe");
-    assertFalse(app.tree().dump().contains("role=alert"), "gone with its row");
-
+    refusedOn(app, null);
     run(app, "press #cell-0-4\nkey Space\nframe");
-    assertTrue(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
+    refusedOn(app, "cell-0-4");
     app.post(() -> {
       layout.hide(4);
       ledger.layout = layout;
     });
     run(app, "await\nframe");
-    assertFalse(app.tree().dump().contains("role=alert"), "gone with its column");
+    refusedOn(app, null);
+  }
+
+  /** That {@code cell} alone shows as invalid, with the refused message; null for no message. */
+  private static void refusedOn(App<Ledger> app, String cell) {
+    String dump = app.tree().dump();
+    List<String> invalid = dump.lines()
+        .map(String::strip)
+        .filter(l -> l.startsWith("el #cell-") && l.contains(" invalid"))
+        .map(l -> l.split(" ")[1])
+        .toList();
+    boolean alert = dump.contains("role=alert label=\"Locked\"");
+    assertEquals(cell == null ? "[] false" : "[#" + cell + "] true", invalid + " " + alert, dump);
   }
 
   @Test
