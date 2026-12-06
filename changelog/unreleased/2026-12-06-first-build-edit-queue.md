@@ -1,0 +1,1 @@
+- Fixed two edge cases of `FieldState.replace` and `FieldState.replaceSelection` edits queued before a field's first build: `onSelect` now runs and rebuilds between queued edits (matching an already-attached field), and a queued edit whose handler hides its own field ends the queue so edits requested while it is hidden are dropped instead of replaying when it returns.

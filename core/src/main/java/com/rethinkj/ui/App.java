@@ -4641,7 +4641,8 @@ public final class App<S> {
   /**
    * Runs the edits that {@link FieldState#replace} and {@link FieldState#replaceSelection} kept
    * for fields not yet built, now that the tree that attached them is complete and before they
-   * take input, one at a time, building the view again for the app's answer to each.
+   * take input, one at a time, building the view again for the app's answer and {@link
+   * El#onSelect} after each.
    *
    * @return whether an edit went to its field's handler
    */
@@ -4657,11 +4658,7 @@ public final class App<S> {
     try {
       while (!firstEdits.isEmpty()) {
         FieldState state = firstEdits.removeFirst();
-        El now = state.app == this && !gone(state.id, true) ? animator.element(state.id) : null;
-        if (state.pending == null
-            || now == null
-            || now.fieldState() != state
-            || state.editor.answerPending()) {
+        if (state.pending == null || !inTree(state) || state.editor.answerPending()) {
           continue; // the next build that attaches the field takes them up again
         }
         Consumer<Editor> step = state.pending.removeFirst();
@@ -4672,20 +4669,34 @@ public final class App<S> {
         step.accept(state.editor);
         if (state.editor.answerPending()) {
           edited = true;
-          rowsKept = true; // the field may be in a row
-          toldSizes = told; // the sizes are told from the tree that answers
-          resized.clear();
-          buildTree(between, last); // attaches the field again if more edits wait
+          rebuildFirst(between, last, told, state);
+          if (tellSelections()) {
+            rebuildFirst(between, last, told, state);
+          }
         } else if (state.pending != null) {
           firstEdits.add(state); // refused before the handler, as by a read-only field
         }
       }
+    } catch (RuntimeException | Error e) {
+      handled = true; // as in frame: the next input gets a tree built anew
+      throw e;
     } finally {
       if (outside) {
         scheduler.endHandler();
       }
     }
     return edited;
+  }
+
+  private void rebuildFirst(
+      boolean between, boolean last, Map<Object, Long> told, FieldState state) {
+    rowsKept = true; // the field may be in a row
+    toldSizes = told; // the sizes are told from the tree that answers
+    resized.clear();
+    buildTree(between, last); // attaches the field again if more edits wait
+    if (!inTree(state)) {
+      state.pending = null; // once the field leaves the answering tree, later edits take App.edit
+    }
   }
 
   /**
@@ -6025,6 +6036,13 @@ public final class App<S> {
     });
   }
 
+  /** Whether the field of {@code state} is live in the current tree, not away or fading out. */
+  private boolean inTree(FieldState state) {
+    // By the state, not the identity: another field may stand there now, or this one fade out.
+    El now = state.app == this && !gone(state.id, true) ? animator.element(state.id) : null;
+    return now != null && now.fieldState() == state;
+  }
+
   /**
    * {@link FieldState#replaceSelection} and {@link FieldState#replace}: runs {@code edit} on the
    * editor of the field that has {@code state} right after the handler, as {@link #edit} does.
@@ -6032,9 +6050,7 @@ public final class App<S> {
   void edit(FieldState state, Consumer<Editor> edit) {
     enqueue(() -> {
       settle();
-      // By the state, not the identity: another field may stand there now, or this one fade out.
-      El now = state.app == this && !gone(state.id, true) ? animator.element(state.id) : null;
-      if (now == null || now.fieldState() != state) {
+      if (!inTree(state)) {
         return false;
       }
       edit.accept(state.editor);
