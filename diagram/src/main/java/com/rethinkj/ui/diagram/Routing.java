@@ -3137,16 +3137,10 @@ final class Routing {
     }
 
     private boolean isForeign(int k, int edgeIndex, Path path, int run, int runs) {
-      if (owner[k] == edgeIndex) {
-        return false;
-      }
-      if (run == 0 && side[k] == path.fromSide && endX[k] == path.xs[0]) {
-        return false;
-      }
-      if (run == runs - 1 && side[k] == path.toSide && endX[k] == path.xs[runs]) {
-        return false;
-      }
-      return true;
+      // Not the edge's own, nor one at the port a run at an end leaves from.
+      return owner[k] != edgeIndex
+          && !(run == 0 && side[k] == path.fromSide && endX[k] == path.xs[0])
+          && !(run == runs - 1 && side[k] == path.toSide && endX[k] == path.xs[runs]);
     }
 
     int crossings(Path path, int edgeIndex) {
@@ -4059,8 +4053,11 @@ final class Routing {
         markerBoundsBuf[1] = Double.POSITIVE_INFINITY;
         markers.tightenBounds(
             vertical, at, spanLo, spanHi, boundLo[i], boundHi[i], 0, edgeIndex, markerBoundsBuf);
-        boundLo[i] = Math.max(boundLo[i], Math.min(markerBoundsBuf[0], at));
-        boundHi[i] = Math.min(boundHi[i], Math.max(markerBoundsBuf[1], at));
+        // Never past where the run lies, so that a run on a marker keeps its place.
+        double markerLo = markerBoundsBuf[0] < at ? markerBoundsBuf[0] : at;
+        double markerHi = markerBoundsBuf[1] > at ? markerBoundsBuf[1] : at;
+        if (markerLo > boundLo[i]) boundLo[i] = markerLo;
+        if (markerHi < boundHi[i]) boundHi[i] = markerHi;
       }
     }
   }
