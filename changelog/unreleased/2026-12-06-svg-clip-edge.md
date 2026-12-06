@@ -1,0 +1,1 @@
+- `Svg` clips shapes geometrically against axis-aligned rectangular clips (such as `<symbol>` viewports and rectangular `<clipPath>` elements), so shapes outside a clip no longer leave faint edge pixels at fractional raster scales.

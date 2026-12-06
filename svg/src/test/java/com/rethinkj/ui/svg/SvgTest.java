@@ -405,6 +405,54 @@ class SvgTest {
   }
 
   @Test
+  void rectangularClipLeavesNoInkOutsideAtFractionalScale() {
+    String xml = """
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <symbol id="sym" viewBox="0 0 9 8">
+              <rect x="9" y="0" width="6" height="4" fill="#EF4444"/>
+              <rect x="4" y="4" width="10" height="4" fill="#2563EB"/>
+            </symbol>
+            <clipPath id="box">
+              <rect x="0" y="12" width="10" height="10"/>
+            </clipPath>
+          </defs>
+          <use href="#sym" x="0" y="0" width="9" height="8"/>
+          <rect x="10" y="12" width="6" height="4" fill="#EF4444" clip-path="url(#box)"/>
+          <line x1="11" y1="16" x2="11" y2="18" stroke="#EF4444" stroke-width="2"
+                clip-path="url(#box)"/>
+          <rect x="4" y="18" width="12" height="3" fill="#10B981" clip-path="url(#box)"/>
+          <rect x="0" y="22" width="10" height="2" fill="#EF4444" clip-path="url(#box)"/>
+        </svg>
+        """;
+    // 1.25x scale puts the symbol right edge at x=11.25 and the clipPath edges at x=12.5, y=27.5.
+    Pixels px = Svg.parse(xml).rasterize(30, 30);
+
+    // <symbol> viewport clip: shape wholly outside leaves no ink on the mid-pixel clip edge.
+    for (int y = 0; y < 5; y++) {
+      assertEquals(0, px.argb(11, y) >>> 24, "symbol outside edge at y=" + y);
+    }
+    assertEquals(0xFF2563EB, px.argb(10, 7), "symbol crossing shape inside clip");
+    int symEdgeAlpha = px.argb(11, 7) >>> 24;
+    assertTrue(
+        symEdgeAlpha > 0 && symEdgeAlpha < 255, "symbol crossing edge alpha=" + symEdgeAlpha);
+    assertEquals(0, px.argb(12, 7) >>> 24, "symbol crossing shape outside clip");
+
+    // Rectangular <clipPath>: fill and stroke wholly outside leave no ink along right/bottom edges.
+    for (int y = 15; y < 22; y++) {
+      assertEquals(0, px.argb(12, y) >>> 24, "clipPath outside right edge at y=" + y);
+    }
+    for (int x = 0; x <= 12; x++) {
+      assertEquals(0, px.argb(x, 27) >>> 24, "clipPath outside bottom edge at x=" + x);
+    }
+    assertEquals(0xFF10B981, px.argb(11, 24), "clipPath crossing shape inside clip");
+    int clipEdgeAlpha = px.argb(12, 24) >>> 24;
+    assertTrue(
+        clipEdgeAlpha > 0 && clipEdgeAlpha < 255, "clipPath crossing edge alpha=" + clipEdgeAlpha);
+    assertEquals(0, px.argb(13, 24) >>> 24, "clipPath crossing shape outside clip");
+  }
+
+  @Test
   void rejectsInvalidSvgInput() {
     assertThrows(IllegalArgumentException.class, () -> Svg.parse(""));
     assertThrows(IllegalArgumentException.class, () -> Svg.parse("<html></html>"));
