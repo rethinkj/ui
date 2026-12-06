@@ -294,16 +294,24 @@ final class Rasterizer {
     for (int py = 0; py < height; py++) {
       double running = rowInitCover[py];
       int row = py * width;
+      double insideY = clipRect != null ? overlap(py, clipRect.minY(), clipRect.maxY()) : 1.0;
       for (int px = 0; px < width; px++) {
         int idx = row + px;
         double val = running + area[idx];
         running += cover[idx];
+        // The fill rule applies to the winding over the part of the pixel inside the clip.
+        double inside =
+            clipRect != null ? insideY * overlap(px, clipRect.minX(), clipRect.maxX()) : 1.0;
+        if (inside <= 0) {
+          continue;
+        }
+        double winding = Math.abs(val) / inside;
         double c;
         if (fillRule == FillRule.NONZERO) {
-          c = Math.min(1.0, Math.abs(val));
+          c = Math.min(1.0, winding) * inside;
         } else {
-          double m = Math.abs(val) % 2.0;
-          c = m > 1.0 ? 2.0 - m : m;
+          double m = winding % 2.0;
+          c = (m > 1.0 ? 2.0 - m : m) * inside;
         }
         if (clipMask != null) {
           c *= clipMask[idx];
@@ -312,6 +320,11 @@ final class Rasterizer {
       }
     }
     return out;
+  }
+
+  /** The length of pixel {@code [p, p + 1]} that lies within {@code [min, max]}. */
+  private static double overlap(int p, double min, double max) {
+    return Math.clamp(Math.min(p + 1.0, max) - Math.max(p, min), 0.0, 1.0);
   }
 
   /** Clips a closed polygon (flat x, y pairs) to {@code rect} using Sutherland-Hodgman. */

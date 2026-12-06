@@ -416,12 +416,19 @@ class SvgTest {
             <clipPath id="box">
               <rect x="0" y="12" width="10" height="10"/>
             </clipPath>
+            <clipPath id="right">
+              <rect x="14" y="0" width="10" height="10"/>
+            </clipPath>
           </defs>
           <use href="#sym" x="0" y="0" width="9" height="8"/>
           <rect x="10" y="12" width="6" height="4" fill="#EF4444" clip-path="url(#box)"/>
           <line x1="11" y1="16" x2="11" y2="18" stroke="#EF4444" stroke-width="2"
                 clip-path="url(#box)"/>
           <rect x="4" y="18" width="12" height="3" fill="#10B981" clip-path="url(#box)"/>
+          <path d="M10,1 H22 V5 H10 Z M12,2 H20 V4 H12 Z" fill="#8B5CF6" fill-rule="evenodd"
+                clip-path="url(#right)"/>
+          <path d="M10,6 H22 V7.6 H10 Z M10,6 H22 V7.6 H10 Z" fill="#F59E0B"
+                clip-path="url(#right)"/>
           <rect x="0" y="22" width="10" height="2" fill="#EF4444" clip-path="url(#box)"/>
         </svg>
         """;
@@ -450,6 +457,13 @@ class SvgTest {
     assertTrue(
         clipEdgeAlpha > 0 && clipEdgeAlpha < 255, "clipPath crossing edge alpha=" + clipEdgeAlpha);
     assertEquals(0, px.argb(13, 24) >>> 24, "clipPath crossing shape outside clip");
+
+    // Fill rules see the winding of the part of an edge pixel inside the clip (edge x=17.5).
+    assertEquals(0xFF8B5CF6, px.argb(26, 3), "even-odd ring inside clip");
+    assertEquals(0, px.argb(17, 3) >>> 24, "even-odd hole on the clip edge stays empty");
+    int doubledAlpha = px.argb(17, 8) >>> 24;
+    assertTrue(
+        doubledAlpha > 100 && doubledAlpha < 160, "doubled contour edge alpha=" + doubledAlpha);
   }
 
   @Test
