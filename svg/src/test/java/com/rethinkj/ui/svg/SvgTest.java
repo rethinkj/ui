@@ -146,6 +146,52 @@ class SvgTest {
   }
 
   @Test
+  void monochromeKeepsGradientAlphaRamp() {
+    Svg svg = Svg.parse("""
+        <svg viewBox="0 0 16 24" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="lin" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FF0000"/>
+              <stop offset="100%" stop-color="#00FF00" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="rad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FF0000"/>
+              <stop offset="100%" stop-color="#FF000000"/>
+            </radialGradient>
+          </defs>
+          <rect x="0" y="0" width="16" height="4" fill="url(#lin)"/>
+          <rect x="0" y="12" width="12" height="12" fill="url(#rad)"/>
+        </svg>""");
+    int tint = Colors.rgb(0x2563EB);
+    Pixels px = svg.monochrome().rasterize(16, 24, tint);
+
+    // stop-opacity: blue throughout, alpha fades from opaque on the left to ~0 on the right.
+    int fillLeft = px.argb(0, 2);
+    int fillMid = px.argb(8, 2);
+    int fillRight = px.argb(15, 2);
+    assertTrue((fillLeft >>> 24) > 240, "linear fill left opaque: " + (fillLeft >>> 24));
+    assertTrue(
+        (fillMid >>> 24) > 100 && (fillMid >>> 24) < 150,
+        "linear fill mid translucent: " + (fillMid >>> 24));
+    assertTrue(
+        (fillRight >>> 24) < 20, "linear fill right near transparent: " + (fillRight >>> 24));
+    assertEquals(tint & 0x00FFFFFF, fillLeft & 0x00FFFFFF, "linear fill left uses currentColor");
+    assertEquals(tint & 0x00FFFFFF, fillMid & 0x00FFFFFF, "linear fill mid uses currentColor");
+
+    // A stop color with alpha: blue center fading to a transparent corner.
+    int radCenter = px.argb(6, 18);
+    int radMid = px.argb(3, 18);
+    int radCorner = px.argb(0, 12);
+    assertTrue((radCenter >>> 24) > 200, "radial center near opaque: " + (radCenter >>> 24));
+    assertTrue(
+        (radMid >>> 24) > 120 && (radMid >>> 24) < 180,
+        "radial mid translucent: " + (radMid >>> 24));
+    assertEquals(0, radCorner >>> 24, "radial corner transparent");
+    assertEquals(tint & 0x00FFFFFF, radCenter & 0x00FFFFFF, "radial center uses currentColor");
+    assertEquals(tint & 0x00FFFFFF, radMid & 0x00FFFFFF, "radial mid uses currentColor");
+  }
+
+  @Test
   void evenOddCutoutClipPathDefsUseTransformsAndGradients() {
     String svgXml = """
         <?xml version="1.0" encoding="UTF-8"?>
