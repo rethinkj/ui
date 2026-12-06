@@ -142,9 +142,9 @@ class DataBrowserTest {
         "size 1000 600\nframe\npress #cell-1-1\nkey Delete control\nframe\nkey S control\nframe",
         app,
         out);
-    assertEquals(0, browser.selection.row());
+    assertEquals(1, browser.selection.row()); // the row after, in the deleted one's place
     String dump = app.tree().dump();
-    assertTrue(line(dump, "text #status ").contains("order 1 selected\""), dump);
+    assertTrue(line(dump, "text #status ").contains("order 3 selected\""), dump);
     assertFalse(line(dump, "#inspect ").contains(" disabled"), dump);
   }
 
