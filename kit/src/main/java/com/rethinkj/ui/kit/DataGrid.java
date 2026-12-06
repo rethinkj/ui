@@ -3168,7 +3168,7 @@ public final class DataGrid {
     Theme.Grid g = b.g;
     El header = header(b);
     Selection sel = b.sel;
-    if (sel != null && b.edits && (sel.isEditing() || sel.edit.refused != null)) {
+    if (sel != null && sel.isEditing() && b.edits) {
       GridEdit.follow(b);
     }
     if (sel != null
@@ -3179,13 +3179,8 @@ public final class DataGrid {
             || b.pending(sel.edit.row))) {
       sel.cancelEdit(); // the rows or columns it was on are gone, or its row is loading
     }
-    if (sel != null
-        && sel.edit.refused != null
-        && (!b.edits
-            || sel.edit.refusedRow >= b.rows
-            || sel.edit.refusedColumn >= columns.size()
-            || b.pending(sel.edit.refusedRow))) {
-      sel.edit.clearRefused();
+    if (sel != null) {
+      GridEdit.followRefused(b);
     }
     if (b.edits) {
       sel.edit.handOn = () -> GridEdit.commit(b, GridEdit.Move.NONE);
