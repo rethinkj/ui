@@ -515,6 +515,29 @@ class RoutingTest {
     assertEquals(4, zRoutes.get(0).points().size());
     assertClearsToMarker(zRoutes.get(0), zRoutes.get(1), Marker.ZERO_OR_ONE, style);
 
+    // Two channels that dodge one circle keep lanes of their own.
+    List<Routing.Route> twoZ = Routing.route(
+        List.of(left, right, target),
+        List.of(edge("z", "left", 24, "target", 40), edge("z2", "left", 48, "target", 64), marked),
+        style);
+    assertClearsToMarker(twoZ.get(0), twoZ.get(2), Marker.ZERO_OR_ONE, style);
+    assertClearsToMarker(twoZ.get(1), twoZ.get(2), Marker.ZERO_OR_ONE, style);
+    assertTrue(
+        Math.abs(twoZ.get(0).points().get(1).x() - twoZ.get(1).points().get(1).x()) >= 2);
+
+    // A Z finds the narrow gap between two circles, with room for their strokes.
+    Node wide = new Node("wide", null, 285, 0, 240, 128);
+    Node below = new Node("below", null, 280, 160, 240, 128);
+    Edge fromLeft = new Edge(
+        "s1", null, new Port("left", 60), new Port("wide", 60), Marker.ZERO_OR_ONE, Marker.NONE);
+    Edge toWide = new Edge(
+        "s2", null, new Port("left", 84), new Port("wide", 84), Marker.NONE, Marker.ZERO_OR_ONE);
+    List<Routing.Route> gap = Routing.route(
+        List.of(left, wide, below),
+        List.of(fromLeft, toWide, edge("z", "left", 24, "below", 40)),
+        style);
+    assertEquals(262.5, gap.get(2).points().get(1).x());
+
     // Lane spreading does not move a clear run onto a circle.
     Node far = new Node("far", null, -16, 160, 240, 128);
     List<Routing.Route> spreadRoutes = Routing.route(

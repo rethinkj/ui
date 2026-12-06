@@ -1,1 +1,1 @@
-- Fixed: diagram edges (`Canvas.canvas`, `ErDiagram`) now avoid crossing other edges' end markers when placing vertical channels and detour legs and when spreading lanes, where a clear position of the same shape is free.
+- `Canvas` and `ErDiagram` edges no longer run through another edge's end marker (crow's foot, bar or circle) where a route of the same shape has room beside it: routing places a channel and spreads lanes clear of the markers drawn at the side each route ends on.
