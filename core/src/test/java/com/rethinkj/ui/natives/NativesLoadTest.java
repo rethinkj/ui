@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.rethinkj.ui.natives.Manifest.Library;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -26,6 +27,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.attribute.DosFileAttributeView;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
@@ -196,6 +198,28 @@ class NativesLoadTest {
     }
     assertVersions(natives(cache)::find);
     assertEquals(manifest.library("sdl3").sha256(), sha256(sdl));
+  }
+
+  @Test
+  void fallsBackToCacheWhenLinkerRejectsSharedStore() throws IOException {
+    Path storeRoot = fresh("store");
+    Path sharedFolder = Files.createDirectories(storeRoot.resolve(manifest.folderName()));
+    copy(Natives.MANIFEST, sharedFolder);
+    for (Library library : manifest.libraries()) {
+      String resource = Natives.RESOURCES + manifest.platform() + "/" + library.file();
+      long size;
+      try (InputStream in = getClass().getClassLoader().getResourceAsStream(resource)) {
+        size = in.transferTo(OutputStream.nullOutputStream());
+      }
+      Files.write(sharedFolder.resolve(library.file()), new byte[Math.toIntExact(size)]);
+    }
+    Path cache = fresh("cache");
+
+    Natives natives =
+        new Natives(osName, osArch, null, cache, List.of(storeRoot), getClass().getClassLoader());
+    assertEquals(sharedFolder, natives.prepare());
+    assertVersions(natives::find);
+    assertTrue(natives.prepare().startsWith(cache), natives.prepare().toString());
   }
 
   private void assertVersions(Function<String, SymbolLookup> lookup) {

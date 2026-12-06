@@ -1,0 +1,1 @@
+- Request GPU devices with `WGPUMemoryHints_MemoryUsage` (`wgpu-native` built from `418b61e84a`), reducing per-process Vulkan/D3D12 suballocation blocks from 64 MiB host / 128 MiB device down to 4 MiB host / 8 MiB device so multiple apps no longer exhaust the 256 MiB PCIe BAR1 window on discrete GPUs without Resizable BAR.

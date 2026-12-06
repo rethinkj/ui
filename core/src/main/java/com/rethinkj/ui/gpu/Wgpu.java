@@ -63,7 +63,17 @@ final class Wgpu {
   static final int STYPE_SURFACE_SOURCE_XLIB_WINDOW = 0x00000006;
   static final int STYPE_SURFACE_SOURCE_WAYLAND_SURFACE = 0x00000007;
   /** wgpu.h. */
+  static final int STYPE_DEVICE_EXTRAS = 0x00030001;
+
+  /** wgpu.h. */
   static final int STYPE_INSTANCE_EXTRAS = 0x00030004;
+
+  /**
+   * wgpu.h, {@code WGPUMemoryHints}: favors small memory suballocation blocks (4-32 MiB host, 8-64
+   * MiB device) over the larger performance defaults, keeping each app process well inside the 256
+   * MiB BAR1 aperture of discrete GPUs without Resizable BAR.
+   */
+  static final int MEMORY_HINTS_MEMORY_USAGE = 0x00000002;
 
   static final int CALLBACK_MODE_ALLOW_PROCESS_EVENTS = 2;
 
