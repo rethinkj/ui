@@ -65,7 +65,9 @@ import java.util.function.UnaryOperator;
  * the exact manifest hash ({@code <platform>-<hash>}): {@code $RETHINKJ_UI_NATIVES_STORE} (if set),
  * {@code /usr/lib/rethinkj-ui/natives}, and {@code $XDG_DATA_HOME/rethinkj-ui/natives} (by default
  * {@code ~/.local/share/rethinkj-ui/natives}). When the exact hash and file sizes match, processes
- * share the same library files in the OS page cache without version conflicts.
+ * share the same library files in the OS page cache without version conflicts. If the dynamic
+ * linker rejects the first library loaded from a store, {@code Natives} ignores the stores and
+ * falls back to {@value #DIR_PROPERTY} or the cache.
  *
  * <p>Loaded libraries stay loaded for the life of the process. Nothing is read or loaded before
  * the first {@link #lookup}, so rendering without a window never touches a library. Every failure
@@ -82,11 +84,15 @@ public final class Natives {
   static final List<String> PLATFORMS = List.of("windows-x64", "linux-x64");
   private static final Path LINUX_SYSTEM_STORE = Path.of("/usr/lib/rethinkj-ui/natives");
 
-  /** {@code void *dlopen(const char *file, int mode)} and {@code char *dlerror(void)}. */
+  /**
+   * {@code void *dlopen(const char *file, int mode)}, {@code char *dlerror(void)} and {@code int
+   * dlclose(void *handle)}.
+   */
   private static final FunctionDescriptor DLOPEN =
       FunctionDescriptor.of(ADDRESS, ADDRESS, JAVA_INT);
 
   private static final FunctionDescriptor DLERROR = FunctionDescriptor.of(ADDRESS);
+  private static final FunctionDescriptor DLCLOSE = FunctionDescriptor.of(JAVA_INT, ADDRESS);
   private static final int RTLD_LAZY = 1;
 
   private static Natives system;
@@ -102,6 +108,8 @@ public final class Natives {
   private final Map<String, SymbolLookup> loaded = new HashMap<>();
   private Manifest manifest;
   private Path folder;
+  private boolean fromStore;
+  private boolean storesRejected;
 
   /**
    * @param dir the folder to load from instead of the class path, or null
@@ -184,6 +192,27 @@ public final class Natives {
               + String.join(", ", manifest.names()) + ".",
           null);
     }
+    try {
+      loadUntil(from, name);
+    } catch (UnsatisfiedLinkError storeError) {
+      if (!loaded.isEmpty() || !fromStore) {
+        throw storeError;
+      }
+      storesRejected = true;
+      folder = null;
+      manifest = null;
+      fromStore = false;
+      try {
+        return find(name);
+      } catch (UnsatisfiedLinkError fallbackError) {
+        fallbackError.addSuppressed(storeError);
+        throw fallbackError;
+      }
+    }
+    return loaded.get(name);
+  }
+
+  private void loadUntil(Path from, String name) {
     for (Library library : manifest.libraries()) {
       if (!loaded.containsKey(library.name())) {
         loaded.put(library.name(), load(from.resolve(library.file())));
@@ -192,7 +221,6 @@ public final class Natives {
         break;
       }
     }
-    return loaded.get(name);
   }
 
   synchronized Path file(String name) {
@@ -210,6 +238,7 @@ public final class Natives {
       Manifest read = fromFolder();
       Path shared = findShared(read, dir);
       manifest = read;
+      fromStore = shared != null;
       folder = shared != null ? shared : dir;
       return folder;
     }
@@ -227,6 +256,7 @@ public final class Natives {
     Path shared = findShared(read, null);
     if (shared != null) {
       manifest = read;
+      fromStore = true;
       folder = shared;
       return folder;
     }
@@ -240,6 +270,7 @@ public final class Natives {
     Path target = cache.resolve(read.folderName());
     unpack(read, target);
     manifest = read;
+    fromStore = false;
     folder = target;
     return folder;
   }
@@ -249,6 +280,9 @@ public final class Natives {
    * the exact library set described by {@code read}, or {@code null} otherwise.
    */
   private Path findShared(Manifest read, Path referenceDir) {
+    if (storesRejected) {
+      return null;
+    }
     for (Path store : stores) {
       Path candidate = store.resolve(read.folderName());
       if (matchesStoreFolder(candidate, read, referenceDir)) {
@@ -483,8 +517,14 @@ public final class Natives {
       MethodHandle dlerror = linker.downcallHandle(libc.findOrThrow("dlerror"), DLERROR);
       MemorySegment handle =
           (MemorySegment) dlopen.invokeExact(arena.allocateFrom(file.toString()), RTLD_LAZY);
+      if (!handle.equals(MemorySegment.NULL)) {
+        // Loaded this time, so nothing to report; unload it so a fallback copy is not mapped twice.
+        int _ =
+            (int) linker.downcallHandle(libc.findOrThrow("dlclose"), DLCLOSE).invokeExact(handle);
+        return null;
+      }
       MemorySegment message = (MemorySegment) dlerror.invokeExact();
-      if (!handle.equals(MemorySegment.NULL) || message.equals(MemorySegment.NULL)) {
+      if (message.equals(MemorySegment.NULL)) {
         return null;
       }
       return message.reinterpret(Integer.MAX_VALUE).getString(0);

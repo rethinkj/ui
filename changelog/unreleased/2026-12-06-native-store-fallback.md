@@ -1,0 +1,1 @@
+- Fixed: on Linux, when the dynamic linker rejects the first native library of a shared store, for example on a `noexec` mount, the app no longer fails to start; it loads the libraries from `rethinkj.ui.natives.dir` or the cache instead.

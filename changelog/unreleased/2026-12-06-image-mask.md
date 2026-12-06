@@ -1,0 +1,1 @@
+- `El.color(argb)` on an `El.image(...)` element draws the image as a mask whose alpha gives the shape filled with that color (`0` draws it in its own colors), on both the GPU and CPU renderers, so one-color image icons can follow theme and state colors.
