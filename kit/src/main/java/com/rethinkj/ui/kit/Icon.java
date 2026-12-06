@@ -111,7 +111,7 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
         return icon.color(color);
       }
       if (icon.image() != null && icon.maskColor() != 0) {
-        return icon.color(color);
+        return fill(icon, color);
       }
       if (icon.vector() != null && icon.vector().usesCurrentColor()) {
         return icon.color(color);
@@ -120,12 +120,19 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
     }
 
     /**
-     * Dims a fixed-color image or fixed-color vector element to the opacity of a picture that is
-     * off; leaves others alone.
+     * Fills an image element's alpha shape with {@code color}. Core reads a mask color of 0 as the
+     * image's own colors, so a fully transparent 0 becomes another fully transparent color.
+     */
+    static El fill(El image, int color) {
+      return image.color(color == 0 ? 1 : color);
+    }
+
+    /**
+     * Dims an image or fixed-color vector element to the opacity of a picture that is off; leaves
+     * others alone.
      */
     static El off(El icon) {
-      if ((icon.image() != null && icon.maskColor() == 0)
-          || (icon.vector() != null && !icon.vector().usesCurrentColor())) {
+      if (icon.image() != null || (icon.vector() != null && !icon.vector().usesCurrentColor())) {
         return icon.opacity(icon.opacity() * DISABLED_OPACITY);
       }
       return icon;
@@ -247,7 +254,7 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
             .size(size, size)
             .shrink(0);
         if (picture.mask()) {
-          yield el.color(color);
+          yield Picture.fill(el, color);
         }
         yield variant == Variant.DISABLED ? Picture.off(el) : el;
       }
