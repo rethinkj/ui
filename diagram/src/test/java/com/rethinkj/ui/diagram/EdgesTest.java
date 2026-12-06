@@ -233,4 +233,49 @@ class EdgesTest {
     assertTrue(afterPan.contains("role=tooltip label=\"second_fk\""), afterPan);
     assertTrue(afterPan.contains("#second/to-hover/ "), afterPan);
   }
+
+  @Test
+  void tooltipDoesNotRestartWhenPanningSnapsASubPixelJogFlat() throws IOException {
+    Canvas.Viewport viewport = new Canvas.Viewport();
+    viewport.zoomBy(-1, 0, 0); // 75 %: the 1-unit offset between ports is 0.75 logical pixels
+    List<Node> nodes =
+        List.of(new Node("a", "a", 20, 40, 80, 60), new Node("b", "b", 220, 41, 80, 60));
+    List<Edge> edges = List.of(
+        new Edge("fk", "a_b_fk", new Port("a", 30), new Port("b", 30), Marker.ONE, Marker.ONE));
+    App<Canvas.Viewport> app = new App<>(
+        viewport,
+        view -> Canvas.canvas(view, nodes, edges, EdgesTest::card, null)
+            .key("board")
+            .wFull()
+            .hFull());
+    app.provide(Theme.CURRENT, view -> Theme.DARK);
+    app.textRendering(TextRendering.LINUX);
+
+    // At 75 %, the ports lie at y=52.5 and y=53.25, rounding to 52.5 and 53.5: a 1-pixel jog at
+    // x=120.5. Rest on the run after the jog for part of the 0.5 s tooltip delay.
+    Script.run("""
+        size 300 120
+        frame
+        move 145,53
+        frame
+        advance 0.3
+        frame
+        """, app, out);
+    String beforePan = app.tree().dump();
+    assertTrue(beforePan.contains("#fk/run-1 "), beforePan);
+    assertTrue(beforePan.contains("#fk/run-2 "), beforePan);
+    assertFalse(beforePan.contains("role=tooltip"), beforePan);
+
+    // Pan down by 0.4 pixels so both y coordinates round to 52.5 and the jog snaps flat.
+    Script.run("""
+        wheel 145,53 0 0.4
+        frame
+        advance 0.3
+        frame
+        """, app, out);
+    String afterPan = app.tree().dump();
+    assertFalse(afterPan.contains("#fk/run-1 "), afterPan);
+    assertTrue(afterPan.contains("role=tooltip label=\"a_b_fk\""), afterPan);
+    assertTrue(afterPan.contains("#fk/run-2 "), afterPan);
+  }
 }
