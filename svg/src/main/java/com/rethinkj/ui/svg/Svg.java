@@ -783,14 +783,12 @@ public final class Svg implements Vector {
       if (da != null) {
         if (da.trim().equalsIgnoreCase("none")) {
           dashArray = null;
-        } else if (parseDashArray(da, 1.0) != null) {
+        } else if (parseDashArray(da, 1.0).length > 0) {
           dashArray = da;
         }
       }
-      if (attrs.containsKey("stroke-dashoffset")) {
-        if (parseLength(attrs.get("stroke-dashoffset"), 1.0) != null) {
-          dashOffset = attrs.get("stroke-dashoffset");
-        }
+      if (parseLength(attrs.get("stroke-dashoffset"), 1.0) != null) {
+        dashOffset = attrs.get("stroke-dashoffset");
       }
 
       return new StyleState(
@@ -973,19 +971,17 @@ public final class Svg implements Vector {
       }
     }
 
+    /** The dash lengths, or none when {@code raw} is empty or an entry is invalid. */
     private static double[] parseDashArray(String raw, double percentBase) {
       if (raw == null || raw.isBlank()) {
-        return null;
+        return new double[0];
       }
       String[] tokens = raw.trim().split("[\\s,]+");
-      if (tokens.length == 0) {
-        return null;
-      }
       double[] arr = new double[tokens.length];
       for (int i = 0; i < tokens.length; i++) {
         Double v = parseLength(tokens[i], percentBase);
         if (v == null || v < 0) {
-          return null;
+          return new double[0];
         }
         arr[i] = v;
       }
