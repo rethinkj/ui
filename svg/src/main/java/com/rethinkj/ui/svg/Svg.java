@@ -136,9 +136,10 @@ public final class Svg implements Vector {
 
   /**
    * Returns a monochrome view of this graphic where every non-transparent fill and stroke uses
-   * {@code currentColor}. Useful for single-color SVG icons that hardcode a color (such as black
-   * or {@code #212121}) instead of {@code currentColor}. Returns the same instance on each call,
-   * so the atlas keeps its bitmaps even when a view calls it on every build.
+   * {@code currentColor}, keeping the paint's alpha including the alpha ramp of gradients. Useful
+   * for single-color SVG icons that hardcode a color (such as black or {@code #212121}) instead of
+   * {@code currentColor}. Returns the same instance on each call, so the atlas keeps its bitmaps
+   * even when a view calls it on every build.
    */
   public Svg monochrome() {
     if (monochrome) {
