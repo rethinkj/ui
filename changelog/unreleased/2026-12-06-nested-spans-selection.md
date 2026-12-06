@@ -1,0 +1,1 @@
+- A selection scope now selects, highlights and copies the right fields across a virtual list in a row of another list when one of the two builds its columns sideways (`El.rows(count, rowHeight, RowBuilder)`).
