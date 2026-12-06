@@ -1105,6 +1105,6 @@ class DataGridTest {
     List<DataGrid.Column> columns =
         List.of(new DataGrid.Column("value", 120, DataGrid.DataType.TEXT, cell));
     String copied = DataGrid.copyText(columns, List.of(new DataGrid.Range(0, 0, 0, 0)), false, "");
-    assertTrue(huge.equals(copied), "copied " + copied.length() + " chars");
+    assertEquals(huge, copied);
   }
 }
