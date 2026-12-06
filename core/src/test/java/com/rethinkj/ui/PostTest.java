@@ -531,6 +531,45 @@ class PostTest {
     release.countDown();
   }
 
+  @Test
+  void awaitProgressWaitsForANewReportWhenTheLastWasTakenWhileWaking() throws InterruptedException {
+    App<Counter> app = start();
+    Counter s = app.state();
+    CountDownLatch inWake = new CountDownLatch(1);
+    CountDownLatch releaseWake = new CountDownLatch(1);
+    CountDownLatch reported = new CountDownLatch(1);
+    CountDownLatch gate = new CountDownLatch(1);
+    AtomicInteger wakes = new AtomicInteger();
+    app.onPost(() -> {
+      if (wakes.incrementAndGet() == 1) {
+        inWake.countDown();
+        try {
+          releaseWake.await();
+        } catch (InterruptedException _) {
+          Thread.currentThread().interrupt();
+        }
+      }
+    });
+    reporting(app, "download", reported, gate, progress -> {
+      progress.report(1);
+      return "done";
+    });
+    try {
+      assertTrue(inWake.await(LONG.toSeconds(), TimeUnit.SECONDS));
+      assertTrue(app.frame()); // takes and runs report 1 while its report() is still in wake
+      assertEquals(List.of("progress 1"), s.log);
+      releaseWake.countDown();
+      assertTrue(reported.await(LONG.toSeconds(), TimeUnit.SECONDS));
+      IllegalStateException quiet =
+          assertThrows(IllegalStateException.class, () -> app.awaitProgress(Duration.ofMillis(50)));
+      assertTrue(quiet.getMessage().contains("reported nothing new"), quiet.getMessage());
+    } finally {
+      releaseWake.countDown();
+      gate.countDown();
+    }
+    app.await(LONG);
+  }
+
   /** A button that starts work which reports 50, waits at the gate and is done. */
   private static App<Counter> download(CountDownLatch gate) {
     AtomicReference<App<Counter>> holder = new AtomicReference<>();
