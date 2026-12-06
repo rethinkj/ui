@@ -1377,8 +1377,9 @@ public final class Examples {
 
   /**
    * Images in a window of 320 by 220 at {@code scale}: one to one, magnified, made smaller, and
-   * 4000 pixels made 60 and 100, with alpha over text and under text, in rounded clips with a radius per
-   * corner, at half opacity, fitted to cover and to contain, and translucent on light and dark.
+   * 4000 pixels made 60 and 100, with alpha over text and under text, in rounded clips with a
+   * radius per corner, at half opacity, fitted to cover and to contain, translucent on light and
+   * dark, and drawn as color masks (one to one, minified, and magnified at half opacity).
    */
   public static El images(float scale) {
     int s = Math.round(scale * 2);
@@ -1387,6 +1388,8 @@ public final class Examples {
     Image medium = image("medium", photo(400, 300), 1);
     Image huge = image("huge", photo(4000, 2000), 1);
     Image disk = image("disk", disk(48), 1);
+    Image maskExact = image("mask-exact-" + s, disk(12 * s), scale);
+    Image maskSmall = image("mask-small", disk(16), 1);
     El light = el().absolute(0, 0)
         .size(160, 220)
         .fill(0xFFF5F5F4)
@@ -1417,6 +1420,7 @@ public final class Examples {
         .fill(0xFF1B1C1F)
         .children(
             El.image(disk).absolute(8, 8).key("disk-dark"),
+            El.image(maskExact).absolute(16, 60).color(0xFFA78BFA).key("mask-exact"),
             El.image(disk).absolute(64, 8).size(72, 72).opacity(0.5f).key("half"),
             El.image(medium)
                 .absolute(8.5f, 90.25f)
@@ -1430,6 +1434,13 @@ public final class Examples {
                 .child(El.image(huge).absolute(-16, 0).size(100, 50).key("clipped")),
             El.text("SELECT 1").font(Font.mono()).fontSize(12).color(0xFFE4E5E9).absolute(10, 154),
             El.image(disk).absolute(40, 146).size(30, 30).key("over-mono"),
+            El.image(disk).absolute(10, 180).size(32, 32).color(0xFF38BDF8).key("mask"),
+            El.image(maskSmall)
+                .absolute(48, 180)
+                .size(32, 32)
+                .color(0xFFF43F5E)
+                .opacity(0.5f)
+                .key("mask-half"),
             El.image(tiny)
                 .absolute(90, 150)
                 .size(62, 62)

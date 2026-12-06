@@ -305,6 +305,7 @@ final class ReferenceCpuRenderer {
       right = Math.min(right, end(clipX + clipHalfW, scale, width));
       bottom = Math.min(bottom, end(clipY + clipHalfH, scale, height));
     }
+    boolean mask = scene.getInt(i, Scene.IMAGE_MASK) == 1;
     double[] sample = new double[4];
     for (int py = top; py < bottom; py++) {
       for (int px = left; px < right; px++) {
@@ -318,6 +319,12 @@ final class ReferenceCpuRenderer {
           continue;
         }
         sample(scene, i, px, py, scale, sample);
+        if (mask) {
+          double a = sample[3];
+          sample[0] = a;
+          sample[1] = a;
+          sample[2] = a;
+        }
         int at = (py * width + px) * 4;
         double alpha = scene.get(i, Scene.FILL + 12) * sample[3] * coverage;
         if (blends != null) {

@@ -80,6 +80,7 @@ public final class El {
   private float lineHeight; // as a multiple of the font size, 0 when unset; see #lineHeight
   float resolvedLineHeight; // this element's or inherited, set by scaleText for rows and gutter
   private Image image;
+  private int maskColor; // see #color on an image element, 0 for the image's own colors
   private Vector vector;
   private int vectorColor = Colors.BLACK;
   private Image.Fit fit = Image.Fit.FILL;
@@ -755,8 +756,10 @@ public final class El {
    * column is as wide as the column and keeps its aspect ratio. A width or a height from the style
    * scales it, and with only one of them set the other follows the image's aspect ratio (the
    * style's {@link Style#aspectRatio}); with both, {@link #fit} says how it fills the box. The image fills the content box and is clipped to the element's rounded corners; the
-   * element's fill, border, shadows, opacity and motion apply as to any element. Give it a {@link
-   * #label}, the text that stands for the image, which the tree's dump shows.
+   * element's fill, border, shadows, opacity and motion apply as to any element. {@link
+   * #color(int)} draws the image as a mask whose alpha gives the shape filled with that color (0
+   * draws it in its own colors). Give it a {@link #label}, the text that stands for the image,
+   * which the tree's dump shows.
    */
   public static El image(Image image) {
     El el = new El();
@@ -1890,13 +1893,17 @@ public final class El {
   }
 
   /**
-   * Sets the text color, the current color of a {@link #vector} element, or on a {@link #range}
-   * element the color of its parent's glyphs inside the range (0 keeps the parent's own colors).
+   * Sets the text color, the mask color of an {@link #image} element (filling its alpha shape; 0
+   * draws the image in its own colors), the current color of a {@link #vector} element, or on a
+   * {@link #range} element the color of its parent's glyphs inside the range (0 keeps the parent's
+   * own colors).
    *
    * @param argb the color as 0xAARRGGBB
    */
   public El color(int argb) {
-    if (text == null && vector != null) {
+    if (text == null && image != null) {
+      maskColor = argb;
+    } else if (text == null && vector != null) {
       vectorColor = argb;
     } else if (text == null && rangeFrom >= 0) {
       rangeColor = argb;
@@ -5636,6 +5643,14 @@ public final class El {
   /** The image of an element made with {@link #image(Image)}, or null. */
   public Image image() {
     return image;
+  }
+
+  /**
+   * The mask color of an {@link #image(Image)} element as 0xAARRGGBB, or 0 when it is drawn in its
+   * own colors.
+   */
+  public int maskColor() {
+    return maskColor;
   }
 
   /** The vector graphic of an element made with {@link #vector(Vector)}, or null. */

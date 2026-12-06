@@ -1,0 +1,24 @@
+el 0,0 320x220
+  el 0,0 160x220
+    image #exact role=img 8,8 40x30
+    image #magnified role=img 56,8 80x64
+    image #smaller role=img 8,80 80x60
+    image #huge role=img 92,80 60x30
+    text "Unter dem Bild" 8,150 90x16
+    image #over-text role=img 20,140 36x36
+    image #disk role=img 92,120 48x48
+    text "Über dem Bild" 84,136 86x16
+    image #cover role=img 8,186 60x28
+    image #contain role=img 76,186 76x28
+  el 160,0 160x220
+    image #disk-dark role=img 168,8 48x48
+    image #mask-exact role=img 176,60 24x24
+    image #half role=img 224,8 72x72
+    image #rounded role=img 169,90 70x53
+    el 244,90 68x50
+      image #clipped role=img 228,90 100x50
+    text "SELECT 1" 170,154 58x16
+    image #over-mono role=img 200,146 30x30
+    image #mask role=img 170,180 32x32
+    image #mask-half role=img 208,180 32x32
+    image #round role=img 250,150 62x62

@@ -120,10 +120,11 @@ public final class GpuRenderer implements AutoCloseable {
         shape: vec2u,
         clip: u32,
         kind: u32,
-        // A rectangle's fill; a glyph's or a shadow's color.
+        // A rectangle's fill; a glyph's, a shadow's, or an image's color (opacity when not a mask).
         fill: vec4f,
         // A rectangle's border color, f32; a glyph's page, and as f32 its light_share,
-        // dark_gamma and light_gamma; a shadow's cutout rectangle (x, y, w, h), f32.
+        // dark_gamma and light_gamma; a shadow's cutout rectangle (x, y, w, h), f32; an image's
+        // index and mask flag (1u to fill its alpha shape with fill).
         more: vec4u,
         // A rectangle's and a shadow's radii at the top right, bottom right and bottom left; a
         // rectangle's arc start.
@@ -612,7 +613,11 @@ public final class GpuRenderer implements AutoCloseable {
           if image_cover <= 0.0 {
             discard;
           }
-          return image_sample(instance, in.position.xy) * instance.fill * image_cover;
+          var sample = image_sample(instance, in.position.xy);
+          if instance.more.y == 1u {
+            sample = vec4f(sample.a);
+          }
+          return sample * instance.fill * image_cover;
         }
         if instance.kind == LINE {
           let a = instance.rect.xy;

@@ -288,16 +288,22 @@ import java.util.Map;
  * 20  levels       u32   the number of levels, {@link Image#levels}
  * 24  clip         u32   as for a rectangle
  * 28  kind         u32   3, IMAGE
- * 32  color       f32 x 4   the opacity, o, o, o, o, that multiplies every texel
+ * 32  color       f32 x 4   the opacity, o, o, o, o, that multiplies every texel; when {@code
+ *                        mask} is 1, r, g, b, a of the mask color, linear premultiplied with
+ *                        opacity
  * 48  image        u32   index into {@link #images}
- * 52  unused       f32 x 11  0
+ * 52  mask         u32   1 to fill the image's alpha shape with {@code color}, 0 for its own
+ *                        colors
+ * 56  unused       f32 x 10  0
  * </pre>
  *
  * <p>As WGSL it is read as an {@code Instance} too, with the size and the levels in the slots of
  * a glyph's atlas and atlas size. A texel is premultiplied linear color, as {@link Image} stores
  * it: red, green and blue decoded from sRGB, alpha divided by 255. The image is drawn where the
  * rectangle and its clip are, with the coverage of the rectangle with square corners and of its
- * clip, as a rectangle's: {@code output = sample * color * coverage}, blended as a fill. A
+ * clip, as a rectangle's: when {@code mask} is 1, {@code sample} becomes {@code (sample.a,
+ * sample.a, sample.a, sample.a)} so {@code output = sample.a * color * coverage}; otherwise {@code
+ * output = sample * color * coverage}, blended as a fill. A
  * rounded element gets a clip entry of where its rectangle shows its fill, with the border's inner
  * elliptic corners, and one whose image, {@link Image.Fit#COVER covering} it, reaches beyond its
  * content box gets a clip of its content box with square corners inside that.
@@ -687,6 +693,7 @@ public final class Scene {
   public static final int IMAGE_SIZE = 16;
   public static final int LEVELS = 20;
   public static final int IMAGE_INDEX = 48;
+  public static final int IMAGE_MASK = 52;
 
   /** The slot of a shadow or backdrop blur that differs from a rectangle's: the Gaussian's deviation. */
   public static final int SIGMA = 20;
@@ -1120,6 +1127,7 @@ public final class Scene {
       image(
           el.image(),
           el.fit(),
+          el.maskColor(),
           left,
           top,
           width,
@@ -1473,6 +1481,7 @@ public final class Scene {
       image(
           picture.image(),
           picture.fit(),
+          0,
           left,
           top,
           width,
@@ -1756,6 +1765,7 @@ public final class Scene {
   private void image(
       Image image,
       Image.Fit fit,
+      int maskColor,
       float left,
       float top,
       float width,
@@ -1842,9 +1852,11 @@ public final class Scene {
     data.set(ValueLayout.JAVA_INT, offset + LEVELS, image.levels());
     data.set(ValueLayout.JAVA_INT, offset + CLIP, own);
     data.set(ValueLayout.JAVA_INT, offset + KIND, IMAGE);
-    color(offset + FILL, Colors.WHITE, opacity);
+    boolean mask = maskColor != 0;
+    color(offset + FILL, mask ? maskColor : Colors.WHITE, opacity);
     data.set(ValueLayout.JAVA_INT, offset + IMAGE_INDEX, index);
-    for (int slot = IMAGE_INDEX + 4; slot < STRIDE; slot += 4) {
+    data.set(ValueLayout.JAVA_INT, offset + IMAGE_MASK, mask ? 1 : 0);
+    for (int slot = IMAGE_MASK + 4; slot < STRIDE; slot += 4) {
       put(offset + slot, 0);
     }
     count++;
@@ -1951,7 +1963,7 @@ public final class Scene {
       return last != null ? last : Image.of(vector.rasterize(rw, rh, currentColor), s * shrink);
     });
     // Stretched onto the rectangle fitted above, inside the clip found there.
-    image(raster, Image.Fit.FILL, x, y, w, h, 0, 0, 0, 0, shown, SQUARE, opacity, own, free);
+    image(raster, Image.Fit.FILL, 0, x, y, w, h, 0, 0, 0, 0, shown, SQUARE, opacity, own, free);
   }
 
   /**
@@ -2994,9 +3006,9 @@ public final class Scene {
 
   /**
    * One u32 slot of one instance: {@link #CLIP} or {@link #KIND}, of a glyph {@link #ATLAS},
-   * {@link #ATLAS_SIZE} or {@link #PAGE}, of an image {@link #IMAGE_SIZE}, {@link #LEVELS}
-   * or {@link #IMAGE_INDEX}, of stops {@link #GRADIENT_SHAPE}, and of a shader {@link
-   * #SHADER_INDEX}, {@link #SHADER_FALLBACK} or {@link #SHADER_BORDER}.
+   * {@link #ATLAS_SIZE} or {@link #PAGE}, of an image {@link #IMAGE_SIZE}, {@link #LEVELS},
+   * {@link #IMAGE_INDEX} or {@link #IMAGE_MASK}, of stops {@link #GRADIENT_SHAPE}, and of a shader
+   * {@link #SHADER_INDEX}, {@link #SHADER_FALLBACK} or {@link #SHADER_BORDER}.
    */
   public int getInt(int instance, int field) {
     return data.get(ValueLayout.JAVA_INT, (long) instance * STRIDE + field);
