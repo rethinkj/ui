@@ -547,6 +547,62 @@ class SvgTest {
   }
 
   @Test
+  void cssTransformsApplyWithUnitsOverrideAttributeAndMoveClipPaths() {
+    String xml = """
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <style>
+            .moved { transform: translateX(8px) scaleY(2); }
+            .reset { transform: none; }
+            svg #shifted-clip { transform: translateY(4px); }
+            #shifted-clip .clip-box { transform: translateX(8px); }
+          </style>
+          <defs>
+            <clipPath id="shifted-clip">
+              <rect class="clip-box" x="0" y="16" width="6" height="8"/>
+            </clipPath>
+          </defs>
+          <rect x="0" y="0" width="4" height="2" fill="#EF4444"
+                style="transform: translate(10px, 2px) rotate(90deg)"/>
+          <rect class="moved" x="16" y="0" width="4" height="4" fill="#3B82F6"
+                transform="translate(0, 10)"/>
+          <rect class="reset" x="16" y="0" width="4" height="4" fill="#A855F7"
+                transform="translate(0, 10)"/>
+          <rect x="0" y="16" width="16" height="16" fill="#10B981"
+                clip-path="url(#shifted-clip)"/>
+          <rect x="0" y="0" width="4" height="4" fill="#F59E0B"
+                style="transform: translate(20px, 24px) skew(45deg, -50grad)"/>
+          <rect x="0" y="0" width="4" height="2" fill="#0EA5E9"
+                style="transform: translate(28px, 16px) rotate(0.5turn) rotate(-1.5707963267948966rad)"/>
+        </svg>
+        """;
+    Pixels px = Svg.parse(xml).rasterize(32, 32);
+
+    // Inline style transform with px and deg moves [0,4]x[0,2] to [8,10]x[2,6].
+    assertEquals(0, px.argb(2, 1) >>> 24, "inline transform leaves original position empty");
+    assertEquals(0, px.argb(12, 3) >>> 24, "inline rotate(90deg) rotates instead of only shifting");
+    assertEquals(0xFFEF4444, px.argb(9, 4), "inline translate(px) rotate(deg) destination");
+
+    // Stylesheet rules override the transform attribute: translateX + scaleY -> [24,28]x[0,8],
+    // and transform: none cancels the attribute so the purple rect stays at [16,20]x[0,4].
+    assertEquals(0, px.argb(18, 12) >>> 24, "CSS transform overrides the transform attribute");
+    assertEquals(0xFF3B82F6, px.argb(26, 6), "stylesheet translateX and scaleY");
+    assertEquals(0xFFA855F7, px.argb(18, 2), "stylesheet transform: none cancels attribute");
+
+    // CSS transforms on both <clipPath> and its child shift the clip from [0,6]x[16,24]
+    // to [8,14]x[20,28].
+    assertEquals(0, px.argb(3, 18) >>> 24, "unshifted clip area stays empty");
+    assertEquals(0, px.argb(3, 24) >>> 24, "clipPath child CSS translateX applies");
+    assertEquals(0, px.argb(11, 18) >>> 24, "clipPath element CSS translateY applies");
+    assertEquals(0xFF10B981, px.argb(11, 24), "shifted clipPath reveals shape");
+
+    // skew(45deg, -50grad) maps [0,4]x[0,4] to a diamond centered at (24,24) with right vertex at
+    // (28,24); turn + rad compose to 90deg -> [26,28]x[16,20].
+    assertEquals(0xFFF59E0B, px.argb(26, 24), "skew(deg, grad) uses simultaneous skew matrix");
+    assertEquals(0, px.argb(20, 21) >>> 24, "outside skew diamond stays empty");
+    assertEquals(0xFF0EA5E9, px.argb(27, 18), "rotate with turn and rad units");
+  }
+
+  @Test
   void rejectsInvalidSvgInput() {
     assertThrows(IllegalArgumentException.class, () -> Svg.parse(""));
     assertThrows(IllegalArgumentException.class, () -> Svg.parse("<html></html>"));

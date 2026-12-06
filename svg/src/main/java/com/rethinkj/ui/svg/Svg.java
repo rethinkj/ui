@@ -303,7 +303,9 @@ public final class Svg implements Vector {
         String id = node.attr("id");
         if (id != null && !id.isEmpty()) {
           List<ClipItem> items = new ArrayList<>();
-          collectClipItems(node, Transform.parse(node.attr("transform")), items, new HashSet<>());
+          Transform clipTransform =
+              Transform.parse(mergedAttrs(node, ancestorsOf(node)).get("transform"));
+          collectClipItems(node, clipTransform, items, new HashSet<>());
           if (!items.isEmpty()) {
             clipPaths.put(id, items);
           }
@@ -436,8 +438,11 @@ public final class Svg implements Vector {
 
     private void collectClipItems(
         Xml.Node parent, Transform acc, List<ClipItem> out, Set<String> activeUse) {
+      List<Xml.Node> childAncestors = ancestorsOf(parent);
+      childAncestors.add(parent);
       for (Xml.Node child : parent.children()) {
-        Transform t = acc.multiply(Transform.parse(child.attr("transform")));
+        Map<String, String> childAttrs = mergedAttrs(child, childAncestors);
+        Transform t = acc.multiply(Transform.parse(childAttrs.get("transform")));
         if (child.tag().equals("use")) {
           String ref = href(child);
           Xml.Node target = ref != null ? byId.get(ref) : null;
@@ -447,10 +452,14 @@ public final class Svg implements Vector {
             Transform ut = (ux != 0 || uy != 0) ? t.multiply(Transform.translate(ux, uy)) : t;
             Path p = shapePath(target);
             if (p != null) {
+              // Like parseNode: a <use> target is styled as a child of the <use>.
+              childAncestors.add(child);
+              Map<String, String> targetAttrs = mergedAttrs(target, childAncestors);
+              childAncestors.removeLast();
               out.add(new ClipItem(
                   p,
-                  ut.multiply(Transform.parse(target.attr("transform"))),
-                  parseClipRule(target)));
+                  ut.multiply(Transform.parse(targetAttrs.get("transform"))),
+                  parseClipRule(targetAttrs)));
             }
             activeUse.remove(ref);
           }
@@ -458,7 +467,7 @@ public final class Svg implements Vector {
         }
         Path p = shapePath(child);
         if (p != null && !p.isEmpty()) {
-          out.add(new ClipItem(p, t, parseClipRule(child)));
+          out.add(new ClipItem(p, t, parseClipRule(childAttrs)));
         }
       }
     }
@@ -906,9 +915,9 @@ public final class Svg implements Vector {
       return merged;
     }
 
-    private Rasterizer.FillRule parseClipRule(Xml.Node elem) {
-      String cr = mergedAttrs(elem, List.of()).get("clip-rule");
-      return "evenodd".equalsIgnoreCase(cr)
+    private static Rasterizer.FillRule parseClipRule(Map<String, String> attrs) {
+      String cr = attrs.get("clip-rule");
+      return cr != null && cr.trim().equalsIgnoreCase("evenodd")
           ? Rasterizer.FillRule.EVENODD
           : Rasterizer.FillRule.NONZERO;
     }

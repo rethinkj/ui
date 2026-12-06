@@ -1,0 +1,1 @@
+- `Svg` now applies CSS `transform` declarations from inline `style` and `<style>` rules wherever the `transform` attribute applies (including `<clipPath>` elements and their children), overriding the attribute, and supports CSS transform syntax (`none`, `translateX`, `translateY`, `scaleX`, `scaleY`, `skew`, `px` lengths, and `deg`/`rad`/`grad`/`turn` angles).
