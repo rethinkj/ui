@@ -68,17 +68,19 @@ record Transform(double a, double b, double c, double d, double e, double f) {
     return translate(cx, cy).multiply(rotate(degrees)).multiply(translate(-cx, -cy));
   }
 
-  static Transform skewX(double degrees) {
-    return new Transform(1, 0, Math.tan(Math.toRadians(degrees)), 1, 0, 0);
+  static Transform skew(double xDegrees, double yDegrees) {
+    return new Transform(
+        1, Math.tan(Math.toRadians(yDegrees)), Math.tan(Math.toRadians(xDegrees)), 1, 0, 0);
   }
 
-  static Transform skewY(double degrees) {
-    return new Transform(1, Math.tan(Math.toRadians(degrees)), 0, 1, 0, 0);
-  }
+  private record Arg(double value, String unit) {}
 
-  /** Parses an SVG {@code transform} attribute value (one or more functions chained left to right). */
+  /** Parses an SVG or CSS {@code transform} value (one or more functions chained left to right). */
+  // shortcut: only px/unitless lengths and 2D functions are supported (no %, em/other length units
+  // in translate, no 3D functions, and no transform-origin/transform-box beyond SVG's 0 0 /
+  // view-box default); pass viewport and element bounds into parse if SVGs need them.
   static Transform parse(String text) {
-    if (text == null || text.isBlank()) {
+    if (text == null || text.isBlank() || text.trim().equalsIgnoreCase("none")) {
       return IDENTITY;
     }
     Transform result = IDENTITY;
@@ -92,7 +94,7 @@ record Transform(double a, double b, double c, double d, double e, double f) {
         break;
       }
       int nameStart = pos;
-      while (pos < len && Character.isLetter(text.charAt(pos))) {
+      while (pos < len && Character.isLetterOrDigit(text.charAt(pos))) {
         pos++;
       }
       String fn = text.substring(nameStart, pos).toLowerCase(Locale.ROOT);
@@ -106,33 +108,90 @@ record Transform(double a, double b, double c, double d, double e, double f) {
       if (close < 0) {
         break;
       }
-      List<Double> args = parseNumbers(text.substring(pos + 1, close));
+      List<Arg> args = parseArgs(text.substring(pos + 1, close));
       pos = close + 1;
-      Transform next = switch (fn) {
-        case "matrix" ->
-          args.size() >= 6
-              ? new Transform(
-                  args.get(0), args.get(1), args.get(2), args.get(3), args.get(4), args.get(5))
-              : IDENTITY;
-        case "translate" ->
-          args.size() >= 2
-              ? translate(args.get(0), args.get(1))
-              : args.size() == 1 ? translate(args.get(0), 0) : IDENTITY;
-        case "scale" ->
-          args.size() >= 2
-              ? scale(args.get(0), args.get(1))
-              : args.size() == 1 ? scale(args.get(0), args.get(0)) : IDENTITY;
-        case "rotate" ->
-          args.size() >= 3
-              ? rotate(args.get(0), args.get(1), args.get(2))
-              : !args.isEmpty() ? rotate(args.get(0)) : IDENTITY;
-        case "skewx" -> !args.isEmpty() ? skewX(args.get(0)) : IDENTITY;
-        case "skewy" -> !args.isEmpty() ? skewY(args.get(0)) : IDENTITY;
-        default -> IDENTITY;
-      };
-      result = result.multiply(next);
+      result = result.multiply(parseFunction(fn, args));
     }
     return result;
+  }
+
+  private static Transform parseFunction(String fn, List<Arg> args) {
+    int n = args.size();
+    double[] v = new double[n];
+    for (int i = 0; i < n; i++) {
+      Arg arg = args.get(i);
+      v[i] = switch (fn) {
+        case "rotate" -> i == 0 ? toDegrees(arg) : toLength(arg);
+        case "skew", "skewx", "skewy" -> toDegrees(arg);
+        case "translate", "translatex", "translatey" -> toLength(arg);
+        default -> arg.unit().isEmpty() ? arg.value() : Double.NaN;
+      };
+      if (!Double.isFinite(v[i])) {
+        return IDENTITY;
+      }
+    }
+    return switch (fn) {
+      case "matrix" -> n == 6 ? new Transform(v[0], v[1], v[2], v[3], v[4], v[5]) : IDENTITY;
+      case "translate" -> n == 1 || n == 2 ? translate(v[0], n == 2 ? v[1] : 0) : IDENTITY;
+      case "translatex" -> n == 1 ? translate(v[0], 0) : IDENTITY;
+      case "translatey" -> n == 1 ? translate(0, v[0]) : IDENTITY;
+      case "scale" -> n == 1 || n == 2 ? scale(v[0], v[n - 1]) : IDENTITY;
+      case "scalex" -> n == 1 ? scale(v[0], 1) : IDENTITY;
+      case "scaley" -> n == 1 ? scale(1, v[0]) : IDENTITY;
+      case "rotate" -> n == 1 ? rotate(v[0]) : n == 3 ? rotate(v[0], v[1], v[2]) : IDENTITY;
+      case "skew" -> n == 1 || n == 2 ? skew(v[0], n == 2 ? v[1] : 0) : IDENTITY;
+      case "skewx" -> n == 1 ? skew(v[0], 0) : IDENTITY;
+      case "skewy" -> n == 1 ? skew(0, v[0]) : IDENTITY;
+      default -> IDENTITY;
+    };
+  }
+
+  private static double toDegrees(Arg arg) {
+    return switch (arg.unit()) {
+      case "", "deg" -> arg.value();
+      case "rad" -> Math.toDegrees(arg.value());
+      case "grad" -> arg.value() * 0.9;
+      case "turn" -> arg.value() * 360.0;
+      default -> Double.NaN;
+    };
+  }
+
+  private static double toLength(Arg arg) {
+    return arg.unit().isEmpty() || arg.unit().equals("px") ? arg.value() : Double.NaN;
+  }
+
+  private static List<Arg> parseArgs(String text) {
+    List<Arg> out = new ArrayList<>();
+    int pos = 0;
+    int len = text.length();
+    while (pos < len) {
+      while (pos < len && isSep(text.charAt(pos))) {
+        pos++;
+      }
+      if (pos >= len) {
+        break;
+      }
+      int numEnd = scanNumber(text, pos);
+      if (numEnd == pos) {
+        return List.of();
+      }
+      double v;
+      try {
+        v = Double.parseDouble(text.substring(pos, numEnd));
+      } catch (NumberFormatException _) {
+        return List.of();
+      }
+      if (!Double.isFinite(v)) {
+        return List.of();
+      }
+      pos = numEnd;
+      int unitStart = pos;
+      while (pos < len && (Character.isLetter(text.charAt(pos)) || text.charAt(pos) == '%')) {
+        pos++;
+      }
+      out.add(new Arg(v, text.substring(unitStart, pos).toLowerCase(Locale.ROOT)));
+    }
+    return out;
   }
 
   static List<Double> parseNumbers(String text) {
@@ -146,49 +205,61 @@ record Transform(double a, double b, double c, double d, double e, double f) {
       if (pos >= len) {
         break;
       }
-      int start = pos;
-      if (text.charAt(pos) == '+' || text.charAt(pos) == '-') {
-        pos++;
-      }
-      boolean dot = false;
-      while (pos < len) {
-        char ch = text.charAt(pos);
-        if (ch >= '0' && ch <= '9') {
-          pos++;
-        } else if (ch == '.' && !dot) {
-          dot = true;
-          pos++;
-        } else {
-          break;
-        }
-      }
-      if (pos < len && (text.charAt(pos) == 'e' || text.charAt(pos) == 'E')) {
-        int expPos = pos + 1;
-        if (expPos < len && (text.charAt(expPos) == '+' || text.charAt(expPos) == '-')) {
-          expPos++;
-        }
-        int digits = expPos;
-        while (expPos < len && text.charAt(expPos) >= '0' && text.charAt(expPos) <= '9') {
-          expPos++;
-        }
-        if (expPos > digits) {
-          pos = expPos;
-        }
-      }
-      if (pos == start) {
+      int numEnd = scanNumber(text, pos);
+      if (numEnd == pos) {
         pos++;
         continue;
       }
       try {
-        double v = Double.parseDouble(text.substring(start, pos));
+        double v = Double.parseDouble(text.substring(pos, numEnd));
         if (Double.isFinite(v)) {
           out.add(v);
         }
       } catch (NumberFormatException _) {
         // skip malformed token
       }
+      pos = numEnd;
     }
     return out;
+  }
+
+  private static int scanNumber(String text, int start) {
+    int pos = start;
+    int len = text.length();
+    if (pos < len && (text.charAt(pos) == '+' || text.charAt(pos) == '-')) {
+      pos++;
+    }
+    boolean dot = false;
+    boolean hasDigit = false;
+    while (pos < len) {
+      char ch = text.charAt(pos);
+      if (ch >= '0' && ch <= '9') {
+        hasDigit = true;
+        pos++;
+      } else if (ch == '.' && !dot) {
+        dot = true;
+        pos++;
+      } else {
+        break;
+      }
+    }
+    if (!hasDigit) {
+      return start;
+    }
+    if (pos < len && (text.charAt(pos) == 'e' || text.charAt(pos) == 'E')) {
+      int expPos = pos + 1;
+      if (expPos < len && (text.charAt(expPos) == '+' || text.charAt(expPos) == '-')) {
+        expPos++;
+      }
+      int digits = expPos;
+      while (expPos < len && text.charAt(expPos) >= '0' && text.charAt(expPos) <= '9') {
+        expPos++;
+      }
+      if (expPos > digits) {
+        pos = expPos;
+      }
+    }
+    return pos;
   }
 
   private static boolean isSep(char c) {

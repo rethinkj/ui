@@ -386,12 +386,7 @@ public final class DataBrowser {
 
   /** The row at which an order is shown, or -1. */
   int placeShown(int order) {
-    if (order >= ROWS) {
-      return order - ROWS < added.size() && !removed.contains(order)
-          ? count() - gone.length + order - ROWS
-          : -1;
-    }
-    int place = placeOf(order);
+    int place = order < ROWS ? placeOf(order) : addedPlace(order);
     if (place < 0 || removed.contains(order)) {
       return -1;
     }
@@ -399,11 +394,15 @@ public final class DataBrowser {
     return place - (before < 0 ? -before - 1 : before);
   }
 
+  /** The place of a new order, after the million's the filters keep; -1 if there is none. */
+  private int addedPlace(int order) {
+    return order - ROWS < added.size() ? count() + order - ROWS : -1;
+  }
+
   /** The places of the deleted orders the filters keep, after the filters or the sort changed. */
   private void places() {
     gone = removed.stream()
-        .filter(order -> order < ROWS)
-        .mapToInt(this::placeOf)
+        .mapToInt(order -> order < ROWS ? placeOf(order) : addedPlace(order))
         .filter(place -> place >= 0)
         .sorted()
         .toArray();
@@ -653,6 +652,7 @@ public final class DataBrowser {
           });
     }
     boolean filtered = !state.filter.isEmpty() || !state.filters.isEmpty();
+    int rowCount = state.changes.rowCount();
     DataGrid.Options options = DataGrid.options()
         .select(state.selection)
         .onSelect(state::selected)
@@ -666,8 +666,7 @@ public final class DataBrowser {
         .filterable(DataBrowser::text)
         .columns(state.layout)
         .footer(column -> switch (column) {
-          case 0 ->
-            new DataGrid.Total(DataGrid.Aggregate.COUNT, String.valueOf(state.shownCount()));
+          case 0 -> new DataGrid.Total(DataGrid.Aggregate.COUNT, String.valueOf(rowCount));
           case 7 -> new DataGrid.Total(DataGrid.Aggregate.SUM, state.totalAmount.toPlainString());
           default -> null;
         })
@@ -685,13 +684,10 @@ public final class DataBrowser {
     // The grid copies nothing beyond its limit; a toast says why instead of nothing happening.
     options.onLargeCopy((copy, limit) -> state.toast = String.format(
         Locale.ROOT, "%,d cells are too many to copy at once: at most %,d", copy.cells(), limit));
-    El grid = dataGrid(columns, state.changes.rowCount(), options);
+    El grid = dataGrid(columns, rowCount, options);
     // Built anew with the grid, so that edits, undo and hidden columns show at once.
     DataGrid.Summary summary = DataGrid.summary(
-        state.layout.shown(columns),
-        state.selection.ranges(),
-        state.changes.rowCount(),
-        SUMMARY_LIMIT);
+        state.layout.shown(columns), state.selection.ranges(), rowCount, SUMMARY_LIMIT);
     El filter = TextField.withIcon(
         textField(state.filter, "Filter", state::filter).key("filter").w(220), Symbol.SEARCH);
     filter = Tooltip.tooltip(
@@ -758,7 +754,7 @@ public final class DataBrowser {
             .child(Card.flush(
                     Card.toolbar(
                         "orders",
-                        String.format(Locale.ROOT, "%,d rows", state.changes.rowCount()),
+                        String.format(Locale.ROOT, "%,d rows", rowCount),
                         filter,
                         DataGrid.columnsButton(state.layout),
                         inspect,

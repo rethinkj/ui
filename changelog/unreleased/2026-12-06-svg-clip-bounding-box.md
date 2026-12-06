@@ -1,0 +1,1 @@
+- `Svg` applies a `<clipPath clipPathUnits="objectBoundingBox">` relative to the bounding box of the clipped shape or group, including a `transform` on the `<clipPath>` and its content, instead of in user space. An element with a zero-width or zero-height box, or one clipped by a `<clipPath>` with nothing to draw, is clipped away.

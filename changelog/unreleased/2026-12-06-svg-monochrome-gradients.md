@@ -1,0 +1,1 @@
+- `Svg.monochrome()` keeps the alpha ramp of a gradient: a gradient fill or stroke now draws the current color with the opacity of its stops (`stop-opacity` or a stop color's alpha) instead of an opaque current color.

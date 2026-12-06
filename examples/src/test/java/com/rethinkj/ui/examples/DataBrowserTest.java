@@ -148,6 +148,39 @@ class DataBrowserTest {
     assertFalse(line(dump, "#inspect ").contains(" disabled"), dump);
   }
 
+  /** A new order, written and then deleted, leaves the rows, and both counts say so. */
+  @Test
+  void aWrittenNewOrderThatIsDeletedLeavesTheRows(@TempDir Path out) throws IOException {
+    Snaps.assumeText();
+    DataBrowser browser = new DataBrowser();
+    App<DataBrowser> app =
+        new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);
+    browser.app = app;
+    Script.run("""
+        size 1000 600
+        frame
+        press #cell-0-1
+        key Insert
+        frame
+        key S control
+        frame
+        key End control
+        key Delete control
+        frame
+        key S control
+        frame""", app, out);
+    assertEquals(DataBrowser.ROWS, browser.changes.rowCount());
+    String dump = app.tree().dump();
+    assertTrue(dump.contains("text \"1,000,000 rows\""), "the toolbar: " + dump);
+    String total = dump.lines()
+        .dropWhile(l -> !l.contains("text \"COUNT\""))
+        .skip(1)
+        .findFirst()
+        .orElseThrow();
+    assertTrue(total.contains("text \"1000000\""), "the footer: " + dump);
+    assertTrue(line(dump, "text #status ").contains("\"1,000,000 of 1,000,000 orders"), dump);
+  }
+
   /** At the smallest window, many filters scroll in their bar and leave the grid its rows. */
   @Test
   void manyFiltersLeaveTheGridRowsInASmallWindow(@TempDir Path out) throws IOException {

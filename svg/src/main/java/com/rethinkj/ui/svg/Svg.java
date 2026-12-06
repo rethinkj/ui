@@ -136,9 +136,10 @@ public final class Svg implements Vector {
 
   /**
    * Returns a monochrome view of this graphic where every non-transparent fill and stroke uses
-   * {@code currentColor}. Useful for single-color SVG icons that hardcode a color (such as black
-   * or {@code #212121}) instead of {@code currentColor}. Returns the same instance on each call,
-   * so the atlas keeps its bitmaps even when a view calls it on every build.
+   * {@code currentColor}, keeping the paint's alpha including the alpha ramp of gradients. Useful
+   * for single-color SVG icons that hardcode a color (such as black or {@code #212121}) instead of
+   * {@code currentColor}. Returns the same instance on each call, so the atlas keeps its bitmaps
+   * even when a view calls it on every build.
    */
   public Svg monochrome() {
     if (monochrome) {
@@ -207,11 +208,16 @@ public final class Svg implements Vector {
   }
 
   private static final class Parser {
+    private static final List<ClipItem> EMPTY_CLIP =
+        List.of(new ClipItem(Path.parse(""), Transform.IDENTITY, Rasterizer.FillRule.NONZERO));
+
+    private record ClipDef(List<ClipItem> items, boolean objectBoundingBox) {}
+
     private final Xml.Node root;
     private final Map<String, Xml.Node> byId = new HashMap<>();
     private final Map<Xml.Node, Xml.Node> parents = new IdentityHashMap<>();
     private Map<String, Paint> gradients = new HashMap<>();
-    private Map<String, List<ClipItem>> clipPaths = new HashMap<>();
+    private Map<String, ClipDef> clipPaths = new HashMap<>();
     private final Css css = new Css();
     private double viewportWidth; // nearest viewport size: 100% for lengths and <use> of <symbol>
     private double viewportHeight;
@@ -256,11 +262,12 @@ public final class Svg implements Vector {
       Map<String, String> rootAttrs = mergedAttrs(root, ancestors);
       StyleState rootStyle = applyStyle(StyleState.INITIAL, rootAttrs);
       ancestors.add(root);
+      List<Node> rootChildren = parseChildren(root, rootStyle, ancestors, new HashSet<>());
       List<Node> nodes = List.of(new Group(
           Transform.IDENTITY,
           parseOpacity(rootAttrs.get("opacity"), 1.0),
-          resolveClipPath(rootAttrs.get("clip-path")),
-          parseChildren(root, rootStyle, ancestors, new HashSet<>())));
+          resolveClipPath(rootAttrs.get("clip-path"), rootChildren),
+          rootChildren));
       return new Svg(
           logicalW,
           logicalH,
@@ -302,10 +309,12 @@ public final class Svg implements Vector {
         String id = node.attr("id");
         if (id != null && !id.isEmpty()) {
           List<ClipItem> items = new ArrayList<>();
-          collectClipItems(node, Transform.parse(node.attr("transform")), items, new HashSet<>());
-          if (!items.isEmpty()) {
-            clipPaths.put(id, items);
-          }
+          Transform clipTransform =
+              Transform.parse(mergedAttrs(node, ancestorsOf(node)).get("transform"));
+          collectClipItems(node, clipTransform, items, new HashSet<>());
+          boolean objectBoundingBox = "objectBoundingBox".equals(node.attr("clipPathUnits"));
+          // A clip path with nothing to draw clips its element away.
+          clipPaths.put(id, new ClipDef(items.isEmpty() ? EMPTY_CLIP : items, objectBoundingBox));
         }
       }
       for (Xml.Node child : node.children()) {
@@ -435,8 +444,11 @@ public final class Svg implements Vector {
 
     private void collectClipItems(
         Xml.Node parent, Transform acc, List<ClipItem> out, Set<String> activeUse) {
+      List<Xml.Node> childAncestors = ancestorsOf(parent);
+      childAncestors.add(parent);
       for (Xml.Node child : parent.children()) {
-        Transform t = acc.multiply(Transform.parse(child.attr("transform")));
+        Map<String, String> childAttrs = mergedAttrs(child, childAncestors);
+        Transform t = acc.multiply(Transform.parse(childAttrs.get("transform")));
         if (child.tag().equals("use")) {
           String ref = href(child);
           Xml.Node target = ref != null ? byId.get(ref) : null;
@@ -445,11 +457,15 @@ public final class Svg implements Vector {
             double uy = length(child.attr("y"), viewportHeight, 0);
             Transform ut = (ux != 0 || uy != 0) ? t.multiply(Transform.translate(ux, uy)) : t;
             Path p = shapePath(target);
-            if (p != null) {
+            if (p != null && !p.isEmpty()) {
+              // Like parseNode: a <use> target is styled as a child of the <use>.
+              childAncestors.add(child);
+              Map<String, String> targetAttrs = mergedAttrs(target, childAncestors);
+              childAncestors.removeLast();
               out.add(new ClipItem(
                   p,
-                  ut.multiply(Transform.parse(target.attr("transform"))),
-                  parseClipRule(target)));
+                  ut.multiply(Transform.parse(targetAttrs.get("transform"))),
+                  parseClipRule(targetAttrs)));
             }
             activeUse.remove(ref);
           }
@@ -457,7 +473,7 @@ public final class Svg implements Vector {
         }
         Path p = shapePath(child);
         if (p != null && !p.isEmpty()) {
-          out.add(new ClipItem(p, t, parseClipRule(child)));
+          out.add(new ClipItem(p, t, parseClipRule(childAttrs)));
         }
       }
     }
@@ -497,7 +513,7 @@ public final class Svg implements Vector {
       StyleState style = applyStyle(parentStyle, attrs);
       Transform transform = Transform.parse(attrs.get("transform"));
       double opacity = parseOpacity(attrs.get("opacity"), 1.0);
-      List<ClipItem> clip = resolveClipPath(attrs.get("clip-path"));
+      String clipAttr = attrs.get("clip-path");
 
       if (tag.equals("g") || tag.equals("svg") || tag.equals("a")) {
         if (tag.equals("svg")) {
@@ -513,7 +529,7 @@ public final class Svg implements Vector {
         if (children.isEmpty()) {
           return null;
         }
-        return new Group(transform, opacity, clip, children);
+        return new Group(transform, opacity, resolveClipPath(clipAttr, children), children);
       }
 
       if (tag.equals("use")) {
@@ -542,7 +558,8 @@ public final class Svg implements Vector {
           if (referenced == null) {
             return null;
           }
-          return new Group(useTransform, opacity, clip, List.of(referenced));
+          List<Node> children = List.of(referenced);
+          return new Group(useTransform, opacity, resolveClipPath(clipAttr, children), children);
         } finally {
           activeUse.remove(ref);
         }
@@ -576,7 +593,7 @@ public final class Svg implements Vector {
           parseDashArray(style.dashArray(), diag),
           length(style.dashOffset(), diag, 0.0),
           opacity,
-          clip);
+          resolveClipPath(clipAttr, path));
     }
 
     private Node parseSymbol(
@@ -614,7 +631,7 @@ public final class Svg implements Vector {
       double outerWidth = viewportWidth;
       double outerHeight = viewportHeight;
       Map<String, Paint> outerGradients = gradients;
-      Map<String, List<ClipItem>> outerClipPaths = clipPaths;
+      Map<String, ClipDef> outerClipPaths = clipPaths;
       viewportWidth = mapped ? vb[2] : w;
       viewportHeight = mapped ? vb[3] : h;
       ancestors.add(symbol);
@@ -649,7 +666,7 @@ public final class Svg implements Vector {
       double sy = length(symAttrs.get("y"), viewportHeight, 0);
       Transform symOffset = (sx != 0 || sy != 0) ? Transform.translate(sx, sy) : Transform.IDENTITY;
       double symOpacity = parseOpacity(symAttrs.get("opacity"), 1.0);
-      List<ClipItem> symClip = resolveClipPath(symAttrs.get("clip-path"));
+      String symClipAttr = symAttrs.get("clip-path");
       String overflow = symAttrs.get("overflow");
       boolean clipViewport =
           overflow == null || !overflow.trim().matches("(?i)visible|auto"); // auto acts as visible
@@ -660,11 +677,13 @@ public final class Svg implements Vector {
 
       // A Group's clip list is a union of items transformed by the Group's transform, so the
       // viewport clip stays in viewport space (before vbTransform) and separate from symClip.
-      if (symClip.isEmpty()) {
+      if (lookupClipPath(symClipAttr) == null) {
         return new Group(symTransform.multiply(symOffset), symOpacity, viewportClip, content);
       }
       Group viewportGroup = new Group(symOffset, 1.0, viewportClip, content);
-      return new Group(symTransform, symOpacity, symClip, List.of(viewportGroup));
+      List<Node> symChildren = List.of(viewportGroup);
+      return new Group(
+          symTransform, symOpacity, resolveClipPath(symClipAttr, symChildren), symChildren);
     }
 
     private static Transform viewBoxTransform(
@@ -723,9 +742,9 @@ public final class Svg implements Vector {
       return paint;
     }
 
-    private List<ClipItem> resolveClipPath(String attr) {
+    private ClipDef lookupClipPath(String attr) {
       if (attr == null || attr.isBlank() || attr.equalsIgnoreCase("none")) {
-        return List.of();
+        return null;
       }
       String s = attr.trim();
       if (s.regionMatches(true, 0, "url(", 0, 4)) {
@@ -737,14 +756,84 @@ public final class Svg implements Vector {
             ref = ref.substring(1, ref.length() - 1).trim();
           }
           if (ref.startsWith("#")) {
-            List<ClipItem> found = clipPaths.get(ref.substring(1));
-            if (found != null) {
-              return found;
-            }
+            return clipPaths.get(ref.substring(1));
           }
         }
       }
-      return List.of();
+      return null;
+    }
+
+    private List<ClipItem> resolveClipPath(String attr, Path path) {
+      ClipDef def = lookupClipPath(attr);
+      if (def == null) {
+        return List.of();
+      }
+      return def.objectBoundingBox() ? mapClipToBounds(def.items(), path.bounds()) : def.items();
+    }
+
+    private List<ClipItem> resolveClipPath(String attr, List<Node> children) {
+      ClipDef def = lookupClipPath(attr);
+      if (def == null) {
+        return List.of();
+      }
+      return def.objectBoundingBox()
+          ? mapClipToBounds(def.items(), boundsOf(children))
+          : def.items();
+    }
+
+    private static List<ClipItem> mapClipToBounds(List<ClipItem> items, Path.Bounds bounds) {
+      if (bounds == null || !(bounds.width() > 0 && bounds.height() > 0)) {
+        return EMPTY_CLIP;
+      }
+      Transform bbox =
+          new Transform(bounds.width(), 0, 0, bounds.height(), bounds.minX(), bounds.minY());
+      List<ClipItem> mapped = new ArrayList<>(items.size());
+      for (ClipItem item : items) {
+        mapped.add(new ClipItem(item.path(), bbox.multiply(item.transform()), item.fillRule()));
+      }
+      return mapped;
+    }
+
+    private static Path.Bounds boundsOf(List<Node> nodes) {
+      double minX = Double.POSITIVE_INFINITY;
+      double minY = Double.POSITIVE_INFINITY;
+      double maxX = Double.NEGATIVE_INFINITY;
+      double maxY = Double.NEGATIVE_INFINITY;
+      for (Node node : nodes) {
+        Path.Bounds child = switch (node) {
+          case Shape shape -> transformBounds(shape.path().bounds(), shape.transform());
+          case Group group -> {
+            Path.Bounds inner = boundsOf(group.children());
+            yield inner != null ? transformBounds(inner, group.transform()) : null;
+          }
+        };
+        if (child != null) {
+          minX = Math.min(minX, child.minX());
+          minY = Math.min(minY, child.minY());
+          maxX = Math.max(maxX, child.maxX());
+          maxY = Math.max(maxY, child.maxY());
+        }
+      }
+      return Double.isFinite(minX) ? new Path.Bounds(minX, minY, maxX, maxY) : null;
+    }
+
+    private static Path.Bounds transformBounds(Path.Bounds b, Transform t) {
+      if (t.equals(Transform.IDENTITY)) {
+        return b;
+      }
+      double x0 = t.x(b.minX(), b.minY());
+      double y0 = t.y(b.minX(), b.minY());
+      double x1 = t.x(b.maxX(), b.minY());
+      double y1 = t.y(b.maxX(), b.minY());
+      double x2 = t.x(b.minX(), b.maxY());
+      double y2 = t.y(b.minX(), b.maxY());
+      double x3 = t.x(b.maxX(), b.maxY());
+      double y3 = t.y(b.maxX(), b.maxY());
+      return new Path.Bounds(
+          Math.min(Math.min(x0, x1), Math.min(x2, x3)),
+          Math.min(Math.min(y0, y1), Math.min(y2, y3)),
+          Math.max(Math.max(x0, x1), Math.max(x2, x3)),
+          Math.max(Math.max(y0, y1), Math.max(y2, y3)));
     }
 
     private StyleState applyStyle(StyleState base, Map<String, String> attrs) {
@@ -892,9 +981,9 @@ public final class Svg implements Vector {
       return merged;
     }
 
-    private Rasterizer.FillRule parseClipRule(Xml.Node elem) {
-      String cr = mergedAttrs(elem, List.of()).get("clip-rule");
-      return "evenodd".equalsIgnoreCase(cr)
+    private static Rasterizer.FillRule parseClipRule(Map<String, String> attrs) {
+      String cr = attrs.get("clip-rule");
+      return cr != null && cr.trim().equalsIgnoreCase("evenodd")
           ? Rasterizer.FillRule.EVENODD
           : Rasterizer.FillRule.NONZERO;
     }

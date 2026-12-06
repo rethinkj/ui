@@ -146,6 +146,52 @@ class SvgTest {
   }
 
   @Test
+  void monochromeKeepsGradientAlphaRamp() {
+    Svg svg = Svg.parse("""
+        <svg viewBox="0 0 16 24" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="lin" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FF0000"/>
+              <stop offset="100%" stop-color="#00FF00" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="rad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FF0000"/>
+              <stop offset="100%" stop-color="#FF000000"/>
+            </radialGradient>
+          </defs>
+          <rect x="0" y="0" width="16" height="4" fill="url(#lin)"/>
+          <rect x="0" y="12" width="12" height="12" fill="url(#rad)"/>
+        </svg>""");
+    int tint = Colors.rgb(0x2563EB);
+    Pixels px = svg.monochrome().rasterize(16, 24, tint);
+
+    // stop-opacity: blue throughout, alpha fades from opaque on the left to ~0 on the right.
+    int fillLeft = px.argb(0, 2);
+    int fillMid = px.argb(8, 2);
+    int fillRight = px.argb(15, 2);
+    assertTrue((fillLeft >>> 24) > 240, "linear fill left opaque: " + (fillLeft >>> 24));
+    assertTrue(
+        (fillMid >>> 24) > 100 && (fillMid >>> 24) < 150,
+        "linear fill mid translucent: " + (fillMid >>> 24));
+    assertTrue(
+        (fillRight >>> 24) < 20, "linear fill right near transparent: " + (fillRight >>> 24));
+    assertEquals(tint & 0x00FFFFFF, fillLeft & 0x00FFFFFF, "linear fill left uses currentColor");
+    assertEquals(tint & 0x00FFFFFF, fillMid & 0x00FFFFFF, "linear fill mid uses currentColor");
+
+    // A stop color with alpha: blue center fading to a transparent corner.
+    int radCenter = px.argb(6, 18);
+    int radMid = px.argb(3, 18);
+    int radCorner = px.argb(0, 12);
+    assertTrue((radCenter >>> 24) > 200, "radial center near opaque: " + (radCenter >>> 24));
+    assertTrue(
+        (radMid >>> 24) > 120 && (radMid >>> 24) < 180,
+        "radial mid translucent: " + (radMid >>> 24));
+    assertEquals(0, radCorner >>> 24, "radial corner transparent");
+    assertEquals(tint & 0x00FFFFFF, radCenter & 0x00FFFFFF, "radial center uses currentColor");
+    assertEquals(tint & 0x00FFFFFF, radMid & 0x00FFFFFF, "radial mid uses currentColor");
+  }
+
+  @Test
   void evenOddCutoutClipPathDefsUseTransformsAndGradients() {
     String svgXml = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -591,6 +637,140 @@ class SvgTest {
     int doubledAlpha = px.argb(17, 8) >>> 24;
     assertTrue(
         doubledAlpha > 100 && doubledAlpha < 160, "doubled contour edge alpha=" + doubledAlpha);
+  }
+
+  @Test
+  void cssTransformsApplyWithUnitsOverrideAttributeAndMoveClipPaths() {
+    String xml = """
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <style>
+            .moved { transform: translateX(8px) scaleY(2); }
+            .reset { transform: none; }
+            svg #shifted-clip { transform: translateY(4px); }
+            #shifted-clip .clip-box { transform: translateX(8px); }
+          </style>
+          <defs>
+            <clipPath id="shifted-clip">
+              <rect class="clip-box" x="0" y="16" width="6" height="8"/>
+            </clipPath>
+          </defs>
+          <rect x="0" y="0" width="4" height="2" fill="#EF4444"
+                style="transform: translate(10px, 2px) rotate(90deg)"/>
+          <rect class="moved" x="16" y="0" width="4" height="4" fill="#3B82F6"
+                transform="translate(0, 10)"/>
+          <rect class="reset" x="16" y="0" width="4" height="4" fill="#A855F7"
+                transform="translate(0, 10)"/>
+          <rect x="0" y="16" width="16" height="16" fill="#10B981"
+                clip-path="url(#shifted-clip)"/>
+          <rect x="0" y="0" width="4" height="4" fill="#F59E0B"
+                style="transform: translate(20px, 24px) skew(45deg, -50grad)"/>
+          <rect x="0" y="0" width="4" height="2" fill="#0EA5E9"
+                style="transform: translate(28px, 16px) rotate(0.5turn) rotate(-1.5707963267948966rad)"/>
+        </svg>
+        """;
+    Pixels px = Svg.parse(xml).rasterize(32, 32);
+
+    // Inline style transform with px and deg moves [0,4]x[0,2] to [8,10]x[2,6].
+    assertEquals(0, px.argb(2, 1) >>> 24, "inline transform leaves original position empty");
+    assertEquals(0, px.argb(12, 3) >>> 24, "inline rotate(90deg) rotates instead of only shifting");
+    assertEquals(0xFFEF4444, px.argb(9, 4), "inline translate(px) rotate(deg) destination");
+
+    // Stylesheet rules override the transform attribute: translateX + scaleY -> [24,28]x[0,8],
+    // and transform: none cancels the attribute so the purple rect stays at [16,20]x[0,4].
+    assertEquals(0, px.argb(18, 12) >>> 24, "CSS transform overrides the transform attribute");
+    assertEquals(0xFF3B82F6, px.argb(26, 6), "stylesheet translateX and scaleY");
+    assertEquals(0xFFA855F7, px.argb(18, 2), "stylesheet transform: none cancels attribute");
+
+    // CSS transforms on both <clipPath> and its child shift the clip from [0,6]x[16,24]
+    // to [8,14]x[20,28].
+    assertEquals(0, px.argb(3, 18) >>> 24, "unshifted clip area stays empty");
+    assertEquals(0, px.argb(3, 24) >>> 24, "clipPath child CSS translateX applies");
+    assertEquals(0, px.argb(11, 18) >>> 24, "clipPath element CSS translateY applies");
+    assertEquals(0xFF10B981, px.argb(11, 24), "shifted clipPath reveals shape");
+
+    // skew(45deg, -50grad) maps [0,4]x[0,4] to a diamond centered at (24,24) with right vertex at
+    // (28,24); turn + rad compose to 90deg -> [26,28]x[16,20].
+    assertEquals(0xFFF59E0B, px.argb(26, 24), "skew(deg, grad) uses simultaneous skew matrix");
+    assertEquals(0, px.argb(20, 21) >>> 24, "outside skew diamond stays empty");
+    assertEquals(0xFF0EA5E9, px.argb(27, 18), "rotate with turn and rad units");
+  }
+
+  @Test
+  void clipPathObjectBoundingBoxMapsToElementAndGroupBounds() throws IOException {
+    String xml = """
+        <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="left-half" clipPathUnits="objectBoundingBox">
+              <rect width="0.5" height="1"/>
+            </clipPath>
+            <clipPath id="shifted-band" clipPathUnits="objectBoundingBox"
+                      transform="translate(0.5, 0)">
+              <rect width="0.5" height="1" transform="scale(0.5, 1)"/>
+            </clipPath>
+            <clipPath id="diamond" clipPathUnits="objectBoundingBox"
+                      transform="translate(0.5, 0.5) rotate(45)">
+              <rect x="-0.35" y="-0.35" width="0.7" height="0.7"/>
+            </clipPath>
+          </defs>
+          <rect width="64" height="32" fill="#1E293B"/>
+          <rect x="4" y="2" width="24" height="12" fill="#3B82F6" clip-path="url(#left-half)"/>
+          <line x1="18" y1="8" x2="28" y2="8" stroke="#EC4899" stroke-width="4"
+                clip-path="url(#left-half)"/>
+          <rect x="4" y="2" width="24" height="12" transform="translate(32, 0)"
+                fill="#F59E0B" clip-path="url(#shifted-band)"/>
+          <g clip-path="url(#left-half)">
+            <rect x="4" y="18" width="8" height="12" fill="#10B981"/>
+            <rect x="0" y="18" width="16" height="12" transform="translate(12, 0)" fill="#EF4444"/>
+          </g>
+          <rect x="36" y="18" width="24" height="12" fill="#A855F7" clip-path="url(#diamond)"/>
+        </svg>
+        """;
+    Pixels px = Svg.parse(xml).rasterize(64, 32);
+    Golden.assertImage("clip-bounding-box", px);
+
+    // Offset shape clipped to its left half; zero-height stroked line is invisible.
+    assertEquals(0xFF3B82F6, px.argb(10, 8), "left half of offset rect");
+    assertEquals(0xFF1E293B, px.argb(22, 8), "clipped right half and zero-height line");
+
+    // clipPath transform * content transform * rect maps to [0.5, 0.75] of the translated shape.
+    assertEquals(0xFF1E293B, px.argb(44, 8), "left of shifted band");
+    assertEquals(0xFFF59E0B, px.argb(51, 8), "inside shifted band");
+    assertEquals(0xFF1E293B, px.argb(57, 8), "right of shifted band");
+
+    // <g> bbox is the union of transformed children (x=4..28), so left half cuts red at x=16.
+    assertEquals(0xFF10B981, px.argb(8, 24), "green child inside group left half");
+    assertEquals(0xFFEF4444, px.argb(14, 24), "translated red child inside group left half");
+    assertEquals(0xFF1E293B, px.argb(22, 24), "translated red child outside group left half");
+
+    // Rotated clipPath stretches with the non-square bbox into a wide diamond.
+    assertEquals(0xFFA855F7, px.argb(48, 24), "center of diamond clip");
+    assertEquals(0xFF1E293B, px.argb(37, 19), "top-left corner clipped by diamond");
+    assertEquals(0xFF1E293B, px.argb(59, 29), "bottom-right corner clipped by diamond");
+
+    // A single-rectangle objectBoundingBox clip stays on the geometric fast path at fractional
+    // scale: a child wholly outside leaves no ink on the mid-pixel clip edge (x=7.5 at 1.5x).
+    Pixels fractional = Svg.parse("""
+        <svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="left" clipPathUnits="objectBoundingBox">
+              <rect width="0.5" height="1"/>
+            </clipPath>
+          </defs>
+          <g clip-path="url(#left)">
+            <rect x="2" y="2" width="3" height="6" fill="none"/>
+            <rect x="5" y="2" width="3" height="6" fill="#EF4444"/>
+          </g>
+        </svg>""").rasterize(15, 15);
+    assertEquals(0, fractional.argb(7, 7) >>> 24, "no ink outside objectBoundingBox rect clip");
+
+    // A curve's box reaches its extremum at any user-space scale, and an empty clip path clips.
+    assertEquals(0.4, Path.parse("M0 .2 Q.5 .6 1 .2 Z").bounds().maxY(), 1e-3);
+    Pixels empty = Svg.parse("""
+        <svg viewBox="0 0 4 4" xmlns="http://www.w3.org/2000/svg">
+          <clipPath id="none" clipPathUnits="objectBoundingBox"><rect width="0" height="1"/></clipPath>
+          <rect width="4" height="4" fill="#EF4444" clip-path="url(#none)"/>
+        </svg>""").rasterize(4, 4);
+    assertEquals(0, empty.argb(2, 2) >>> 24, "empty clip path clips its element away");
   }
 
   @Test
