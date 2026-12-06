@@ -42,20 +42,24 @@ import java.util.Set;
  * more nodes than the line and lies on no other edge's line; where there is none, or the gap has
  * no room for its bends, it stays on the line.
  *
- * <p>Then the runs between two bends that lie closer than {@link EdgeStyle#lane} beside each other
- * and overlap, also only at an end, as edges that meet at one port do, are spread a lane apart:
- * centered on where they wanted to be, ordered by their shapes and with neighbors swapped where
- * that crosses less, each within its bounds: clear of its markers and bends and of the nodes
- * beside it. Where the bounds are too narrow for that, they lie as far apart as the tightest
- * allows. A route that spreading would make cross a node it did not cross keeps its place. Runs
- * that end at a port are not moved, so edges that meet at a port join there. While a single node
- * moves, {@link #reroute} routes only that node's edges, keeping all other routes in place and
- * spreading the rerouted runs around them.
+ * <p>Once routes have chosen their sides, vertical channels and detour legs that cross another
+ * edge's end marker move within their bounds to the nearest position that clears it without adding
+ * node crossings or losing node clearance. Then the runs between two bends that lie closer than
+ * {@link EdgeStyle#lane} beside each other and overlap, also only at an end, as edges that meet at
+ * one port do, are spread a lane apart: centered on where they wanted to be, ordered by their
+ * shapes and with neighbors swapped where that crosses less, each within its bounds: clear of its
+ * markers and bends and of the nodes and other edges' markers beside it. Where the bounds are too
+ * narrow for that, they lie as far apart as the tightest allows. A route that spreading would make
+ * cross a node or another edge's marker it did not cross keeps its place. Runs that end at a port
+ * are not moved, so edges that meet at a port join there. While a single node moves, {@link
+ * #reroute} routes only that node's edges, keeping all other routes in place and spreading the
+ * rerouted runs around them.
  *
  * <p>Limits: the router does not search all paths, so an edge can still cross a node where the
- * shapes above find no free way; it does not see the markers of other nodes' ports, so a run can
- * cross one; and where the room beside a group of runs is narrower than the group, they lie closer
- * than a lane.
+ * shapes above find no free way; an edge can still cross another's end marker where its shape has
+ * no free position clear of it (for instance where a gap is too narrow, or where a different side
+ * or detour would be needed); and where the room beside a group of runs is narrower than the group,
+ * they lie closer than a lane.
  */
 final class Routing {
 
@@ -126,10 +130,12 @@ final class Routing {
         paths[i] = bumped(paths, i, paths.length, reaches[i], obstacles, style, null);
       }
     }
+    Markers markers = Markers.of(paths, edges, style);
+    avoidMarkers(paths, null, obstacles, markers, style);
     // Spreading can move another edge onto a bump: such a bump is chosen again among the spread
     // routes, and they are spread once more, a few times at most.
     for (int round = 0; round < 3; round++) {
-      spread(paths, obstacles, style);
+      spread(paths, obstacles, markers, style);
       boolean again = false;
       for (int i = 0; i < paths.length; i++) {
         if (straight[i] != null
@@ -137,6 +143,7 @@ final class Routing {
             && taken(paths[i], paths, style.lane())) {
           paths[i] = straight[i];
           paths[i] = bumped(paths, i, paths.length, reaches[i], obstacles, style, null);
+          avoidMarkers(paths[i], i, obstacles, markers, style);
           again = true;
         }
       }
@@ -261,6 +268,7 @@ final class Routing {
     private final Map<String, int[]> keptEnds;
     private final KeptRuns keptVert;
     private final KeptRuns keptHoriz;
+    private final Markers keptMarkers;
     // All horizontal runs (port stubs, straight edges, crossbars) of kept routes, built lazily when
     // a moved straight edge actually bumps off an occupied line.
     private double[] keptHorizAllY;
@@ -300,6 +308,7 @@ final class Routing {
         this.keptEnds = Map.of();
         this.keptVert = KeptRuns.EMPTY;
         this.keptHoriz = KeptRuns.EMPTY;
+        this.keptMarkers = Markers.EMPTY;
         return;
       }
       this.keptByKey = byKey(keptNodes);
@@ -376,6 +385,7 @@ final class Routing {
       this.keptEnds = ends;
       this.keptVert = vertBuilder.build();
       this.keptHoriz = horizBuilder.build();
+      this.keptMarkers = Markers.forKept(keptRoutes, edges, movedEdges, style);
     }
 
     List<Route> reroute(List<Node> nodes) {
@@ -465,8 +475,10 @@ final class Routing {
           }
         }
       }
+      Markers markers = Markers.withMoved(keptMarkers, movedPaths, movedEdges, edges, style);
+      avoidMarkers(movedPaths, movedEdges, obs, markers, style);
       for (int round = 0; round < 3; round++) {
-        spreadMoved(movedPaths, obs, style);
+        spreadMoved(movedPaths, obs, markers, style);
         if (!anyBump) {
           break;
         }
@@ -477,6 +489,7 @@ final class Routing {
               && takenMoved(movedPaths[k], movedPaths, style.lane())) {
             movedPaths[k] = straight[k];
             movedPaths[k] = bumped(movedPaths, k, edges.size(), reaches[k], obs, style, this);
+            avoidMarkers(movedPaths[k], movedEdges[k], obs, markers, style);
             again = true;
           }
         }
@@ -498,12 +511,14 @@ final class Routing {
       return key.equals(moved) ? movedNode : keptByKey.get(key);
     }
 
-    private void spreadMoved(Path[] movedPaths, Obstacles obs, EdgeStyle style) {
+    private void spreadMoved(Path[] movedPaths, Obstacles obs, Markers markers, EdgeStyle style) {
       double[][][] placed = new double[movedPaths.length][][];
+      int[] markerHits = new int[movedPaths.length];
       boolean any = false;
       for (int k = 0; k < movedPaths.length; k++) {
         if (movedPaths[k] != null) {
           placed[k] = new double[][] {movedPaths[k].xs.clone(), movedPaths[k].ys.clone()};
+          markerHits[k] = markers.crossings(movedPaths[k], movedEdges[k]);
           any = true;
         }
       }
@@ -511,7 +526,7 @@ final class Routing {
         return;
       }
       try {
-        new Lanes(movedPaths, keptVert, keptHoriz, obs, style.lane()).spread();
+        new Lanes(movedPaths, movedEdges, keptVert, keptHoriz, obs, markers, style.lane()).spread();
       } finally {
         keptVert.clearSlots();
         keptHoriz.clearSlots();
@@ -520,7 +535,8 @@ final class Routing {
         if (placed[k] != null) {
           int hits = movedPaths[k].hits;
           obs.price(movedPaths[k], style);
-          if (movedPaths[k].hits > hits) {
+          if (movedPaths[k].hits > hits
+              || markers.crossings(movedPaths[k], movedEdges[k]) > markerHits[k]) {
             System.arraycopy(placed[k][0], 0, movedPaths[k].xs, 0, movedPaths[k].xs.length);
             System.arraycopy(placed[k][1], 0, movedPaths[k].ys, 0, movedPaths[k].ys.length);
             obs.price(movedPaths[k], style);
@@ -836,27 +852,155 @@ final class Routing {
   }
 
   /**
-   * Spreads the runs into lanes; a route that spreading would make cross a node it did not cross
-   * keeps its place.
+   * Moves vertical channels and legs that cross another edge's end marker to the nearest position
+   * within their bounds that crosses fewer markers without adding node crossings or cramping.
    */
-  private static void spread(Path[] paths, Obstacles obstacles, EdgeStyle style) {
+  private static void avoidMarkers(
+      Path[] paths, int[] edgeIndices, Obstacles obstacles, Markers markers, EdgeStyle style) {
+    if (markers.isEmpty()) {
+      return;
+    }
+    for (int p = 0; p < paths.length; p++) {
+      Path path = paths[p];
+      if (path != null && path.xs.length >= 4) {
+        avoidMarkers(path, edgeIndices == null ? p : edgeIndices[p], obstacles, markers, style);
+      }
+    }
+  }
+
+  private static void avoidMarkers(
+      Path path, int edgeIndex, Obstacles obstacles, Markers markers, EdgeStyle style) {
+    if (markers.isEmpty() || path == null || path.xs.length < 4) {
+      return;
+    }
+    int runs = path.xs.length - 1;
+    double margin = style.lane() / 2;
+    double search = Math.max(style.stub(), markers.maxReach + margin);
+    double[] blocking = new double[2];
+    for (int run = 1; run + 1 < runs; run += 2) {
+      int origMarkerHits = markers.crossingsAround(path, edgeIndex, run, runs);
+      if (origMarkerHits == 0) {
+        continue;
+      }
+      double origX = path.xs[run];
+      int origNodeHits = path.hits;
+      double origCost = path.cost;
+      boolean origCramped = origCost - origNodeHits * HIT >= CRAMPED;
+      double[] bound = path.bounds[run];
+      double lo = bound == null ? Double.NEGATIVE_INFINITY : bound[0];
+      double hi = bound == null ? Double.POSITIVE_INFINITY : bound[1];
+      double y0 = path.ys[run];
+      double y1 = path.ys[run + 1];
+      obstacles.clear(true, origX, y0, y1, search);
+      double nodeBefore =
+          obstacles.lastClearHit ? Double.NEGATIVE_INFINITY : obstacles.lastClearBefore;
+      double nodeAfter =
+          obstacles.lastClearHit ? Double.POSITIVE_INFINITY : obstacles.lastClearAfter;
+      double safeLeft = Math.max(
+          lo, origCramped && origX < nodeBefore + margin ? nodeBefore : nodeBefore + margin);
+      double safeRight =
+          Math.min(hi, origCramped && origX > nodeAfter - margin ? nodeAfter : nodeAfter - margin);
+
+      double bestX = origX;
+      int bestMarkerHits = origMarkerHits;
+      int bestNodeHits = origNodeHits;
+      boolean bestCramped = origCramped;
+      double bestCost = origCost;
+      double bestDist = 0;
+
+      for (int dir = -1; dir <= 1; dir += 2) {
+        path.move(run, origX);
+        double curX = origX;
+        for (int step = 0; step < 8; step++) {
+          markers.blockingEdges(path, edgeIndex, run, runs, blocking);
+          double cand;
+          if (dir < 0) {
+            double edge = blocking[0];
+            if (edge == Double.NEGATIVE_INFINITY) {
+              break;
+            }
+            cand = Math.max(safeLeft, edge - margin);
+            if (!(cand <= edge && cand < curX - EPSILON)) {
+              break;
+            }
+          } else {
+            double edge = blocking[1];
+            if (edge == Double.POSITIVE_INFINITY) {
+              break;
+            }
+            cand = Math.min(safeRight, edge + margin);
+            if (!(cand >= edge && cand > curX + EPSILON)) {
+              break;
+            }
+          }
+          path.move(run, cand);
+          curX = cand;
+          int mHits = markers.crossingsAround(path, edgeIndex, run, runs);
+          if (mHits < origMarkerHits) {
+            obstacles.price(path, style);
+            int nHits = path.hits;
+            boolean cramped = path.cost - nHits * HIT >= CRAMPED;
+            if (nHits <= origNodeHits && (!cramped || origCramped)) {
+              double dist = Math.abs(cand - origX);
+              boolean better = mHits < bestMarkerHits
+                  || mHits == bestMarkerHits
+                      && (nHits < bestNodeHits
+                          || nHits == bestNodeHits
+                              && (!cramped && bestCramped
+                                  || cramped == bestCramped
+                                      && (path.cost < bestCost - EPSILON
+                                          || path.cost <= bestCost + EPSILON
+                                              && dist < bestDist - EPSILON)));
+              if (better) {
+                bestX = cand;
+                bestMarkerHits = mHits;
+                bestNodeHits = nHits;
+                bestCramped = cramped;
+                bestCost = path.cost;
+                bestDist = dist;
+              }
+            }
+          }
+          if (mHits == 0) {
+            break;
+          }
+        }
+      }
+      path.move(run, bestX);
+      if (bestX == origX) {
+        path.hits = origNodeHits;
+        path.cost = origCost;
+      } else {
+        path.hits = bestNodeHits;
+        path.cost = bestCost;
+      }
+    }
+  }
+
+  /**
+   * Spreads the runs into lanes; a route that spreading would make cross a node or another edge's
+   * end marker it did not cross keeps its place.
+   */
+  private static void spread(Path[] paths, Obstacles obstacles, Markers markers, EdgeStyle style) {
     double[][][] placed = new double[paths.length][][];
+    int[] markerHits = new int[paths.length];
     boolean any = false;
     for (int i = 0; i < paths.length; i++) {
       if (paths[i] != null) {
         placed[i] = new double[][] {paths[i].xs.clone(), paths[i].ys.clone()};
+        markerHits[i] = markers.crossings(paths[i], i);
         any = true;
       }
     }
     if (!any) {
       return;
     }
-    new Lanes(paths, obstacles, style.lane()).spread();
+    new Lanes(paths, null, null, null, obstacles, markers, style.lane()).spread();
     for (int i = 0; i < paths.length; i++) {
       if (placed[i] != null) {
         int hits = paths[i].hits;
         obstacles.price(paths[i], style);
-        if (paths[i].hits > hits) {
+        if (paths[i].hits > hits || markers.crossings(paths[i], i) > markerHits[i]) {
           System.arraycopy(placed[i][0], 0, paths[i].xs, 0, paths[i].xs.length);
           System.arraycopy(placed[i][1], 0, paths[i].ys, 0, paths[i].ys.length);
           obstacles.price(paths[i], style);
@@ -2850,12 +2994,479 @@ final class Routing {
     }
   }
 
+  /**
+   * The end markers of routed edges, sorted by their left edge so a run checks only the markers
+   * whose horizontal reach overlaps it. An optional read-only {@code base} holds the kept markers
+   * during a drag so each drag step only indexes the markers of the moved edges.
+   */
+  private static final class Markers {
+    static final Markers EMPTY = new Markers(
+        null,
+        0,
+        0,
+        new double[0],
+        new double[0],
+        new double[0],
+        new double[0],
+        new double[0],
+        new int[0],
+        new int[0]);
+
+    private final Markers base;
+    final double maxReach;
+    final int count;
+    final double[] left;
+    final double[] right;
+    final double[] top;
+    final double[] bottom;
+    final double[] endX;
+    final int[] side;
+    final int[] owner; // edge index, or -1 where several edges share the exact same marker box
+
+    private Markers(
+        Markers base,
+        double maxReach,
+        int count,
+        double[] left,
+        double[] right,
+        double[] top,
+        double[] bottom,
+        double[] endX,
+        int[] side,
+        int[] owner) {
+      this.base = base;
+      this.maxReach = maxReach;
+      this.count = count;
+      this.left = left;
+      this.right = right;
+      this.top = top;
+      this.bottom = bottom;
+      this.endX = endX;
+      this.side = side;
+      this.owner = owner;
+    }
+
+    boolean isEmpty() {
+      return count == 0 && (base == null || base.isEmpty());
+    }
+
+    static Markers of(Path[] paths, List<Edge> edges, EdgeStyle style) {
+      if (style.marker() <= 0) {
+        return EMPTY;
+      }
+      Builder builder = new Builder(paths.length, style.marker());
+      for (int i = 0; i < paths.length; i++) {
+        Path path = paths[i];
+        if (path != null) {
+          Edge edge = edges.get(i);
+          int last = path.xs.length - 1;
+          builder.add(edge.fromMarker(), path.xs[0], path.ys[0], path.fromSide, i);
+          builder.add(edge.toMarker(), path.xs[last], path.ys[last], path.toSide, i);
+        }
+      }
+      return builder.build(null);
+    }
+
+    static Markers forKept(
+        Route[] keptRoutes, List<Edge> edges, int[] movedEdges, EdgeStyle style) {
+      if (style.marker() <= 0) {
+        return EMPTY;
+      }
+      int m = movedEdges.length;
+      Builder builder = new Builder(Math.max(16, edges.size() - m), style.marker());
+      int mp = 0;
+      for (int i = 0; i < edges.size(); i++) {
+        if (mp < m && movedEdges[mp] == i) {
+          mp++;
+          continue;
+        }
+        Route route = keptRoutes[i];
+        if (route == null) {
+          continue;
+        }
+        List<Point> points = route.points();
+        int n = points.size();
+        if (n < 2) {
+          continue;
+        }
+        Edge edge = edges.get(i);
+        int fromSide = points.get(1).x() < points.get(0).x() ? -1 : 1;
+        int toSide = points.get(n - 2).x() < points.get(n - 1).x() ? -1 : 1;
+        builder.add(edge.fromMarker(), points.get(0).x(), points.get(0).y(), fromSide, i);
+        builder.add(edge.toMarker(), points.get(n - 1).x(), points.get(n - 1).y(), toSide, i);
+      }
+      return builder.build(null);
+    }
+
+    static Markers withMoved(
+        Markers kept, Path[] movedPaths, int[] movedEdges, List<Edge> edges, EdgeStyle style) {
+      if (style.marker() <= 0) {
+        return kept;
+      }
+      Builder builder = new Builder(Math.max(4, movedPaths.length * 2), style.marker());
+      for (int k = 0; k < movedPaths.length; k++) {
+        Path path = movedPaths[k];
+        if (path != null) {
+          int edgeIndex = movedEdges[k];
+          Edge edge = edges.get(edgeIndex);
+          int last = path.xs.length - 1;
+          builder.add(edge.fromMarker(), path.xs[0], path.ys[0], path.fromSide, edgeIndex);
+          builder.add(edge.toMarker(), path.xs[last], path.ys[last], path.toSide, edgeIndex);
+        }
+      }
+      return builder.build(kept.isEmpty() ? null : kept);
+    }
+
+    private boolean isForeign(int k, int edgeIndex, Path path, int run, int runs) {
+      if (owner[k] == edgeIndex) {
+        return false;
+      }
+      if (run == 0 && side[k] == path.fromSide && endX[k] == path.xs[0]) {
+        return false;
+      }
+      if (run == runs - 1 && side[k] == path.toSide && endX[k] == path.xs[runs]) {
+        return false;
+      }
+      return true;
+    }
+
+    int crossings(Path path, int edgeIndex) {
+      if (isEmpty()) {
+        return 0;
+      }
+      int total = 0;
+      int runs = path.xs.length - 1;
+      for (int r = 0; r < runs; r++) {
+        total += crossingsOnRun(path, edgeIndex, r, runs);
+      }
+      return total;
+    }
+
+    int crossingsAround(Path path, int edgeIndex, int run, int runs) {
+      return crossingsOnRun(path, edgeIndex, run - 1, runs)
+          + crossingsOnRun(path, edgeIndex, run, runs)
+          + crossingsOnRun(path, edgeIndex, run + 1, runs);
+    }
+
+    private int crossingsOnRun(Path path, int edgeIndex, int r, int runs) {
+      double x0 = path.xs[r];
+      double x1 = path.xs[r + 1];
+      double y0 = path.ys[r];
+      double y1 = path.ys[r + 1];
+      double minX = x0 <= x1 ? x0 : x1;
+      double maxX = x0 <= x1 ? x1 : x0;
+      double minY = y0 <= y1 ? y0 : y1;
+      double maxY = y0 <= y1 ? y1 : y0;
+      return crossingsInBox(minX, maxX, minY, maxY, edgeIndex, path, r, runs);
+    }
+
+    private int crossingsInBox(
+        double minX,
+        double maxX,
+        double minY,
+        double maxY,
+        int edgeIndex,
+        Path path,
+        int r,
+        int runs) {
+      int hits =
+          base == null ? 0 : base.crossingsInBox(minX, maxX, minY, maxY, edgeIndex, path, r, runs);
+      if (count == 0) {
+        return hits;
+      }
+      int k = lowerBound(left, count, minX - maxReach - EPSILON);
+      for (; k < count && left[k] < maxX; k++) {
+        if (right[k] > minX
+            && bottom[k] > minY
+            && top[k] < maxY
+            && isForeign(k, edgeIndex, path, r, runs)) {
+          hits++;
+        }
+      }
+      return hits;
+    }
+
+    /**
+     * Finds the nearest left edge ({@code out[0]}, max of blocking left edges) and right edge
+     * ({@code out[1]}, min of blocking right edges) of foreign markers that moving vertical {@code
+     * run} can clear.
+     */
+    void blockingEdges(Path path, int edgeIndex, int run, int runs, double[] out) {
+      out[0] = Double.NEGATIVE_INFINITY;
+      out[1] = Double.POSITIVE_INFINITY;
+      collectBlocking(path, edgeIndex, run, runs, out);
+    }
+
+    private void collectBlocking(Path path, int edgeIndex, int run, int runs, double[] out) {
+      if (base != null) {
+        base.collectBlocking(path, edgeIndex, run, runs, out);
+      }
+      if (count == 0) {
+        return;
+      }
+      double curX = path.xs[run];
+      double y0 = path.ys[run];
+      double y1 = path.ys[run + 1];
+      double minY = y0 <= y1 ? y0 : y1;
+      double maxY = y0 <= y1 ? y1 : y0;
+      // Vertical run itself.
+      int k = lowerBound(left, count, curX - maxReach - EPSILON);
+      for (; k < count && left[k] < curX; k++) {
+        if (right[k] > curX
+            && bottom[k] > minY
+            && top[k] < maxY
+            && isForeign(k, edgeIndex, path, run, runs)) {
+          if (left[k] > out[0]) out[0] = left[k];
+          if (right[k] < out[1]) out[1] = right[k];
+        }
+      }
+      // Adjacent horizontal runs (run - 1 and run + 1).
+      collectBlockingHoriz(path, edgeIndex, run - 1, runs, path.xs[run - 1], curX, y0, out);
+      collectBlockingHoriz(path, edgeIndex, run + 1, runs, path.xs[run + 2], curX, y1, out);
+    }
+
+    private void collectBlockingHoriz(
+        Path path,
+        int edgeIndex,
+        int r,
+        int runs,
+        double anchorX,
+        double curX,
+        double y,
+        double[] out) {
+      double minX = anchorX <= curX ? anchorX : curX;
+      double maxX = anchorX <= curX ? curX : anchorX;
+      int k = lowerBound(left, count, minX - maxReach - EPSILON);
+      for (; k < count && left[k] < maxX; k++) {
+        if (right[k] > minX
+            && bottom[k] > y
+            && top[k] < y
+            && isForeign(k, edgeIndex, path, r, runs)) {
+          if (anchorX < curX && anchorX < left[k]) {
+            if (left[k] > out[0]) out[0] = left[k];
+          } else if (anchorX > curX && anchorX > right[k]) {
+            if (right[k] < out[1]) out[1] = right[k];
+          }
+        }
+      }
+    }
+
+    void tightenBounds(
+        boolean vertical,
+        double at,
+        double spanLo,
+        double spanHi,
+        double curLo,
+        double curHi,
+        double margin,
+        int edgeIndex,
+        double[] out) {
+      if (base != null) {
+        base.tightenBounds(vertical, at, spanLo, spanHi, curLo, curHi, margin, edgeIndex, out);
+      }
+      if (count == 0) {
+        return;
+      }
+      if (vertical) {
+        int split = lowerBound(left, count, at);
+        double hiLimit = Math.min(curHi, out[1]) + margin;
+        for (int k = split; k < count && left[k] < hiLimit; k++) {
+          if (owner[k] != edgeIndex && top[k] < spanHi && bottom[k] > spanLo) {
+            double u = left[k] - margin;
+            if (u < out[1]) {
+              out[1] = u;
+            }
+            break;
+          }
+        }
+        double loLimit = Math.max(curLo, out[0]) - margin - maxReach - EPSILON;
+        for (int k = split - 1; k >= 0 && left[k] > loLimit; k--) {
+          if (owner[k] != edgeIndex && right[k] <= at && top[k] < spanHi && bottom[k] > spanLo) {
+            double c = right[k] + margin;
+            if (c > out[0]) {
+              out[0] = c;
+              loLimit = Math.max(curLo, out[0]) - margin - maxReach - EPSILON;
+            }
+          }
+        }
+      } else {
+        int k = lowerBound(left, count, spanLo - maxReach - EPSILON);
+        for (; k < count && left[k] < spanHi; k++) {
+          if (owner[k] != edgeIndex && right[k] > spanLo) {
+            if (bottom[k] <= at) {
+              double c = bottom[k] + margin;
+              if (c > out[0]) {
+                out[0] = c;
+              }
+            } else if (top[k] >= at) {
+              double u = top[k] - margin;
+              if (u < out[1]) {
+                out[1] = u;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    private static final class Builder {
+      private final float markerSize;
+      private final double halfY;
+      private int count;
+      private double maxReach;
+      private double[] left;
+      private double[] right;
+      private double[] top;
+      private double[] bottom;
+      private double[] endX;
+      private int[] side;
+      private int[] owner;
+
+      Builder(int initialCapacity, float markerSize) {
+        this.markerSize = markerSize;
+        this.halfY = Edges.SPREAD * markerSize;
+        int cap = Math.max(8, initialCapacity);
+        this.left = new double[cap];
+        this.right = new double[cap];
+        this.top = new double[cap];
+        this.bottom = new double[cap];
+        this.endX = new double[cap];
+        this.side = new int[cap];
+        this.owner = new int[cap];
+      }
+
+      void add(Marker marker, double ex, double ey, int s, int edgeIndex) {
+        if (marker == Marker.NONE) {
+          return;
+        }
+        double reach = Edges.reach(marker) * markerSize;
+        if (reach <= 0) {
+          return;
+        }
+        if (count == left.length) {
+          int cap = count * 2;
+          left = Arrays.copyOf(left, cap);
+          right = Arrays.copyOf(right, cap);
+          top = Arrays.copyOf(top, cap);
+          bottom = Arrays.copyOf(bottom, cap);
+          endX = Arrays.copyOf(endX, cap);
+          side = Arrays.copyOf(side, cap);
+          owner = Arrays.copyOf(owner, cap);
+        }
+        left[count] = s > 0 ? ex : ex - reach;
+        right[count] = s > 0 ? ex + reach : ex;
+        top[count] = ey - halfY;
+        bottom[count] = ey + halfY;
+        endX[count] = ex;
+        side[count] = s;
+        owner[count] = edgeIndex;
+        if (reach > maxReach) {
+          maxReach = reach;
+        }
+        count++;
+      }
+
+      Markers build(Markers base) {
+        if (count == 0) {
+          return base == null ? EMPTY : base;
+        }
+        int[] order = new int[count];
+        for (int i = 0; i < count; i++) {
+          order[i] = i;
+        }
+        if (count <= 32) {
+          insertionSort(order, 0, count);
+        } else {
+          mergeSort(order, new int[count], 0, count);
+        }
+        double[] sLeft = new double[count];
+        double[] sRight = new double[count];
+        double[] sTop = new double[count];
+        double[] sBottom = new double[count];
+        double[] sEndX = new double[count];
+        int[] sSide = new int[count];
+        int[] sOwner = new int[count];
+        int u = 0;
+        for (int i = 0; i < count; i++) {
+          int src = order[i];
+          if (u > 0
+              && sLeft[u - 1] == left[src]
+              && sRight[u - 1] == right[src]
+              && sTop[u - 1] == top[src]
+              && sBottom[u - 1] == bottom[src]
+              && sEndX[u - 1] == endX[src]
+              && sSide[u - 1] == side[src]) {
+            if (sOwner[u - 1] != owner[src]) {
+              sOwner[u - 1] = -1;
+            }
+            continue;
+          }
+          sLeft[u] = left[src];
+          sRight[u] = right[src];
+          sTop[u] = top[src];
+          sBottom[u] = bottom[src];
+          sEndX[u] = endX[src];
+          sSide[u] = side[src];
+          sOwner[u] = owner[src];
+          u++;
+        }
+        double effectiveMaxReach = base == null ? maxReach : Math.max(maxReach, base.maxReach);
+        return new Markers(
+            base, effectiveMaxReach, u, sLeft, sRight, sTop, sBottom, sEndX, sSide, sOwner);
+      }
+
+      private int compare(int a, int b) {
+        int c = Double.compare(left[a], left[b]);
+        if (c != 0) return c;
+        c = Double.compare(top[a], top[b]);
+        if (c != 0) return c;
+        c = Double.compare(right[a], right[b]);
+        if (c != 0) return c;
+        return Integer.compare(side[a], side[b]);
+      }
+
+      private void insertionSort(int[] a, int lo, int hi) {
+        for (int i = lo + 1; i < hi; i++) {
+          int v = a[i];
+          int j = i;
+          while (j > lo && compare(a[j - 1], v) > 0) {
+            a[j] = a[j - 1];
+            j--;
+          }
+          a[j] = v;
+        }
+      }
+
+      private void mergeSort(int[] a, int[] tmp, int lo, int hi) {
+        if (hi - lo <= 16) {
+          insertionSort(a, lo, hi);
+          return;
+        }
+        int mid = (lo + hi) >>> 1;
+        mergeSort(a, tmp, lo, mid);
+        mergeSort(a, tmp, mid, hi);
+        int i = lo;
+        int j = mid;
+        int t = lo;
+        while (i < mid && j < hi) {
+          tmp[t++] = compare(a[i], a[j]) <= 0 ? a[i++] : a[j++];
+        }
+        while (i < mid) tmp[t++] = a[i++];
+        while (j < hi) tmp[t++] = a[j++];
+        System.arraycopy(tmp, lo, a, lo, hi - lo);
+      }
+    }
+  }
+
   /** Spreads the runs between bends that lie on each other into lanes of their own. */
   private static final class Lanes {
     private final double lane;
     private final int movable; // indices below this may move; the rest stay where they lie
+    private final int[] edgeIndices;
     private final KeptRuns keptVert;
     private final KeptRuns keptHoriz;
+    private final Markers markers;
+    private final double[] markerBoundsBuf = new double[2];
     private int count;
     private int[] runPathIdx;
     private Path[] runPath;
@@ -2888,14 +3499,19 @@ final class Routing {
     private double[] latestBuf = new double[16];
     private double[] atBuf = new double[16];
 
-    Lanes(Path[] paths, Obstacles obstacles, double lane) {
-      this(paths, null, null, obstacles, lane);
-    }
-
-    Lanes(Path[] paths, KeptRuns keptVert, KeptRuns keptHoriz, Obstacles obstacles, double lane) {
+    Lanes(
+        Path[] paths,
+        int[] edgeIndices,
+        KeptRuns keptVert,
+        KeptRuns keptHoriz,
+        Obstacles obstacles,
+        Markers markers,
+        double lane) {
       this.lane = lane;
+      this.edgeIndices = edgeIndices;
       this.keptVert = keptVert;
       this.keptHoriz = keptHoriz;
+      this.markers = markers;
       int mov = 0;
       int vTot = 0;
       int hTot = 0;
@@ -3449,6 +4065,23 @@ final class Routing {
       double to = Math.max(until, at);
       boundLo[i] = Math.max(lo, from);
       boundHi[i] = Math.min(hi, to);
+      if (markers != null && !markers.isEmpty()) {
+        int edgeIndex = edgeIndices == null ? runPathIdx[i] : edgeIndices[runPathIdx[i]];
+        markerBoundsBuf[0] = Double.NEGATIVE_INFINITY;
+        markerBoundsBuf[1] = Double.POSITIVE_INFINITY;
+        markers.tightenBounds(
+            vertical,
+            at,
+            spanLo,
+            spanHi,
+            boundLo[i],
+            boundHi[i],
+            margin,
+            edgeIndex,
+            markerBoundsBuf);
+        boundLo[i] = Math.max(boundLo[i], Math.min(markerBoundsBuf[0], at));
+        boundHi[i] = Math.min(boundHi[i], Math.max(markerBoundsBuf[1], at));
+      }
     }
   }
 }

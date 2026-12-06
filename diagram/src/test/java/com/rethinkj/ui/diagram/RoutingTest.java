@@ -2,6 +2,7 @@ package com.rethinkj.ui.diagram;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -487,5 +488,76 @@ class RoutingTest {
         new Node("left", null, -100, 0, 100, 40), new Node("right", null, -0.0, 0, 100, 40));
     assertDoesNotThrow(
         () -> Routing.route(sideBySide, List.of(edge("e", "left", 10, "right", 30)), noRoom));
+  }
+
+  @Test
+  void edgesAvoidOtherEdgesMarkers() {
+    EdgeStyle style = EdgeStyle.DEFAULT;
+    Node left = new Node("left", null, 0, 0, 240, 128);
+    Node right = new Node("right", null, 272, 0, 240, 128);
+    Edge marked = new Edge(
+        "marked",
+        null,
+        new Port("left", 64),
+        new Port("right", 64),
+        Marker.NONE,
+        Marker.ZERO_OR_ONE);
+
+    // A C around one card in a 32 px gap does not pass the ZERO_OR_ONE circle on the neighbor.
+    List<Routing.Route> loopRoutes = Routing.route(
+        List.of(left, right), List.of(edge("loop", "left", 24, "left", 104), marked), style);
+    assertClearsToMarker(loopRoutes.get(0), loopRoutes.get(1), Marker.ZERO_OR_ONE, style);
+
+    // A Z channel clears a circle when a position nearby keeps the same length.
+    Node target = new Node("target", null, 272, 160, 240, 128);
+    List<Routing.Route> zRoutes = Routing.route(
+        List.of(left, right, target), List.of(edge("z", "left", 24, "target", 40), marked), style);
+    assertEquals(4, zRoutes.get(0).points().size());
+    assertClearsToMarker(zRoutes.get(0), zRoutes.get(1), Marker.ZERO_OR_ONE, style);
+
+    // Lane spreading does not move a clear run onto a circle.
+    Node far = new Node("far", null, -16, 160, 240, 128);
+    List<Routing.Route> spreadRoutes = Routing.route(
+        List.of(left, right, far),
+        List.of(edge("z1", "far", 24, "right", 24), edge("z2", "far", 104, "right", 44), marked),
+        style);
+    assertClearsToMarker(spreadRoutes.get(0), spreadRoutes.get(2), Marker.ZERO_OR_ONE, style);
+    assertClearsToMarker(spreadRoutes.get(1), spreadRoutes.get(2), Marker.ZERO_OR_ONE, style);
+
+    // Dragging a node keeps its rerouted edge clear of a kept edge's marker.
+    List<Node> before = List.of(left, right, target.movedTo(272, 320));
+    List<Edge> zEdges = List.of(edge("z", "left", 24, "target", 40), marked);
+    List<Routing.Route> kept = Routing.route(before, zEdges, style);
+    List<Routing.Route> rerouted =
+        Routing.reroute(List.of(left, right, target), zEdges, style, before, kept, "target");
+    assertClearsToMarker(rerouted.get(0), rerouted.get(1), Marker.ZERO_OR_ONE, style);
+  }
+
+  private static void assertClearsToMarker(
+      Routing.Route route, Routing.Route other, Marker marker, EdgeStyle style) {
+    List<Point> otherPts = other.points();
+    Point end = otherPts.getLast();
+    Point prev = otherPts.get(otherPts.size() - 2);
+    int side = prev.x() < end.x() ? -1 : 1;
+    double reach = Edges.reach(marker) * style.marker();
+    double halfY = Edges.SPREAD * style.marker();
+    double mLeft = side > 0 ? end.x() : end.x() - reach;
+    double mRight = side > 0 ? end.x() + reach : end.x();
+    double mTop = end.y() - halfY;
+    double mBottom = end.y() + halfY;
+    List<Point> pts = route.points();
+    for (int r = 0; r + 1 < pts.size(); r++) {
+      int run = r;
+      Point a = pts.get(r);
+      Point b = pts.get(r + 1);
+      double minX = Math.min(a.x(), b.x());
+      double maxX = Math.max(a.x(), b.x());
+      double minY = Math.min(a.y(), b.y());
+      double maxY = Math.max(a.y(), b.y());
+      assertFalse(
+          maxX >= mLeft && minX <= mRight && maxY >= mTop && minY <= mBottom,
+          () -> "run " + run + " (" + a + " -> " + b + ") intersects marker [" + mLeft + ".."
+              + mRight + "] x [" + mTop + ".." + mBottom + "]");
+    }
   }
 }

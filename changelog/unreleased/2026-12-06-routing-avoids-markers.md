@@ -1,0 +1,1 @@
+- Fixed: diagram edges (`Canvas.canvas`, `ErDiagram`) now avoid crossing other edges' end markers when placing vertical channels and detour legs and when spreading lanes, where a clear position of the same shape is free.

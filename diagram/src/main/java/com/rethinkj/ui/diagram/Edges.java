@@ -54,7 +54,7 @@ final class Edges {
   private static final float BEYOND_FOOT = 1.5f;
   private static final float CIRCLE = 1.75f;
   private static final float CIRCLE_RADIUS = 0.35f;
-  private static final float SPREAD = 0.5f; // half a bar's or crow's foot's height
+  static final float SPREAD = 0.5f; // half a bar's or crow's foot's height
   private static final float REACH = CIRCLE + CIRCLE_RADIUS; // the farthest a marker reaches
   // How far from its corner the middle of a bend lies along either run, in its radii.
   private static final float HALF_BEND = (float) (1 - Math.sqrt(0.5));
