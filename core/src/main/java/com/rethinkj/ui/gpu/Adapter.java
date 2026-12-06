@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 import com.rethinkj.ui.gpu.Structs.CallbackInfo;
 import com.rethinkj.ui.gpu.Structs.DeviceDescriptor;
+import com.rethinkj.ui.gpu.Structs.DeviceExtras;
 import com.rethinkj.ui.gpu.Structs.UncapturedErrorCallbackInfo;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -110,7 +111,10 @@ public final class Adapter extends GpuObject {
     Callbacks.Request request = new Callbacks.Request();
     long requestId = Callbacks.register(request);
     try (Arena arena = Arena.ofConfined()) {
+      MemorySegment extras = DeviceExtras.allocate(arena);
+      extras.set(JAVA_INT, DeviceExtras.MEMORY_HINTS, Wgpu.MEMORY_HINTS_MEMORY_USAGE);
       MemorySegment descriptor = arena.allocate(DeviceDescriptor.LAYOUT);
+      descriptor.set(ADDRESS, DeviceDescriptor.NEXT_IN_CHAIN, extras);
       Structs.string(descriptor, DeviceDescriptor.LABEL, label, arena);
       Structs.string(descriptor, DeviceDescriptor.DEFAULT_QUEUE_LABEL, label + " queue", arena);
       CallbackInfo.set(
