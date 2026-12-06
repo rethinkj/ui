@@ -529,7 +529,7 @@ final class GridFind {
         || value.isEmpty()) {
       return null;
     }
-    String shown = DataGrid.oneLine(value);
+    String shown = DataGrid.shown(value);
     long deadline = Search.deadline(1);
     try {
       if (!Search.hasMatch(f.pattern, shown, deadline)) {
@@ -578,7 +578,7 @@ final class GridFind {
     String raw = b.columns.get(column).cell().apply(row);
     try {
       return raw != null
-          && Search.hasMatch(f.pattern, DataGrid.oneLine(raw), Search.deadline(Find.SYNC_MILLIS));
+          && Search.hasMatch(f.pattern, DataGrid.shown(raw), Search.deadline(Find.SYNC_MILLIS));
     } catch (Search.Stopped _) {
       return true; // too slow to tell: as the scan found it
     }
@@ -657,7 +657,7 @@ final class GridFind {
         String raw = columns.get(c).cell().apply(r);
         boolean hit = false;
         if (raw != null && !raw.isEmpty()) {
-          String text = DataGrid.oneLine(raw);
+          String text = DataGrid.shown(raw);
           try {
             hit = Search.hasMatch(pattern, text, deadline);
           } catch (Search.Stopped _) {
@@ -733,7 +733,7 @@ final class GridFind {
       String raw = columns.get(c).cell().apply(r);
       boolean hit = false;
       if (raw != null && !raw.isEmpty()) {
-        String text = DataGrid.oneLine(raw);
+        String text = DataGrid.shown(raw);
         try {
           hit = Search.hasMatch(pattern, text, deadline);
         } catch (Search.Stopped _) {
@@ -919,7 +919,7 @@ final class GridFind {
       try {
         hit = raw != null
             && !raw.isEmpty()
-            && Search.hasMatch(f.pattern, DataGrid.oneLine(raw), deadline);
+            && Search.hasMatch(f.pattern, DataGrid.shown(raw), deadline);
       } catch (Search.Stopped _) {
         if (checked > 1) {
           return false; // this cell again in the next slice

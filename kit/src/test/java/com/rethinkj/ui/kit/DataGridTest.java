@@ -15,6 +15,7 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Scrollbars;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.Text;
 import com.rethinkj.ui.kit.Button.Variant;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -390,6 +392,37 @@ class DataGridTest {
     app.frame();
     assertEquals(0, selection.row());
     assertEquals(beforeAppSelect + 3, selectCalls[0]);
+
+    // Cursor row, its neighbors, and rows above all gone: lands on the next surviving row.
+    selection.select(6, 0);
+    app.invalidate();
+    app.frame();
+    int beforeVanish = selectCalls[0];
+    long nextSurviving = keys.get(9);
+    app.post(() -> {}); // a build that lays out no rows comes first
+    app.post(() -> {
+      keys.subList(5, 9).clear(); // row-1, cursor, row+1, and one more after it
+      keys.subList(0, 2).clear(); // two rows above, shifting the old index past nextSurviving
+    });
+    app.frame();
+    assertEquals(3, selection.row(), "next surviving row, not the old index");
+    assertEquals(nextSurviving, keys.get(selection.row()));
+    assertEquals(beforeVanish + 1, selectCalls[0]);
+
+    // Cursor row and every row after it gone while rows are added above: lands on the last row.
+    keys.subList(8, keys.size()).clear();
+    selection.select(4, 0);
+    app.invalidate();
+    app.frame();
+    long lastRemaining = keys.get(2);
+    keys.subList(3, 8).clear(); // row-1, cursor, and every row after it
+    for (long k = 4000L; k < 4006L; k++) {
+      keys.add(0, k);
+    }
+    app.invalidate();
+    app.frame();
+    assertEquals(keys.size() - 1, selection.row(), "last row when no row after the cursor is left");
+    assertEquals(lastRemaining, keys.get(selection.row()));
   }
 
   @Test
@@ -1054,5 +1087,55 @@ class DataGridTest {
     El pill = nullCell.children().getFirst();
     assertEquals(T.badge().neutral().soft(), pill.fill());
     assertEquals("NULL", pill.children().getFirst().text().string());
+  }
+
+  @Test
+  void longCellTextIsBoundedForDisplayFitAndTooltipWhileCopyKeepsItWhole() throws IOException {
+    String huge = "x".repeat(16_000_000);
+    String multiline = "a\n" + "b".repeat(DataGrid.SHOWN);
+    String pair = "a".repeat(DataGrid.SHOWN - 1) + "\uD83D\uDE00";
+    float[] widths = {120};
+    DataGrid.Fit fit = new DataGrid.Fit();
+    IntFunction<String> cell = r -> switch (r) {
+      case 0 -> huge;
+      case 1 -> multiline;
+      default -> pair;
+    };
+    App<Object> app = new App<>(
+        new Object(),
+        s -> Theme.CURRENT.with(
+            T,
+            () -> DataGrid.dataGrid(
+                    List.of(new DataGrid.Column("value", widths[0], DataGrid.DataType.TEXT, cell)),
+                    3,
+                    DataGrid.options().fitColumns(fit).onResize((c, w) -> widths[c] = w))
+                .key("grid")
+                .size(560, 240)));
+    run(app, "frame\nframe\nmove #cell-0-0\nframe\nadvance 0.5\nframe");
+
+    assertEquals(T.grid().maxColumn(), widths[0]);
+    El cell0 = find(app, "cell-0-0");
+    String shown0 = cell0.children().getFirst().text().string();
+    assertTrue(shown0.length() <= DataGrid.SHOWN, "" + shown0.length());
+    assertEquals(
+        "x".repeat(DataGrid.SHOWN) + Text.ELLIPSIS, cell0.overlays().getFirst().label());
+
+    El cell1 = find(app, "cell-1-0");
+    String shown1 = cell1.children().getFirst().text().string();
+    assertEquals(DataGrid.SHOWN, shown1.length());
+    assertTrue(shown1.startsWith("a" + DataGrid.LINE_BREAK), shown1);
+    run(app, "move #cell-1-0\nframe\nadvance 0.5\nframe");
+    assertEquals(
+        multiline.substring(0, DataGrid.SHOWN) + Text.ELLIPSIS,
+        find(app, "cell-1-0").overlays().getFirst().label());
+
+    String shownPair = find(app, "cell-2-0").children().getFirst().text().string();
+    assertEquals(DataGrid.SHOWN - 1, shownPair.length());
+    assertFalse(Character.isHighSurrogate(shownPair.charAt(shownPair.length() - 1)));
+
+    List<DataGrid.Column> columns =
+        List.of(new DataGrid.Column("value", 120, DataGrid.DataType.TEXT, cell));
+    String copied = DataGrid.copyText(columns, List.of(new DataGrid.Range(0, 0, 0, 0)), false, "");
+    assertEquals(huge, copied);
   }
 }

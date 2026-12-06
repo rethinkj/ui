@@ -392,12 +392,15 @@ final class Stroker {
       }
       double offset = ((rawOffset % period) + period) % period;
       int dashIdx = 0;
-      while (offset >= pattern[dashIdx]) {
+      // Tolerance: an offset of a whole period, e.g. from percentages, may round into the gap.
+      while (offset >= pattern[dashIdx] - 1e-9) {
         offset -= pattern[dashIdx];
         dashIdx = (dashIdx + 1) % pattern.length;
       }
       double remaining = pattern[dashIdx] - offset;
       boolean drawing = (dashIdx % 2) == 0;
+      boolean startedDrawing = drawing;
+      int firstDashIndex = result.size();
       Path.DoubleList cur = drawing ? new Path.DoubleList() : null;
       if (cur != null) {
         cur.add(pts[0], pts[1]);
@@ -437,7 +440,20 @@ final class Stroker {
         }
       }
       if (cur != null && cur.size() >= 2) {
-        result.add(new Path.Subpath(cur.toArray(), false));
+        if (sub.closed() && startedDrawing) {
+          if (result.size() == firstDashIndex) {
+            result.add(sub);
+          } else {
+            double[] last = cur.toArray();
+            double[] first = result.get(firstDashIndex).points();
+            double[] merged = new double[last.length + first.length - 2];
+            System.arraycopy(last, 0, merged, 0, last.length);
+            System.arraycopy(first, 2, merged, last.length, first.length - 2);
+            result.set(firstDashIndex, new Path.Subpath(merged, false));
+          }
+        } else {
+          result.add(new Path.Subpath(cur.toArray(), false));
+        }
       }
     }
     return result;

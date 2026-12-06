@@ -1089,7 +1089,7 @@ final class GridEdit {
         .fontSize(style.size())
         .color(theme.text().primary())
         .placeholder(
-            sel.edit.draft == null ? nullText(b) : DataGrid.oneLine(sel.edit.draft),
+            sel.edit.draft == null ? nullText(b) : DataGrid.shown(sel.edit.draft),
             theme.text().muted())
         .selectionColor(theme.accent().selection())
         .hFull()
@@ -1120,7 +1120,7 @@ final class GridEdit {
     El shown = DataGrid.text(
         theme,
         c.mono(),
-        draft == null ? nullText(b) : DataGrid.oneLine(draft),
+        draft == null ? nullText(b) : DataGrid.shown(draft),
         draft == null ? theme.text().muted() : theme.text().primary());
     return box.child(c.align() == DataGrid.Align.RIGHT ? shown : shown.grow(1));
   }
