@@ -412,6 +412,7 @@ class MenuBarTest {
     assertEquals(0, MenuBar.mnemonic("&File"));
     assertEquals("Save & close", MenuBar.text("Save && &close"));
     assertEquals(7, MenuBar.mnemonic("Save && &close"));
+    assertEquals("Fish & chips &", MenuBar.text("Fish && &chips &&"));
     assertEquals(-1, MenuBar.mnemonic("Tools"));
   }
 
@@ -585,5 +586,27 @@ class MenuBarTest {
         List.of(Menu.submenu("&File", List.of(Menu.item("Find", () -> {}).shortcut(Key.ALT, "F"))));
     assertThrows(
         IllegalArgumentException.class, () -> MenuBar.button(new MenuBar.State(), conflict));
+  }
+
+  @Test
+  void buttonMnemonicOpensATitleBelowTheWindowsEdgeIntoView() throws IOException {
+    MenuBar.State bar = new MenuBar.State();
+    List<Menu.Item> menus = new ArrayList<>();
+    for (char letter = 'A'; letter <= 'S'; letter++) {
+      menus.add(Menu.submenu("&" + letter, List.of(Menu.item("Item", () -> {}))));
+    }
+    menus.add(Menu.submenu("&Window", List.of(Menu.item("Split", () -> {}))));
+    App<Object> app = new App<>(
+        new Object(),
+        s -> col()
+            .onKey(MenuBar.keys(bar, menus))
+            .onKeyUp(MenuBar.keysUp(bar, menus))
+            .child(MenuBar.button(bar, menus)));
+    for (String keys : List.of("key W alt", "key F10\nframe\nkey W")) {
+      run(app, "frame\n" + keys + "\nframe\nframe\n");
+      assertEquals(19, bar.open(), keys);
+      assertEquals("submenu", app.focused().key(), keys + ": the submenu shows and has the keys");
+      bar.close();
+    }
   }
 }

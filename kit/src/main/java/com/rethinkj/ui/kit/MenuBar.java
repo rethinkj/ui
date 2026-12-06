@@ -467,7 +467,7 @@ public final class MenuBar {
 
   /** The text of a title without its ampersands. */
   static String text(String label) {
-    return label.replaceAll("&(.)", "$1").replaceAll("&$", "");
+    return label.replaceAll("&(.)|&$", "$1"); // in one pass, so that "&&" at the end stays "&"
   }
 
   /** Where the mnemonic of a title is in its text, -1 for none. */

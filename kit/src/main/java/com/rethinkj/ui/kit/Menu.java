@@ -13,6 +13,7 @@ import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -388,7 +389,9 @@ public final class Menu {
     private float y = Float.NaN;
     private int[] lit = {-1, -1, -1, -1}; // per level, from the menu: the highlighted item
     private int[] sub = {-1, -1, -1, -1}; // per level: the item whose submenu is open
-    private int revealing = -1; // the level whose highlight a key moved, until its panel shows it
+    // The levels whose highlight a key moved, until their panels show it: an item and its submenu
+    // can both wait at once, as when Alt with a mnemonic opens a title far down a menu.
+    private final BitSet revealing = new BitSet();
     private int opening; // a key opens the menu: 1 highlights its first item, -1 its last
     private int keyed = -1; // the level whose highlight a key moved last, until the pointer does
     private Side opens = Side.BOTTOM;
@@ -483,7 +486,7 @@ public final class Menu {
     /** Highlights an item as a key does, which also scrolls it into view. */
     void highlightByKey(int level, int item) {
       highlight(level, item);
-      revealing = level;
+      revealing.set(level);
       keyed = level;
     }
 
@@ -509,10 +512,10 @@ public final class Menu {
 
     /** The item a key highlighted at this level, once, for its panel to keep in view; else -1. */
     int takeReveal(int level) {
-      if (revealing != level) {
+      if (!revealing.get(level)) {
         return -1;
       }
-      revealing = -1;
+      revealing.clear(level);
       return active(level);
     }
 

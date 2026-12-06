@@ -23,7 +23,7 @@ Javadoc: [`MenuBar`](/api/com/rethinkj/ui/kit/MenuBar.html), [`MenuBar.State`](/
 ## Interaction
 
 - Click a title to open or close its menu; while open, hovering another title switches directly to that menu.
-- Press and release **Alt** (or press **F10**) to focus the menu bar, navigate with **Left/Right/Home/End**, open with **Enter/Space/ArrowDown** (or **ArrowUp** to highlight the last enabled item), or press a mnemonic letter.
+- Press and release **Alt** (or press **F10**) to focus the menu bar, navigate with **Left/Right/Home/End**, open with **Enter/Space/ArrowDown** (or **ArrowUp** to highlight the last item), or press a mnemonic letter.
 - **Alt+\<letter\>** opens that menu from anywhere in the window.
 - Inside an open menu, **Left/Right** moves between top-level menus, and **Escape** closes one level at a time and restores focus to your previous element (such as an editor).
 
@@ -50,7 +50,7 @@ For a compact [TitleBar](/docs/components/title-bar), `MenuBar.button(state, men
 ```text file="examples/src/test/resources/golden/docs/menu-bar/open.tree.txt" start="#menubar" count="4"
 ```
 
-`MenuBar.button` is `#menubar role=button` (`label="Main menu"`, `expanded` or `expanded=false`) with the titles dropdown and open submenu as overlays:
+`MenuBar.button` is `#menubar role=button` (`label="Main menu"`, and `expanded` or `expanded=false` while a title can open) with the titles dropdown and open submenu as overlays:
 
 ```text file="examples/src/test/resources/golden/docs/title-bar-compact/file.tree.txt" start="overlay bottom start gap 2 on #menubar" count="18"
 ```
