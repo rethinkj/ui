@@ -18,6 +18,29 @@ final class Rasterizer {
   }
 
   private static final double[] LINEAR = new double[256];
+  private static final double[] EMPTY_POINTS = new double[0];
+  private static final double RECT_EPS = 1e-9;
+
+  private record Rect(double minX, double minY, double maxX, double maxY) {
+    boolean isEmpty() {
+      return !(minX < maxX && minY < maxY);
+    }
+
+    Rect intersect(Rect other) {
+      return new Rect(
+          Math.max(minX, other.minX),
+          Math.max(minY, other.minY),
+          Math.min(maxX, other.maxX),
+          Math.min(maxY, other.maxY));
+    }
+  }
+
+  @SuppressWarnings("java:S6218") // never compared or hashed
+  private record Clip(Rect rect, double[] mask) {
+    boolean isEmpty() {
+      return rect != null && rect.isEmpty();
+    }
+  }
 
   static {
     for (int i = 0; i < 256; i++) {
@@ -52,14 +75,16 @@ final class Rasterizer {
       Transform rootTransform,
       int currentColor,
       boolean monochrome,
-      double[] clipMask,
+      Clip clip,
       double[] target) {
     for (Svg.Node node : nodes) {
       switch (node) {
         case Svg.Group group -> {
           Transform groupTransform = rootTransform.multiply(group.transform());
-          double[] nextClip =
-              combineClip(clipMask, group.clipPaths(), rootTransform, group.transform());
+          Clip nextClip = combineClip(clip, group.clipPaths(), rootTransform, group.transform());
+          if (nextClip != null && nextClip.isEmpty()) {
+            continue;
+          }
           if (group.opacity() >= 0.9999) {
             renderNodes(
                 group.children(), groupTransform, currentColor, monochrome, nextClip, target);
@@ -71,7 +96,7 @@ final class Rasterizer {
           }
         }
         case Svg.Shape shape ->
-          renderShape(shape, rootTransform, currentColor, monochrome, clipMask, target);
+          renderShape(shape, rootTransform, currentColor, monochrome, clip, target);
       }
     }
   }
@@ -81,9 +106,13 @@ final class Rasterizer {
       Transform rootTransform,
       int currentColor,
       boolean monochrome,
-      double[] parentClip,
+      Clip parentClip,
       double[] target) {
     if (shape.opacity() <= 0 || shape.path().isEmpty()) {
+      return;
+    }
+    Clip clip = combineClip(parentClip, shape.clipPaths(), rootTransform, shape.transform());
+    if (clip != null && clip.isEmpty()) {
       return;
     }
     // A shape with both paints and an opacity is drawn whole into a layer, then faded once.
@@ -92,14 +121,12 @@ final class Rasterizer {
     double[] into = layered ? new double[target.length] : target;
     double elementOpacity = layered ? 1 : shape.opacity();
     Transform full = rootTransform.multiply(shape.transform());
-    double[] clipMask =
-        combineClip(parentClip, shape.clipPaths(), rootTransform, shape.transform());
     double maxScale = Math.max(1e-3, full.maxScale());
 
     if (!shape.fill().isNone() && shape.fillOpacity() > 0) {
       Paint paint = monochrome ? Paint.CURRENT_COLOR : shape.fill();
       List<Path.Subpath> subs = shape.path().flatten(full, 0.15);
-      double[] cov = rasterizeCoverage(subs, shape.fillRule(), clipMask);
+      double[] cov = rasterizeCoverage(subs, shape.fillRule(), clip);
       blendPaint(
           into,
           cov,
@@ -122,7 +149,7 @@ final class Rasterizer {
           shape.dashArray(),
           shape.dashOffset(),
           full);
-      double[] cov = rasterizeCoverage(strokeSubs, FillRule.NONZERO, clipMask);
+      double[] cov = rasterizeCoverage(strokeSubs, FillRule.NONZERO, clip);
       blendPaint(
           into,
           cov,
@@ -142,39 +169,117 @@ final class Rasterizer {
     return paint instanceof Paint.Solid solid ? (solid.argb() >>> 24) / 255.0 : 1;
   }
 
-  private double[] combineClip(
-      double[] existing,
+  private Clip combineClip(
+      Clip existing,
       List<Svg.ClipItem> clipPaths,
       Transform rootTransform,
       Transform ownerTransform) {
     if (clipPaths.isEmpty()) {
       return existing;
     }
+    Transform base = rootTransform.multiply(ownerTransform);
+    if (clipPaths.size() == 1) {
+      Svg.ClipItem item = clipPaths.getFirst();
+      List<Path.Subpath> subs = item.path().flatten(base.multiply(item.transform()), 0.15);
+      Rect rect = asAxisAlignedRect(subs);
+      if (rect != null) {
+        Rect combined =
+            existing != null && existing.rect() != null ? existing.rect().intersect(rect) : rect;
+        return new Clip(combined, existing != null ? existing.mask() : null);
+      }
+      return combineMask(existing, rasterizeCoverage(subs, item.fillRule(), null));
+    }
     double[] mask = new double[width * height];
     for (Svg.ClipItem item : clipPaths) {
-      Transform t = rootTransform.multiply(ownerTransform).multiply(item.transform());
-      List<Path.Subpath> subs = item.path().flatten(t, 0.15);
+      List<Path.Subpath> subs = item.path().flatten(base.multiply(item.transform()), 0.15);
       double[] cov = rasterizeCoverage(subs, item.fillRule(), null);
       for (int i = 0; i < mask.length; i++) {
         mask[i] = Math.max(mask[i], cov[i]);
       }
     }
-    if (existing != null) {
+    return combineMask(existing, mask);
+  }
+
+  private static Clip combineMask(Clip existing, double[] mask) {
+    if (existing != null && existing.mask() != null) {
+      double[] prev = existing.mask();
       for (int i = 0; i < mask.length; i++) {
-        mask[i] *= existing[i];
+        mask[i] *= prev[i];
       }
     }
-    return mask;
+    return new Clip(existing != null ? existing.rect() : null, mask);
+  }
+
+  /**
+   * Returns the pixel-space bounds if {@code subs} is a single axis-aligned rectangle of four
+   * distinct corners with horizontal and vertical edges, or {@code null} otherwise.
+   */
+  private static Rect asAxisAlignedRect(List<Path.Subpath> subs) {
+    if (subs.size() != 1) {
+      return null;
+    }
+    double[] raw = subs.getFirst().points();
+    int rawCount = raw.length / 2;
+    if (rawCount < 4) {
+      return null;
+    }
+    double[] xs = new double[4];
+    double[] ys = new double[4];
+    int count = 0;
+    for (int i = 0; i < rawCount; i++) {
+      double x = raw[i * 2];
+      double y = raw[i * 2 + 1];
+      if (count > 0
+          && Math.abs(x - xs[count - 1]) <= RECT_EPS
+          && Math.abs(y - ys[count - 1]) <= RECT_EPS) {
+        continue;
+      }
+      if (count == 4) {
+        if (i == rawCount - 1
+            && Math.abs(x - xs[0]) <= RECT_EPS
+            && Math.abs(y - ys[0]) <= RECT_EPS) {
+          break;
+        }
+        return null;
+      }
+      xs[count] = x;
+      ys[count] = y;
+      count++;
+    }
+    if (count != 4
+        || (Math.abs(xs[3] - xs[0]) <= RECT_EPS && Math.abs(ys[3] - ys[0]) <= RECT_EPS)) {
+      return null;
+    }
+    boolean prevHoriz = false;
+    for (int i = 0; i < 4; i++) {
+      int j = (i + 1) & 3;
+      double dx = Math.abs(xs[j] - xs[i]);
+      double dy = Math.abs(ys[j] - ys[i]);
+      boolean horiz = dy <= RECT_EPS && dx > RECT_EPS;
+      boolean vert = dx <= RECT_EPS && dy > RECT_EPS;
+      if (!horiz && !vert) {
+        return null;
+      }
+      if (i > 0 && horiz == prevHoriz) {
+        return null;
+      }
+      prevHoriz = horiz;
+    }
+    double minX = Math.min(Math.min(xs[0], xs[1]), Math.min(xs[2], xs[3]));
+    double maxX = Math.max(Math.max(xs[0], xs[1]), Math.max(xs[2], xs[3]));
+    double minY = Math.min(Math.min(ys[0], ys[1]), Math.min(ys[2], ys[3]));
+    double maxY = Math.max(Math.max(ys[0], ys[1]), Math.max(ys[2], ys[3]));
+    return new Rect(minX, minY, maxX, maxY);
   }
 
   /** Analytical scanline area coverage for closed polygons (open subpaths are closed implicitly). */
-  private double[] rasterizeCoverage(
-      List<Path.Subpath> subpaths, FillRule fillRule, double[] clipMask) {
+  private double[] rasterizeCoverage(List<Path.Subpath> subpaths, FillRule fillRule, Clip clip) {
     Arrays.fill(area, 0.0);
     Arrays.fill(cover, 0.0);
     Arrays.fill(rowInitCover, 0.0);
+    Rect clipRect = clip != null ? clip.rect() : null;
     for (Path.Subpath sub : subpaths) {
-      double[] pts = sub.points();
+      double[] pts = clipRect != null ? clipToRect(sub.points(), clipRect) : sub.points();
       int n = pts.length / 2;
       if (n < 2) {
         continue;
@@ -185,19 +290,28 @@ final class Rasterizer {
       }
     }
     double[] out = new double[width * height];
+    double[] clipMask = clip != null ? clip.mask() : null;
     for (int py = 0; py < height; py++) {
       double running = rowInitCover[py];
       int row = py * width;
+      double insideY = clipRect != null ? overlap(py, clipRect.minY(), clipRect.maxY()) : 1.0;
       for (int px = 0; px < width; px++) {
         int idx = row + px;
         double val = running + area[idx];
         running += cover[idx];
+        // The fill rule applies to the winding over the part of the pixel inside the clip.
+        double inside =
+            clipRect != null ? insideY * overlap(px, clipRect.minX(), clipRect.maxX()) : 1.0;
+        if (inside <= 0) {
+          continue;
+        }
+        double winding = Math.abs(val) / inside;
         double c;
         if (fillRule == FillRule.NONZERO) {
-          c = Math.min(1.0, Math.abs(val));
+          c = Math.min(1.0, winding) * inside;
         } else {
-          double m = Math.abs(val) % 2.0;
-          c = m > 1.0 ? 2.0 - m : m;
+          double m = winding % 2.0;
+          c = (m > 1.0 ? 2.0 - m : m) * inside;
         }
         if (clipMask != null) {
           c *= clipMask[idx];
@@ -206,6 +320,96 @@ final class Rasterizer {
       }
     }
     return out;
+  }
+
+  /** The length of pixel {@code [p, p + 1]} that lies within {@code [min, max]}. */
+  private static double overlap(int p, double min, double max) {
+    return Math.clamp(Math.min(p + 1.0, max) - Math.max(p, min), 0.0, 1.0);
+  }
+
+  /** Clips a closed polygon (flat x, y pairs) to {@code rect} using Sutherland-Hodgman. */
+  private static double[] clipToRect(double[] pts, Rect rect) {
+    int n = pts.length / 2;
+    if (n < 3) {
+      return EMPTY_POINTS;
+    }
+    double minX = pts[0];
+    double maxX = pts[0];
+    double minY = pts[1];
+    double maxY = pts[1];
+    for (int i = 2; i < n * 2; i += 2) {
+      double x = pts[i];
+      double y = pts[i + 1];
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+    if (maxX <= rect.minX() || minX >= rect.maxX() || maxY <= rect.minY() || minY >= rect.maxY()) {
+      return EMPTY_POINTS;
+    }
+    if (minX >= rect.minX() && maxX <= rect.maxX() && minY >= rect.minY() && maxY <= rect.maxY()) {
+      return pts;
+    }
+    double[] cur = pts;
+    if (minX < rect.minX()) {
+      cur = clipHalfPlane(cur, 0, rect.minX());
+    }
+    if (cur.length >= 6 && maxX > rect.maxX()) {
+      cur = clipHalfPlane(cur, 1, rect.maxX());
+    }
+    if (cur.length >= 6 && minY < rect.minY()) {
+      cur = clipHalfPlane(cur, 2, rect.minY());
+    }
+    if (cur.length >= 6 && maxY > rect.maxY()) {
+      cur = clipHalfPlane(cur, 3, rect.maxY());
+    }
+    return cur;
+  }
+
+  private static double[] clipHalfPlane(double[] pts, int side, double bound) {
+    int n = pts.length / 2;
+    Path.DoubleList out = new Path.DoubleList();
+    double ax = pts[(n - 1) * 2];
+    double ay = pts[(n - 1) * 2 + 1];
+    boolean aIn = isInside(ax, ay, side, bound);
+    for (int i = 0; i < n; i++) {
+      double bx = pts[i * 2];
+      double by = pts[i * 2 + 1];
+      boolean bIn = isInside(bx, by, side, bound);
+      if (bIn) {
+        if (!aIn) {
+          addIntersection(out, ax, ay, bx, by, side, bound);
+        }
+        out.add(bx, by);
+      } else if (aIn) {
+        addIntersection(out, ax, ay, bx, by, side, bound);
+      }
+      ax = bx;
+      ay = by;
+      aIn = bIn;
+    }
+    return out.toArray();
+  }
+
+  private static boolean isInside(double x, double y, int side, double bound) {
+    return switch (side) {
+      case 0 -> x >= bound;
+      case 1 -> x <= bound;
+      case 2 -> y >= bound;
+      default -> y <= bound;
+    };
+  }
+
+  private static void addIntersection(
+      Path.DoubleList out, double ax, double ay, double bx, double by, int side, double bound) {
+    if (side <= 1) {
+      double t = (bound - ax) / (bx - ax);
+      out.add(bound, ay + t * (by - ay));
+    } else {
+      double t = (bound - ay) / (by - ay);
+      out.add(ax + t * (bx - ax), bound);
+    }
   }
 
   private void addEdge(double x0, double y0, double x1, double y1) {

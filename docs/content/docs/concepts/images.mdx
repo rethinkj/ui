@@ -54,7 +54,7 @@ The optional `rethinkj-ui-svg` module provides [`Svg`](/api/com/rethinkj/ui/svg/
 
 - Parse an SVG with `Svg.parse(byte[])` or `Svg.parse(String)` (store the parsed `Svg` in state, never parse inside your view).
 - Call `svg.monochrome()` on single-color icons that hardcode a color (like `#212121`) so every non-transparent fill and stroke uses `currentColor` and inherits `El.color(argb)`. It returns the same cached instance on repeated calls.
-- **Supported SVG features:** `viewBox`, `<path>` (including elliptical arcs), `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<g>`, `<defs>`, `<symbol>`, `<use>`, `<clipPath>`, `<linearGradient>`, `<radialGradient>`, `transform`, inline and `<style>` CSS, `fill`, `stroke` (width, caps, joins, miter limit, dash arrays), `opacity`, and `currentColor`.
+- **Supported SVG features:** `viewBox`, `<path>` (including elliptical arcs), `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<g>`, `<defs>`, `<symbol>`, `<use>`, `<clipPath>`, `<linearGradient>`, `<radialGradient>`, `transform`, inline and `<style>` CSS, `fill`, `stroke` (width, caps, joins, miter limit, dash arrays), `opacity`, `currentColor`, and percentage lengths.
 
 ## GPU memory limit
 

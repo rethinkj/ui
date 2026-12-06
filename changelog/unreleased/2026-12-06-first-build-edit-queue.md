@@ -1,0 +1,1 @@
+- `FieldState.replace` and `replaceSelection` edits asked before a field's first build now behave as for an attached field in two rare cases: `onSelect` hears the selection after each edit before the next one runs, and once an edit's `onEdit` hides its own field, the edits still waiting and those asked while it is hidden are dropped instead of running when it comes back.

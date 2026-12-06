@@ -1015,4 +1015,185 @@ class FieldDragTest {
     assertEquals(14, extended.size(), "row 1 cols 0..7 + row 2 cols 0..5: " + extended);
     assertEquals(lines.get(0), extended.get(0), "anchor offset in unbuilt col 0 preserved");
   }
+
+  /**
+   * A list in a row of a list that builds its columns sideways counts all its rows, built or not,
+   * as the scope's text does: a field after it and one in a row of it out of view both select.
+   */
+  @Test
+  void selectionScopeCountsNestedListInSpansListRow() {
+    float rowHeight = 96;
+    App<Object> app = new App<>(
+        new Object(),
+        state -> row()
+            .key("area")
+            .scrollBoth()
+            .selectionScope()
+            .w(200)
+            .h(160)
+            .child(col()
+                .w(1600)
+                .h(160)
+                .child(col().key("list").grow(1).minSize(0, 0).rows(3, rowHeight, (i, from, to) -> {
+                  El r = row().key("row-" + i);
+                  if (i != 1) {
+                    return from < 100 ? r.child(readOnly("outer " + i, "o-" + i).w(100)) : r;
+                  }
+                  if (from < 240) {
+                    r.child(readOnly("lead", "lead").w(100))
+                        .child(col()
+                            .key("inner-col")
+                            .w(140)
+                            .h(rowHeight)
+                            .child(col()
+                                .key("inner")
+                                .grow(1)
+                                .minSize(0, 0)
+                                .rows(
+                                    40,
+                                    24,
+                                    j -> readOnly("inner " + j, "in-" + j).w(140))));
+                  }
+                  if (to > 1400) {
+                    r.child(col().key("gap").w(from < 240 ? 1160 : 1400))
+                        .child(readOnly("tail value", "tail").w(140));
+                  }
+                  return r;
+                }))));
+    app.textRendering(TextRendering.LINUX);
+    app.resize(200, 160, 1);
+    app.frame();
+
+    assertNull(byKey(app.tree(), "in-30"), "trailing inner rows are not built");
+    assertNull(byKey(app.tree(), "tail"), "the field after the inner list lies sideways out");
+
+    El scope = byKey(app.tree(), "area");
+    String all = app.scopeText(scope);
+    assertTrue(all.contains("lead\ninner 0\n"), all);
+    assertTrue(all.contains("inner 39\ntail value"), all);
+
+    int tailAt = all.indexOf("tail value");
+    app.select(scope, tailAt + 10, tailAt + 5); // "value"
+    app.frame();
+    assertNull(byKey(app.tree(), "in-0"), "the inner list scrolled sideways out");
+    assertEquals("value", byKey(app.tree(), "tail").editor().selectedText());
+    app.keyDown(new Key("C", Key.CONTROL, false));
+    app.frame();
+    assertEquals("value", app.clipboard().read());
+
+    int innerAt = all.indexOf("inner 30\n");
+    app.select(byKey(app.tree(), "area"), innerAt + 8, innerAt + 6); // "30"
+    app.frame();
+    assertEquals("30", byKey(app.tree(), "in-30").editor().selectedText());
+    app.keyDown(new Key("C", Key.CONTROL, false));
+    app.frame();
+    assertEquals("30", app.clipboard().read());
+  }
+
+  /**
+   * A nested spans list inside a row of a non-spans list keeps whole-width ordinals and resolves
+   * built cells to their attached instances for highlighting, copying and attach-time selection.
+   */
+  @Test
+  void selectionScopeResolvesBuiltCellInNestedSpansList() {
+    int cols = 8;
+    float colWidth = 100;
+    float innerRowHeight = 24;
+    RowHeights outer = new RowHeights(i -> i == 1 ? 120 : 28);
+    App<Object> app = new App<>(
+        new Object(),
+        state -> col()
+            .wFull()
+            .hFull()
+            .child(col()
+                .key("scope")
+                .selectionScope()
+                .grow(1)
+                .minSize(0, 0)
+                .child(col()
+                    .key("list")
+                    .grow(1)
+                    .minSize(0, 0)
+                    .rows(
+                        3,
+                        outer,
+                        i -> i == 1
+                            ? col()
+                                .key("outer-1")
+                                .children(
+                                    readOnly("head", "head"),
+                                    row()
+                                        .key("inner-area")
+                                        .scrollBoth()
+                                        .w(220)
+                                        .h(72)
+                                        .child(col()
+                                            .w(cols * colWidth)
+                                            .h(72)
+                                            .child(col()
+                                                .key("inner")
+                                                .grow(1)
+                                                .minSize(0, 0)
+                                                .rows(3, innerRowHeight, (r, from, to) -> {
+                                                  El rowEl = row().key("irow-" + r);
+                                                  int first = cols;
+                                                  int last = -1;
+                                                  for (int c = 0; c < cols; c++) {
+                                                    float left = c * colWidth;
+                                                    if (left + colWidth > from && left < to) {
+                                                      first = Math.min(first, c);
+                                                      last = c;
+                                                    }
+                                                  }
+                                                  if (first < cols) {
+                                                    rowEl.padding(0, 0, 0, first * colWidth);
+                                                    for (int c = first; c <= last; c++) {
+                                                      rowEl.child(
+                                                          El.text("R" + r + "C" + c + " text")
+                                                              .editable(v -> {})
+                                                              .readOnly()
+                                                              .key("cell-" + r + "-" + c)
+                                                              .w(colWidth)
+                                                              .h(innerRowHeight));
+                                                    }
+                                                  }
+                                                  return rowEl;
+                                                }))),
+                                    readOnly("after", "after"))
+                            : readOnly("outer " + i, "o-" + i)))));
+    app.textRendering(TextRendering.LINUX);
+    app.resize(220, 200, 1);
+    app.frame();
+
+    assertNotNull(byKey(app.tree(), "cell-1-1"), "cell 1,1 is built");
+    assertNull(byKey(app.tree(), "cell-1-5"), "trailing columns are outside the initial span");
+
+    El scope = byKey(app.tree(), "scope");
+    String all = app.scopeText(scope);
+    assertTrue(all.contains("R0C7 text\nR1C0 text"), all);
+    assertTrue(all.contains("R2C7 text\nafter"), all);
+
+    int cellAt = all.indexOf("R1C1 text");
+    app.select(scope, cellAt + 9, cellAt + 5); // "text"
+    app.frame();
+    El cell = byKey(app.tree(), "cell-1-1");
+    assertNotNull(cell);
+    assertTrue(cell.editor().hasSelection(), "attached cell in inner spans list is highlighted");
+    assertEquals("text", cell.editor().selectedText());
+
+    app.keyDown(new Key("C", Key.CONTROL, false));
+    app.frame();
+    assertEquals("text", app.clipboard().read());
+
+    // Span across to an unbuilt column, then scroll the inner spans list sideways to attach it.
+    int endAt = all.indexOf("R1C5 text");
+    app.select(byKey(app.tree(), "scope"), cellAt + 5, endAt + 4); // "text" .. "R1C5"
+    app.frame();
+    app.wheel(100, 80, 480, 0);
+    app.frame();
+    El attached = byKey(app.tree(), "cell-1-5");
+    assertNotNull(attached, "column 5 scrolled into view and attached");
+    assertTrue(attached.editor().hasSelection(), "newly attached inner cell keeps selection");
+    assertEquals("R1C5", attached.editor().selectedText());
+  }
 }

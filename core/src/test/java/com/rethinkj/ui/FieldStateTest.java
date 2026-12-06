@@ -364,6 +364,97 @@ class FieldStateTest {
   }
 
   @Test
+  void firstBuildEditsTellOnSelectBetweenEachEdit() {
+    TextLibraries.assumeLoaded();
+    for (boolean attached : new boolean[] {true, false}) {
+      class Box {
+        final FieldState state = new FieldState();
+        String text = "original";
+        boolean open = attached;
+        int moves;
+      }
+      Box box = new Box();
+      App<Box> app = new App<>(box, b -> {
+        El root = col().wFull().hFull();
+        if (b.open) {
+          root.child(El.text(b.text)
+              .h(24)
+              .editable(value -> b.text = value)
+              .fieldState(b.state)
+              .onSelect((caret, anchor) -> {
+                int at = caret == 9 && b.moves == 0 ? 0 : caret == 0 && b.moves == 1 ? 2 : -1;
+                if (at >= 0) { // after A to 0, and from there, told again, to 2
+                  b.moves++;
+                  b.state.select(at, at);
+                }
+              }));
+        }
+        return root;
+      });
+      app.textRendering(TextRendering.LINUX);
+      app.resize(300, 100, 1);
+      app.frame();
+      box.state.replaceSelection("A");
+      box.state.replaceSelection("B");
+      if (!attached) {
+        box.open = true;
+        app.invalidate();
+      }
+      app.frame();
+      assertEquals("orBiginalA", box.text, "attached=" + attached);
+    }
+  }
+
+  @Test
+  void aFirstBuildEditThatHidesItsFieldEndsTheQueue() {
+    TextLibraries.assumeLoaded();
+    class Box {
+      final FieldState state = new FieldState();
+      String text = "a";
+      boolean open;
+    }
+    Box box = new Box();
+    App<Box> app = new App<>(box, b -> {
+      El root = col().wFull().hFull();
+      if (b.open) {
+        root.child(El.text(b.text)
+            .key("draft")
+            .h(24)
+            .editable(value -> {
+              b.text = value;
+              if (value.endsWith("!")) {
+                b.open = false; // hides its own field while another queued edit waits
+              }
+            })
+            .fieldState(b.state));
+      }
+      return root;
+    });
+    app.textRendering(TextRendering.LINUX);
+    app.resize(300, 100, 1);
+    app.frame();
+
+    box.state.replaceSelection("!");
+    box.state.replaceSelection("waiting");
+    box.open = true;
+    app.invalidate();
+    app.frame();
+    assertEquals("a!", box.text);
+    assertFalse(box.open);
+
+    box.state.replaceSelection("hidden");
+    app.frame();
+    box.open = true;
+    app.invalidate();
+    app.frame();
+    assertEquals("a!", box.text, "edits dropped once the field left the tree");
+
+    box.state.replaceSelection("back");
+    app.frame();
+    assertEquals("a!back", box.text);
+  }
+
+  @Test
   void aStringTheAppChangedMeanwhileEndsTheHistory() {
     TextLibraries.assumeLoaded();
     App<Model> app = started();
