@@ -23,10 +23,10 @@ import java.util.Set;
  *
  * <p>Supports standard icon SVGs: {@code viewBox}, {@code <path>} (all commands including
  * elliptical arcs), {@code <rect>}, {@code <circle>}, {@code <ellipse>}, {@code <line>}, {@code
- * <polyline>}, {@code <polygon>}, {@code <g>}, {@code <defs>}, {@code <symbol>}, {@code <use>},
- * {@code <clipPath>}, {@code <linearGradient>}, {@code <radialGradient>}, {@code transform}, inline
- * {@code style}, {@code fill}, {@code stroke} (width, caps, joins, miter limit, dash arrays),
- * {@code opacity}, {@code currentColor} and percentage lengths.
+ * <polyline>}, {@code <polygon>}, {@code <g>}, nested {@code <svg>}, {@code <defs>}, {@code
+ * <symbol>}, {@code <use>}, {@code <clipPath>}, {@code <linearGradient>}, {@code <radialGradient>},
+ * {@code transform}, inline {@code style}, {@code fill}, {@code stroke} (width, caps, joins, miter
+ * limit, dash arrays), {@code opacity}, {@code currentColor} and percentage lengths.
  *
  * <p>Keep a parsed {@code Svg} in your app's state and pass the same instance to {@code
  * El.vector(svg)} or {@code Icon.vector(svg, label)} so the atlas caches its rasterized bitmaps.
@@ -179,10 +179,10 @@ public final class Svg implements Vector {
   // ---- SVG document parser -----------------------------------------------------------------
 
   private record StyleState(
-      Paint fill,
+      String fill, // as specified: url(#...) resolves against the shape's viewport
       double fillOpacity,
       Rasterizer.FillRule fillRule,
-      Paint stroke,
+      String stroke, // as specified: url(#...) resolves against the shape's viewport
       double strokeOpacity,
       String strokeWidth, // as specified: a percentage resolves against the shape's viewport
       Stroker.Cap lineCap,
@@ -193,10 +193,10 @@ public final class Svg implements Vector {
       Integer color) {
 
     static final StyleState INITIAL = new StyleState(
-        Paint.BLACK,
+        "black",
         1.0,
         Rasterizer.FillRule.NONZERO,
-        Paint.NONE,
+        "none",
         1.0,
         "1",
         Stroker.Cap.BUTT,
@@ -219,7 +219,8 @@ public final class Svg implements Vector {
     private Map<String, Paint> gradients = new HashMap<>();
     private Map<String, ClipDef> clipPaths = new HashMap<>();
     private final Css css = new Css();
-    private double viewportWidth; // nearest viewport size: 100% for lengths and <use> of <symbol>
+    // Nearest viewport size: 100% for lengths and for a nested <svg> or <symbol>.
+    private double viewportWidth;
     private double viewportHeight;
     private boolean usesCurrentColor;
 
@@ -508,6 +509,9 @@ public final class Svg implements Vector {
       if ("none".equalsIgnoreCase(attrs.get("display"))) {
         return null;
       }
+      if (tag.equals("svg")) {
+        return parseViewport(elem, attrs, Map.of(), parentStyle, ancestors, activeUse);
+      }
       boolean hidden = "hidden".equalsIgnoreCase(attrs.get("visibility"))
           || "collapse".equalsIgnoreCase(attrs.get("visibility"));
       StyleState style = applyStyle(parentStyle, attrs);
@@ -515,14 +519,7 @@ public final class Svg implements Vector {
       double opacity = parseOpacity(attrs.get("opacity"), 1.0);
       String clipAttr = attrs.get("clip-path");
 
-      if (tag.equals("g") || tag.equals("svg") || tag.equals("a")) {
-        if (tag.equals("svg")) {
-          double x = length(attrs.get("x"), viewportWidth, 0);
-          double y = length(attrs.get("y"), viewportHeight, 0);
-          if (x != 0 || y != 0) {
-            transform = transform.multiply(Transform.translate(x, y));
-          }
-        }
+      if (tag.equals("g") || tag.equals("a")) {
         ancestors.add(elem);
         List<Node> children = parseChildren(elem, style, ancestors, activeUse);
         ancestors.removeLast();
@@ -549,8 +546,10 @@ public final class Svg implements Vector {
           ancestors.add(elem);
           Node referenced;
           try {
+            // A symbol's own display does not hide its instance: SVG 2 renders it as inline.
             referenced = target.tag().equals("symbol")
-                ? parseSymbol(target, attrs, style, ancestors, activeUse)
+                ? parseViewport(
+                    target, mergedAttrs(target, ancestors), attrs, style, ancestors, activeUse)
                 : parseNode(target, style, ancestors, activeUse);
           } finally {
             ancestors.removeLast();
@@ -572,8 +571,8 @@ public final class Svg implements Vector {
       if (path == null || path.isEmpty()) {
         return null;
       }
-      Paint fill = resolveCurrentColor(style.fill(), style.color());
-      Paint stroke = resolveCurrentColor(style.stroke(), style.color());
+      Paint fill = resolveCurrentColor(Paint.parse(style.fill(), gradients), style.color());
+      Paint stroke = resolveCurrentColor(Paint.parse(style.stroke(), gradients), style.color());
       if (fill.usesCurrentColor() || stroke.usesCurrentColor()) {
         usesCurrentColor = true;
       }
@@ -596,27 +595,26 @@ public final class Svg implements Vector {
           resolveClipPath(clipAttr, path));
     }
 
-    private Node parseSymbol(
-        Xml.Node symbol,
+    private Node parseViewport(
+        Xml.Node elem,
+        Map<String, String> elemAttrs,
         Map<String, String> useAttrs,
         StyleState parentStyle,
         List<Xml.Node> ancestors,
         Set<String> activeUse) {
-      // A symbol's own display does not hide its instance: SVG 2 renders it as display: inline.
-      Map<String, String> symAttrs = mergedAttrs(symbol, ancestors);
       Double useW = parseLength(useAttrs.get("width"), viewportWidth);
       Double useH = parseLength(useAttrs.get("height"), viewportHeight);
-      Double symW = parseLength(symAttrs.get("width"), viewportWidth);
-      Double symH = parseLength(symAttrs.get("height"), viewportHeight);
-      double w = useW != null ? useW : (symW != null ? symW : viewportWidth);
-      double h = useH != null ? useH : (symH != null ? symH : viewportHeight);
+      Double elemW = parseLength(elemAttrs.get("width"), viewportWidth);
+      Double elemH = parseLength(elemAttrs.get("height"), viewportHeight);
+      double w = useW != null ? useW : (elemW != null ? elemW : viewportWidth);
+      double h = useH != null ? useH : (elemH != null ? elemH : viewportHeight);
       if (!(w > 0 && h > 0)) {
         return null;
       }
 
       double[] vb;
       try {
-        vb = parseViewBox(symbol.attr("viewBox"));
+        vb = parseViewBox(elem.attr("viewBox"));
       } catch (IllegalArgumentException _) {
         vb = new double[0]; // a malformed viewBox is ignored, as are negative sizes below
       }
@@ -625,7 +623,7 @@ public final class Svg implements Vector {
       }
       boolean mapped = vb.length == 4 && vb[2] > 0 && vb[3] > 0;
       Transform vbTransform = mapped
-          ? viewBoxTransform(vb[0], vb[1], vb[2], vb[3], w, h, symbol.attr("preserveAspectRatio"))
+          ? viewBoxTransform(vb[0], vb[1], vb[2], vb[3], w, h, elem.attr("preserveAspectRatio"))
           : Transform.IDENTITY;
 
       double outerWidth = viewportWidth;
@@ -634,7 +632,7 @@ public final class Svg implements Vector {
       Map<String, ClipDef> outerClipPaths = clipPaths;
       viewportWidth = mapped ? vb[2] : w;
       viewportHeight = mapped ? vb[3] : h;
-      ancestors.add(symbol);
+      ancestors.add(elem);
       List<Node> children;
       try {
         // Percentages in gradients and clip paths refer to the viewport of what references them.
@@ -644,8 +642,8 @@ public final class Svg implements Vector {
           clipPaths = new HashMap<>();
           parseDefs(root);
         }
-        StyleState style = applyStyle(parentStyle, symAttrs);
-        children = parseChildren(symbol, style, ancestors, activeUse);
+        StyleState style = applyStyle(parentStyle, elemAttrs);
+        children = parseChildren(elem, style, ancestors, activeUse);
       } finally {
         ancestors.removeLast();
         viewportWidth = outerWidth;
@@ -661,13 +659,14 @@ public final class Svg implements Vector {
           ? children
           : List.of(new Group(vbTransform, 1.0, List.of(), children));
 
-      Transform symTransform = Transform.parse(symAttrs.get("transform"));
-      double sx = length(symAttrs.get("x"), viewportWidth, 0);
-      double sy = length(symAttrs.get("y"), viewportHeight, 0);
-      Transform symOffset = (sx != 0 || sy != 0) ? Transform.translate(sx, sy) : Transform.IDENTITY;
-      double symOpacity = parseOpacity(symAttrs.get("opacity"), 1.0);
-      String symClipAttr = symAttrs.get("clip-path");
-      String overflow = symAttrs.get("overflow");
+      Transform elemTransform = Transform.parse(elemAttrs.get("transform"));
+      double ex = length(elemAttrs.get("x"), viewportWidth, 0);
+      double ey = length(elemAttrs.get("y"), viewportHeight, 0);
+      Transform elemOffset =
+          (ex != 0 || ey != 0) ? Transform.translate(ex, ey) : Transform.IDENTITY;
+      double elemOpacity = parseOpacity(elemAttrs.get("opacity"), 1.0);
+      String elemClipAttr = elemAttrs.get("clip-path");
+      String overflow = elemAttrs.get("overflow");
       boolean clipViewport =
           overflow == null || !overflow.trim().matches("(?i)visible|auto"); // auto acts as visible
       List<ClipItem> viewportClip = clipViewport
@@ -676,14 +675,20 @@ public final class Svg implements Vector {
           : List.of();
 
       // A Group's clip list is a union of items transformed by the Group's transform, so the
-      // viewport clip stays in viewport space (before vbTransform) and separate from symClip.
-      if (lookupClipPath(symClipAttr) == null) {
-        return new Group(symTransform.multiply(symOffset), symOpacity, viewportClip, content);
+      // viewport clip stays in viewport space (before vbTransform) and separate from elemClip.
+      if (lookupClipPath(elemClipAttr) == null) {
+        return new Group(elemTransform.multiply(elemOffset), elemOpacity, viewportClip, content);
       }
-      Group viewportGroup = new Group(symOffset, 1.0, viewportClip, content);
-      List<Node> symChildren = List.of(viewportGroup);
+      // A nested <svg>'s x and y move its clip-path too, as in browsers; a <symbol>'s don't.
+      boolean offsetClip = elem.tag().equals("svg");
+      Group viewportGroup =
+          new Group(offsetClip ? Transform.IDENTITY : elemOffset, 1.0, viewportClip, content);
+      List<Node> elemChildren = List.of(viewportGroup);
       return new Group(
-          symTransform, symOpacity, resolveClipPath(symClipAttr, symChildren), symChildren);
+          offsetClip ? elemTransform.multiply(elemOffset) : elemTransform,
+          elemOpacity,
+          resolveClipPath(elemClipAttr, elemChildren),
+          elemChildren);
     }
 
     private static Transform viewBoxTransform(
@@ -837,10 +842,10 @@ public final class Svg implements Vector {
     }
 
     private StyleState applyStyle(StyleState base, Map<String, String> attrs) {
-      Paint fill = base.fill();
+      String fill = base.fill();
       double fillOpacity = base.fillOpacity();
       Rasterizer.FillRule fillRule = base.fillRule();
-      Paint stroke = base.stroke();
+      String stroke = base.stroke();
       double strokeOpacity = base.strokeOpacity();
       String strokeWidth = base.strokeWidth();
       Stroker.Cap lineCap = base.lineCap();
@@ -850,9 +855,9 @@ public final class Svg implements Vector {
       String dashOffset = base.dashOffset();
       Integer color = applyColor(base.color(), attrs);
 
-      Paint parsedFill = Paint.parse(attrs.get("fill"), gradients);
-      if (parsedFill != null) {
-        fill = parsedFill;
+      String fillAttr = attrs.get("fill");
+      if (Paint.parse(fillAttr, gradients) != null) {
+        fill = fillAttr;
       }
       if (attrs.containsKey("fill-opacity")) {
         fillOpacity = parseOpacity(attrs.get("fill-opacity"), fillOpacity);
@@ -866,9 +871,9 @@ public final class Svg implements Vector {
         }
       }
 
-      Paint parsedStroke = Paint.parse(attrs.get("stroke"), gradients);
-      if (parsedStroke != null) {
-        stroke = parsedStroke;
+      String strokeAttr = attrs.get("stroke");
+      if (Paint.parse(strokeAttr, gradients) != null) {
+        stroke = strokeAttr;
       }
       if (attrs.containsKey("stroke-opacity")) {
         strokeOpacity = parseOpacity(attrs.get("stroke-opacity"), strokeOpacity);

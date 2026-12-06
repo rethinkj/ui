@@ -451,6 +451,118 @@ class SvgTest {
   }
 
   @Test
+  void nestedSvgViewportsAndInheritedSymbolPaint() throws IOException {
+    String xml = """
+        <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="user-grad" gradientUnits="userSpaceOnUse"
+                            x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FF0000"/>
+              <stop offset="100%" stop-color="#0000FF"/>
+            </linearGradient>
+            <clipPath id="first-21">
+              <rect width="21" height="32"/>
+            </clipPath>
+            <symbol id="sym-fill" viewBox="0 0 10 10" preserveAspectRatio="none">
+              <rect width="10" height="10"/>
+            </symbol>
+            <symbol id="sym-stroke" viewBox="0 0 10 10" preserveAspectRatio="none">
+              <line x1="0" y1="5" x2="10" y2="5" stroke-width="4"/>
+            </symbol>
+          </defs>
+          <rect width="100%" height="100%" fill="#1E293B"/>
+          <svg x="0" y="0" width="32" height="16" viewBox="0 0 10 10">
+            <rect width="100%" height="100%" fill="#2563EB"/>
+            <rect width="50%" height="100%" fill="#10B981"/>
+          </svg>
+          <svg x="34" y="2" width="28" height="12" viewBox="0 0 10 10" preserveAspectRatio="none"
+               clip-path="url(#first-21)">
+            <rect x="-5" y="-5" width="20" height="20" fill="#EF4444"/>
+            <rect x="0" y="20%" width="100%" height="60%" fill="url(#user-grad)"/>
+          </svg>
+          <use href="#sym-fill" x="2" y="18" width="28" height="6" fill="url(#user-grad)"/>
+          <g stroke="url(#user-grad)">
+            <use href="#sym-stroke" x="2" y="25" width="28" height="6"/>
+          </g>
+          <svg x="38" y="20" width="8" height="8" overflow="visible">
+            <rect x="-4" y="0" width="150%" height="100%" fill="#F59E0B"/>
+          </svg>
+          <svg x="48" y="20" width="0" height="8">
+            <rect width="10" height="10" fill="#EC4899"/>
+          </svg>
+          <svg x="48" y="20" width="4" height="8" display="none">
+            <rect width="10" height="10" fill="#EC4899"/>
+          </svg>
+          <svg x="52" y="20" width="10" height="10" fill="#A855F7">
+            <svg viewBox="0 0 2 2">
+              <rect width="100%" height="100%" fill="not-a-paint"/>
+            </svg>
+          </svg>
+        </svg>
+        """;
+    Pixels px = Svg.parse(xml).rasterize(64, 32);
+    Golden.assertImage("nested-svg", px);
+
+    // Nested <svg> with viewBox meets 32x16 (letterboxed left/right); rect 100% resolves against
+    // its 10x10 viewBox.
+    assertEquals(0xFF1E293B, px.argb(3, 8), "nested svg left letterbox");
+    assertEquals(0xFF10B981, px.argb(12, 8), "nested svg left half");
+    assertEquals(0xFF2563EB, px.argb(20, 8), "nested svg right half of 100% rect");
+    assertEquals(0xFF1E293B, px.argb(28, 8), "nested svg right letterbox");
+
+    // Nested <svg> clips overflow by default and resolves userSpaceOnUse gradient 0%..100%
+    // against its own 10x10 viewBox (red left, purple middle); its clip-path moves with its x.
+    assertEquals(0xFF1E293B, px.argb(34, 0), "overflow above nested svg is clipped");
+    assertEquals(0xFF1E293B, px.argb(63, 8), "overflow right of nested svg is clipped");
+    assertEquals(0xFFEF4444, px.argb(48, 3), "red strip inside nested svg viewport");
+    int nestedLeft = px.argb(34, 8);
+    int nestedMid = px.argb(48, 8);
+    int nestedRight = px.argb(54, 8);
+    assertTrue(redChannel(nestedLeft) > 240 && blueChannel(nestedLeft) < 25, "nested grad left");
+    assertTrue(
+        Math.abs(redChannel(nestedMid) - 128) < 16 && Math.abs(blueChannel(nestedMid) - 128) < 16,
+        "nested grad middle " + Integer.toHexString(nestedMid));
+    assertTrue(blueChannel(nestedRight) > redChannel(nestedRight), "nested grad toward blue");
+    assertEquals(0xFF1E293B, px.argb(58, 8), "clip-path offset by the nested svg's x");
+
+    // Inherited userSpaceOnUse fill on <use> and stroke on ancestor <g> resolve against the
+    // symbol's 10x10 viewBox, not the root 64x32 viewport.
+    int symFillLeft = px.argb(2, 21);
+    int symFillMid = px.argb(16, 21);
+    int symFillRight = px.argb(29, 21);
+    assertTrue(redChannel(symFillLeft) > 240 && blueChannel(symFillLeft) < 25, "symbol fill left");
+    assertTrue(
+        Math.abs(redChannel(symFillMid) - 128) < 16 && Math.abs(blueChannel(symFillMid) - 128) < 16,
+        "symbol fill middle " + Integer.toHexString(symFillMid));
+    assertTrue(
+        blueChannel(symFillRight) > 240 && redChannel(symFillRight) < 25, "symbol fill right");
+
+    int symStrokeLeft = px.argb(2, 28);
+    int symStrokeMid = px.argb(16, 28);
+    int symStrokeRight = px.argb(29, 28);
+    assertTrue(
+        redChannel(symStrokeLeft) > 240 && blueChannel(symStrokeLeft) < 25, "symbol stroke left");
+    assertTrue(
+        Math.abs(redChannel(symStrokeMid) - 128) < 16
+            && Math.abs(blueChannel(symStrokeMid) - 128) < 16,
+        "symbol stroke middle " + Integer.toHexString(symStrokeMid));
+    assertTrue(
+        blueChannel(symStrokeRight) > 240 && redChannel(symStrokeRight) < 25,
+        "symbol stroke right");
+
+    // overflow="visible" lets content escape while still resolving % against its 8x8 viewport;
+    // width="0" and display="none" draw nothing; omitted size defaults to 100% of parent viewport;
+    // unparseable paint does not override the inherited fill.
+    assertEquals(0xFFF59E0B, px.argb(35, 24), "overflow=visible escapes left edge");
+    assertEquals(0xFF1E293B, px.argb(47, 24), "150% resolves against nested 8x8 viewport");
+    assertEquals(
+        0xFF1E293B, px.argb(49, 24), "zero-width and display=none nested svg draw nothing");
+    assertEquals(
+        0xFFA855F7, px.argb(57, 25), "omitted size uses parent viewport; bad paint ignored");
+    assertEquals(0xFF1E293B, px.argb(62, 25), "inner nested svg stays inside 10x10 parent");
+  }
+
+  @Test
   void closedPathDashesJoinStartCornerAndResolvePercentLengths() throws IOException {
     String xml = """
         <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
