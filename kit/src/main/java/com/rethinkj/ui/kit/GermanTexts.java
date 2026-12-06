@@ -397,6 +397,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String mainMenu() {
+    return "Hauptmenü";
+  }
+
+  @Override
   public String tileGrid() {
     return "Kacheln";
   }

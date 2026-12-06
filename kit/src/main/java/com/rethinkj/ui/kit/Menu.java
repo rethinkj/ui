@@ -13,6 +13,7 @@ import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -388,7 +389,9 @@ public final class Menu {
     private float y = Float.NaN;
     private int[] lit = {-1, -1, -1, -1}; // per level, from the menu: the highlighted item
     private int[] sub = {-1, -1, -1, -1}; // per level: the item whose submenu is open
-    private int revealing = -1; // the level whose highlight a key moved, until its panel shows it
+    // The levels whose highlight a key moved, until their panels show it: an item and its submenu
+    // can both wait at once, as when Alt with a mnemonic opens a title far down a menu.
+    private final BitSet revealing = new BitSet();
     private int opening; // a key opens the menu: 1 highlights its first item, -1 its last
     private int keyed = -1; // the level whose highlight a key moved last, until the pointer does
     private Side opens = Side.BOTTOM;
@@ -483,7 +486,7 @@ public final class Menu {
     /** Highlights an item as a key does, which also scrolls it into view. */
     void highlightByKey(int level, int item) {
       highlight(level, item);
-      revealing = level;
+      revealing.set(level);
       keyed = level;
     }
 
@@ -509,10 +512,10 @@ public final class Menu {
 
     /** The item a key highlighted at this level, once, for its panel to keep in view; else -1. */
     int takeReveal(int level) {
-      if (revealing != level) {
+      if (!revealing.get(level)) {
         return -1;
       }
-      revealing = -1;
+      revealing.clear(level);
       return active(level);
     }
 
@@ -541,11 +544,13 @@ public final class Menu {
   }
 
   /**
-   * What a menu needs of the bar it belongs to: going to the next or the previous menu, leaving
-   * the bar after an item is chosen, and the group of the bar's titles, which a press on them does
-   * not dismiss.
+   * What a menu needs of the bar it belongs to: going to the next or the previous menu (null for a
+   * collapsed {@link MenuBar#button}), leaving the bar after an item is chosen or dismissed, the
+   * group of the bar's elements that a press does not dismiss, and whether level 0 holds titles
+   * with mnemonics ({@code &}) and whether those mnemonics are underlined.
    */
-  record Bar(IntConsumer sideways, Runnable leave, Object group) {}
+  record Bar(
+      IntConsumer sideways, Runnable leave, Object group, boolean mnemonics, boolean marks) {}
 
   /**
    * Attaches the menu on {@code state}'s {@linkplain State#opens(Side) preferred side} of {@code
@@ -567,6 +572,16 @@ public final class Menu {
    */
   public static El dropdown(
       El anchor, State state, List<Item> items, Side side, Style.Align align) {
+    return dropdown(anchor, state, items, side, align, null);
+  }
+
+  /** As {@link #dropdown(El, State, List)}, owned by a collapsed {@link MenuBar#button}. */
+  static El dropdown(El anchor, State state, List<Item> items, Bar bar) {
+    return dropdown(anchor, state, items, state.opens, Style.Align.START, bar);
+  }
+
+  private static El dropdown(
+      El anchor, State state, List<Item> items, Side side, Style.Align align, Bar bar) {
     Objects.requireNonNull(side, "side");
     Objects.requireNonNull(align, "align");
     Theme theme = Theme.CURRENT.get();
@@ -577,17 +592,18 @@ public final class Menu {
           anchor.onKey(),
           () -> press.press(1, 0, anchor.width() / 2.0, anchor.height() / 2.0)));
     }
+    Object group = bar != null ? bar.group() : state;
     El menu = state.isOpen()
         ? Popup.side(
             theme,
-            menu(state, items).dismissGroup(state),
+            bar != null ? menu(theme, state, items, bar) : menu(state, items).dismissGroup(state),
             side,
             align,
             theme.space().xs())
         : null;
     state.opening = 0;
     // A press on an anchor that toggles the state goes to its toggle, not to the menu's dismissal.
-    return (press != null ? anchor.dismissGroup(state) : anchor).overlay(menu);
+    return (press != null ? anchor.dismissGroup(group) : anchor).overlay(menu);
   }
 
   /**
@@ -716,10 +732,19 @@ public final class Menu {
           icon(item.icon(), enabled ? Icon.Variant.NORMAL : Icon.Variant.DISABLED), text);
     }
     boolean opens = item.opens();
+    boolean mnemonicTitle = level == 0 && bar != null && bar.mnemonics();
+    String shown = mnemonicTitle ? MenuBar.text(item.label()) : item.label();
+    El textEl = label(shown).color(text).ellipsis().minSize(0, 0);
+    if (mnemonicTitle && bar.marks()) {
+      int at = MenuBar.mnemonic(item.label());
+      if (at >= 0) {
+        textEl.underline(at, shown.offsetByCodePoints(at, 1));
+      }
+    }
     El content = PassiveContent.row(
         theme,
         PassiveContent.leading(theme, leading),
-        label(item.label()).color(text).ellipsis().minSize(0, 0),
+        textEl,
         !opens && item.shortcut() != null
             ? Kbd.fitting(
                 theme, item.shortcut(), enabled, theme.space().l(), theme.size().control())
@@ -740,7 +765,7 @@ public final class Menu {
     El el = row()
         .key((level == 0 ? "item-" : "subitem-") + i)
         .role("menuitem")
-        .label(item.label())
+        .label(shown)
         .h(theme.size().control())
         .shrink(0)
         .radius(theme.radius().small())
@@ -752,9 +777,9 @@ public final class Menu {
     // A text cut short shows whole in a tooltip: at once where the keys highlight it, since the
     // menu keeps the focus, else after a rest of the pointer; never both at a level.
     if (!state.keyed(level)) {
-      Tooltip.whenShortened(el, item.label());
+      Tooltip.whenShortened(el, shown);
     } else if (lit) {
-      el.overlay(Tooltip.whole(theme, item.label()));
+      el.overlay(Tooltip.whole(theme, shown));
     }
     if (item.checked()) {
       el.checked(true);
@@ -838,7 +863,7 @@ public final class Menu {
         if (active >= 0 && items.get(active).opens()) {
           state.openSubmenu(level, active);
           state.highlightByKey(level + 1, step(items.get(active).submenu(), -1, 1));
-        } else if (bar != null) {
+        } else if (bar != null && bar.sideways() != null) {
           bar.sideways().accept(1);
         }
         return true;
@@ -849,8 +874,11 @@ public final class Menu {
           state.openSubmenu(level - 1, -1);
           state.highlightByKey(level - 1, opener);
         } else if (k.name().equals("Escape")) {
-          state.close(); // a bar that has the keys keeps them
-        } else if (bar != null) {
+          state.close(); // a horizontal bar that has the keys keeps them
+          if (bar != null && bar.sideways() == null) {
+            bar.leave().run();
+          }
+        } else if (bar != null && bar.sideways() != null) {
           bar.sideways().accept(-1);
         }
         return true;
@@ -866,6 +894,20 @@ public final class Menu {
         return true;
       }
       default -> {
+        if (level == 0 && bar != null && bar.mnemonics()) {
+          int found = MenuBar.byMnemonic(items, k.name());
+          if (found < 0) {
+            return false;
+          }
+          if (items.get(found).opens()) {
+            state.highlightByKey(0, found);
+            state.openSubmenu(0, found);
+            state.highlightByKey(1, step(items.get(found).submenu(), -1, 1));
+          } else {
+            choose(state, items, found, 0, bar);
+          }
+          return true;
+        }
         String name = k.name();
         if (name.length() == 1 && Character.isLetterOrDigit(name.charAt(0))) {
           int found = startingWith(items, active, name);

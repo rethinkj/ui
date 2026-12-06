@@ -1,0 +1,1 @@
+- `Svg` draws a `<symbol>` that a `<use>` shows, as icon sprites do: its `viewBox` and `preserveAspectRatio` fit it into the `<use>` element's `x`, `y`, `width` and `height`, and it is clipped to that box.

@@ -97,6 +97,11 @@ final class Scheduler {
     queued.addFirst(handler);
   }
 
+  /** The next input in the queue, without taking it, or null when empty. */
+  BooleanSupplier peek() {
+    return queued.peek();
+  }
+
   /** Takes the next input out of the queue. */
   BooleanSupplier poll() {
     return queued.poll();

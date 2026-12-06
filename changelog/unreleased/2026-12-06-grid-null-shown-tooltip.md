@@ -1,0 +1,1 @@
+- Fixed `DataGrid` null cells whose `Options.nullShown(String)` text is truncated in a narrow column so hovering them shows the full text in a tooltip, matching truncated values.

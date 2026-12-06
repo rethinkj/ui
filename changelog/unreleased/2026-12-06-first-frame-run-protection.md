@@ -1,0 +1,1 @@
+- Fixed: an app whose first frame takes long while another app renders keeps the text of that frame cached once the frame ends.

@@ -1,0 +1,1 @@
+- Added `MenuBar.button(state, menus)` to collapse a menu bar into a ghost icon button (`Symbol.NAVIGATION`, labeled with `Texts.mainMenu()`) while keeping `MenuBar.keys` / `MenuBar.keysUp` support for Alt, F10, Alt+mnemonic, stripped and underlined title mnemonics, and item shortcuts.

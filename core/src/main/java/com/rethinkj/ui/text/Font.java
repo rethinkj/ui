@@ -78,6 +78,9 @@ public final class Font implements AutoCloseable {
   /** Shaped runs kept per font at most, even when recent: a bound on the memory. */
   private static final int MAX_RUNS = 16_384;
 
+  /** Frames a run remembers at most: an app's last shaped frame and open frame each, of a few. */
+  private static final int MAX_FRAMES = 8;
+
   /**
    * Frames counted by all atlases before the open frame of a thread that has never ended one goes
    * stale: a background thread that shapes text never closes its frame.
@@ -89,7 +92,8 @@ public final class Font implements AutoCloseable {
 
   /**
    * Each thread's open frame of shaped runs, created on its first {@link #shape} after its last
-   * {@link #nextFrame(Atlas)} and handed to the atlas that ends it.
+   * {@link #nextFrame(Atlas)}, or anew once the atlas it was opened for is collected, and handed to
+   * the atlas that ends it.
    */
   private static final ThreadLocal<Frame> OPEN = new ThreadLocal<>();
 
@@ -202,19 +206,62 @@ public final class Font implements AutoCloseable {
     }
   }
 
-  /** A cached run and the last two frames it was used in, which may be of two windows. */
+  /**
+   * A cached run and the frames that used it and may still be recent, which may belong to several
+   * apps or windows.
+   */
   private static final class Shaped {
     final GlyphRun run;
-    Frame used;
-    Frame before;
+    Frame[] frames;
 
     Shaped(GlyphRun run, Frame used) {
       this.run = run;
-      this.used = used;
+      frames = new Frame[] {used, null};
+    }
+
+    /**
+     * Records {@code now}, dropping frames no longer recent except first frames still open, which
+     * an atlas may yet take, and beyond MAX_FRAMES one of those or else the oldest.
+     */
+    void use(Frame now) {
+      Frame[] list = frames;
+      for (Frame frame : list) {
+        if (frame == now) {
+          return;
+        }
+      }
+      int count = 0;
+      for (Frame frame : list) {
+        // open first, so a frame its thread ends between the two reads is kept as recent
+        if (frame != null && (frame.atlas == null && frame.app == null || frame.recent())) {
+          list[count++] = frame;
+        }
+      }
+      if (count == list.length) {
+        if (count < MAX_FRAMES) {
+          list = frames = Arrays.copyOf(list, count * 2);
+        } else {
+          int drop = 0; // a first frame that aged out while open, or else the oldest
+          for (int i = 0; i < count; i++) {
+            if (!list[i].recent()) {
+              drop = i;
+              break;
+            }
+          }
+          System.arraycopy(list, drop + 1, list, drop, --count - drop);
+        }
+      }
+      list[count++] = now;
+      Arrays.fill(list, count, list.length, null);
     }
 
     boolean recent() {
-      return used.recent() || before != null && before.recent();
+      for (Frame frame : frames) {
+        if (frame != null && frame.recent()) {
+          return true;
+        }
+      }
+      return false;
     }
   }
 
@@ -615,19 +662,20 @@ public final class Font implements AutoCloseable {
         trim();
         return run;
       }
-      Frame now = openFrame();
-      if (shaped.used != now) {
-        shaped.before = shaped.used;
-        shaped.used = now;
-      }
+      shaped.use(openFrame());
       return shaped.run;
     }
   }
 
   private static Frame openFrame() {
     Frame now = OPEN.get();
-    if (now == null) {
-      now = new Frame(FRAMES.get(), RENDERS.get());
+    if (now == null || now.app != null && now.app.get() == null) { // left open by an app now gone
+      WeakReference<Atlas> app = RENDERS.get();
+      if (app != null && app.get() == null) {
+        RENDERS.remove();
+        app = null;
+      }
+      now = new Frame(FRAMES.get(), app);
       OPEN.set(now);
     }
     return now;

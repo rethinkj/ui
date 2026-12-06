@@ -23,15 +23,34 @@ Javadoc: [`MenuBar`](/api/com/rethinkj/ui/kit/MenuBar.html), [`MenuBar.State`](/
 ## Interaction
 
 - Click a title to open or close its menu; while open, hovering another title switches directly to that menu.
-- Press and release **Alt** (or press **F10**) to focus the menu bar, navigate with **Left/Right/Home/End**, open with **Enter/Space/ArrowDown** (or **ArrowUp** to highlight the last enabled item), or press a mnemonic letter.
+- Press and release **Alt** (or press **F10**) to focus the menu bar, navigate with **Left/Right/Home/End**, open with **Enter/Space/ArrowDown** (or **ArrowUp** to highlight the last item), or press a mnemonic letter.
 - **Alt+\<letter\>** opens that menu from anywhere in the window.
 - Inside an open menu, **Left/Right** moves between top-level menus, and **Escape** closes one level at a time and restores focus to your previous element (such as an editor).
 
 Note: Duplicate shortcuts or a shortcut colliding with an Alt mnemonic throw an exception when building the view.
 
+## Collapsed button
+
+For a compact [TitleBar](/docs/components/title-bar), `MenuBar.button(state, menus)` collapses the bar into a ghost icon button (`Symbol.NAVIGATION`, labeled with `Texts.mainMenu()`) that opens the top-level titles in a dropdown, each with its submenu to the right. The same `MenuBar.keys` and `MenuBar.keysUp` serve it:
+
+- **Alt** (pressed and released alone) or **F10** opens the dropdown with the first enabled title highlighted, and closes it again.
+- **Alt+\<letter\>** opens that title's submenu with its first item highlighted; inside the top-level dropdown, a letter key opens the title with that mnemonic.
+- Titles strip `&` and underline their mnemonic while **Alt** is held or when opened via **Alt**, **F10**, or **Alt+\<letter\>**.
+- **Escape** steps back from a submenu to the titles and then closes the dropdown, restoring focus to the previous element; item shortcuts keep working through `MenuBar.keys`.
+
+<Shot src="examples/docs/title-bar-compact/file-{theme}" alt="A compact title bar whose MenuBar.button opened the File submenu via Alt+F with underlined mnemonics on File and Edit" />
+
+```java snippet="title-bar-compact"
+```
+
 ## In a tree dump
 
-`role=menubar` containing `role=menuitem` titles (`#title-<index>`, `expanded` or `expanded=false`). The open dropdown is an overlay on its title:
+`MenuBar.menuBar` is `role=menubar` containing `role=menuitem` titles (`#title-<index>`, `expanded` or `expanded=false`), with the open menu as an overlay on its title:
 
 ```text file="examples/src/test/resources/golden/docs/menu-bar/open.tree.txt" start="#menubar" count="4"
+```
+
+`MenuBar.button` is `#menubar role=button` (`label="Main menu"`, and `expanded` or `expanded=false` while a title can open) with the titles dropdown and open submenu as overlays:
+
+```text file="examples/src/test/resources/golden/docs/title-bar-compact/file.tree.txt" start="overlay bottom start gap 2 on #menubar" count="18"
 ```

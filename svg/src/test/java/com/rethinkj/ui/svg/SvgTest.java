@@ -17,6 +17,7 @@ import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Scene;
 import com.rethinkj.ui.text.Atlas;
 import com.rethinkj.ui.text.TextRendering;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -271,6 +272,76 @@ class SvgTest {
     assertEquals(0xFFF59E0B, px.argb(8, 24), "child combinator");
     // descendant .group circle -> purple (#A855F7)
     assertEquals(0xFFA855F7, px.argb(24, 24), "descendant combinator");
+  }
+
+  @Test
+  void symbolUseMapsViewBoxClipsViewportAndSkipsBareSymbols() throws IOException {
+    String sprite = """
+        <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
+          <symbol id="meet-icon" viewBox="10 20 10 10" fill="#2563EB">
+            <rect x="10" y="20" width="10" height="10"/>
+            <circle cx="15" cy="25" r="3" fill="#FFFFFF"/>
+          </symbol>
+          <symbol id="stretch-clip" viewBox="0 0 10 10" preserveAspectRatio="none"
+                  width="4" height="4">
+            <rect x="-4" y="-4" width="18" height="18" fill="#EF4444"/>
+            <rect x="2" y="2" width="6" height="6" fill="#FDE047"/>
+          </symbol>
+          <symbol id="slice-icon" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice">
+            <rect x="0" y="0" width="10" height="5" fill="#10B981"/>
+            <rect x="0" y="5" width="10" height="5" fill="#047857"/>
+            <circle cx="5" cy="5" r="3" fill="#FFFFFF"/>
+          </symbol>
+          <symbol id="default-size" viewBox="0 0 64 32">
+            <rect x="56" y="24" width="8" height="8" fill="#8B5CF6"/>
+          </symbol>
+          <symbol id="inner" viewBox="0 0 10 10" display="none">
+            <rect width="10" height="10" fill="#EC4899"/>
+          </symbol>
+          <symbol id="outer" viewBox="0 0 10 10"><use href="#inner"/></symbol>
+          <symbol id="broken" viewBox="0 0 10">
+            <rect x="46" y="28" width="4" height="4" fill="#0EA5E9"/>
+          </symbol>
+          <symbol id="bare">
+            <rect x="34" y="18" width="20" height="14" fill="#F97316"/>
+          </symbol>
+          <use href="#meet-icon" x="0" y="0" width="32" height="16"/>
+          <use href="#stretch-clip" x="0" y="18" width="32" height="14"/>
+          <use href="#slice-icon" x="34" y="0" width="30" height="16"/>
+          <use href="#default-size"/>
+          <use href="#meet-icon" x="34" y="18" width="0" height="14"/>
+          <use href="#outer" x="34" y="18" width="8" height="8"/>
+          <use href="#broken"/>
+        </svg>
+        """;
+    Pixels px = Svg.parse(sprite).rasterize(64, 32);
+    Golden.assertImage("symbol-use", px);
+
+    // Default xMidYMid meet into 32x16 letterboxes left/right; symbol fill applies to children.
+    assertEquals(0, px.argb(3, 8) >>> 24, "left letterbox is transparent");
+    assertEquals(0, px.argb(28, 8) >>> 24, "right letterbox is transparent");
+    assertEquals(0xFF2563EB, px.argb(10, 8), "mapped symbol square");
+    assertEquals(0xFFFFFFFF, px.argb(16, 8), "centered white circle");
+
+    // preserveAspectRatio="none" stretches across 32x14 and clips overflow at the viewport edge.
+    assertEquals(0, px.argb(16, 17) >>> 24, "overflow above viewport is clipped");
+    assertEquals(0, px.argb(32, 24) >>> 24, "overflow right of viewport is clipped");
+    assertEquals(0xFFEF4444, px.argb(2, 24), "stretched red edge");
+    assertEquals(0xFFFDE047, px.argb(16, 24), "stretched yellow center");
+
+    // preserveAspectRatio="xMidYMid slice" fills the 30x16 viewport and clips below y=16.
+    assertEquals(0xFF10B981, px.argb(36, 4), "sliced top band");
+    assertEquals(0xFF047857, px.argb(36, 12), "sliced bottom band");
+    assertEquals(0, px.argb(49, 17) >>> 24, "sliced overflow below viewport is clipped");
+
+    // Bare <symbol> and width="0" <use> draw nothing; omitted width/height uses root viewBox.
+    assertEquals(0, px.argb(44, 25) >>> 24, "bare symbol and zero-width use draw nothing");
+    assertEquals(0xFF8B5CF6, px.argb(60, 28), "omitted size defaults to root viewport");
+
+    // A nested symbol's 100% is its parent symbol's viewBox; display="none" on a symbol does not
+    // hide its instance; a malformed viewBox is ignored instead of failing the whole parse.
+    assertEquals(0xFFEC4899, px.argb(37, 21), "nested symbol fills the outer viewport");
+    assertEquals(0xFF0EA5E9, px.argb(48, 30), "symbol with a malformed viewBox");
   }
 
   @Test

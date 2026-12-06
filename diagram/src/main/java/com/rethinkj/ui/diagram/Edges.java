@@ -396,20 +396,27 @@ final class Edges {
       }
       canvas.child(band);
       // Where rounding merged several route segments into this run, each inner segment keeps a
-      // hit band of its own over it, from where its unrounded corners lie, so that a pan that
-      // snaps a jog under a pixel flat keeps the key under the pointer.
+      // hit band of its own over it, from where its corners lay before, so that a pan that snaps
+      // a jog under a pixel flat keeps the key under the pointer. Such a jog keeps a box as wide
+      // as its band was, reaching the pixel it spanned from the line towards its far corner.
+      // shortcut: a pan the other way snaps the line onto the far corner's pixel instead, and the
+      // pointer on the old jog still changes key; telling them apart needs the previous frame.
       int last = shown.corners[k + 1];
       if (edge.label() != null) {
         for (int j = shown.corners[k] + 1; j < last; j++) {
-          float p = unrounded(shown.route, j, along, view);
-          float q = j + 1 == last ? to : unrounded(shown.route, j + 1, along, view);
-          float segmentLow = Math.clamp(Math.min(p, q), low, low + length);
-          float segmentLength = Math.clamp(Math.max(p, q), low, low + length) - segmentLow;
+          float p = line(shown.route, j, along, view, width);
+          float q = j + 1 == last ? to : line(shown.route, j + 1, along, view, width);
+          float side = p == q ? jog(shown.route, j, 1 - along) : 0;
+          float reach = side == 0 ? 0 : (before + after) / 2;
+          float segmentLow = Math.clamp(Math.min(p, q) - reach, low, low + length);
+          float segmentLength = Math.clamp(Math.max(p, q) + reach, low, low + length) - segmentLow;
+          float boxAcross = side == 0 ? across - before : Math.min(across, across + side);
+          float boxDepth = side == 0 ? before + after : 1;
           if (segmentLength > 0) {
             canvas.child(Tooltip.tooltip(
                 el().key(key(taken, edge, "run-" + j))
-                    .absolute(vertical ? originX : segmentLow, vertical ? segmentLow : originY)
-                    .size(vertical ? bandW : segmentLength, vertical ? segmentLength : bandH),
+                    .absolute(vertical ? boxAcross : segmentLow, vertical ? segmentLow : boxAcross)
+                    .size(vertical ? boxDepth : segmentLength, vertical ? segmentLength : boxDepth),
                 edge.label(),
                 shown.tooltipOptions));
           }
@@ -429,13 +436,19 @@ final class Edges {
     }
   }
 
-  /** A route corner's coordinate in the canvas along {@code along}, 0 for x and 1 for y. */
-  private static float unrounded(Routing.Route route, int i, int along, View view) {
+  /** An inner route corner's coordinate in the canvas on axis 0 for x or 1 for y, as drawn. */
+  private static float line(Routing.Route route, int i, int axis, View view, float width) {
     Routing.Point corner = route.points().get(i);
-    return (float)
-        (along == 0
-            ? (corner.x() - view.left()) * view.zoom()
-            : (corner.y() - view.top()) * view.zoom());
+    return axis == 0
+        ? view.line(corner.x(), view.left(), width)
+        : view.line(corner.y(), view.top(), width);
+  }
+
+  /** Which way the route goes on axis 0 for x or 1 for y from corner {@code i} to the next. */
+  private static float jog(Routing.Route route, int i, int axis) {
+    Routing.Point from = route.points().get(i);
+    Routing.Point to = route.points().get(i + 1);
+    return (float) Math.signum(axis == 0 ? to.x() - from.x() : to.y() - from.y());
   }
 
   /**

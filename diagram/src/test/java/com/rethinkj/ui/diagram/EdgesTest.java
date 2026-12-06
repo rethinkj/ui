@@ -25,6 +25,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Edges on a {@link Canvas}, driven by {@code edges.txt}, with stored images: a straight edge, one
@@ -234,8 +236,10 @@ class EdgesTest {
     assertTrue(afterPan.contains("#second/to-hover/ "), afterPan);
   }
 
-  @Test
-  void tooltipDoesNotRestartWhenPanningSnapsASubPixelJogFlat() throws IOException {
+  @ParameterizedTest
+  // On the run after the jog, on the jog, where the jog meets that run, and beside the jog.
+  @ValueSource(strings = {"145,53", "119,53", "120,53", "119,52"})
+  void tooltipDoesNotRestartWhenPanningSnapsASubPixelJogFlat(String pointer) throws IOException {
     Canvas.Viewport viewport = new Canvas.Viewport();
     viewport.zoomBy(-1, 0, 0); // 75 %: the 1-unit offset between ports is 0.75 logical pixels
     List<Node> nodes =
@@ -252,30 +256,29 @@ class EdgesTest {
     app.textRendering(TextRendering.LINUX);
 
     // At 75 %, the ports lie at y=52.5 and y=53.25, rounding to 52.5 and 53.5: a 1-pixel jog at
-    // x=120.5. Rest on the run after the jog for part of the 0.5 s tooltip delay.
+    // x=120.5. Rest on the edge for part of the 0.5 s tooltip delay.
     Script.run("""
         size 300 120
         frame
-        move 145,53
+        move %s
         frame
         advance 0.3
         frame
-        """, app, out);
+        """.formatted(pointer), app, out);
     String beforePan = app.tree().dump();
     assertTrue(beforePan.contains("#fk/run-1 "), beforePan);
-    assertTrue(beforePan.contains("#fk/run-2 "), beforePan);
     assertFalse(beforePan.contains("role=tooltip"), beforePan);
 
-    // Pan down by 0.4 pixels so both y coordinates round to 52.5 and the jog snaps flat.
+    // Pan down by 0.4 pixels so both y coordinates round to 52.5 and the jog snaps flat into one
+    // run.
     Script.run("""
-        wheel 145,53 0 0.4
+        wheel %s 0 0.4
         frame
         advance 0.3
         frame
-        """, app, out);
+        """.formatted(pointer), app, out);
     String afterPan = app.tree().dump();
-    assertFalse(afterPan.contains("#fk/run-1 "), afterPan);
+    assertTrue(afterPan.contains("75,52 90x1"), afterPan);
     assertTrue(afterPan.contains("role=tooltip label=\"a_b_fk\""), afterPan);
-    assertTrue(afterPan.contains("#fk/run-2 "), afterPan);
   }
 }

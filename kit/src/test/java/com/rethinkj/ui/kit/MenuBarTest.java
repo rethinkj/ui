@@ -412,6 +412,201 @@ class MenuBarTest {
     assertEquals(0, MenuBar.mnemonic("&File"));
     assertEquals("Save & close", MenuBar.text("Save && &close"));
     assertEquals(7, MenuBar.mnemonic("Save && &close"));
+    assertEquals("Fish & chips &", MenuBar.text("Fish && &chips &&"));
     assertEquals(-1, MenuBar.mnemonic("Tools"));
+  }
+
+  private static El findInOverlays(App<?> app, String key) {
+    for (El overlay : app.tree().shownOverlays()) {
+      El found = find(overlay, key);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
+  }
+
+  private static com.rethinkj.ui.Text.Box labelUnderline(El el) {
+    if (el.text() != null && el.label() == null) {
+      return el.text().composition();
+    }
+    for (El child : el.children()) {
+      com.rethinkj.ui.Text.Box found = labelUnderline(child);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
+  }
+
+  @Test
+  void buttonAltWithMnemonicOpensSubmenuStripsAmpersandAndEscapeResetsState() throws IOException {
+    MenuBar.State bar = new MenuBar.State();
+    String[] ran = {""};
+    List<Menu.Item> menus = List.of(
+        Menu.submenu(
+            "&File",
+            List.of(
+                Menu.item("New query", () -> ran[0] = "new").shortcut(Key.CONTROL, "N"),
+                Menu.item("Save", () -> ran[0] = "save"))),
+        Menu.submenu("&Edit", List.of(Menu.item("Undo", () -> ran[0] = "undo"))));
+    App<Object> app = new App<>(
+        new Object(),
+        s -> col()
+            .wFull()
+            .hFull()
+            .onKey(MenuBar.keys(bar, menus))
+            .onKeyUp(MenuBar.keysUp(bar, menus))
+            .child(MenuBar.button(bar, menus))
+            .child(el().key("editor").size(120, 30).focusable().onPress(() -> {})));
+    run(app, "frame\npress #editor\nkey F alt\nframe\n");
+    assertTrue(bar.menu().isOpen());
+    assertEquals(0, bar.title());
+    assertEquals(0, bar.open());
+    assertEquals(0, bar.menu().active(1), "first item of File highlighted");
+    assertTrue(
+        line(app, "menubar").contains("role=button label=\"Main menu\""), line(app, "menubar"));
+    assertTrue(line(app, "menubar").endsWith(" expanded"), line(app, "menubar"));
+    assertTrue(line(app, "item-0").contains("label=\"File\""), line(app, "item-0"));
+    assertTrue(line(app, "item-0").endsWith(" expanded"), line(app, "item-0"));
+    assertNotNull(labelUnderline(findInOverlays(app, "item-0")), "mnemonic underlined");
+
+    run(app, "key Escape\nframe\n");
+    assertTrue(bar.menu().isOpen(), "first Escape closes File submenu");
+    assertEquals(-1, bar.open());
+    assertEquals(0, bar.title());
+    assertNotNull(labelUnderline(findInOverlays(app, "item-0")), "still underlined at titles");
+
+    run(app, "key Escape\nframe\n");
+    assertFalse(bar.menu().isOpen(), "second Escape closes the dropdown");
+    assertEquals(-1, bar.title());
+    assertEquals(-1, bar.open());
+    assertEquals("editor", app.focused().key(), "focus returns to the editor");
+
+    run(app, "key Alt\nframe\n");
+    assertTrue(bar.menu().isOpen(), "next Alt opens again rather than closing");
+    assertEquals(0, bar.title());
+    assertEquals(-1, bar.open());
+
+    run(app, "key Enter\nframe\nkey Enter\nframe\n");
+    assertEquals("new", ran[0]);
+    assertFalse(bar.menu().isOpen());
+    assertEquals(-1, bar.open());
+    assertEquals(-1, bar.title());
+    assertEquals("editor", app.focused().key());
+  }
+
+  @Test
+  void buttonAltAloneF10AndTopLevelMnemonicLetterWork() throws IOException {
+    MenuBar.State bar = new MenuBar.State();
+    List<Menu.Item> menus = List.of(
+        Menu.submenu("&Disabled", List.of()),
+        Menu.submenu("&File", List.of(Menu.item("Open", () -> {}))),
+        Menu.submenu("&Edit", List.of(Menu.item("Undo", () -> {}))));
+    App<Object> app = new App<>(
+        new Object(),
+        s -> col()
+            .wFull()
+            .hFull()
+            .onKey(MenuBar.keys(bar, menus))
+            .onKeyUp(MenuBar.keysUp(bar, menus))
+            .child(MenuBar.button(bar, menus))
+            .child(el().key("editor").size(120, 30).focusable().onPress(() -> {})));
+    run(app, "frame\npress #editor\nkey Alt\nframe\n");
+    assertTrue(bar.menu().isOpen());
+    assertEquals(1, bar.title(), "first enabled title highlighted");
+    assertEquals(-1, bar.open());
+    assertNotNull(labelUnderline(findInOverlays(app, "item-1")));
+
+    run(app, "key ArrowLeft\nframe\n");
+    assertEquals(1, bar.title(), "Left at level 0 does nothing");
+    assertEquals(-1, bar.open());
+
+    run(app, "key E\nframe\n");
+    assertEquals(2, bar.title(), "letter opens the title with that mnemonic");
+    assertEquals(2, bar.open());
+    assertEquals(0, bar.menu().active(1));
+
+    run(app, "key ArrowLeft\nframe\n");
+    assertEquals(-1, bar.open(), "Left in submenu returns to titles");
+    assertEquals(2, bar.title());
+
+    run(app, "key Alt\nframe\n");
+    assertFalse(bar.menu().isOpen(), "Alt alone toggles closed");
+    assertEquals("editor", app.focused().key());
+
+    run(app, "key F10\nframe\n");
+    assertTrue(bar.menu().isOpen(), "F10 opens");
+    assertEquals(1, bar.title());
+    run(app, "key F10\nframe\n");
+    assertFalse(bar.menu().isOpen(), "F10 toggles closed");
+    assertEquals("editor", app.focused().key());
+  }
+
+  @Test
+  void buttonPointerClickDoesNotUnderlineUntilAltIsHeldAndShortcutsWork() throws IOException {
+    MenuBar.State bar = new MenuBar.State();
+    String[] ran = {""};
+    List<Menu.Item> menus = List.of(Menu.submenu(
+        "&File", List.of(Menu.item("Save", () -> ran[0] = "save").shortcut(Key.CONTROL, "S"))));
+    App<Object> app = new App<>(
+        new Object(),
+        s -> col()
+            .wFull()
+            .hFull()
+            .onKey(MenuBar.keys(bar, menus))
+            .onKeyUp(MenuBar.keysUp(bar, menus))
+            .child(MenuBar.button(bar, menus))
+            .child(el().key("editor").size(120, 30).focusable().onPress(() -> {})));
+    run(app, "frame\npress #editor\npress #menubar\nframe\n");
+    assertTrue(bar.menu().isOpen());
+    assertEquals(-1, bar.title(), "pointer opens with nothing highlighted");
+    assertNull(labelUnderline(findInOverlays(app, "item-0")), "not underlined on pointer open");
+
+    app.keyDown(new Key("Alt", Key.ALT, false));
+    app.frame();
+    assertNotNull(labelUnderline(findInOverlays(app, "item-0")), "underlined while Alt is held");
+    app.keyUp(new Key("Alt", 0, false));
+    app.frame();
+    assertFalse(bar.menu().isOpen(), "Alt released alone closes the open dropdown");
+    assertEquals("editor", app.focused().key());
+
+    // Alt held during a press does not open the dropdown.
+    app.keyDown(new Key("Alt", Key.ALT, false));
+    app.pointerDown(40, 40, 1, Key.ALT);
+    app.pointerUp(40, 40);
+    app.keyUp(new Key("Alt", 0, false));
+    app.frame();
+    assertFalse(bar.menu().isOpen());
+
+    run(app, "key S control\nframe\n");
+    assertEquals("save", ran[0], "item shortcuts work");
+
+    List<Menu.Item> conflict =
+        List.of(Menu.submenu("&File", List.of(Menu.item("Find", () -> {}).shortcut(Key.ALT, "F"))));
+    assertThrows(
+        IllegalArgumentException.class, () -> MenuBar.button(new MenuBar.State(), conflict));
+  }
+
+  @Test
+  void buttonMnemonicOpensATitleBelowTheWindowsEdgeIntoView() throws IOException {
+    MenuBar.State bar = new MenuBar.State();
+    List<Menu.Item> menus = new ArrayList<>();
+    for (char letter = 'A'; letter <= 'S'; letter++) {
+      menus.add(Menu.submenu("&" + letter, List.of(Menu.item("Item", () -> {}))));
+    }
+    menus.add(Menu.submenu("&Window", List.of(Menu.item("Split", () -> {}))));
+    App<Object> app = new App<>(
+        new Object(),
+        s -> col()
+            .onKey(MenuBar.keys(bar, menus))
+            .onKeyUp(MenuBar.keysUp(bar, menus))
+            .child(MenuBar.button(bar, menus)));
+    for (String keys : List.of("key W alt", "key F10\nframe\nkey W")) {
+      run(app, "frame\n" + keys + "\nframe\nframe\n");
+      assertEquals(19, bar.open(), keys);
+      assertEquals("submenu", app.focused().key(), keys + ": the submenu shows and has the keys");
+      bar.close();
+    }
   }
 }

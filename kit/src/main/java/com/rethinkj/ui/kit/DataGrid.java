@@ -3683,7 +3683,7 @@ public final class DataGrid {
         parts++;
       }
       if (icon == null || !icon.alone()) {
-        String shown = value == null ? nullText(b, i, c) : oneLine(value);
+        String shown = oneLine(value == null ? nullText(b, i, c) : value);
         boolean badge = b.o.nullBadge && value == null;
         // A badge's text is told apart from the same plain text by a character no cell shows.
         if (!treeColumn
@@ -4097,7 +4097,7 @@ public final class DataGrid {
         shieldControls(view, sel);
         box.child(view);
       } else {
-        String shown = value == null ? nullText(b, i, c) : oneLine(value);
+        String shown = oneLine(value == null ? nullText(b, i, c) : value);
         El more = null;
         if (detail != null) {
           more =
@@ -4224,10 +4224,7 @@ public final class DataGrid {
     // What is wrong first, then what the icon says, then what the column says once it is due.
     String own = lines(error, told);
     IntFunction<String> tooltips = loaded && !append && !pending ? column.cellTooltip() : null;
-    boolean unset = value == null && noValue(b, i, c); // the app's text, which may be cut too
-    if (view == null && (value != null || unset || alone || detail != null)
-        || own != null
-        || tooltips != null) {
+    if (valueText != null || alone || own != null || tooltips != null) {
       // The icon's own tooltip, else the text an icon alone stands for, and the whole text where
       // the column cuts it short, with the detail where that or the detail is cut.
       String whole = value == null ? nullText(b, i, c) : value;
@@ -4238,8 +4235,7 @@ public final class DataGrid {
         if (onActions[0]) {
           return null;
         }
-        boolean shortened =
-            shownText != null && (value != null || unset) && shownText.text().shortened();
+        boolean shortened = shownText != null && shownText.text().shortened();
         String cut = shortened || hidden ? named : null;
         String said = lines(own, tooltips == null ? null : tooltips.apply(i));
         return said == null ? (alone && cut == null ? whole : cut) : lines(said, cut);

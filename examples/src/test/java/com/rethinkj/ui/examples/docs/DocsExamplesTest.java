@@ -73,7 +73,7 @@ class DocsExamplesTest {
       Map.entry("bars", List.of("view")),
       Map.entry("title-bar-glow", List.of("view")),
       Map.entry("title-bar-leading", List.of("view")),
-      Map.entry("title-bar-compact", List.of("view")),
+      Map.entry("title-bar-compact", List.of("view", "file")),
       Map.entry("title-bar-rail", List.of("view")),
       Map.entry("title-bar-wash", List.of("view")),
       Map.entry("cards-window", List.of("view")),

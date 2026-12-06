@@ -224,6 +224,7 @@ public final class App<S> {
   // The focused element took text when the last key was dispatched: its text goes in (keyText).
   private boolean keyToText;
   private boolean scrolled; // something scrolled since the rows and bars were placed
+  private boolean wheeled; // a wheel event came in the frame that runs, also one El#onWheel took
   private boolean caretOverlays; // an overlay is placed beside a caret: see El#atCaret
   private boolean rowsPending; // the tree was built between two inputs without its lists' rows
   // The next build between inputs builds the rows too: a field, maybe in one, waits for the app's
@@ -597,7 +598,7 @@ public final class App<S> {
     if (fieldIndex >= 0 && at.get(fieldIndex).editor() != null) {
       typingSoon = at.get(fieldIndex); // see inputArea
     }
-    enqueue(() -> {
+    enqueue((PointerPress) () -> {
       rowGoals.clear(); // the user goes on: no list follows a row any more
       return down(x, y, clicks, modifiers);
     });
@@ -853,7 +854,7 @@ public final class App<S> {
    * gives the focus to the focusable element there, or clears it. It neither drags nor selects.
    */
   public void secondaryDown(float x, float y) {
-    enqueue(() -> {
+    enqueue((PointerPress) () -> {
       rowGoals.clear();
       return secondaryDownAt(x, y);
     });
@@ -3694,6 +3695,7 @@ public final class App<S> {
     }
     enqueue(() -> {
       rowGoals.clear();
+      wheeled = true;
       if (rowsPending) {
         settle(); // the rows and their overlays, which a rebuild between inputs left out
       }
@@ -3960,6 +3962,9 @@ public final class App<S> {
     }
     return list.scrollY() != y;
   }
+
+  /** The input of a press: the frame builds the rows a wheel brought back before it. */
+  private interface PointerPress extends BooleanSupplier {}
 
   /** Queues input for the next frame, or what a handler asks for right after that handler. */
   private void enqueue(BooleanSupplier input) {
@@ -4274,7 +4279,7 @@ public final class App<S> {
       keyPressed = null; // the look of a key that is up ends; wanted() then differs from shown
     }
     ran = false;
-    keyScroll = keyChanged = keyRows = false; // also after a frame that threw
+    keyScroll = keyChanged = keyRows = wheeled = false; // also after a frame that threw
     revealedScrolls.clear();
     Object wasFocused = focus.id();
     boolean hadRing = focus.ring();
@@ -4305,8 +4310,8 @@ public final class App<S> {
       } finally {
         focus.holdAsks(false);
       }
-      if (focus.waits()) {
-        drawn |= settle(); // the focused row that a scroll of this frame brought back takes input
+      if (focus.waits() || wheeled && scheduler.peek() instanceof PointerPress) {
+        drawn |= settle(); // rows a wheel of this frame brought back take input and tell onSelect
       }
       if (!firstEdits.isEmpty() && editFirst(true, false, toldSizes)) {
         drawn = handled = true; // of rows that motion built: before the input, after it a last tree
