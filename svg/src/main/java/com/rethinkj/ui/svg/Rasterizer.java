@@ -21,6 +21,7 @@ final class Rasterizer {
   private static final double[] LINEAR = new double[256];
   private static final double[] EMPTY_POINTS = new double[0];
   private static final double RECT_EPS = 1e-9;
+  private static final Clip EMPTY_CLIP = new Clip(new Rect(0, 0, 0, 0), null);
 
   private record Rect(double minX, double minY, double maxX, double maxY) {
     boolean isEmpty() {
@@ -220,6 +221,9 @@ final class Rasterizer {
     Transform base = rootTransform.multiply(ownerTransform);
     if (clipPaths.size() == 1) {
       Svg.ClipItem item = clipPaths.getFirst();
+      if (item.path().isEmpty()) {
+        return EMPTY_CLIP;
+      }
       List<Path.Subpath> subs = item.path().flatten(base.multiply(item.transform()), 0.15);
       Rect rect = asAxisAlignedRect(subs);
       if (rect != null) {

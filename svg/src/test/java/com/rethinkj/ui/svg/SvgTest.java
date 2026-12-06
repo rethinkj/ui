@@ -696,6 +696,84 @@ class SvgTest {
   }
 
   @Test
+  void clipPathObjectBoundingBoxMapsToElementAndGroupBounds() throws IOException {
+    String xml = """
+        <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="left-half" clipPathUnits="objectBoundingBox">
+              <rect width="0.5" height="1"/>
+            </clipPath>
+            <clipPath id="shifted-band" clipPathUnits="objectBoundingBox"
+                      transform="translate(0.5, 0)">
+              <rect width="0.5" height="1" transform="scale(0.5, 1)"/>
+            </clipPath>
+            <clipPath id="diamond" clipPathUnits="objectBoundingBox"
+                      transform="translate(0.5, 0.5) rotate(45)">
+              <rect x="-0.35" y="-0.35" width="0.7" height="0.7"/>
+            </clipPath>
+          </defs>
+          <rect width="64" height="32" fill="#1E293B"/>
+          <rect x="4" y="2" width="24" height="12" fill="#3B82F6" clip-path="url(#left-half)"/>
+          <line x1="18" y1="8" x2="28" y2="8" stroke="#EC4899" stroke-width="4"
+                clip-path="url(#left-half)"/>
+          <rect x="4" y="2" width="24" height="12" transform="translate(32, 0)"
+                fill="#F59E0B" clip-path="url(#shifted-band)"/>
+          <g clip-path="url(#left-half)">
+            <rect x="4" y="18" width="8" height="12" fill="#10B981"/>
+            <rect x="0" y="18" width="16" height="12" transform="translate(12, 0)" fill="#EF4444"/>
+          </g>
+          <rect x="36" y="18" width="24" height="12" fill="#A855F7" clip-path="url(#diamond)"/>
+        </svg>
+        """;
+    Pixels px = Svg.parse(xml).rasterize(64, 32);
+    Golden.assertImage("clip-bounding-box", px);
+
+    // Offset shape clipped to its left half; zero-height stroked line is invisible.
+    assertEquals(0xFF3B82F6, px.argb(10, 8), "left half of offset rect");
+    assertEquals(0xFF1E293B, px.argb(22, 8), "clipped right half and zero-height line");
+
+    // clipPath transform * content transform * rect maps to [0.5, 0.75] of the translated shape.
+    assertEquals(0xFF1E293B, px.argb(44, 8), "left of shifted band");
+    assertEquals(0xFFF59E0B, px.argb(51, 8), "inside shifted band");
+    assertEquals(0xFF1E293B, px.argb(57, 8), "right of shifted band");
+
+    // <g> bbox is the union of transformed children (x=4..28), so left half cuts red at x=16.
+    assertEquals(0xFF10B981, px.argb(8, 24), "green child inside group left half");
+    assertEquals(0xFFEF4444, px.argb(14, 24), "translated red child inside group left half");
+    assertEquals(0xFF1E293B, px.argb(22, 24), "translated red child outside group left half");
+
+    // Rotated clipPath stretches with the non-square bbox into a wide diamond.
+    assertEquals(0xFFA855F7, px.argb(48, 24), "center of diamond clip");
+    assertEquals(0xFF1E293B, px.argb(37, 19), "top-left corner clipped by diamond");
+    assertEquals(0xFF1E293B, px.argb(59, 29), "bottom-right corner clipped by diamond");
+
+    // A single-rectangle objectBoundingBox clip stays on the geometric fast path at fractional
+    // scale: a child wholly outside leaves no ink on the mid-pixel clip edge (x=7.5 at 1.5x).
+    Pixels fractional = Svg.parse("""
+        <svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="left" clipPathUnits="objectBoundingBox">
+              <rect width="0.5" height="1"/>
+            </clipPath>
+          </defs>
+          <g clip-path="url(#left)">
+            <rect x="2" y="2" width="3" height="6" fill="none"/>
+            <rect x="5" y="2" width="3" height="6" fill="#EF4444"/>
+          </g>
+        </svg>""").rasterize(15, 15);
+    assertEquals(0, fractional.argb(7, 7) >>> 24, "no ink outside objectBoundingBox rect clip");
+
+    // A curve's box reaches its extremum at any user-space scale, and an empty clip path clips.
+    assertEquals(0.4, Path.parse("M0 .2 Q.5 .6 1 .2 Z").bounds().maxY(), 1e-3);
+    Pixels empty = Svg.parse("""
+        <svg viewBox="0 0 4 4" xmlns="http://www.w3.org/2000/svg">
+          <clipPath id="none" clipPathUnits="objectBoundingBox"><rect width="0" height="1"/></clipPath>
+          <rect width="4" height="4" fill="#EF4444" clip-path="url(#none)"/>
+        </svg>""").rasterize(4, 4);
+    assertEquals(0, empty.argb(2, 2) >>> 24, "empty clip path clips its element away");
+  }
+
+  @Test
   void rejectsInvalidSvgInput() {
     assertThrows(IllegalArgumentException.class, () -> Svg.parse(""));
     assertThrows(IllegalArgumentException.class, () -> Svg.parse("<html></html>"));
