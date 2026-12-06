@@ -41,6 +41,8 @@ final class Scheduler {
   private boolean dispatching; // a handler runs
   // What post() took on any thread, until the app's thread moves it into queued; guarded by itself.
   private final ArrayDeque<BooleanSupplier> posted = new ArrayDeque<>();
+  // The newest posted entry when input last joined the queue; guarded by posted.
+  private BooleanSupplier sealed;
   private final AtomicBoolean woken = new AtomicBoolean(); // wake ran for what posted holds
   private volatile Runnable wake;
   // App#shutdown ran: what is posted from now on is dropped, and what waits runs no handler.
@@ -72,6 +74,9 @@ final class Scheduler {
 
   /** Queues input for the next frame, or what a handler asks for right after that handler. */
   void enqueue(BooleanSupplier input) {
+    synchronized (posted) {
+      sealed = posted.peekLast(); // a report that waits keeps its value: the next comes after this
+    }
     if (dispatching) {
       follow.add(input);
       return;
@@ -182,6 +187,12 @@ final class Scheduler {
 
   /** Hands the app a task to run on its thread; on any thread. See {@link App#post}. */
   void post(Runnable task) {
+    queue(task);
+    wake();
+  }
+
+  /** {@link #post} without the wake, for a caller that holds a lock and wakes after it. */
+  void queue(Runnable task) {
     Objects.requireNonNull(task, "task");
     offer(() -> {
       if (shut) {
@@ -193,7 +204,7 @@ final class Scheduler {
     });
   }
 
-  /** Posts a task and wakes the runner if it is not already awake. */
+  /** Posts a task, without waking the app. */
   private void offer(BooleanSupplier task) {
     synchronized (posted) {
       if (shut) {
@@ -201,11 +212,10 @@ final class Scheduler {
       }
       posted.add(task);
     }
-    wake();
   }
 
-  /** Calls {@link #wake} once per batch of posts until {@link #takePosted} runs. */
-  private void wake() {
+  /** Runs what {@link #onPost} set, once for what was posted until {@link #takePosted}. */
+  void wake() {
     Runnable w = wake;
     if (w != null && woken.compareAndSet(false, true)) {
       w.run();
@@ -321,6 +331,7 @@ final class Scheduler {
           }
           return true;
         });
+        wake();
       } finally {
         try {
           work.end(); // after the offer: onEnd, and await(), find its delivery posted
@@ -368,8 +379,8 @@ final class Scheduler {
         if (shut) {
           return;
         }
-        if (last != null && posted.peekLast() == last) {
-          last.value = value; // nothing was posted after it, and the app has not taken it
+        if (last != null && posted.peekLast() == last && sealed != last) {
+          last.value = value; // nothing joined the queue after it, and the app has not taken it
         } else {
           last = new Report(value);
           posted.add(last);
