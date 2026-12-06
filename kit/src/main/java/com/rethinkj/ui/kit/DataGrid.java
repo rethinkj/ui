@@ -90,9 +90,10 @@ import java.util.regex.Pattern;
  * <p>A press on a header cell sorts by its column ({@link Options#sort}), Shift with a press adds
  * it as a further key; dragging the right edge of a header cell resizes its column, and a double
  * press on it fits the column to its header and the cells of its rows that exist, icons
- * included. A cell shows its text on one line, with {@link #LINE_BREAK} for each line break and
- * {@link #TAB} for each tab; where it is wider than its column it ends in an ellipsis and shows
- * whole in a tooltip, and a {@link Column#detail} beside it keeps its width. {@link
+ * included. A cell shows and fits by at most its first 1,024 characters on one line, with {@link
+ * #LINE_BREAK} for each line break and {@link #TAB} for each tab; where it is wider than its
+ * column or longer than that bound it shows that start in a tooltip while {@link #copyText} keeps
+ * the whole text, and a {@link Column#detail} beside it keeps its width. {@link
  * Options#fitColumns} makes the columns as wide as their content once per result. Scrollbars ({@link
  * Theme#scrollbars}) show where the rows and columns in view are: one along the right edge of the
  * rows, below the header, and one along the bottom of the grid. They lie over the rows, and the
@@ -1459,9 +1460,11 @@ public final class DataGrid {
     // replaced), so a build between two inputs of one frame still notifies on the frame's last.
     boolean followed;
     int follows;
-    // Keys of rows built since the last build (plus the first row in view at keep), so that
-    // follow anchors the scroll offset to the first row in view even after wheel or bar scrolling.
+    // Keys of rows built (plus the first row in view at keep) that are still on them, and the row
+    // count they hold for, so follow anchors the scroll offset and finds the next surviving row,
+    // also after a build that laid out no rows.
     private final java.util.TreeMap<Integer, Long> builtKeys = new java.util.TreeMap<>();
+    private int builtRows;
 
     /**
      * The most selected rows that follow their rows by key when the app sorts, filters, inserts
@@ -1614,6 +1617,7 @@ public final class DataGrid {
       heldRow = heldColumn = -1;
       keptAt = null;
       builtKeys.clear();
+      builtRows = 0;
       rowsScroll.scrollTo(0, 0);
       gridScroll.scrollTo(0, 0);
     }
@@ -1869,6 +1873,7 @@ public final class DataGrid {
       if (key == null) {
         keptAt = null;
         builtKeys.clear();
+        builtRows = 0;
         return false;
       }
       anchorScroll(key, count, rows, rowHeight);
@@ -1886,8 +1891,7 @@ public final class DataGrid {
         return false;
       }
       boolean gone = row >= 0 && to[0] < 0;
-      if (gone) { // to the nearest of the rows kept that is left: to the nearest of the rows kept
-        // that is left
+      if (gone) { // to the nearest of the rows kept that is left
         int nearest = -1;
         long distance = Long.MAX_VALUE;
         for (int i = 1; i < n; i++) {
@@ -1896,7 +1900,7 @@ public final class DataGrid {
             nearest = to[i];
           }
         }
-        to[0] = nearest >= 0 ? nearest : Math.min(row, rows - 1);
+        to[0] = nearest >= 0 ? nearest : nextAfter(row, key, place, count, rows);
       }
       row = row < 0 ? -1 : to[0];
       if (anchorRow >= 0 && to[1] < 0) {
@@ -2025,17 +2029,7 @@ public final class DataGrid {
           found.put(keptKeys[i], -1);
         }
       }
-      if (found.size() <= 8) { // the app's place may take a while: a few rows by it
-        found.replaceAll((k, v) -> place.applyAsInt(k));
-      } else { // one pass over the rows rather than a place for each of many
-        for (int r = 0, left = found.size(); r < count && left > 0; r++) {
-          Integer was = found.get(key.applyAsLong(r));
-          if (was != null && was < 0) {
-            found.put(key.applyAsLong(r), r);
-            left--;
-          }
-        }
-      }
+      locate(found, key, place, count);
       for (int i = 0; i < n; i++) {
         if (keptRows[i] < 0) {
           continue;
@@ -2045,6 +2039,68 @@ public final class DataGrid {
         to[i] = p >= 0 && p < rows ? p : -1;
       }
       return to;
+    }
+
+    /**
+     * When the cursor's row and every row kept with it are gone, finds the first surviving row
+     * after it in the old order from the contiguous run of built rows starting at {@code row + 1}.
+     * Stops at any gap because unbuilt rows are unknown; if the run reaches the old end with none
+     * left, lands on the last row, otherwise keeps the old index clamped to {@code rows - 1}.
+     */
+    private int nextAfter(
+        int row,
+        IntToLongFunction key,
+        java.util.function.LongToIntFunction place,
+        int count,
+        int rows) {
+      List<Long> after = new ArrayList<>();
+      int expected = row + 1;
+      for (var entry : builtKeys.tailMap(row, false).entrySet()) {
+        if (entry.getKey() != expected) {
+          break;
+        }
+        after.add(entry.getValue());
+        expected++;
+      }
+      if (!after.isEmpty()) {
+        java.util.Map<Long, Integer> found = new java.util.HashMap<>();
+        for (long k : after) {
+          if (k != APPEND && k != PENDING) {
+            found.put(k, -1);
+          }
+        }
+        locate(found, key, place, count);
+        for (long k : after) {
+          int p = k == APPEND ? count : k == PENDING ? -1 : found.get(k);
+          if (p >= 0 && p < rows) {
+            return p;
+          }
+        }
+      }
+      return expected >= builtRows ? rows - 1 : Math.min(row, rows - 1);
+    }
+
+    /** Fills {@code found} (initialized to -1) with each key's current row, in at most one pass. */
+    private static void locate(
+        java.util.Map<Long, Integer> found,
+        IntToLongFunction key,
+        java.util.function.LongToIntFunction place,
+        int count) {
+      if (found.isEmpty()) {
+        return;
+      }
+      if (found.size() <= 8) { // the app's place may take a while: a few rows by it
+        found.replaceAll((k, v) -> place.applyAsInt(k));
+      } else { // one pass over the rows rather than a place for each of many
+        for (int r = 0, left = found.size(); r < count && left > 0; r++) {
+          long k = key.applyAsLong(r);
+          Integer was = found.get(k);
+          if (was != null && was < 0) {
+            found.put(k, r);
+            left--;
+          }
+        }
+      }
     }
 
     void menuAt(Build b, int row, int column) {
@@ -2066,7 +2122,10 @@ public final class DataGrid {
       if (key == null) {
         return;
       }
-      builtKeys.clear();
+      builtKeys
+          .entrySet()
+          .removeIf(e -> e.getKey() >= rows || keyAt(key, count, e.getKey()) != e.getValue());
+      builtRows = rows;
       if (rows > 0 && rowHeight > 0) {
         int top = scrollRow >= 0
             ? Math.min(scrollRow, rows - 1)
@@ -3376,13 +3435,18 @@ public final class DataGrid {
         ? null
         : aggregateText(b.texts, total.function()).toUpperCase(Locale.ROOT);
     String raw = total.value();
-    String value = raw == null || raw.isEmpty() ? null : oneLine(raw);
+    String value = raw == null || raw.isEmpty() ? null : shown(raw);
     if (fn != null) {
       cell.child(Label.label(Label.Variant.SMALL, fn).shrink(0));
     }
     if (value != null) {
       cell.child(text(theme, column.mono(), value, theme.text().primary()));
-      Tooltip.whenShortened(cell, fn == null ? raw : fn + " " + raw);
+      String tip = fn == null ? tip(raw) : fn + " " + tip(raw);
+      if (raw.length() > SHOWN) {
+        Tooltip.tooltip(cell, tip);
+      } else {
+        Tooltip.whenShortened(cell, tip);
+      }
     }
     return cell;
   }
@@ -3724,7 +3788,7 @@ public final class DataGrid {
         parts++;
       }
       if (icon == null || !icon.alone()) {
-        String shown = oneLine(value == null ? nullText(b, i, c) : value);
+        String shown = shown(value == null ? nullText(b, i, c) : value);
         boolean badge = b.o.nullBadge && value == null;
         // A badge's text is told apart from the same plain text by a character no cell shows.
         if (!treeColumn
@@ -3739,7 +3803,7 @@ public final class DataGrid {
         parts++;
       }
       if (detail != null) {
-        width += width(style, oneLine(detail), shaping);
+        width += width(style, shown(detail), shaping);
         parts++;
       }
       widest = Math.max(widest, width + Math.max(parts - 1, 0) * theme.space().s());
@@ -4113,7 +4177,7 @@ public final class DataGrid {
         ? column.detail().apply(i)
         : null;
     if (detail != null && status != Status.CHANGED && status != Status.ERROR) {
-      box.value(detail); // a change says itself there, and the detail's text alone says it
+      box.value(tip(detail)); // a change says itself there, and the detail's text alone says it
     }
     boolean alone = icon != null && icon.alone();
     boolean right = !treeCell && column.align() == Align.RIGHT;
@@ -4131,18 +4195,17 @@ public final class DataGrid {
     } else if (!append && !pending) {
       if (view != null) {
         // What the view stands for, in a dump.
-        box.label(value == null ? nullText(b, i, c) : value);
+        box.label(value == null ? nullText(b, i, c) : tip(value));
         if (findMatches != null) {
           box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
         }
         shieldControls(view, sel);
         box.child(view);
       } else {
-        String shown = oneLine(value == null ? nullText(b, i, c) : value);
+        String shown = shown(value == null ? nullText(b, i, c) : value);
         El more = null;
         if (detail != null) {
-          more =
-              text(theme, column.mono(), oneLine(detail), theme.text().muted()).shrink(0);
+          more = text(theme, column.mono(), shown(detail), theme.text().muted()).shrink(0);
           float least =
               alone ? 0 : natural(text(theme, column.mono(), TextSizing.least(shown), 0)) + pad;
           // Whole beside the icon, or the value's first character and an ellipsis, or not at all.
@@ -4208,7 +4271,7 @@ public final class DataGrid {
           }
         } else {
           // What the icon stands for, in a dump.
-          box.label(value == null ? nullText(b, i, c) : value);
+          box.label(value == null ? nullText(b, i, c) : tip(value));
           if (findMatches != null) {
             box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
           }
@@ -4266,20 +4329,23 @@ public final class DataGrid {
     String own = lines(error, told);
     IntFunction<String> tooltips = loaded && !append && !pending ? column.cellTooltip() : null;
     if (valueText != null || alone || own != null || tooltips != null) {
-      // The icon's own tooltip, else the text an icon alone stands for, and the whole text where
-      // the column cuts it short, with the detail where that or the detail is cut.
+      // The icon's own tooltip, else the text an icon alone stands for, and the bounded text where
+      // the column or SHOWN cuts it short, with the detail where that or the detail is cut.
       String whole = value == null ? nullText(b, i, c) : value;
-      String named = detail == null ? whole : whole + " " + detail;
       boolean hidden = detail != null && detailWidth == 0;
+      boolean clipped =
+          valueText != null && whole.length() > SHOWN || detail != null && detail.length() > SHOWN;
       El shownText = valueText;
       Tooltip.whenHovered(theme, box, () -> {
         if (onActions[0]) {
           return null;
         }
         boolean shortened = shownText != null && shownText.text().shortened();
-        String cut = shortened || hidden ? named : null;
+        String bounded = tip(whole);
+        String named = detail == null ? bounded : bounded + " " + tip(detail);
+        String cut = shortened || clipped || hidden ? named : null;
         String said = lines(own, tooltips == null ? null : tooltips.apply(i));
-        return said == null ? (alone && cut == null ? whole : cut) : lines(said, cut);
+        return said == null ? (alone && cut == null ? bounded : cut) : lines(said, cut);
       });
     }
     return box;
@@ -5055,6 +5121,37 @@ public final class DataGrid {
   }
 
   // Parts
+
+  /**
+   * Longest prefix of a cell's text that the grid shapes, measures or shows in a tooltip:
+   * a one-line cell never fits more, so megabyte values are not copied or shaped each frame.
+   */
+  static final int SHOWN = 1024;
+
+  /** {@code value} cut to at most {@link #SHOWN} chars without splitting a surrogate pair. */
+  private static String cut(String value) {
+    if (value.length() <= SHOWN) {
+      return value;
+    }
+    int end = SHOWN;
+    if (Character.isHighSurrogate(value.charAt(end - 1))) {
+      end--;
+    }
+    return value.substring(0, end);
+  }
+
+  /**
+   * The bounded start of a cell's text on one line: cut to at most {@link #SHOWN} chars before
+   * {@link #oneLine} runs, so long values are neither copied nor scanned whole.
+   */
+  static String shown(String value) {
+    return oneLine(cut(value));
+  }
+
+  /** {@code value} for a tooltip: keeps its line breaks, cut to {@link #SHOWN} with an ellipsis. */
+  private static String tip(String value) {
+    return value.length() <= SHOWN ? value : cut(value) + Text.ELLIPSIS;
+  }
 
   /**
    * A cell's text on one line: each line break, also CR LF, as {@link #LINE_BREAK} and each tab

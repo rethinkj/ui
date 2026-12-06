@@ -2,6 +2,7 @@ package com.rethinkj.ui.svg;
 
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.render.Pixels;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -124,7 +125,7 @@ final class Rasterizer {
     double maxScale = Math.max(1e-3, full.maxScale());
 
     if (!shape.fill().isNone() && shape.fillOpacity() > 0) {
-      Paint paint = monochrome ? Paint.CURRENT_COLOR : shape.fill();
+      Paint paint = monochrome ? monochromePaint(shape.fill()) : shape.fill();
       List<Path.Subpath> subs = shape.path().flatten(full, 0.15);
       double[] cov = rasterizeCoverage(subs, shape.fillRule(), clip);
       blendPaint(
@@ -138,7 +139,7 @@ final class Rasterizer {
     }
 
     if (!shape.stroke().isNone() && shape.strokeOpacity() > 0 && shape.strokeWidth() > 0) {
-      Paint paint = monochrome ? Paint.CURRENT_COLOR : shape.stroke();
+      Paint paint = monochrome ? monochromePaint(shape.stroke()) : shape.stroke();
       List<Path.Subpath> userSubs = shape.path().flatten(Transform.IDENTITY, 0.15 / maxScale);
       List<Path.Subpath> strokeSubs = Stroker.stroke(
           userSubs,
@@ -162,6 +163,45 @@ final class Rasterizer {
     if (layered) {
       compositeLayer(target, into, shape.opacity());
     }
+  }
+
+  /** Replaces a paint's color with {@code currentColor} while keeping gradient alpha ramps. */
+  private static Paint monochromePaint(Paint paint) {
+    return switch (paint) {
+      case Paint.LinearGradient g ->
+        new Paint.LinearGradient(
+            g.x1(),
+            g.y1(),
+            g.x2(),
+            g.y2(),
+            g.userSpace(),
+            g.transform(),
+            g.spread(),
+            monochromeStops(g.stops()));
+      case Paint.RadialGradient g ->
+        new Paint.RadialGradient(
+            g.cx(),
+            g.cy(),
+            g.r(),
+            g.fx(),
+            g.fy(),
+            g.userSpace(),
+            g.transform(),
+            g.spread(),
+            monochromeStops(g.stops()));
+      case Paint.None _ -> paint;
+      case Paint.CurrentColor _, Paint.Solid _ -> Paint.CURRENT_COLOR;
+    };
+  }
+
+  private static List<Paint.Stop> monochromeStops(List<Paint.Stop> stops) {
+    List<Paint.Stop> out = new ArrayList<>(stops.size());
+    for (Paint.Stop stop : stops) {
+      double stopOpacity =
+          stop.currentColor() ? stop.opacity() : stop.opacity() * ((stop.argb() >>> 24) / 255.0);
+      out.add(new Paint.Stop(stop.offset(), stop.argb(), true, stopOpacity));
+    }
+    return out;
   }
 
   /** The alpha a solid paint keeps when monochrome replaces its color, 1 for other paints. */

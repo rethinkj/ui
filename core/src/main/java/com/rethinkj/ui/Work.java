@@ -111,15 +111,21 @@ public final class Work {
 
   /** The computation has ended or never will: posts the {@link #onEnd} handlers, on any thread. */
   void end() {
-    Runnable handler;
-    synchronized (this) {
-      over = true;
-      handler = onEnd;
+    try {
+      boolean handled;
+      synchronized (this) {
+        over = true;
+        handled = onEnd != null;
+        if (handled) {
+          scheduler.queue(onEnd); // before onEnd() and cancel() can see over: in order
+        }
+      }
+      if (handled) {
+        scheduler.wake(); // outside the monitor: the wake may wait for the app's thread
+      }
+    } finally {
+      scheduler.finished(this);
     }
-    if (handler != null) {
-      scheduler.post(handler);
-    }
-    scheduler.finished(this);
   }
 
   @Override

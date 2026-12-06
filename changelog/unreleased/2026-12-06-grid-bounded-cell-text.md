@@ -1,0 +1,1 @@
+- `DataGrid` shows, fits and finds by at most the first 1,024 characters of a cell's text, and its tooltip shows no more, so a value of several megabytes is no longer copied and shaped in every frame. Copying still writes the whole text that `Column.cell` returns.
