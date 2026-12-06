@@ -390,6 +390,37 @@ class DataGridTest {
     app.frame();
     assertEquals(0, selection.row());
     assertEquals(beforeAppSelect + 3, selectCalls[0]);
+
+    // Cursor row, its neighbors, and rows above all gone: lands on the next surviving row.
+    selection.select(6, 0);
+    app.invalidate();
+    app.frame();
+    int beforeVanish = selectCalls[0];
+    long nextSurviving = keys.get(9);
+    app.post(() -> {}); // a build that lays out no rows comes first
+    app.post(() -> {
+      keys.subList(5, 9).clear(); // row-1, cursor, row+1, and one more after it
+      keys.subList(0, 2).clear(); // two rows above, shifting the old index past nextSurviving
+    });
+    app.frame();
+    assertEquals(3, selection.row(), "next surviving row, not the old index");
+    assertEquals(nextSurviving, keys.get(selection.row()));
+    assertEquals(beforeVanish + 1, selectCalls[0]);
+
+    // Cursor row and every row after it gone while rows are added above: lands on the last row.
+    keys.subList(8, keys.size()).clear();
+    selection.select(4, 0);
+    app.invalidate();
+    app.frame();
+    long lastRemaining = keys.get(2);
+    keys.subList(3, 8).clear(); // row-1, cursor, and every row after it
+    for (long k = 4000L; k < 4006L; k++) {
+      keys.add(0, k);
+    }
+    app.invalidate();
+    app.frame();
+    assertEquals(keys.size() - 1, selection.row(), "last row when no row after the cursor is left");
+    assertEquals(lastRemaining, keys.get(selection.row()));
   }
 
   @Test

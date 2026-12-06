@@ -1459,9 +1459,11 @@ public final class DataGrid {
     // replaced), so a build between two inputs of one frame still notifies on the frame's last.
     boolean followed;
     int follows;
-    // Keys of rows built since the last build (plus the first row in view at keep), so that
-    // follow anchors the scroll offset to the first row in view even after wheel or bar scrolling.
+    // Keys of rows built (plus the first row in view at keep) that are still on them, and the row
+    // count they hold for, so follow anchors the scroll offset and finds the next surviving row,
+    // also after a build that laid out no rows.
     private final java.util.TreeMap<Integer, Long> builtKeys = new java.util.TreeMap<>();
+    private int builtRows;
 
     /**
      * The most selected rows that follow their rows by key when the app sorts, filters, inserts
@@ -1614,6 +1616,7 @@ public final class DataGrid {
       heldRow = heldColumn = -1;
       keptAt = null;
       builtKeys.clear();
+      builtRows = 0;
       rowsScroll.scrollTo(0, 0);
       gridScroll.scrollTo(0, 0);
     }
@@ -1869,6 +1872,7 @@ public final class DataGrid {
       if (key == null) {
         keptAt = null;
         builtKeys.clear();
+        builtRows = 0;
         return false;
       }
       anchorScroll(key, count, rows, rowHeight);
@@ -1886,8 +1890,7 @@ public final class DataGrid {
         return false;
       }
       boolean gone = row >= 0 && to[0] < 0;
-      if (gone) { // to the nearest of the rows kept that is left: to the nearest of the rows kept
-        // that is left
+      if (gone) { // to the nearest of the rows kept that is left
         int nearest = -1;
         long distance = Long.MAX_VALUE;
         for (int i = 1; i < n; i++) {
@@ -1896,7 +1899,7 @@ public final class DataGrid {
             nearest = to[i];
           }
         }
-        to[0] = nearest >= 0 ? nearest : Math.min(row, rows - 1);
+        to[0] = nearest >= 0 ? nearest : nextAfter(row, key, place, count, rows);
       }
       row = row < 0 ? -1 : to[0];
       if (anchorRow >= 0 && to[1] < 0) {
@@ -2025,17 +2028,7 @@ public final class DataGrid {
           found.put(keptKeys[i], -1);
         }
       }
-      if (found.size() <= 8) { // the app's place may take a while: a few rows by it
-        found.replaceAll((k, v) -> place.applyAsInt(k));
-      } else { // one pass over the rows rather than a place for each of many
-        for (int r = 0, left = found.size(); r < count && left > 0; r++) {
-          Integer was = found.get(key.applyAsLong(r));
-          if (was != null && was < 0) {
-            found.put(key.applyAsLong(r), r);
-            left--;
-          }
-        }
-      }
+      locate(found, key, place, count);
       for (int i = 0; i < n; i++) {
         if (keptRows[i] < 0) {
           continue;
@@ -2045,6 +2038,68 @@ public final class DataGrid {
         to[i] = p >= 0 && p < rows ? p : -1;
       }
       return to;
+    }
+
+    /**
+     * When the cursor's row and every row kept with it are gone, finds the first surviving row
+     * after it in the old order from the contiguous run of built rows starting at {@code row + 1}.
+     * Stops at any gap because unbuilt rows are unknown; if the run reaches the old end with none
+     * left, lands on the last row, otherwise keeps the old index clamped to {@code rows - 1}.
+     */
+    private int nextAfter(
+        int row,
+        IntToLongFunction key,
+        java.util.function.LongToIntFunction place,
+        int count,
+        int rows) {
+      List<Long> after = new ArrayList<>();
+      int expected = row + 1;
+      for (var entry : builtKeys.tailMap(row, false).entrySet()) {
+        if (entry.getKey() != expected) {
+          break;
+        }
+        after.add(entry.getValue());
+        expected++;
+      }
+      if (!after.isEmpty()) {
+        java.util.Map<Long, Integer> found = new java.util.HashMap<>();
+        for (long k : after) {
+          if (k != APPEND && k != PENDING) {
+            found.put(k, -1);
+          }
+        }
+        locate(found, key, place, count);
+        for (long k : after) {
+          int p = k == APPEND ? count : k == PENDING ? -1 : found.get(k);
+          if (p >= 0 && p < rows) {
+            return p;
+          }
+        }
+      }
+      return expected >= builtRows ? rows - 1 : Math.min(row, rows - 1);
+    }
+
+    /** Fills {@code found} (initialized to -1) with each key's current row, in at most one pass. */
+    private static void locate(
+        java.util.Map<Long, Integer> found,
+        IntToLongFunction key,
+        java.util.function.LongToIntFunction place,
+        int count) {
+      if (found.isEmpty()) {
+        return;
+      }
+      if (found.size() <= 8) { // the app's place may take a while: a few rows by it
+        found.replaceAll((k, v) -> place.applyAsInt(k));
+      } else { // one pass over the rows rather than a place for each of many
+        for (int r = 0, left = found.size(); r < count && left > 0; r++) {
+          long k = key.applyAsLong(r);
+          Integer was = found.get(k);
+          if (was != null && was < 0) {
+            found.put(k, r);
+            left--;
+          }
+        }
+      }
     }
 
     void menuAt(Build b, int row, int column) {
@@ -2066,7 +2121,10 @@ public final class DataGrid {
       if (key == null) {
         return;
       }
-      builtKeys.clear();
+      builtKeys
+          .entrySet()
+          .removeIf(e -> e.getKey() >= rows || keyAt(key, count, e.getKey()) != e.getValue());
+      builtRows = rows;
       if (rows > 0 && rowHeight > 0) {
         int top = scrollRow >= 0
             ? Math.min(scrollRow, rows - 1)
