@@ -697,12 +697,11 @@ class TabsTest {
     assertEquals("query-25", menu.children().get(24).label());
     assertTrue(dumpLine(app, "item-0").contains(" checked"), dumpLine(app, "item-0"));
     assertFalse(dumpLine(app, "item-20").contains(" checked"), dumpLine(app, "item-20"));
+    String withIcon = menu.children().get(20).dump();
+    String withWarning = menu.children().get(24).dump();
     assertTrue(
-        menu.children().get(20).dump().contains("label=\"table\""),
-        menu.children().get(20).dump());
-    assertTrue(
-        menu.children().get(24).dump().contains("label=\"warning\""),
-        "a tab's warning stands in for its icon: " + menu.children().get(24).dump());
+        withIcon.contains("label=\"table\"") && withWarning.contains("label=\"warning\""),
+        "a tab's icon, or its warning in place of it: " + withIcon + withWarning);
 
     // Choose an off-screen tab: it becomes active and scrolls into view.
     Script.run("size 400 240\nwheel #menu 0 1000\nframe\npress #item-20\nframe", app, out);
