@@ -423,6 +423,31 @@ class DataGridTest {
     app.frame();
     assertEquals(keys.size() - 1, selection.row(), "last row when no row after the cursor is left");
     assertEquals(lastRemaining, keys.get(selection.row()));
+
+    // Only the cursor's row gone with both neighbors left: tie goes to the next row.
+    selection.select(4, 0);
+    app.invalidate();
+    app.frame();
+    int beforeTie = selectCalls[0];
+    long nextNeighbor = keys.get(5);
+    keys.remove(4);
+    app.invalidate();
+    app.frame();
+    assertEquals(4, selection.row(), "row that took the removed row's place");
+    assertEquals(nextNeighbor, keys.get(selection.row()));
+    assertEquals(beforeTie + 1, selectCalls[0]);
+
+    // Removing the last row lands on the new last row.
+    int last = keys.size() - 1;
+    selection.select(last, 0);
+    app.invalidate();
+    app.frame();
+    long prevNeighbor = keys.get(last - 1);
+    keys.remove(last);
+    app.invalidate();
+    app.frame();
+    assertEquals(last - 1, selection.row(), "new last row when no row after it is left");
+    assertEquals(prevNeighbor, keys.get(selection.row()));
   }
 
   @Test

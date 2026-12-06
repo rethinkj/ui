@@ -1323,7 +1323,12 @@ public final class Text implements Measure {
       // Text that neither shortens nor scrolls has nowhere to show the rest: it ends with the row.
       boolean runsOn = ellipsis || field;
       int end = runsOn ? paras[last.paragraph].text.length() : last.to;
-      spans.add(new Span(last.paragraph, last.from, end, last.width, runsOn));
+      float lastWidth = last.width;
+      if (ellipsis) { // room for the ellipsis after a short line, as far as the line may grow
+        float dots = shaping.shape(ELLIPSIS, size, scale, features).width();
+        lastWidth = Math.clamp(limit, last.width, last.width + dots);
+      }
+      spans.add(new Span(last.paragraph, last.from, end, lastWidth, runsOn));
     }
     return spans;
   }

@@ -1,0 +1,1 @@
+- Dragging a node in a large `Canvas` diagram reroutes its edges several times faster and allocates far less per step, with the same routes as before.

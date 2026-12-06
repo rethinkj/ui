@@ -1,0 +1,1 @@
+- Fixed `DataGrid` with `Options.rowKey` or `Options.changes`: when only the cursor's row is gone and its two neighbors are left, the cursor now lands on the row after it, which takes the removed row's place, instead of the row above. Of two rows as near, a selected row still comes first.

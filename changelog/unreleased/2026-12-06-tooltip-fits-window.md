@@ -1,0 +1,1 @@
+- A tooltip with a long text no longer runs past the bottom of the window: its text shows the lines that fit and ends the last in an ellipsis. In any overlay that does not scroll, a wrapping text with `ellipsis()` is cut this way, and a text cut by `maxLines` keeps room for its ellipsis after a short last line.

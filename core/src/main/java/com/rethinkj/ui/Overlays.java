@@ -3,7 +3,9 @@ package com.rethinkj.ui;
 import com.rethinkj.ui.layout.Flex;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Lays out and places the overlays of a tree ({@link El#overlay}), for {@link App} and {@link
@@ -19,8 +21,9 @@ final class Overlays {
    * Lays out the overlays below {@code el}, which layout has placed, and those inside them: each
    * at most as large as the window less its margins, and one at the window's edge less its gap
    * from that edge (and at both ends along it with {@link Style.Align#STRETCH}), and with {@link
-   * Style.Align#STRETCH} at least as wide or tall as its anchor or that edge. Overlays that are
-   * leaving keep their layout.
+   * Style.Align#STRETCH} at least as wide or tall as its anchor or that edge. In an overlay that
+   * does not scroll, wrapping texts with an ellipsis show only the lines that fit in it, the last
+   * ending in the ellipsis. Overlays that are leaving keep their layout.
    */
   static void layout(El el, float width, float height) {
     for (El child : el.children()) {
@@ -65,8 +68,57 @@ final class Overlays {
         }
       }
       Flex.layout(overlay, width, height);
+      // The window's room limits the overlay's box, not the text in it, which would run out.
+      if (s.overflowY == Style.Overflow.VISIBLE) {
+        fitTexts(overlay, width, height);
+      }
       layout(overlay, width, height);
     }
+  }
+
+  /**
+   * Cuts the wrapping texts with an ellipsis in a laid-out overlay that does not scroll, the one
+   * with the most lines first, until its content ends inside its box or each shows one line; and
+   * lays it out anew after each cut. The cuts hold for this layout only: each text gets back its
+   * own {@link El#maxLines}, which the next layout starts from.
+   */
+  private static void fitTexts(El overlay, float width, float height) {
+    float end = overlay.height() - overlay.padding(Side.BOTTOM) - overlay.border(Side.BOTTOM);
+    Map<Text, Integer> own = new IdentityHashMap<>();
+    while (true) {
+      float over = Float.NEGATIVE_INFINITY;
+      List<Text> texts = new ArrayList<>();
+      for (El child : overlay.children()) {
+        over = Math.max(over, contentBottom(child, child.y(), texts) - end);
+      }
+      Text most = texts.stream().max(Comparator.comparingInt(Text::lineCount)).orElse(null);
+      if (over <= 0.5f || most == null || most.lineCount() <= 1) {
+        break;
+      }
+      float lineHeight = most.lineHeight() / most.scale();
+      own.putIfAbsent(most, most.maxLines());
+      most.maxLines(Math.max(1, most.lineCount() - (int) Math.ceil(over / lineHeight - 0.01f)));
+      Flex.layout(overlay, width, height);
+    }
+    own.forEach(Text::maxLines); // the lines placed stay cut
+  }
+
+  /**
+   * Where {@code el} and what shows of its content end, {@code el} starting at {@code top}, not
+   * counting content that scrolls or is clipped; adds the texts {@link #fitTexts} may cut.
+   */
+  private static float contentBottom(El el, float top, List<Text> texts) {
+    Text text = el.text();
+    if (text != null && text.wraps() && text.ellipsis() && !text.isField() && !text.multiline()) {
+      texts.add(text);
+    }
+    float bottom = top + el.height();
+    if (el.style().overflowY == Style.Overflow.VISIBLE) {
+      for (El child : el.children()) {
+        bottom = Math.max(bottom, contentBottom(child, top + child.y(), texts));
+      }
+    }
+    return bottom;
   }
 
   private static Len limit(Len max, float window) {

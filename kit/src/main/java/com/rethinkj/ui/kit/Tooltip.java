@@ -267,7 +267,7 @@ public final class Tooltip {
   }
 
   private static El wrapping(Theme theme, El text) {
-    text.wrapText().style().maxWidth = Len.px(theme.size().tooltip());
+    text.wrapText().ellipsis().style().maxWidth = Len.px(theme.size().tooltip());
     return text;
   }
 

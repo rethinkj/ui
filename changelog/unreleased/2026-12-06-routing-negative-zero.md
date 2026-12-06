@@ -1,0 +1,1 @@
+- Fixed: diagram edge routing (`Canvas.canvas`) no longer throws an `IllegalArgumentException` when `EdgeStyle.stub` is 0 and nodes touch at `0.0` and `-0.0`.

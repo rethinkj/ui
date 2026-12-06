@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.Side;
+import com.rethinkj.ui.Text;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The tooltip of the workbench's help button ({@link Bench}): it shows after the pointer has
@@ -129,5 +132,26 @@ class TooltipTest {
     assertTrue(app.tree().dump().contains("role=tooltip"), "back with the focus");
     Script.run(size + "key Tab\nframe\nadvance 0.25\nframe\n", app, out);
     assertFalse(app.tree().dump().contains("role=tooltip"), "the focus left");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"line\n", "word ", "i\n"})
+  void aLongTextShowsTheLinesThatFitInTheWindowAndEndsInAnEllipsis(String part) throws IOException {
+    String tip = part.repeat(500);
+    App<int[]> app = new App<>(
+        new int[0],
+        s -> El.col()
+            .padding(40)
+            .child(Tooltip.tooltip(
+                El.el().key("a").size(40, 20), tip, Tooltip.options().description("below"))));
+    Script.run("size 560 240\nframe\nmove #a\nframe\nadvance 1\nframe", app, out);
+    El panel = Workbench.find(app, "a").overlays().getFirst();
+    assertTrue(panel.y() >= 0 && panel.y() + panel.height() <= 240, "in the window");
+    El words = panel.children().getFirst(); // the text, and the description below it
+    float end = panel.height() - panel.padding(Side.BOTTOM) - panel.border(Side.BOTTOM);
+    assertTrue(words.y() + words.height() <= end, "the description too ends in the panel");
+    Text text = words.children().getFirst().text();
+    assertTrue(text.shortened());
+    assertTrue(text.lines().getLast().width() > 0, "the last line shows its ellipsis");
   }
 }
