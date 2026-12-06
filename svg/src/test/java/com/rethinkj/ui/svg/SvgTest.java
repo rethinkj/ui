@@ -345,6 +345,66 @@ class SvgTest {
   }
 
   @Test
+  void percentageLengthsResolveAgainstCurrentViewportAndSymbolViewBox() throws IOException {
+    String xml = """
+        <svg width="100%" height="100%" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="user-grad" gradientUnits="userSpaceOnUse"
+                            x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FF0000"/>
+              <stop offset="100%" stop-color="#0000FF"/>
+            </linearGradient>
+            <clipPath id="left-half">
+              <rect width="50%" height="100%"/>
+            </clipPath>
+            <symbol id="badge" viewBox="0 0 20 10">
+              <rect width="100%" height="100%" fill="#10B981" clip-path="url(#left-half)"/>
+              <rect x="25%" y="25%" width="50%" height="50%" fill="#FDE047"/>
+              <line x1="25%" y1="50%" x2="75%" y2="50%" stroke="#1E293B"/>
+            </symbol>
+          </defs>
+          <rect width="100%" height="100%" fill="#1E293B"/>
+          <rect width="100%" height="25%" fill="url(#user-grad)"/>
+          <circle cx="25%" cy="62.5%" r="20%" fill="#F59E0B"/>
+          <use href="#badge" x="50%" y="37.5%" width="50%" height="50%" stroke-width="10%"/>
+        </svg>
+        """;
+    Svg svg = Svg.parse(xml);
+    assertEquals(64f, svg.width(), "root percentage width falls back to viewBox");
+    assertEquals(32f, svg.height(), "root percentage height falls back to viewBox");
+
+    Pixels px = svg.rasterize(64, 32);
+    Golden.assertImage("percentage-lengths", px);
+
+    // 100%x100% background rect covers the viewport.
+    assertEquals(0xFF1E293B, px.argb(2, 20), "background rect fills 100% of the viewport");
+
+    // userSpaceOnUse gradient spans 0..64 (viewport width), not 0..100 user units.
+    int leftGrad = px.argb(0, 4);
+    int midGrad = px.argb(32, 4);
+    int rightGrad = px.argb(63, 4);
+    assertTrue(redChannel(leftGrad) > 240 && blueChannel(leftGrad) < 20, "gradient left");
+    assertTrue(
+        Math.abs(redChannel(midGrad) - 128) < 16 && Math.abs(blueChannel(midGrad) - 128) < 16,
+        "gradient middle " + Integer.toHexString(midGrad));
+    assertTrue(blueChannel(rightGrad) > 240 && redChannel(rightGrad) < 20, "gradient right");
+
+    // Circle r="20%" uses the normalized diagonal sqrt((64^2 + 32^2)/2) ~= 50.6 -> r ~= 10.12
+    // (larger than 20% of height = 6.4, smaller than 20% of width = 12.8).
+    assertEquals(0xFFF59E0B, px.argb(16, 11), "circle extends past height-based radius");
+    assertEquals(0xFF1E293B, px.argb(4, 20), "circle stays inside width-based radius");
+
+    // <use> percentages place and size the symbol at (32,12) 32x16; symbol children resolve
+    // percentages against its 20x10 viewBox: the clip path, and the stroke-width the line
+    // inherits from the <use> (against the root viewport it would cover the yellow at y=17).
+    assertEquals(0xFF10B981, px.argb(36, 14), "symbol 100% background");
+    assertEquals(0xFF1E293B, px.argb(60, 14), "clip path's 50% is half the symbol's viewBox");
+    assertEquals(0xFFFDE047, px.argb(48, 17), "symbol inner 50% rect");
+    assertEquals(0xFF1E293B, px.argb(48, 20), "symbol percentage stroke-width line");
+    assertEquals(0xFF1E293B, px.argb(48, 30), "below symbol 50% height box");
+  }
+
+  @Test
   void rejectsInvalidSvgInput() {
     assertThrows(IllegalArgumentException.class, () -> Svg.parse(""));
     assertThrows(IllegalArgumentException.class, () -> Svg.parse("<html></html>"));

@@ -24,7 +24,7 @@ import java.util.Set;
  * <polyline>}, {@code <polygon>}, {@code <g>}, {@code <defs>}, {@code <symbol>}, {@code <use>},
  * {@code <clipPath>}, {@code <linearGradient>}, {@code <radialGradient>}, {@code transform}, inline
  * {@code style}, {@code fill}, {@code stroke} (width, caps, joins, miter limit, dash arrays),
- * {@code opacity} and {@code currentColor}.
+ * {@code opacity}, {@code currentColor} and percentage lengths.
  *
  * <p>Keep a parsed {@code Svg} in your app's state and pass the same instance to {@code
  * El.vector(svg)} or {@code Icon.vector(svg, label)} so the atlas caches its rasterized bitmaps.
@@ -182,7 +182,7 @@ public final class Svg implements Vector {
       Rasterizer.FillRule fillRule,
       Paint stroke,
       double strokeOpacity,
-      double strokeWidth,
+      String strokeWidth, // as specified: a percentage resolves against the shape's viewport
       Stroker.Cap lineCap,
       Stroker.Join lineJoin,
       double miterLimit,
@@ -196,7 +196,7 @@ public final class Svg implements Vector {
         Rasterizer.FillRule.NONZERO,
         Paint.NONE,
         1.0,
-        1.0,
+        "1",
         Stroker.Cap.BUTT,
         Stroker.Join.MITER,
         4.0,
@@ -208,17 +208,16 @@ public final class Svg implements Vector {
   private static final class Parser {
     private final Xml.Node root;
     private final Map<String, Xml.Node> byId = new HashMap<>();
-    private final Map<String, Paint> gradients = new HashMap<>();
-    private final Map<String, List<ClipItem>> clipPaths = new HashMap<>();
+    private Map<String, Paint> gradients = new HashMap<>();
+    private Map<String, List<ClipItem>> clipPaths = new HashMap<>();
     private final Css css = new Css();
-    private double viewportWidth; // 100% for a <use> of a <symbol>: the nearest viewport's size
+    private double viewportWidth; // nearest viewport size: 100% for lengths and <use> of <symbol>
     private double viewportHeight;
     private boolean usesCurrentColor;
 
     Parser(Xml.Node root) {
       this.root = root;
       indexIdsAndStyles(root);
-      parseDefs(root);
     }
 
     Svg build() {
@@ -247,6 +246,7 @@ public final class Svg implements Vector {
       }
       this.viewportWidth = vw;
       this.viewportHeight = vh;
+      parseDefs(root);
       float logicalW = (float) (attrW != null && attrW > 0 ? attrW : vw);
       float logicalH = (float) (attrH != null && attrH > 0 ? attrH : vh);
 
@@ -340,19 +340,22 @@ public final class Svg implements Vector {
       boolean userSpace = "userSpaceOnUse".equals(chainAttr(chain, "gradientUnits"));
       Transform transform = Transform.parse(chainAttr(chain, "gradientTransform"));
       Paint.Spread spread = parseSpread(chainAttr(chain, "spreadMethod"));
+      double wBase = userSpace ? viewportWidth : 1.0;
+      double hBase = userSpace ? viewportHeight : 1.0;
 
       if (node.tag().equals("linearGradient")) {
-        double x1 = parseGradientCoord(chainAttr(chain, "x1"), userSpace, 0.0);
-        double y1 = parseGradientCoord(chainAttr(chain, "y1"), userSpace, 0.0);
-        double x2 = parseGradientCoord(chainAttr(chain, "x2"), userSpace, userSpace ? 0.0 : 1.0);
-        double y2 = parseGradientCoord(chainAttr(chain, "y2"), userSpace, 0.0);
+        double x1 = length(chainAttr(chain, "x1"), wBase, 0.0);
+        double y1 = length(chainAttr(chain, "y1"), hBase, 0.0);
+        double x2 = length(chainAttr(chain, "x2"), wBase, wBase);
+        double y2 = length(chainAttr(chain, "y2"), hBase, 0.0);
         return new Paint.LinearGradient(x1, y1, x2, y2, userSpace, transform, spread, stops);
       } else {
-        double cx = parseGradientCoord(chainAttr(chain, "cx"), userSpace, 0.5);
-        double cy = parseGradientCoord(chainAttr(chain, "cy"), userSpace, 0.5);
-        double r = parseGradientCoord(chainAttr(chain, "r"), userSpace, 0.5);
-        double fx = parseGradientCoord(chainAttr(chain, "fx"), userSpace, cx);
-        double fy = parseGradientCoord(chainAttr(chain, "fy"), userSpace, cy);
+        double rBase = userSpace ? viewportDiagonal() : 1.0;
+        double cx = length(chainAttr(chain, "cx"), wBase, 0.5 * wBase);
+        double cy = length(chainAttr(chain, "cy"), hBase, 0.5 * hBase);
+        double r = length(chainAttr(chain, "r"), rBase, 0.5 * rBase);
+        double fx = length(chainAttr(chain, "fx"), wBase, cx);
+        double fy = length(chainAttr(chain, "fy"), hBase, cy);
         return new Paint.RadialGradient(cx, cy, r, fx, fy, userSpace, transform, spread, stops);
       }
     }
@@ -392,8 +395,8 @@ public final class Svg implements Vector {
           String ref = href(child);
           Xml.Node target = ref != null ? byId.get(ref) : null;
           if (target != null && activeUse.add(ref)) {
-            double ux = parseNumberOr(child.attr("x"), 0);
-            double uy = parseNumberOr(child.attr("y"), 0);
+            double ux = length(child.attr("x"), viewportWidth, 0);
+            double uy = length(child.attr("y"), viewportHeight, 0);
             Transform ut = (ux != 0 || uy != 0) ? t.multiply(Transform.translate(ux, uy)) : t;
             Path p = shapePath(target);
             if (p != null) {
@@ -452,8 +455,8 @@ public final class Svg implements Vector {
 
       if (tag.equals("g") || tag.equals("svg") || tag.equals("a")) {
         if (tag.equals("svg")) {
-          double x = parseNumberOr(attrs.get("x"), 0);
-          double y = parseNumberOr(attrs.get("y"), 0);
+          double x = length(attrs.get("x"), viewportWidth, 0);
+          double y = length(attrs.get("y"), viewportHeight, 0);
           if (x != 0 || y != 0) {
             transform = transform.multiply(Transform.translate(x, y));
           }
@@ -477,8 +480,8 @@ public final class Svg implements Vector {
           if (target == null) {
             return null;
           }
-          double x = parseNumberOr(attrs.get("x"), 0);
-          double y = parseNumberOr(attrs.get("y"), 0);
+          double x = length(attrs.get("x"), viewportWidth, 0);
+          double y = length(attrs.get("y"), viewportHeight, 0);
           Transform useTransform =
               (x != 0 || y != 0) ? transform.multiply(Transform.translate(x, y)) : transform;
           ancestors.add(elem);
@@ -519,7 +522,7 @@ public final class Svg implements Vector {
           style.fillRule(),
           stroke,
           style.strokeOpacity(),
-          style.strokeWidth(),
+          length(style.strokeWidth(), viewportDiagonal(), 1.0),
           style.lineCap(),
           style.lineJoin(),
           style.miterLimit(),
@@ -537,10 +540,10 @@ public final class Svg implements Vector {
         Set<String> activeUse) {
       // A symbol's own display does not hide its instance: SVG 2 renders it as display: inline.
       Map<String, String> symAttrs = mergedAttrs(symbol, ancestors);
-      Double useW = parseLength(useAttrs.get("width"));
-      Double useH = parseLength(useAttrs.get("height"));
-      Double symW = parseLength(symAttrs.get("width"));
-      Double symH = parseLength(symAttrs.get("height"));
+      Double useW = parseLength(useAttrs.get("width"), viewportWidth);
+      Double useH = parseLength(useAttrs.get("height"), viewportHeight);
+      Double symW = parseLength(symAttrs.get("width"), viewportWidth);
+      Double symH = parseLength(symAttrs.get("height"), viewportHeight);
       double w = useW != null ? useW : (symW != null ? symW : viewportWidth);
       double h = useH != null ? useH : (symH != null ? symH : viewportHeight);
       if (!(w > 0 && h > 0)) {
@@ -561,19 +564,30 @@ public final class Svg implements Vector {
           ? viewBoxTransform(vb[0], vb[1], vb[2], vb[3], w, h, symbol.attr("preserveAspectRatio"))
           : Transform.IDENTITY;
 
-      StyleState style = applyStyle(parentStyle, symAttrs);
       double outerWidth = viewportWidth;
       double outerHeight = viewportHeight;
+      Map<String, Paint> outerGradients = gradients;
+      Map<String, List<ClipItem>> outerClipPaths = clipPaths;
       viewportWidth = mapped ? vb[2] : w;
       viewportHeight = mapped ? vb[3] : h;
       ancestors.add(symbol);
       List<Node> children;
       try {
+        // Percentages in gradients and clip paths refer to the viewport of what references them.
+        if ((viewportWidth != outerWidth || viewportHeight != outerHeight)
+            && !(gradients.isEmpty() && clipPaths.isEmpty())) {
+          gradients = new HashMap<>();
+          clipPaths = new HashMap<>();
+          parseDefs(root);
+        }
+        StyleState style = applyStyle(parentStyle, symAttrs);
         children = parseChildren(symbol, style, ancestors, activeUse);
       } finally {
         ancestors.removeLast();
         viewportWidth = outerWidth;
         viewportHeight = outerHeight;
+        gradients = outerGradients;
+        clipPaths = outerClipPaths;
       }
       if (children.isEmpty()) {
         return null;
@@ -584,8 +598,8 @@ public final class Svg implements Vector {
           : List.of(new Group(vbTransform, 1.0, List.of(), children));
 
       Transform symTransform = Transform.parse(symAttrs.get("transform"));
-      double sx = parseNumberOr(symAttrs.get("x"), 0);
-      double sy = parseNumberOr(symAttrs.get("y"), 0);
+      double sx = length(symAttrs.get("x"), viewportWidth, 0);
+      double sy = length(symAttrs.get("y"), viewportHeight, 0);
       Transform symOffset = (sx != 0 || sy != 0) ? Transform.translate(sx, sy) : Transform.IDENTITY;
       double symOpacity = parseOpacity(symAttrs.get("opacity"), 1.0);
       List<ClipItem> symClip = resolveClipPath(symAttrs.get("clip-path"));
@@ -692,7 +706,7 @@ public final class Svg implements Vector {
       Rasterizer.FillRule fillRule = base.fillRule();
       Paint stroke = base.stroke();
       double strokeOpacity = base.strokeOpacity();
-      double strokeWidth = base.strokeWidth();
+      String strokeWidth = base.strokeWidth();
       Stroker.Cap lineCap = base.lineCap();
       Stroker.Join lineJoin = base.lineJoin();
       double miterLimit = base.miterLimit();
@@ -736,9 +750,9 @@ public final class Svg implements Vector {
         strokeOpacity = parseOpacity(attrs.get("stroke-opacity"), strokeOpacity);
       }
       if (attrs.containsKey("stroke-width")) {
-        Double sw = parseLength(attrs.get("stroke-width"));
+        Double sw = parseLength(attrs.get("stroke-width"), 1.0);
         if (sw != null && sw >= 0) {
-          strokeWidth = sw;
+          strokeWidth = attrs.get("stroke-width");
         }
       }
       String lc = attrs.get("stroke-linecap");
@@ -806,37 +820,37 @@ public final class Svg implements Vector {
           color);
     }
 
-    private static Path shapePath(Xml.Node elem) {
+    private Path shapePath(Xml.Node elem) {
       return switch (elem.tag()) {
         case "path" -> Path.parse(elem.attr("d"));
         case "rect" -> {
-          double x = parseNumberOr(elem.attr("x"), 0);
-          double y = parseNumberOr(elem.attr("y"), 0);
-          double w = parseNumberOr(elem.attr("width"), 0);
-          double h = parseNumberOr(elem.attr("height"), 0);
-          Double rxAttr = parseLength(elem.attr("rx"));
-          Double ryAttr = parseLength(elem.attr("ry"));
+          double x = length(elem.attr("x"), viewportWidth, 0);
+          double y = length(elem.attr("y"), viewportHeight, 0);
+          double w = length(elem.attr("width"), viewportWidth, 0);
+          double h = length(elem.attr("height"), viewportHeight, 0);
+          Double rxAttr = parseLength(elem.attr("rx"), viewportWidth);
+          Double ryAttr = parseLength(elem.attr("ry"), viewportHeight);
           double rx = rxAttr != null ? rxAttr : (ryAttr != null ? ryAttr : 0);
           double ry = ryAttr != null ? ryAttr : (rxAttr != null ? rxAttr : 0);
           yield Path.rect(x, y, w, h, rx, ry);
         }
         case "circle" ->
           Path.circle(
-              parseNumberOr(elem.attr("cx"), 0),
-              parseNumberOr(elem.attr("cy"), 0),
-              parseNumberOr(elem.attr("r"), 0));
+              length(elem.attr("cx"), viewportWidth, 0),
+              length(elem.attr("cy"), viewportHeight, 0),
+              length(elem.attr("r"), viewportDiagonal(), 0));
         case "ellipse" ->
           Path.ellipse(
-              parseNumberOr(elem.attr("cx"), 0),
-              parseNumberOr(elem.attr("cy"), 0),
-              parseNumberOr(elem.attr("rx"), 0),
-              parseNumberOr(elem.attr("ry"), 0));
+              length(elem.attr("cx"), viewportWidth, 0),
+              length(elem.attr("cy"), viewportHeight, 0),
+              length(elem.attr("rx"), viewportWidth, 0),
+              length(elem.attr("ry"), viewportHeight, 0));
         case "line" ->
           Path.line(
-              parseNumberOr(elem.attr("x1"), 0),
-              parseNumberOr(elem.attr("y1"), 0),
-              parseNumberOr(elem.attr("x2"), 0),
-              parseNumberOr(elem.attr("y2"), 0));
+              length(elem.attr("x1"), viewportWidth, 0),
+              length(elem.attr("y1"), viewportHeight, 0),
+              length(elem.attr("x2"), viewportWidth, 0),
+              length(elem.attr("y2"), viewportHeight, 0));
         case "polyline" -> Path.poly(Transform.parseNumbers(orEmpty(elem.attr("points"))), false);
         case "polygon" -> Path.poly(Transform.parseNumbers(orEmpty(elem.attr("points"))), true);
         default -> null;
@@ -896,22 +910,6 @@ public final class Svg implements Vector {
       };
     }
 
-    private static double parseGradientCoord(String raw, boolean userSpace, double fallback) {
-      if (raw == null || raw.isBlank()) {
-        return fallback;
-      }
-      String s = raw.trim();
-      if (s.endsWith("%")) {
-        try {
-          double pct = Double.parseDouble(s.substring(0, s.length() - 1).trim());
-          return userSpace ? pct : pct / 100.0;
-        } catch (NumberFormatException _) {
-          return fallback;
-        }
-      }
-      return parseNumberOr(s, fallback);
-    }
-
     private static double parseStopOffset(String raw, double fallback) {
       if (raw == null || raw.isBlank()) {
         return fallback;
@@ -938,13 +936,30 @@ public final class Svg implements Vector {
       return new double[] {nums.get(0), nums.get(1), nums.get(2), nums.get(3)};
     }
 
+    private double viewportDiagonal() {
+      return Math.sqrt((viewportWidth * viewportWidth + viewportHeight * viewportHeight) * 0.5);
+    }
+
     private static Double parseLength(String raw) {
+      return parseLength(raw, Double.NaN);
+    }
+
+    private static Double parseLength(String raw, double percentBase) {
       if (raw == null || raw.isBlank()) {
         return null;
       }
       String s = raw.trim().toLowerCase(Locale.ROOT);
       if (s.endsWith("%")) {
-        return null;
+        if (!Double.isFinite(percentBase)) {
+          return null;
+        }
+        try {
+          double v =
+              Double.parseDouble(s.substring(0, s.length() - 1).trim()) * percentBase / 100.0;
+          return Double.isFinite(v) ? v : null;
+        } catch (NumberFormatException _) {
+          return null;
+        }
       }
       double unit = 1.0;
       if (s.endsWith("px")) {
@@ -962,6 +977,11 @@ public final class Svg implements Vector {
       } catch (NumberFormatException _) {
         return null;
       }
+    }
+
+    private static double length(String raw, double percentBase, double fallback) {
+      Double v = parseLength(raw, percentBase);
+      return v != null ? v : fallback;
     }
 
     private static double parseNumberOr(String raw, double fallback) {
