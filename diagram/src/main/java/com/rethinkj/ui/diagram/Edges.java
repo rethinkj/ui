@@ -397,14 +397,17 @@ final class Edges {
       canvas.child(band);
       // Where rounding merged several route segments into this run, each inner segment keeps a
       // hit band of its own over it, from where its unrounded corners lie, so that a pan that
-      // snaps a jog under a pixel flat keeps the key under the pointer.
+      // snaps a jog under a pixel flat keeps the key under the pointer; a jog has no length along
+      // the run, so it gets a box centered on it as wide as the band is across.
       int last = shown.corners[k + 1];
       if (edge.label() != null) {
         for (int j = shown.corners[k] + 1; j < last; j++) {
           float p = unrounded(shown.route, j, along, view);
           float q = j + 1 == last ? to : unrounded(shown.route, j + 1, along, view);
-          float segmentLow = Math.clamp(Math.min(p, q), low, low + length);
-          float segmentLength = Math.clamp(Math.max(p, q), low, low + length) - segmentLow;
+          float halfAcross = p == q ? (before + after) / 2 : 0;
+          float segmentLow = Math.clamp(Math.min(p, q) - halfAcross, low, low + length);
+          float segmentLength =
+              Math.clamp(Math.max(p, q) + halfAcross, low, low + length) - segmentLow;
           if (segmentLength > 0) {
             canvas.child(Tooltip.tooltip(
                 el().key(key(taken, edge, "run-" + j))
