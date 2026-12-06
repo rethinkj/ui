@@ -9,7 +9,6 @@ import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -40,8 +39,10 @@ final class Scheduler {
   // What the El#onResize handlers asked for: it runs first in the next frame, in the order asked.
   private final List<BooleanSupplier> asked = new ArrayList<>();
   private boolean dispatching; // a handler runs
-  // What post() took on any thread, until the app's thread moves it into queued.
-  private final ConcurrentLinkedQueue<BooleanSupplier> posted = new ConcurrentLinkedQueue<>();
+  // What post() took on any thread, until the app's thread moves it into queued; guarded by itself.
+  private final ArrayDeque<BooleanSupplier> posted = new ArrayDeque<>();
+  // The newest posted entry when input last joined the queue; guarded by posted.
+  private BooleanSupplier sealed;
   private final AtomicBoolean woken = new AtomicBoolean(); // wake ran for what posted holds
   private volatile Runnable wake;
   // App#shutdown ran: what is posted from now on is dropped, and what waits runs no handler.
@@ -49,9 +50,6 @@ final class Scheduler {
   private ThreadFactory threadFactory; // of App#threadFactory, or null for virtual threads
   boolean holdPosts; // for Script: posted tasks join the queue only at await()
   private final Set<Work> running = new LinkedHashSet<>(); // of background(); guarded by itself
-  // Counts what joined the queue, posted, enqueued or taken: a report takes the place of a report
-  // of its work that waits only while nothing joined after that one (Work.Progress#report).
-  private final AtomicLong joined = new AtomicLong();
   private final AtomicLong reports = new AtomicLong(); // made by the app's work so far
   private long reportsTaken; // reports when the app last took what was posted
   // Notified at each report and each end of work, of every app: awaitProgress waits for several.
@@ -76,7 +74,9 @@ final class Scheduler {
 
   /** Queues input for the next frame, or what a handler asks for right after that handler. */
   void enqueue(BooleanSupplier input) {
-    joined.incrementAndGet();
+    synchronized (posted) {
+      sealed = posted.peekLast(); // a report that waits keeps its value: the next comes after this
+    }
     if (dispatching) {
       follow.add(input);
       return;
@@ -187,6 +187,12 @@ final class Scheduler {
 
   /** Hands the app a task to run on its thread; on any thread. See {@link App#post}. */
   void post(Runnable task) {
+    queue(task);
+    wake();
+  }
+
+  /** {@link #post} without the wake, for a caller that holds a lock and wakes after it. */
+  void queue(Runnable task) {
     Objects.requireNonNull(task, "task");
     offer(() -> {
       if (shut) {
@@ -198,27 +204,32 @@ final class Scheduler {
     });
   }
 
-  /** Posts a task; returns the count of {@link #joined} that it made. */
-  private long offer(BooleanSupplier task) {
-    if (shut) {
-      return joined.get();
+  /** Posts a task, without waking the app. */
+  private void offer(BooleanSupplier task) {
+    synchronized (posted) {
+      if (shut) {
+        return;
+      }
+      posted.add(task);
     }
-    posted.add(task);
-    long count = joined.incrementAndGet();
+  }
+
+  /** Runs what {@link #onPost} set, once for what was posted until {@link #takePosted}. */
+  void wake() {
     Runnable w = wake;
     if (w != null && woken.compareAndSet(false, true)) {
       w.run();
     }
-    return count;
   }
 
   /** Moves what other threads posted into the queue; on the app's thread. */
   private void takePosted() {
     woken.set(false); // before the tasks are taken: one posted after them wakes again
-    reportsTaken = reports.get(); // before: a report made during the take counts as not taken
-    joined.incrementAndGet(); // what is taken keeps its value: a later report is posted anew
-    for (BooleanSupplier task; (task = posted.poll()) != null; ) {
-      queued.add(task);
+    synchronized (posted) {
+      reportsTaken = reports.get();
+      for (BooleanSupplier task; (task = posted.poll()) != null; ) {
+        queued.add(task);
+      }
     }
   }
 
@@ -248,8 +259,10 @@ final class Scheduler {
     }
     // Outside the lock, which cancel takes; a lane piece that waits leaves its lane unrun.
     active.forEach(Work::cancel);
-    reportsTaken = reports.get(); // its reports count as taken: awaitProgress waits for others
-    posted.clear();
+    synchronized (posted) {
+      reportsTaken = reports.get(); // its reports count as taken: awaitProgress waits for others
+      posted.clear();
+    }
     timers.clear();
   }
 
@@ -318,10 +331,14 @@ final class Scheduler {
           }
           return true;
         });
+        wake();
       } finally {
-        work.end(); // after the offer: onEnd, and await(), find its delivery posted
-        if (lane != null) {
-          lane.next(); // after the end: the app hears of it before the next piece's answers
+        try {
+          work.end(); // after the offer: onEnd, and await(), find its delivery posted
+        } finally {
+          if (lane != null) {
+            lane.next(); // after the end: the app hears of it before the next piece's answers
+          }
         }
       }
     };
@@ -345,7 +362,7 @@ final class Scheduler {
 
     private final Work work;
     private final Consumer<? super P> onProgress;
-    private Report<P> last; // the report posted last; guarded by this
+    private Report last; // the report posted last; guarded by posted
 
     Reporter(Work work, Consumer<? super P> onProgress) {
       this.work = work;
@@ -357,48 +374,57 @@ final class Scheduler {
       if (work.cancelled || work.ended || shut) {
         return; // dropped where it is made
       }
-      synchronized (this) {
-        Report<P> waiting = last;
-        if (waiting != null && waiting.joined == joined.get()) {
-          waiting.value = value; // nothing joined the queue after it, and it was not taken
+      boolean added = false;
+      synchronized (posted) {
+        if (shut) {
+          return;
+        }
+        if (last != null && posted.peekLast() == last && sealed != last) {
+          last.value = value; // nothing joined the queue after it, and the app has not taken it
         } else {
-          Report<P> report = new Report<>(value);
-          last = report;
-          report.joined = offer(() -> run(report)); // run() waits for this lock
+          last = new Report(value);
+          posted.add(last);
+          added = true;
+        }
+        reports.incrementAndGet();
+      }
+      try {
+        if (added) {
+          wake();
+        }
+      } finally {
+        synchronized (REPORTED) {
+          REPORTED.notifyAll();
         }
       }
-      reports.incrementAndGet();
-      synchronized (REPORTED) {
-        REPORTED.notifyAll();
-      }
-    }
-
-    private boolean run(Report<P> report) {
-      P value;
-      synchronized (this) {
-        value = report.value;
-      }
-      if (work.cancelled || work.delivered || shut) {
-        return false; // the reports ended with the work, and cost no rebuild
-      }
-      handling.run();
-      onProgress.accept(value);
-      return true;
     }
 
     @Override
     public boolean isCancelled() {
       return work.cancelled;
     }
-  }
 
-  /** A report in the queue, whose value newer reports may take. */
-  private static final class Report<P> {
-    P value;
-    long joined; // the count of joined right after it was posted
+    /** A report in the queue, whose value newer reports may take while it stays newest. */
+    private final class Report implements BooleanSupplier {
+      P value; // guarded by posted
 
-    Report(P value) {
-      this.value = value;
+      Report(P value) {
+        this.value = value;
+      }
+
+      @Override
+      public boolean getAsBoolean() {
+        P current;
+        synchronized (posted) {
+          current = value;
+        }
+        if (work.cancelled || work.delivered || shut) {
+          return false; // the reports ended with the work, and cost no rebuild
+        }
+        handling.run();
+        onProgress.accept(current);
+        return true;
+      }
     }
   }
 

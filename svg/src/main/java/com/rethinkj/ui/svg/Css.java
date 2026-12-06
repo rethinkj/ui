@@ -55,7 +55,8 @@ final class Css {
       int classes,
       int tags,
       int order,
-      Map<String, String> declarations) {
+      Map<String, String> declarations,
+      Map<String, String> important) {
 
     boolean matches(Xml.Node node, List<Xml.Node> ancestors) {
       int last = parts.size() - 1;
@@ -129,12 +130,13 @@ final class Css {
       String selectorList = clean.substring(pos, open).trim();
       String body = clean.substring(open + 1, close);
       pos = close + 1;
-      Map<String, String> decls = parseDeclarations(body);
-      if (decls.isEmpty() || selectorList.isEmpty()) {
+      Map<String, String> decls = parseDeclarations(body, false);
+      Map<String, String> important = parseDeclarations(body, true);
+      if ((decls.isEmpty() && important.isEmpty()) || selectorList.isEmpty()) {
         continue;
       }
       for (String rawSelector : selectorList.split(",")) {
-        Rule rule = parseRule(rawSelector.trim(), nextOrder++, decls);
+        Rule rule = parseRule(rawSelector.trim(), nextOrder++, decls, important);
         if (rule != null) {
           rules.add(rule);
         }
@@ -142,8 +144,12 @@ final class Css {
     }
   }
 
-  /** Applies all matching stylesheet rules to {@code target} in CSS cascade order. */
-  void apply(Xml.Node node, List<Xml.Node> ancestors, Map<String, String> target) {
+  /**
+   * Applies the normal or the {@code !important} declarations of all matching stylesheet rules to
+   * {@code target} in CSS cascade order.
+   */
+  void apply(
+      Xml.Node node, List<Xml.Node> ancestors, Map<String, String> target, boolean important) {
     if (rules.isEmpty()) {
       return;
     }
@@ -161,11 +167,12 @@ final class Css {
     }
     matched.sort(CASCADE_ORDER);
     for (Rule rule : matched) {
-      target.putAll(rule.declarations());
+      target.putAll(important ? rule.important() : rule.declarations());
     }
   }
 
-  static Map<String, String> parseDeclarations(String style) {
+  /** Parses the normal or the {@code !important} declarations of a declaration block. */
+  static Map<String, String> parseDeclarations(String style, boolean important) {
     Map<String, String> out = new LinkedHashMap<>();
     if (style == null || style.isBlank()) {
       return out;
@@ -175,10 +182,11 @@ final class Css {
       if (colon > 0) {
         String key = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
         String val = decl.substring(colon + 1).trim();
-        if (val.endsWith("!important")) {
+        boolean isImportant = val.endsWith("!important");
+        if (isImportant) {
           val = val.substring(0, val.length() - 10).trim();
         }
-        if (!key.isEmpty() && !val.isEmpty()) {
+        if (isImportant == important && !key.isEmpty() && !val.isEmpty()) {
           out.put(key, val);
         }
       }
@@ -186,7 +194,8 @@ final class Css {
     return out;
   }
 
-  private static Rule parseRule(String selector, int order, Map<String, String> decls) {
+  private static Rule parseRule(
+      String selector, int order, Map<String, String> decls, Map<String, String> important) {
     if (selector.isEmpty()) {
       return null;
     }
@@ -231,7 +240,7 @@ final class Css {
       parts.add(new Part(simple, nextDirect));
       nextDirect = false;
     }
-    return parts.isEmpty() ? null : new Rule(parts, ids, classes, tags, order, decls);
+    return parts.isEmpty() ? null : new Rule(parts, ids, classes, tags, order, decls, important);
   }
 
   private static SimpleSelector parseSimple(String token) {

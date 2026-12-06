@@ -40,7 +40,7 @@ Javadoc: [`DataGrid`](/api/com/rethinkj/ui/kit/DataGrid.html), [`DataGrid.Column
 
 For rows stored as Java records or POJOs, use `DataGrid.table(rows)` (see [Rows of records](/docs/components/data-grid/typed)).
 
-Line breaks and tabs inside cells display as `⏎` and `⇥`. Overflowing text, a `NULL` cell's `nullShown` too, truncates with `…` and shows in full in a tooltip on hover.
+Line breaks and tabs inside cells display as `⏎` and `⇥`. Overflowing text, a `NULL` cell's `nullShown` too, truncates with `…` and shows in a tooltip on hover. The grid shows, fits and finds by at most the first 1,024 characters of a cell's text, and its tooltip shows no more, so a value of several megabytes stays fast; copying writes the whole text.
 
 <Shot src="kit/grid-icons-{theme}-2x-top" alt="A grid with types in the headers, a key, links, checks, NULL markers and status marks" />
 
@@ -63,7 +63,7 @@ Line breaks and tabs inside cells display as `⏎` and `⇥`. Overflowing text, 
 ```java snippet="grid-tooltip"
 ```
 
-A cell combines all applicable parts into one tooltip, one line each, in this order: a failed cell's error, the icon's tooltip, the column's tooltip, and the full text when the cell is truncated.
+A cell combines all applicable parts into one tooltip, one line each, in this order: a failed cell's error, the icon's tooltip, the column's tooltip, and the text when the cell is truncated, at most its first 1,024 characters.
 
 ## Custom cell views
 
@@ -150,7 +150,7 @@ Store a `DataGrid.Find` in your app state. Inspect its state with `isOpen()`, `q
 ```java snippet="grid-find"
 ```
 
-Find searches the display text each shown column's `cell` function supplies, in time-budgeted slices on the app's thread so million-row grids stay responsive (counting up to `Find.LIMIT`, `10000+`). Rows that are not yet loaded (`loading(loaded, onRows)`) are skipped and are never requested by find; the count then ends in `+` until they arrive, when find scans them without starting over or losing a step to the next match. Edits through `changes(GridChanges)` search again; after changing cells another way, call `find.refresh()` to search again.
+Find searches the display text each shown column's `cell` function supplies, its first 1,024 characters, in time-budgeted slices on the app's thread so million-row grids stay responsive (counting up to `Find.LIMIT`, `10000+`). Rows that are not yet loaded (`loading(loaded, onRows)`) are skipped and are never requested by find; the count then ends in `+` until they arrive, when find scans them without starting over or losing a step to the next match. Edits through `changes(GridChanges)` search again; after changing cells another way, call `find.refresh()` to search again.
 
 ## Lazy-loaded rows
 

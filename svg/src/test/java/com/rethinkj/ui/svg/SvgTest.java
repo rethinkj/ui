@@ -405,6 +405,133 @@ class SvgTest {
   }
 
   @Test
+  void closedPathDashesJoinStartCornerAndResolvePercentLengths() throws IOException {
+    String xml = """
+        <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <symbol id="dashed-sym" viewBox="0 0 10 10">
+              <line x1="0" y1="5" x2="10" y2="5" stroke="#EC4899" stroke-width="2"/>
+            </symbol>
+          </defs>
+          <rect width="100%" height="100%" fill="#1E293B"/>
+          <rect x="6" y="6" width="20" height="20" fill="none" stroke="#F59E0B"
+                stroke-width="6" stroke-linejoin="miter"
+                stroke-dasharray="16 12" stroke-dashoffset="8"/>
+          <rect x="13" y="13" width="6" height="6" fill="none" stroke="#38BDF8"
+                stroke-width="4" stroke-linejoin="miter" stroke-dasharray="100 10"/>
+          <line x1="34" y1="8" x2="62" y2="8" stroke="#10B981" stroke-width="4"
+                stroke-dasharray="20%, 20%" stroke-dashoffset="-10%"/>
+          <use href="#dashed-sym" x="42" y="16" width="12" height="12"
+               stroke-dasharray="25% 25%" stroke-dashoffset="25%"/>
+        </svg>
+        """;
+    Pixels px = Svg.parse(xml).rasterize(64, 32);
+    Golden.assertImage("closed-path-dashes", px);
+
+    // Outer rect (perimeter 80, dash 16 gap 12 offset 8): dash spans the start corner (6,6),
+    // so its miter tip at (4,4) is stroked rather than left as background between two butt caps.
+    assertEquals(0xFFF59E0B, px.argb(4, 4), "miter tip at closed path start corner");
+    assertEquals(0xFF1E293B, px.argb(20, 6), "gap along top edge");
+
+    // Inner rect (perimeter 24, dash 100): pattern never breaks, so it strokes closed with a
+    // miter join at its start corner (13,13) and no caps.
+    assertEquals(0xFF38BDF8, px.argb(12, 12), "closed subpath when dash exceeds perimeter");
+
+    // Percent dasharray/dashoffset on 64x32 (normalized diagonal ~= 50.6): 20% ~= 10.12,
+    // offset -10% ~= -5.06 starts with a gap of 5.06 then a dash across x in [39.06, 49.18].
+    assertEquals(0xFF1E293B, px.argb(36, 8), "negative percent dashoffset shifts dash right");
+    assertEquals(0xFF10B981, px.argb(46, 8), "percent dash uses diagonal, not height");
+    assertEquals(0xFF1E293B, px.argb(52, 8), "percent dash uses diagonal, not width or raw units");
+
+    // Inherited percent dashes resolve against the symbol's 10x10 viewBox diagonal (10), not the
+    // outer viewport (where 25% ~= 12.65 would hide the entire line inside the offset gap).
+    assertEquals(0xFF1E293B, px.argb(43, 22), "symbol dashoffset gap");
+    assertEquals(0xFFEC4899, px.argb(46, 22), "symbol first percent dash");
+    assertEquals(0xFF1E293B, px.argb(49, 22), "symbol middle gap");
+    assertEquals(0xFFEC4899, px.argb(52, 22), "symbol second percent dash");
+  }
+
+  @Test
+  void gradientStopsMatchAncestorSelectorsAndInheritDocumentColor() {
+    String xml = """
+        <svg viewBox="0 0 32 16" color="#0000FF" xmlns="http://www.w3.org/2000/svg">
+          <style>
+            svg .first { stop-color: #FF0000; }
+            .palette { color: #00FF00 !important; }
+            svg g.palette { color: #FFFFFF; }
+          </style>
+          <defs>
+            <linearGradient id="from-root" color="currentColor">
+              <stop class="first" offset="0"/>
+              <stop offset="1" color="inherit" stop-color="currentColor"/>
+            </linearGradient>
+          </defs>
+          <g class="palette">
+            <defs>
+              <linearGradient id="in-group">
+                <stop offset="0" stop-color="currentColor"/>
+                <stop offset="1" color="#FF00FF" stop-color="currentColor"/>
+              </linearGradient>
+            </defs>
+          </g>
+          <g color="#FFFFFF">
+            <defs>
+              <linearGradient id="linked" href="#in-group"/>
+            </defs>
+          </g>
+          <g color="#FFFF00">
+            <rect x="0" y="0" width="32" height="8" fill="url(#from-root)"/>
+            <rect x="0" y="8" width="32" height="8" fill="url(#linked)"/>
+          </g>
+        </svg>
+        """;
+    Svg svg = Svg.parse(xml);
+    assertFalse(svg.usesCurrentColor(), "explicit ancestor colors resolve currentColor stops");
+    Pixels px = svg.rasterize(32, 16, Colors.rgb(0x112233));
+
+    // Top bar: svg .first matches through <svg>, second stop inherits <svg color="#0000FF">
+    // across gradient color="currentColor" and stop color="inherit" (not the rect's yellow <g>).
+    int topLeft = px.argb(0, 4);
+    int topRight = px.argb(31, 4);
+    assertTrue(
+        redChannel(topLeft) > 240 && blueChannel(topLeft) < 20,
+        "ancestor selector stop: " + Integer.toHexString(topLeft));
+    assertTrue(
+        blueChannel(topRight) > 240 && redChannel(topRight) < 20 && greenChannel(topRight) < 20,
+        "inherited root color stop: " + Integer.toHexString(topRight));
+
+    // Bottom bar: href-linked gradient uses the target gradient's own DOM tree (.palette green
+    // from stylesheet, !important over a more specific rule, and magenta on the stop itself),
+    // not the wrapper <g color="#FFFFFF">.
+    int botLeft = px.argb(0, 12);
+    int botRight = px.argb(31, 12);
+    assertTrue(
+        greenChannel(botLeft) > 240 && redChannel(botLeft) < 20 && blueChannel(botLeft) < 20,
+        "href target ancestor stylesheet color: " + Integer.toHexString(botLeft));
+    assertTrue(
+        redChannel(botRight) > 240 && blueChannel(botRight) > 240 && greenChannel(botRight) < 20,
+        "stop's own color attribute: " + Integer.toHexString(botRight));
+
+    // When no ancestor of the stop sets color, or color: initial resets it, currentColor stays
+    // dynamic at rasterize time and does not inherit from the element referencing the gradient.
+    Svg dynamic = Svg.parse("""
+        <svg viewBox="0 0 8 8" color="#0000FF" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="dyn" style="color: initial">
+              <stop offset="0" stop-color="currentColor"/>
+              <stop offset="1" stop-color="currentColor"/>
+            </linearGradient>
+          </defs>
+          <g color="#FF0000">
+            <rect width="8" height="8" fill="url(#dyn)"/>
+          </g>
+        </svg>""");
+    assertTrue(dynamic.usesCurrentColor(), "unresolved stop keeps dynamic currentColor");
+    Pixels dynPx = dynamic.rasterize(8, 8, Colors.rgb(0x00CC88));
+    assertEquals(0xFF00CC88, dynPx.argb(4, 4), "dynamic currentColor comes from rasterize()");
+  }
+
+  @Test
   void rectangularClipLeavesNoInkOutsideAtFractionalScale() {
     String xml = """
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">

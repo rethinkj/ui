@@ -283,6 +283,58 @@ class LaneTest {
     release.countDown();
   }
 
+  @Test
+  void aThrowingOnPostDuringOnEndDoesNotStallTheLane() throws InterruptedException {
+    App<Log> app = start();
+    Log s = app.state();
+    CountDownLatch deliveryWaking = new CountDownLatch(1);
+    CountDownLatch deliveryTaken = new CountDownLatch(1);
+    CountDownLatch allowFirstToEnd = new CountDownLatch(1);
+    CountDownLatch secondRan = new CountDownLatch(1);
+    CountDownLatch uncaughtSeen = new CountDownLatch(1);
+    AtomicReference<Throwable> uncaught = new AtomicReference<>();
+    app.threadFactory(runnable -> Thread.ofVirtual()
+        .uncaughtExceptionHandler((thread, error) -> {
+          uncaught.set(error);
+          uncaughtSeen.countDown();
+        })
+        .unstarted(runnable));
+    AtomicInteger wakes = new AtomicInteger();
+    app.onPost(() -> {
+      int call = wakes.incrementAndGet();
+      if (call == 1) {
+        deliveryWaking.countDown();
+        ignoringInterrupts(deliveryTaken);
+      } else if (call == 2) {
+        throw new RuntimeException("wake failed");
+      }
+    });
+    Work first = piece(app, "first", () -> {
+      allowFirstToEnd.await();
+      return 1;
+    });
+    first.onEnd(() -> s.log.add("first ended"));
+    piece(app, "second", () -> {
+      secondRan.countDown();
+      return 2;
+    });
+    try {
+      allowFirstToEnd.countDown();
+      assertTrue(deliveryWaking.await(LONG.toSeconds(), TimeUnit.SECONDS));
+      assertTrue(app.frame()); // takes the delivery and resets the wake before end() posts onEnd
+      deliveryTaken.countDown();
+      assertTrue(secondRan.await(LONG.toSeconds(), TimeUnit.SECONDS));
+      assertTrue(uncaughtSeen.await(LONG.toSeconds(), TimeUnit.SECONDS));
+      app.await(LONG);
+      assertTrue(app.frame());
+      assertEquals(List.of("first 1", "first ended", "second 2"), s.log);
+      assertEquals("wake failed", uncaught.get().getMessage());
+    } finally {
+      allowFirstToEnd.countDown();
+      deliveryTaken.countDown();
+    }
+  }
+
   // Scripts
 
   /** A press starts three pieces on a lane; the label counts the answers. */
