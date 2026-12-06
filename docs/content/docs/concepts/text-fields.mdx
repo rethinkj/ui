@@ -150,7 +150,7 @@ Attach a context menu to an editable field with `El.fieldMenu(FieldMenu)`. It op
 
 Mark a container with `El.selectionScope()` to let users drag-select and copy across multiple read-only text fields inside it (including unbuilt rows of a virtual list), joining selected fields with newlines on **Ctrl+C**.
 
-To search or highlight across the entire scope as one combined string, read it with `app.scopeText(scope)`, highlight matches with `scope.decorate(Decorator)` (using line indices and offsets into `scopeText`), and jump to or select a range with `app.select(scope, caret, anchor)`.
+To search or highlight across the entire scope as one combined string, read it with `app.scopeText(scope)`, highlight matches with `scope.decorate(Decorator)` (using line indices and offsets into `scopeText`), and jump to or select a range with `app.select(scope, caret, anchor)`. The selection scrolls its caret into view, including columns that are outside the built part of a nested virtual list.
 
 ## Bracket matching and folding
 

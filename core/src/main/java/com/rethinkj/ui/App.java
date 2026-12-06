@@ -3963,6 +3963,58 @@ public final class App<S> {
     return list.scrollY() != y;
   }
 
+  /** Reveals a field in the whole width of a built spans row. */
+  private boolean revealSpansField(El list, int row, int field) {
+    El shown = list.children().get(row - list.firstRow());
+    El whole = list.rowElement(row);
+    if (whole == null) {
+      return false;
+    }
+    List<El> rowFields = new ArrayList<>();
+    collectRowFields(whole, true, rowFields, true);
+    El target = field >= 0 && field < rowFields.size() ? rowFields.get(field) : null;
+    if (target == null) {
+      return false;
+    }
+    list.layoutRowElement(whole, scale, systemFonts);
+    List<El> path = new ArrayList<>();
+    if (!pathTo(whole, target, path)) { // a nested list's rows are built apart from this row
+      Object[] inner = innerRowOf(whole, new int[] {field});
+      target = inner == null ? null : (El) inner[0];
+      if (target == null || !pathTo(whole, target, path)) {
+        return false;
+      }
+    }
+    float x = -(float) list.scrollX();
+    for (El step : path) {
+      x += step.x();
+    }
+    return reveal(list, x, shown.y(), target.width(), shown.height(), false, null, 0);
+  }
+
+  /** Finds an attached nested list whose built row has the field outside its horizontal span. */
+  private boolean revealNestedSpansField(El list, int row, int field) {
+    El shown = list.children().get(row - list.firstRow());
+    El whole = list.spansRows() ? list.rowElement(row) : shown;
+    Object[] inner = whole == null ? null : innerRowOf(whole, new int[] {field});
+    if (inner == null) {
+      return false;
+    }
+    El nested = (El) inner[0];
+    if (whole != shown) {
+      Object rowId = Animator.row(null, row);
+      Object id = relativeId(whole, rowId, nested);
+      nested = id == null ? null : Animator.find(shown, rowId, id);
+    }
+    int nestedRow = (Integer) inner[1];
+    int nestedField = (Integer) inner[2];
+    return nested != null
+        && nested.isVirtualList()
+        && nested.hasRow(nestedRow)
+        && ((nested.spansRows() && revealSpansField(nested, nestedRow, nestedField))
+            || revealNestedSpansField(nested, nestedRow, nestedField));
+  }
+
   /** The input of a press: the frame builds the rows a wheel brought back before it. */
   private interface PointerPress extends BooleanSupplier {}
 
@@ -5950,52 +6002,26 @@ public final class App<S> {
           && list != null
           && caretPos.inRows()
           && list.spansRows()
-          && list.hasRow(caretPos.row())) { // its cell lies sideways out of the part built
-        El shown = list.children().get(caretPos.row() - list.firstRow());
-        El whole = list.rowElement(caretPos.row());
-        if (whole != null) {
-          List<El> rowFields = new ArrayList<>();
-          collectRowFields(whole, true, rowFields, true);
-          El wholeTarget = caretPos.field() >= 0 && caretPos.field() < rowFields.size()
-              ? rowFields.get(caretPos.field())
-              : null;
-          if (wholeTarget != null) {
-            list.layoutRowElement(whole, scale, systemFonts);
-            List<El> rowPath = new ArrayList<>();
-            boolean found = pathTo(whole, wholeTarget, rowPath);
-            if (!found) { // in a row of a list in the row, built apart: that list comes into view
-              Object[] inner = innerRowOf(whole, new int[] {caretPos.field()});
-              wholeTarget = inner == null ? null : (El) inner[0];
-              found = wholeTarget != null && pathTo(whole, wholeTarget, rowPath);
-            }
-            if (found) {
-              float rx = -(float) list.scrollX();
-              for (El step : rowPath) {
-                rx += step.x();
-              }
-              if (reveal(
-                  list, rx, shown.y(), wholeTarget.width(), shown.height(), false, null, 0)) {
-                scrolled = true;
-                fillRows();
-                target = builtScopeRowField(list, caretPos.row(), caretPos.field());
-              }
-            }
-          }
-        }
-      }
-      // In a row not built of a list in the row, as high as its rows: that row scrolls into view,
-      // and again once the rows above it are measured.
-      boolean nested = false;
-      for (int pass = 0; target == null && list != null && caretPos.inRows() && pass < 8; pass++) {
-        if (list.hasRow(caretPos.row())
-            && unbuiltRowOf(list, caretPos.row(), caretPos.field()) == null) {
-          break;
-        }
-        nested = true;
-        revealField(list, caretPos.row(), caretPos.field());
+          && list.hasRow(caretPos.row())
+          && revealSpansField(list, caretPos.row(), caretPos.field())) {
         scrolled = true;
         fillRows();
         target = builtScopeRowField(list, caretPos.row(), caretPos.field());
+      }
+      // First reveal an unbuilt nested row, or a column outside a built nested row's span.
+      boolean nested = false;
+      for (int pass = 0; target == null && list != null && caretPos.inRows() && pass < 8; pass++) {
+        int row = caretPos.row();
+        int field = caretPos.field();
+        if (!list.hasRow(row) || unbuiltRowOf(list, row, field) != null) {
+          revealField(list, row, field);
+        } else if (!revealNestedSpansField(list, row, field)) {
+          break;
+        }
+        nested = true;
+        scrolled = true;
+        fillRows();
+        target = builtScopeRowField(list, row, field);
       }
       nested |= target != null
           && list != null

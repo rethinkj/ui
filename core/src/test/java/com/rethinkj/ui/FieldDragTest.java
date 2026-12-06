@@ -1185,11 +1185,9 @@ class FieldDragTest {
     app.frame();
     assertEquals("text", app.clipboard().read());
 
-    // Span across to an unbuilt column, then scroll the inner spans list sideways to attach it.
+    // A selection ending in an unbuilt column reveals that column without a wheel event.
     int endAt = all.indexOf("R1C5 text");
-    app.select(byKey(app.tree(), "scope"), cellAt + 5, endAt + 4); // "text" .. "R1C5"
-    app.frame();
-    app.wheel(100, 80, 480, 0);
+    app.select(byKey(app.tree(), "scope"), endAt + 4, cellAt + 5); // "text" .. "R1C5"
     app.frame();
     El attached = byKey(app.tree(), "cell-1-5");
     assertNotNull(attached, "column 5 scrolled into view and attached");
