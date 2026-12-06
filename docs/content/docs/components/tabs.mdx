@@ -26,6 +26,8 @@ Javadoc: [`Tabs`](/api/com/rethinkj/ui/kit/Tabs.html), [`Tabs.Tab`](/api/com/ret
 | `.hue(Theme.Hue.RED)` | Colored leading tick (for example, marking production connections; appears as `value="red"` in tree dumps) |
 | `.busy(true)` | Replaces icon with a loading spinner (visible even on inactive tabs) |
 | `.tooltip(text)` | Tooltip while the pointer rests on the tab, such as a file's whole path |
+| `.error(text)` | Marks the tab with a danger icon after its title, and in the overflow list in place of its icon (`invalid`, `error="…"` in tree dumps); null for none |
+| `.warning(text)` | Marks the tab with a warning icon after its title (`warning="…"` in tree dumps); null for none, and an error wins over it |
 
 Passing `null` for `onSelect` disables the bar; `null` for `onClose` hides close buttons.
 
@@ -74,7 +76,7 @@ Give each tab's content a unique `.key(...)` so focus is remembered per tab when
 
 ## In a tree dump
 
-`role=tablist` (`#tablist`), tabs as `role=tab` (`#tab-<index>`, `selected`, `busy`, `modified`, `grabbed`), close buttons as `role=button` (`#close-<index>`, `label="Close <title>"`), new-tab button as `role=button` (`#add`, `label="New tab"`), overflow button as `role=button` (`#overflow`, `label="All tabs"`) while the tabs overflow and its empty room `#room` otherwise, active content as `#panel` (`role=tabpanel`), drag marker `#marker`, and active indicator `#indicator`:
+`role=tablist` (`#tablist`), tabs as `role=tab` (`#tab-<index>`, `selected`, `busy`, `modified`, `invalid`, `error="…"`, `warning="…"`, `grabbed`), close buttons as `role=button` (`#close-<index>`, `label="Close <title>"`), new-tab button as `role=button` (`#add`, `label="New tab"`), overflow button as `role=button` (`#overflow`, `label="All tabs"`) while the tabs overflow and its empty room `#room` otherwise, active content as `#panel` (`role=tabpanel`), drag marker `#marker`, and active indicator `#indicator`:
 
 ```text file="examples/src/test/resources/golden/docs/tabs/view.tree.txt" start="#tablist" count="8"
 ```

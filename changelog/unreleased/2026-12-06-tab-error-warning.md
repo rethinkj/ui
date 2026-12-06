@@ -1,0 +1,1 @@
+- Added `Tabs.Tab.error(text)` and `Tabs.Tab.warning(text)`: a tab whose content holds an error or a warning shows a marker in the danger or warning color after its title, also while another tab is active, and a tree dump says `invalid` with `error="…"` or `warning="…"`.

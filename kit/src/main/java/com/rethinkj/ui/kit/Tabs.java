@@ -44,7 +44,10 @@ import java.util.function.Predicate;
  * }</pre>
  *
  * <p>A busy tab ({@link Tab#busy}) has a spinner in place of its icon, so that work in the
- * content of a tab that is not active, such as a query that runs, shows in the bar.
+ * content of a tab that is not active, such as a query that runs, shows in the bar. A tab with an
+ * error ({@link Tab#error}) or a warning ({@link Tab#warning}) shows a small status icon in the
+ * theme's danger or warning color after its title, so that a problem in another tab of a form
+ * stays visible while it is not active; an error wins over a warning.
  *
  * <p>A press on a tab chooses it and leaves the focus where it was: in the content it goes on into
  * the new content, as below. A tab that can be closed reserves a close slot after its title; the
@@ -94,8 +97,9 @@ import java.util.function.Predicate;
  *
  * <p>In a tree dump the bar is {@code #tablist} with {@code role=tablist}, the tabs {@code
  * role=tab} with the title as label and the key {@code tab-<index>}, a busy one {@code busy}, a
- * modified one {@code modified}, their crosses {@code role=button} with the label {@code Close}
- * and the title and the key {@code close-<index>}, the button of {@link Options#onAdd} {@code
+ * modified one {@code modified}, one with an error {@code invalid} and {@code error="..."}, one
+ * with a warning {@code warning="..."}, their crosses {@code role=button} with the label {@code
+ * Close} and the title and the key {@code close-<index>}, the button of {@link Options#onAdd} {@code
  * #add} with {@code role=button} and the label {@code New tab}, the button of {@link
  * Options#overflow} {@code #overflow} with {@code role=button} and the label {@code All tabs}
  * while the tabs overflow and its empty room {@code #room} otherwise, and the content is in {@code
@@ -142,6 +146,12 @@ public final class Tabs {
    *     active; a tree dump says {@code busy}
    * @param tooltip shown while the pointer rests on the tab, such as a file's whole path; null for
    *     none
+   * @param error message saying what failed in the tab's content: draws a danger icon after the
+   *     title and marks the tab {@code invalid} with {@code error="..."} in a tree dump; null for
+   *     none
+   * @param warning message saying what needs attention in the tab's content: draws a warning icon
+   *     after the title and adds {@code warning="..."} in a tree dump; null for none, and not
+   *     shown while there is an error
    */
   public record Tab(
       String title,
@@ -150,10 +160,24 @@ public final class Tabs {
       Icon icon,
       Theme.Hue hue,
       boolean busy,
-      String tooltip) {
+      String tooltip,
+      String error,
+      String warning) {
 
     public Tab {
       Objects.requireNonNull(title, "title");
+    }
+
+    /** A tab without an error or a warning. */
+    public Tab(
+        String title,
+        boolean closable,
+        boolean modified,
+        Icon icon,
+        Theme.Hue hue,
+        boolean busy,
+        String tooltip) {
+      this(title, closable, modified, icon, hue, busy, tooltip, null, null);
     }
 
     /** A tab without a tooltip. */
@@ -184,7 +208,7 @@ public final class Tabs {
 
     /** This tab with an icon before its title. */
     public Tab icon(Icon icon) {
-      return new Tab(title, closable, modified, icon, hue, busy, tooltip);
+      return new Tab(title, closable, modified, icon, hue, busy, tooltip, error, warning);
     }
 
     /**
@@ -192,17 +216,27 @@ public final class Tabs {
      * case ({@code value="red"}).
      */
     public Tab hue(Theme.Hue hue) {
-      return new Tab(title, closable, modified, icon, hue, busy, tooltip);
+      return new Tab(title, closable, modified, icon, hue, busy, tooltip, error, warning);
     }
 
     /** This tab busy or not, as {@link #busy()} says. */
     public Tab busy(boolean busy) {
-      return new Tab(title, closable, modified, icon, hue, busy, tooltip);
+      return new Tab(title, closable, modified, icon, hue, busy, tooltip, error, warning);
     }
 
     /** This tab with a tooltip, such as a file's whole path; null for none. */
     public Tab tooltip(String tooltip) {
-      return new Tab(title, closable, modified, icon, hue, busy, tooltip);
+      return new Tab(title, closable, modified, icon, hue, busy, tooltip, error, warning);
+    }
+
+    /** This tab with an error, or without when null. */
+    public Tab error(String message) {
+      return new Tab(title, closable, modified, icon, hue, busy, tooltip, message, warning);
+    }
+
+    /** This tab with a warning, or without when null; an error wins over it. */
+    public Tab warning(String message) {
+      return new Tab(title, closable, modified, icon, hue, busy, tooltip, error, message);
     }
   }
 
@@ -1000,14 +1034,20 @@ public final class Tabs {
         List<Menu.Item> items = new ArrayList<>(tabs.size());
         for (int i = 0; i < tabs.size(); i++) {
           int index = i;
-          items.add(Menu.item(tabs.get(i).title(), () -> {
+          Tab tab = tabs.get(i);
+          Menu.Item item = Menu.item(tab.title(), () -> {
                 if (index == active) { // another tab comes into view as the active one
                   overflow.reveal(built.get(index), list);
                 }
                 select.accept(index);
               })
-              .icon(tabs.get(i).icon())
-              .checked(i == active));
+              .icon(tab.icon())
+              .checked(i == active);
+          // The marker stands in for the icon, so that a tab scrolled out of the bar shows it too.
+          if (tab.error() != null || tab.warning() != null) {
+            item = item.leading(() -> marker(tab, theme.size().icon()));
+          }
+          items.add(item);
         }
         El button = Button.icon(
                 Button.Variant.GHOST,
@@ -1188,6 +1228,10 @@ public final class Tabs {
     float leadPad = theme.space().m();
     float trailPad = hasClose ? 0 : theme.space().m();
     float gap = theme.space().s();
+    float glyphSize = theme.size().icon() - theme.space().s();
+    String error = tab.error();
+    String warning = error == null ? tab.warning() : null;
+    El marker = marker(tab, glyphSize);
     El el = row()
         .key("tab-" + index)
         .role("tab")
@@ -1201,6 +1245,11 @@ public final class Tabs {
         .gap(gap)
         .align(Style.Align.CENTER)
         .shrink(0);
+    if (error != null) {
+      el.invalid(true).errorMessage(error);
+    } else if (warning != null) {
+      el.warningMessage(warning);
+    }
     if (!line) {
       float stroke = theme.size().stroke();
       el.radius(theme.radius().medium(), theme.radius().medium(), 0, 0)
@@ -1231,9 +1280,7 @@ public final class Tabs {
     List<El> litParts = new ArrayList<>();
     if (tab.busy()) {
       float iconSide = theme.size().icon();
-      float spinnerSide = iconSide - theme.space().s();
-      el.child(
-          el().size(iconSide, iconSide).shrink(0).center().child(Progress.spinner(spinnerSide)));
+      el.child(el().size(iconSide, iconSide).shrink(0).center().child(Progress.spinner(glyphSize)));
     } else if (tab.icon() != null) {
       El icon = Icon.Picture.color(
           Icon.icon(tab.icon(), enabled ? Icon.Variant.NORMAL : Icon.Variant.DISABLED), ink);
@@ -1243,6 +1290,9 @@ public final class Tabs {
     El title = label(tab.title()).color(ink);
     el.child(title);
     litParts.add(title);
+    if (marker != null) {
+      el.child(marker);
+    }
     float dotSide = theme.size().dot() + theme.space().xs();
     El trailingDot = null;
     if (tab.modified() && !hasClose) {
@@ -1255,7 +1305,6 @@ public final class Tabs {
     El slotDot = null;
     if (hasClose) {
       float side = theme.size().checkbox();
-      float glyphSize = theme.size().icon() - theme.space().s();
       int dismissInk = muted ? theme.text().disabled() : theme.text().muted();
       El dismiss = Icon.icon(Symbol.DISMISS, Icon.Variant.NORMAL, glyphSize).color(dismissInk);
       El close = el().key("close-" + index)
@@ -1329,5 +1378,13 @@ public final class Tabs {
     };
     return el.whenHovered(lit.andThen(e -> pill.fill(s.hover())))
         .whenPressed(lit.andThen(e -> pill.fill(s.pressed())));
+  }
+
+  /** The icon of a tab's error, else of its warning, {@code side} square; null for neither. */
+  private static El marker(Tab tab, float side) {
+    if (tab.error() != null) {
+      return Icon.icon(Symbol.ERROR_CIRCLE, Icon.Variant.DANGER, side);
+    }
+    return tab.warning() != null ? Icon.icon(Symbol.WARNING, Icon.Variant.WARNING, side) : null;
   }
 }

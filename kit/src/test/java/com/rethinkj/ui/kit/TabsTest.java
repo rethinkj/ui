@@ -271,6 +271,37 @@ class TabsTest {
     assertTrue(x(app, tick) < x(app, marked.children().get(1)), "in the leading padding");
   }
 
+  /**
+   * The image shows the markers after the titles; the error wins over the Security tab's warning.
+   */
+  @Test
+  void aTabWithAnErrorOrAWarningHasAMarkerInItsColor() throws IOException {
+    List<Tab> tabs = List.of(
+        new Tab("General", false, false),
+        new Tab("Security", false, false).error("TLS handshake failed").warning("Weak cipher"),
+        new Tab("Driver", false, false).warning("Driver is outdated"));
+    App<Object> app = new App<>(
+            new Object(),
+            s -> col()
+                .wFull()
+                .hFull()
+                .fill(T.surface().panel())
+                .child(tabs(tabs, 0, i -> {}, null, null, Tabs.options().variant(Tabs.Variant.LINE))
+                    .grow(1)))
+        .provide(Theme.CURRENT, s -> T);
+    String image = "tabs-status-dark";
+    Script.run("size 320 80\nframe\nsnap " + image, app, out);
+    Golden.assertMatches(
+        image,
+        com.rethinkj.ui.render.Png.decode(
+            java.nio.file.Files.readAllBytes(out.resolve(image + ".png"))),
+        java.nio.file.Files.readString(out.resolve(image + ".tree.txt")));
+    Script.run("size 320 80\nmove #tab-1\nframe", app, out); // lights the title, not the marker
+    assertEquals(T.text().primary(), find(app, "tab-1").children().get(1).text().color());
+    assertEquals(
+        T.status().danger(), find(app, "tab-1").children().get(2).text().color());
+  }
+
   @Test
   void aTabShowsItsTooltipWhileThePointerRestsOnIt() throws IOException {
     List<Tab> tabs = List.of(new Tab("orders").tooltip("shop/public/orders"), new Tab("users"));
@@ -622,6 +653,9 @@ class TabsTest {
           if (i == 0 || i == 20) {
             tab = tab.icon(Symbol.TABLE);
           }
+          if (i == 24) {
+            tab = tab.icon(Symbol.TABLE).warning("Driver is outdated");
+          }
           built.add(tab);
         }
         return col()
@@ -666,6 +700,9 @@ class TabsTest {
     assertTrue(
         menu.children().get(20).dump().contains("label=\"table\""),
         menu.children().get(20).dump());
+    assertTrue(
+        menu.children().get(24).dump().contains("label=\"warning\""),
+        "a tab's warning stands in for its icon: " + menu.children().get(24).dump());
 
     // Choose an off-screen tab: it becomes active and scrolls into view.
     Script.run("size 400 240\nwheel #menu 0 1000\nframe\npress #item-20\nframe", app, out);

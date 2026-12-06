@@ -1,0 +1,16 @@
+el 0,0 320x80
+  el 0,0 320x80
+    el #bar 0,0 320x25
+      el #tablist role=tablist 4,0 219x24
+        el #indicator 12,22 48x2
+        el #tab-0 role=tab label="General" 4,0 64x24 selected
+          text "General" 12,4 48x16
+        el #tab-1 role=tab label="Security" 70,0 82x24 invalid error="TLS handshake failed"
+          el 70,0 82x24
+          text "Security" 78,4 50x16
+          text label="error_circle" "\u{E5ED}" 132,6 12x12
+        el #tab-2 role=tab label="Driver" 154,0 69x24 warning="Driver is outdated"
+          el 154,0 69x24
+          text "Driver" 162,4 37x16
+          text label="warning" "\u{EE3B}" 203,6 12x12
+    el #panel role=tabpanel label="General" 0,25 320x55
