@@ -381,11 +381,35 @@ final class Structs {
         QueueDescriptor.LAYOUT.withName("defaultQueue"),
         CallbackInfo.LAYOUT.withName("deviceLostCallbackInfo"),
         UncapturedErrorCallbackInfo.LAYOUT.withName("uncapturedErrorCallbackInfo"));
+    static final long NEXT_IN_CHAIN = offset(LAYOUT, "nextInChain");
     static final long LABEL = offset(LAYOUT, "label");
     static final long DEFAULT_QUEUE_LABEL = offset(LAYOUT, "defaultQueue", "label");
     static final long DEVICE_LOST_CALLBACK_INFO = offset(LAYOUT, "deviceLostCallbackInfo");
     static final long UNCAPTURED_ERROR_CALLBACK_INFO =
         offset(LAYOUT, "uncapturedErrorCallbackInfo");
+  }
+
+  /**
+   * wgpu.h. Zero members are the defaults, except {@code tracePath}, which uses {@link
+   * #noString(MemorySegment, long)} to leave tracing off.
+   */
+  static final class DeviceExtras {
+    static final StructLayout LAYOUT = struct(
+        "WGPUDeviceExtras",
+        CHAINED_STRUCT.withName("chain"),
+        STRING_VIEW.withName("tracePath"),
+        JAVA_INT.withName("memoryHints"),
+        JAVA_LONG.withName("suballocatedDeviceMemoryBlockSizeStart"),
+        JAVA_LONG.withName("suballocatedDeviceMemoryBlockSizeEnd"));
+    static final long TRACE_PATH = offset(LAYOUT, "tracePath");
+    static final long MEMORY_HINTS = offset(LAYOUT, "memoryHints");
+
+    static MemorySegment allocate(Arena arena) {
+      MemorySegment s = arena.allocate(LAYOUT);
+      s.set(JAVA_INT, CHAIN_STYPE, Wgpu.STYPE_DEVICE_EXTRAS);
+      noString(s, TRACE_PATH);
+      return s;
+    }
   }
 
   // ---- shaders, buffers, textures ----------------------------------------------------------
@@ -930,6 +954,7 @@ final class Structs {
       Limits.LAYOUT,
       QueueDescriptor.LAYOUT,
       DeviceDescriptor.LAYOUT,
+      DeviceExtras.LAYOUT,
       ShaderModuleDescriptor.LAYOUT,
       ShaderSourceWgsl.LAYOUT,
       BufferDescriptor.LAYOUT,

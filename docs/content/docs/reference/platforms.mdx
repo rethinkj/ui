@@ -75,12 +75,12 @@ This section only applies if you are [building rethinkj UI from source](/docs/ge
 <Tabs items={['Linux', 'Windows']}>
 <Tab value="Linux">
 
-Building SDL, FreeType, and HarfBuzz uses `cmake` and `make` (about 1 minute). On Debian/Ubuntu:
+Building SDL, FreeType, and HarfBuzz uses `cmake` and `make`, and building `wgpu-native` uses Rust/Cargo 1.87+ and `libclang`. On Debian/Ubuntu:
 
 ```sh
-sudo apt install build-essential cmake pkg-config xz-utils libx11-dev libxext-dev \
-  libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxtst-dev libwayland-dev \
-  libxkbcommon-dev libegl-dev libdbus-1-dev
+sudo apt install build-essential cmake pkg-config xz-utils libclang-dev libx11-dev \
+  libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxtst-dev \
+  libwayland-dev libxkbcommon-dev libegl-dev libdbus-1-dev
 ```
 
 The built libraries depend on the `glibc` version of the build machine. If you build on a machine with a newer `glibc`, the libraries may require a newer glibc than the published natives JAR.
@@ -88,7 +88,7 @@ The built libraries depend on the `glibc` version of the build machine. If you b
 </Tab>
 <Tab value="Windows">
 
-Install Visual Studio 2022+ (or Visual Studio Build Tools) with the **Desktop development with C++** workload. Maven detects it automatically; nothing needs to be on `PATH`. If you did not install "C++ CMake tools for Windows", download the CMake ZIP from cmake.org and run once with `$env:CMAKE = '<folder>\bin\cmake.exe'`.
+Install Visual Studio 2022+ (or Visual Studio Build Tools) with the **Desktop development with C++** workload, plus Rust/Cargo 1.87+ (from [rustup.rs](https://rustup.rs/)) and LLVM (`libclang.dll`, for example via `winget install LLVM.LLVM` or the Visual Studio Clang component) to build `wgpu-native`. Maven detects them automatically; nothing needs to be on `PATH`. If you did not install "C++ CMake tools for Windows", download the CMake ZIP from cmake.org and run once with `$env:CMAKE = '<folder>\bin\cmake.exe'`.
 
 </Tab>
 </Tabs>

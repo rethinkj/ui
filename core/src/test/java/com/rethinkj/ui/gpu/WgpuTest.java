@@ -67,6 +67,7 @@ class WgpuTest {
     // Spot checks; scripts/LayoutCheck.java compares every member with jextract's layouts.
     assertEquals(16, Structs.STRING_VIEW.byteSize());
     assertEquals(40, Structs.CallbackInfo.LAYOUT.byteSize());
+    assertEquals(56, Structs.DeviceExtras.LAYOUT.byteSize());
     assertEquals(152, Structs.Limits.LAYOUT.byteSize());
     assertEquals(80, Structs.TextureDescriptor.LAYOUT.byteSize());
     assertEquals(120, Structs.BindGroupLayoutEntry.LAYOUT.byteSize());
