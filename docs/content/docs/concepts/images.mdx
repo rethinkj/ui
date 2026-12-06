@@ -25,7 +25,7 @@ Decoding large images can take noticeable time. Always decode inside `app.backgr
 
 ## Sizing and fit
 
-By default, an image renders at its logical size, shrinking proportionally if the container is narrower. Setting one dimension scales proportionally. Setting both width and height uses `.fit(...)` (`Image.Fit.FILL`, `CONTAIN`, or `COVER`, just like CSS `object-fit`). Corner radius, borders, shadows, opacity, and motion work on images just like any other element.
+By default, an image renders at its logical size, shrinking proportionally if the container is narrower. Setting one dimension scales proportionally. Setting both width and height uses `.fit(...)` (`Image.Fit.FILL`, `CONTAIN`, or `COVER`, just like CSS `object-fit`). Corner radius, borders, shadows, opacity, and motion work on images just like any other element. Calling `El.color(argb)` on an image draws it as a mask whose alpha gives the shape filled with that color, for example for one-color icons (`0` draws the image in its own colors).
 
 ## Image backgrounds
 

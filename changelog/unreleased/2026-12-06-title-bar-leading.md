@@ -1,0 +1,1 @@
+- Added `TitleBar.titleBar(leading, icon, title, start, center, end)` to place an optional leading element (such as a main menu button) before the app icon and title while keeping the bar's own title styling, inactive dimming, and narrow-window shortening.

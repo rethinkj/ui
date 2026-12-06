@@ -655,6 +655,56 @@ class RailTest {
   }
 
   @Test
+  void toggleEntriesKeepTheirOwnCheckedStateIndependentOfOpenItem() throws IOException {
+    open = 0;
+    boolean[] log = {true};
+    List<Integer> selections = new ArrayList<>();
+    App<RailTest> app = app(
+        this,
+        state -> Rail.rail(
+                state.rail,
+                "Tools",
+                Side.LEFT,
+                List.of(Rail.item(Symbol.FOLDER, "Explorer")),
+                List.of(
+                    Rail.toggle(Symbol.TEXT_BULLET_LIST_LTR, "Log", log[0], on -> log[0] = on)
+                        .shortcut(Key.CONTROL, "L"),
+                    Rail.toggle(Symbol.HISTORY, "History", true, null)),
+                state.open,
+                index -> {
+                  selections.add(index);
+                  state.open = index;
+                },
+                Rail.options().indicator(true))
+            .hFull());
+    Script.run("size 240 200\nframe\n", app, out);
+    assertTrue(dumpLine(app, "item-0").contains(" checked"));
+    assertFalse(dumpLine(app, "item-0").contains(" checked=false"));
+    assertTrue(dumpLine(app, "action-0").contains(" checked"));
+    assertFalse(dumpLine(app, "action-0").contains(" checked=false"));
+    assertTrue(dumpLine(app, "action-1").contains(" disabled checked"));
+    assertEquals(find(app, "item-0").fill(), find(app, "action-0").fill());
+    assertEquals("indicator", find(app, "item-0").children().getLast().key());
+    assertFalse(
+        find(app, "action-0").children().stream().anyMatch(c -> "indicator".equals(c.key())));
+
+    Script.run("press #action-0\nframe\n", app, out);
+    assertFalse(log[0]);
+    assertEquals(0, open);
+    assertTrue(selections.isEmpty());
+    assertTrue(dumpLine(app, "item-0").contains(" checked"));
+    assertFalse(dumpLine(app, "item-0").contains(" checked=false"));
+    assertTrue(dumpLine(app, "action-0").contains(" checked=false"));
+
+    Script.run("press #action-0\nframe\n", app, out);
+    assertTrue(log[0]);
+    assertEquals(0, open);
+    assertTrue(selections.isEmpty());
+    assertTrue(dumpLine(app, "action-0").contains(" checked"));
+    assertFalse(dumpLine(app, "action-0").contains(" checked=false"));
+  }
+
+  @Test
   void rejectsOtherSidesNullLabelsAndNullEntries() {
     Rail.State state = new Rail.State();
     assertThrows(

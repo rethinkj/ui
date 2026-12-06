@@ -10,8 +10,10 @@ import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.window.WindowLoop;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -152,7 +154,10 @@ public final class Canvas {
    * beside the others, also where several meet at one port, and loops one from a node to itself on
    * the side where fewer other edges end when both sides are as good.
    *
-   * @param key unique among the canvas's nodes and edges; the element of its first run has it
+   * @param key unique among the canvas's nodes and edges; the element of its first run has it, and
+   *     its other elements, such as the runs after the first, have it followed by {@code /} and
+   *     their part, such as {@code fk/run-1}, with one more {@code /} where a node or edge has that
+   *     key
    * @param label what the edge is, for the tree dump and screen readers, and the text of its
    *     tooltip; null for neither
    * @param from where it starts
@@ -745,12 +750,23 @@ public final class Canvas {
     }
     if (!edges.isEmpty() && right > left && bottom > top) {
       EdgeStyle style = EdgeStyle.CURRENT.get();
+      Set<String> taken = new HashSet<>();
+      for (Node area : areas) {
+        taken.add(area.key());
+      }
+      for (Node node : nodes) {
+        taken.add(node.key());
+      }
+      for (Edge edge : edges) {
+        taken.add(edge.key());
+      }
       Edges.add(
           canvas,
           edges,
           viewport.routes(nodes, edges, style),
           new Edges.View(left, top, zoom, viewport.width, viewport.height),
-          style);
+          style,
+          taken);
     }
     viewport.built = nodes;
     El dragged = null;

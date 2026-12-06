@@ -26,7 +26,8 @@ import java.util.function.IntConsumer;
  * default, pressing the open item closes it by calling {@code onSelect} with {@code -1} (unless
  * {@link Options#closable} is {@code false}). Indices count only the {@link Item}s of {@code top}
  * followed by those of {@code bottom}; {@link Separator}s and {@link Action}s are not counted, and
- * each {@link Action} runs its own handler independently of the panel selection.
+ * each {@link Action} runs its own handler independently of the panel selection (or keeps its own
+ * checked state when made with {@link #toggle}).
  *
  * <pre>{@code
  * Rail.rail(
@@ -45,8 +46,8 @@ import java.util.function.IntConsumer;
  *
  * <p>By default the rail sits on the window surface ({@link Theme.Surfaces#window}) and is as wide
  * as a large control ({@link Theme.Sizes#controlLarge}) plus padding and an inner hairline ({@link
- * #width()}). Items are square ghost icon buttons ({@link Button#toggleIcon}). The open item
- * shows the tinted tile and
+ * #width()}). Items and toggle actions ({@link #toggle}) are square ghost icon buttons ({@link
+ * Button#toggleIcon}). The open item and checked toggle actions show the tinted tile and
  * accent-edge icon of a pressed-in toggle button. A nonempty {@link Count} draws a pill at the
  * button's top right, taking the place of any {@link Dot}. The button's {@code value} in a tree
  * dump and its tooltip use the dot's text if it is nonempty, otherwise the count's text if
@@ -62,7 +63,7 @@ import java.util.function.IntConsumer;
  * dump the rail is {@code role=toolbar} (marked {@code disabled} when it has no enabled buttons),
  * separators are {@code role=separator}, and items and actions are {@code role=button} with keys
  * {@code #item-<index>} / {@code #action-<index>} (or custom keys) and {@code checked} /
- * {@code checked=false} on items only.
+ * {@code checked=false} on items and toggle actions.
  */
 public final class Rail {
 
@@ -307,7 +308,11 @@ public final class Rail {
   }
 
   /**
-   * An icon button that runs a command independently of the rail's panel selection.
+   * An icon button that runs a command or toggles its own state independently of the rail's panel
+   * selection. Plain commands ({@link #action}) have a {@code null} {@code checked} state and omit
+   * {@code checked} in a tree dump; toggle actions ({@link #toggle}) have a non-null {@code
+   * checked} state, render as pressed-in toggle buttons while {@code true}, and dump {@code
+   * checked} / {@code checked=false}.
    *
    * @param icon the action's icon
    * @param label what the action does, shown in its tooltip and in a tree dump
@@ -321,6 +326,7 @@ public final class Rail {
    * @param progress the fraction done while busy, clamped to 0–1; NaN shows a spinner
    * @param count a compact pill at the button's top right; null for none
    * @param contextMenu items of the context menu, copied; null or empty for none
+   * @param checked the toggle state, or null for a plain command without {@code checked}
    */
   public record Action(
       Icon icon,
@@ -334,7 +340,8 @@ public final class Rail {
       boolean busy,
       double progress,
       Count count,
-      List<Menu.Item> contextMenu)
+      List<Menu.Item> contextMenu,
+      Boolean checked)
       implements Entry {
 
     public Action {
@@ -343,7 +350,37 @@ public final class Rail {
       contextMenu = contextMenu == null ? List.of() : List.copyOf(contextMenu);
     }
 
-    /** An action without a count or context menu. */
+    /** A plain command action without a toggle state. */
+    public Action(
+        Icon icon,
+        String label,
+        Runnable onPress,
+        Key shortcut,
+        Dot dot,
+        String description,
+        String key,
+        boolean disabled,
+        boolean busy,
+        double progress,
+        Count count,
+        List<Menu.Item> contextMenu) {
+      this(
+          icon,
+          label,
+          onPress,
+          shortcut,
+          dot,
+          description,
+          key,
+          disabled,
+          busy,
+          progress,
+          count,
+          contextMenu,
+          null);
+    }
+
+    /** An action without a count, context menu, or toggle state. */
     public Action(
         Icon icon,
         String label,
@@ -367,6 +404,7 @@ public final class Rail {
           busy,
           progress,
           null,
+          null,
           null);
     }
 
@@ -384,7 +422,8 @@ public final class Rail {
           busy,
           progress,
           count,
-          contextMenu);
+          contextMenu,
+          checked);
     }
 
     /** This action with a status dot, as in {@link Item#dot(Badge.Kind, String)}. */
@@ -401,7 +440,8 @@ public final class Rail {
           busy,
           progress,
           count,
-          contextMenu);
+          contextMenu,
+          checked);
     }
 
     /** This action with a neutral count at its top right. */
@@ -423,7 +463,8 @@ public final class Rail {
           busy,
           progress,
           new Count(kind, text),
-          contextMenu);
+          contextMenu,
+          checked);
     }
 
     /** This action with a secondary-press menu while enabled. Pass null or an empty list for none. */
@@ -440,7 +481,8 @@ public final class Rail {
           busy,
           progress,
           count,
-          items);
+          items,
+          checked);
     }
 
     /** This action with secondary tooltip text, as in {@link Item#description(String)}. */
@@ -457,7 +499,8 @@ public final class Rail {
           busy,
           progress,
           count,
-          contextMenu);
+          contextMenu,
+          checked);
     }
 
     /** This action with a custom key for scripts and for keeping its Tab stop and context menu. */
@@ -474,7 +517,8 @@ public final class Rail {
           busy,
           progress,
           count,
-          contextMenu);
+          contextMenu,
+          checked);
     }
 
     /** This action disabled or enabled. A press handler is also required to enable it. */
@@ -491,7 +535,8 @@ public final class Rail {
           busy,
           progress,
           count,
-          contextMenu);
+          contextMenu,
+          checked);
     }
 
     /** This action busy or ready. While enabled and busy it takes focus and ignores presses. */
@@ -508,7 +553,8 @@ public final class Rail {
           busy,
           progress,
           count,
-          contextMenu);
+          contextMenu,
+          checked);
     }
 
     /** This action with a progress ring while busy. NaN shows the spinner. */
@@ -525,7 +571,8 @@ public final class Rail {
           busy,
           fraction,
           count,
-          contextMenu);
+          contextMenu,
+          checked);
     }
   }
 
@@ -595,6 +642,27 @@ public final class Rail {
   /** A ghost icon button with its own handler. A null handler disables it. */
   public static Action action(Icon icon, String label, Runnable onPress) {
     return new Action(icon, label, onPress, null, null, null, null, false, false, Double.NaN);
+  }
+
+  /**
+   * A toggle icon button ({@link Button#toggleIcon}) with its own state, independent of the rail's
+   * open item. Pressing it passes {@code !on} to {@code onToggle}. A null handler disables it.
+   */
+  public static Action toggle(Icon icon, String label, boolean on, Consumer<Boolean> onToggle) {
+    return new Action(
+        icon,
+        label,
+        onToggle == null ? null : () -> onToggle.accept(!on),
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        Double.NaN,
+        null,
+        null,
+        on);
   }
 
   /** A horizontal hairline between groups of items. */
@@ -879,7 +947,14 @@ public final class Rail {
         status,
         onPress != null && action.busy(),
         action.progress());
-    El button = Button.icon(Button.Variant.GHOST, action.icon(), action.label(), onPress, options)
+    El button = (action.checked() != null
+            ? Button.toggleIcon(
+                action.icon(),
+                action.label(),
+                action.checked(),
+                onPress == null ? null : _ -> onPress.run(),
+                options)
+            : Button.icon(Button.Variant.GHOST, action.icon(), action.label(), onPress, options))
         .key(action.key() != null ? action.key() : "action-" + index)
         .value(status);
     return entryFrame(theme, button, size, action.dot(), action.count());

@@ -609,6 +609,7 @@ public final class CpuRenderer {
       return;
     }
     double[] color = color(scene, i, Scene.FILL);
+    boolean mask = scene.getInt(i, Scene.IMAGE_MASK) == 1;
     Sampler sampler = new Sampler(scene, i, scale);
     double[] coverages = scratch.coverage;
     double[] fillShares = scratch.fillShare;
@@ -659,6 +660,12 @@ public final class CpuRenderer {
           continue;
         }
         sampler.sample(px, py, sample, scratch.level);
+        if (mask) {
+          double a = sample[3];
+          sample[0] = a;
+          sample[1] = a;
+          sample[2] = a;
+        }
         blend(
             frame,
             (row + px) * 4,

@@ -84,6 +84,7 @@ final class Layouts {
   final Rail.State statesRail = new Rail.State();
   int stateTool;
   int tool;
+  boolean log = true;
   Split.Position toolPane = Split.Position.first(180);
   final Menu.State runMenu = new Menu.State();
   final Menu.State encodings = new Menu.State();
@@ -233,6 +234,10 @@ final class Layouts {
     }
   }
   // docs:end rail-state
+
+  void log(boolean on) {
+    log = on;
+  }
 
   void settings() {
     said = "settings";
@@ -923,6 +928,49 @@ final class Layouts {
     return col().wFull().hFull().fill(theme.surface().window()).children(bar, cards);
   }
 
+  static El titleBarLeading(Layouts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start title-bar-leading
+    El mainMenu = Menu.dropdown(
+        Button.icon(GHOST, Symbol.NAVIGATION, "Main menu", state.mainMenu::toggle),
+        state.mainMenu,
+        List.of(
+            Menu.submenu("File", List.of(Menu.item("New file", state::newFile))),
+            Menu.submenu("Edit", List.of(Menu.item("Undo", state::undo)))));
+    El icon = AppIcon.appIcon(16, theme.accent().color(), Symbol.DATABASE);
+    El branch = Button.menu(
+        GHOST,
+        state.branch,
+        state.branchMenu,
+        List.of(
+            Menu.item("main", () -> state.switchBranch("main")).icon(Symbol.BRANCH),
+            Menu.item("feat/compact-header", () -> state.switchBranch("feat/compact-header"))
+                .icon(Symbol.BRANCH)),
+        Button.options().icon(Symbol.BRANCH));
+    El bar = TitleBar.titleBar(
+        mainMenu,
+        icon,
+        "Workbench",
+        List.of(branch),
+        null,
+        List.of(Button.icon(GHOST, Symbol.WEATHER_MOON, "Dark theme", state::toggleDark)
+            .checked(state.dark)));
+    // docs:end title-bar-leading
+    float gap = theme.space().m();
+    El cards = Split.cards(
+            Split.Direction.ROW,
+            state.sidebar,
+            Split.Position.first(160),
+            state::sidebar,
+            Card.card(Label.label("Schema")).grow(1),
+            120,
+            Card.card(Label.label("Query")).grow(1),
+            200)
+        .grow(1)
+        .margin(0, gap, gap, gap);
+    return col().wFull().hFull().fill(theme.surface().window()).children(bar, cards);
+  }
+
   static El titleBarCompact(Layouts state) {
     Theme theme = Theme.CURRENT.get();
     // docs:start title-bar-compact
@@ -1096,7 +1144,9 @@ final class Layouts {
             Rail.item(Symbol.SEARCH, "Search").shortcut(Key.CONTROL, "2"),
             Rail.separator(),
             Rail.item(Symbol.WARNING, "Problems").dot(Badge.Kind.DANGER, "3 errors")),
-        List.of(Rail.action(Symbol.SETTINGS, "Settings", state::settings)),
+        List.of(
+            Rail.toggle(Symbol.TEXT_BULLET_LIST_LTR, "Log", state.log, state::log),
+            Rail.action(Symbol.SETTINGS, "Settings", state::settings)),
         state.tool,
         state::tool);
     String title = switch (state.tool) {

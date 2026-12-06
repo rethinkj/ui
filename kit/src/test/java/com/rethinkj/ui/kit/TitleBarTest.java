@@ -226,6 +226,54 @@ class TitleBarTest {
     assertEquals(WindowPart.CLOSE, app.windowPart(540 - 10, 20));
   }
 
+  @Test
+  void aLeadingPartSitsBeforeTheIconAndTitleWhileTheTitleKeepsItsBehavior() throws IOException {
+    Theme theme = Theme.DARK;
+    String name = "Workbench — monthly_revenue_by_region.sql";
+    App<Object> app = new App<>(new Object(), s -> {
+      El burger = Button.icon(GHOST, Symbol.NAVIGATION, "Main menu", () -> {}).key("main");
+      El icon = AppIcon.appIcon(16, theme.accent().color(), Symbol.DATABASE).key("icon");
+      El switcher = Button.button(GHOST, "main", () -> {}).key("switcher");
+      El bar = TitleBar.titleBar(
+          burger,
+          icon,
+          name,
+          List.of(switcher),
+          null,
+          List.of(Button.icon(GHOST, Symbol.WEATHER_MOON, "Dark theme", () -> {})));
+      return col().wFull().hFull().fill(theme.surface().window()).child(bar);
+    });
+    app.textRendering(TextRendering.LINUX);
+
+    Script.run("size 700 120\nframe", app, out);
+    El mainEl = find(app, "main");
+    El switcherEl = find(app, "switcher");
+    El lead = app.tree().children().getFirst().children().getFirst();
+    El iconBox = lead.children().get(1);
+    El titleEl = lead.children().get(2);
+    float inset = theme.space().m();
+    assertEquals(inset, mainEl.x(), "leading part sits at the bar's leading inset");
+    assertTrue(iconBox.children().contains(find(app, "icon")), "icon follows the leading part");
+    assertEquals(
+        inset, iconBox.x() - (mainEl.x() + mainEl.width()), "icon sits inset after leading part");
+    assertEquals(name, titleEl.text().string(), "title follows the icon");
+    assertEquals(
+        inset, titleEl.x() - (iconBox.x() + iconBox.width()), "title sits inset after icon");
+    assertEquals(
+        inset,
+        switcherEl.x() - (titleEl.x() + titleEl.width()),
+        "first start part sits inset after title");
+    assertEquals(theme.text().primary(), title(app.tree(), name).color());
+
+    app.windowActive(false);
+    app.frame();
+    assertEquals(
+        theme.text().muted(), title(app.tree(), name).color(), "title is muted while inactive");
+
+    Script.run("size 320 120\nframe", app, out);
+    assertTrue(title(app.tree(), name).shortened(), "title shortens in a narrow window");
+  }
+
   /** The text {@code string} in the tree under {@code el}, or null. */
   private static Text title(El el, String string) {
     if (el.text() != null && el.text().string().equals(string)) {
