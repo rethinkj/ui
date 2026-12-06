@@ -222,16 +222,13 @@ final class Edges {
     }
   }
 
-  /** Rounded points of a route and the route corner index each point came from. */
-  private record Rounded(float[][] points, int[] corners) {}
-
   /** An edge in the canvas, or null where it lies outside. */
   private static Drawn drawn(
       Edge edge, Routing.Route route, View view, EdgeStyle style, int color) {
     boolean highlighted = edge.emphasis() == Emphasis.HIGHLIGHTED;
     float width = highlighted ? style.highlightedWidth() : style.width();
-    Rounded rounded = points(route, view, width);
-    float[][] points = rounded.points();
+    List<Integer> corners = new ArrayList<>();
+    float[][] points = points(route, view, width, corners);
     int n = points.length;
     float reach = REACH * style.marker() * view.zoom() + style.hit() + width / 2;
     float minX = Float.POSITIVE_INFINITY;
@@ -265,7 +262,15 @@ final class Edges {
     for (int k = 0; k + 1 < n; k++) {
       bands[k] = new float[] {half, half};
     }
-    return new Drawn(edge, route, points, rounded.corners(), radii, width, color, bands);
+    return new Drawn(
+        edge,
+        route,
+        points,
+        corners.stream().mapToInt(Integer::intValue).toArray(),
+        radii,
+        width,
+        color,
+        bands);
   }
 
   /**
@@ -398,8 +403,8 @@ final class Edges {
         for (int j = shown.corners[k] + 1; j < last; j++) {
           float p = unrounded(shown.route, j, along, view);
           float q = j + 1 == last ? to : unrounded(shown.route, j + 1, along, view);
-          float segmentLow = Math.max(low, Math.min(p, q));
-          float segmentLength = Math.min(low + length, Math.max(p, q)) - segmentLow;
+          float segmentLow = Math.clamp(Math.min(p, q), low, low + length);
+          float segmentLength = Math.clamp(Math.max(p, q), low, low + length) - segmentLow;
           if (segmentLength > 0) {
             canvas.child(Tooltip.tooltip(
                 el().key(key(taken, edge, "run-" + j))
@@ -435,13 +440,13 @@ final class Edges {
 
   /**
    * The route's points in the canvas, its ends on the nodes' edges and every line where it is
-   * sharpest, without points that do not bend it, together with each point's index in {@link
-   * Routing.Route#points()}.
+   * sharpest, without points that do not bend it; adds each point's index in {@link
+   * Routing.Route#points()} to {@code indices}.
    */
-  private static Rounded points(Routing.Route route, View view, float width) {
+  private static float[][] points(
+      Routing.Route route, View view, float width, List<Integer> indices) {
     List<Routing.Point> corners = route.points();
     List<float[]> points = new ArrayList<>();
-    List<Integer> indices = new ArrayList<>();
     for (int i = 0; i < corners.size(); i++) {
       Routing.Point corner = corners.get(i);
       boolean end = i == 0 || i == corners.size() - 1;
@@ -475,9 +480,7 @@ final class Edges {
       points.add(points.getFirst().clone()); // both ends in one place: a run of no length
       indices.add(indices.getFirst());
     }
-    return new Rounded(
-        points.toArray(float[][]::new),
-        indices.stream().mapToInt(Integer::intValue).toArray());
+    return points.toArray(float[][]::new);
   }
 
   /** The boxes over an edge's markers, where they are shown. */
