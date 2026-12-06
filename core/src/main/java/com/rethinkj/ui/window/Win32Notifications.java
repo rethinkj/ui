@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import com.rethinkj.ui.Notifications;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -14,6 +15,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -75,11 +77,25 @@ final class Win32Notifications {
       Win32.guid(0x50AC103F, 0xD235, 0x4598, 0xBB, 0xEF, 0x98, 0xFE, 0x4D, 0x1A, 0x3A, 0xD4);
 
   /**
+   * {@code Windows.UI.Notifications.IToastNotificationManagerStatics2},
+   * {7AB93C52-0E48-4750-BA9D-1A4113981847}.
+   */
+  private static final byte[] IID_ITOAST_MANAGER_STATICS2 =
+      Win32.guid(0x7AB93C52, 0x0E48, 0x4750, 0xBA, 0x9D, 0x1A, 0x41, 0x13, 0x98, 0x18, 0x47);
+
+  /**
    * {@code Windows.UI.Notifications.IToastNotificationFactory},
    * {04124B20-82C6-4229-B109-FD9ED4662B53}.
    */
   private static final byte[] IID_ITOAST_FACTORY =
       Win32.guid(0x04124B20, 0x82C6, 0x4229, 0xB1, 0x09, 0xFD, 0x9E, 0xD4, 0x66, 0x2B, 0x53);
+
+  /**
+   * {@code Windows.UI.Notifications.IToastNotification2},
+   * {9DFB9FD1-143A-490E-90BF-B9FBA7132DE7}.
+   */
+  private static final byte[] IID_ITOAST_NOTIFICATION2 =
+      Win32.guid(0x9DFB9FD1, 0x143A, 0x490E, 0x90, 0xBF, 0xB9, 0xFB, 0xA7, 0x13, 0x2D, 0xE7);
 
   /**
    * {@code ITypedEventHandler<ToastNotification*, IInspectable*>},
@@ -120,11 +136,28 @@ final class Win32Notifications {
    */
   private static final int VTBL_MANAGER_CREATE_NOTIFIER_WITH_ID = 7;
 
+  /** IToastNotificationManagerStatics2::get_History — slot 6 (first method after IInspectable). */
+  private static final int VTBL_MANAGER2_GET_HISTORY = 6;
+
+  // IToastNotificationHistory ({5CADDC63-01D3-4C97-986F-0533483FEE14}, inherits IInspectable):
+  // 6 RemoveGroup, 7 RemoveGroupWithId, 8 RemoveGroupedTagWithId, 9 RemoveGroupedTag,
+  // 10 Remove, 11 Clear, 12 ClearWithId.
+  /** IToastNotificationHistory::RemoveGroupedTagWithId(tag, group, appId) — slot 8. */
+  private static final int VTBL_HISTORY_REMOVE_GROUPED_TAG_WITH_ID = 8;
+
   /** IToastNotifier::Show — slot 6 (first method after IInspectable). */
   private static final int VTBL_NOTIFIER_SHOW = 6;
 
   /** IToastNotificationFactory::CreateToastNotification — slot 6 (only method after IInspectable). */
   private static final int VTBL_FACTORY_CREATE_TOAST = 6;
+
+  // IToastNotification2 (inherits IInspectable):
+  // 6 put_Tag, 7 get_Tag, 8 put_Group, 9 get_Group.
+  /** IToastNotification2::put_Tag — slot 6. */
+  private static final int VTBL_TOAST2_PUT_TAG = 6;
+
+  /** IToastNotification2::put_Group — slot 8. */
+  private static final int VTBL_TOAST2_PUT_GROUP = 8;
 
   // IToastNotification (inherits IInspectable):
   // 6 get_Content, 7 put_ExpirationTime, 8 get_ExpirationTime,
@@ -174,6 +207,8 @@ final class Win32Notifications {
   static final FunctionDescriptor COM_THIS_PTR = FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS);
   static final FunctionDescriptor COM_THIS_PTR_PTR =
       FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS);
+  static final FunctionDescriptor COM_THIS_PTR_PTR_PTR =
+      FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS);
   static final FunctionDescriptor COM_THIS_LONG =
       FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG);
 
@@ -209,6 +244,8 @@ final class Win32Notifications {
     static final MethodHandle COM_THIS_PTR_H = Linker.nativeLinker().downcallHandle(COM_THIS_PTR);
     static final MethodHandle COM_THIS_PTR_PTR_H =
         Linker.nativeLinker().downcallHandle(COM_THIS_PTR_PTR);
+    static final MethodHandle COM_THIS_PTR_PTR_PTR_H =
+        Linker.nativeLinker().downcallHandle(COM_THIS_PTR_PTR_PTR);
     static final MethodHandle COM_THIS_LONG_H = Linker.nativeLinker().downcallHandle(COM_THIS_LONG);
 
     /** Shared 4-slot vtable for our ITypedEventHandler COM objects: [QI, AddRef, Release, Invoke]. */
@@ -240,14 +277,37 @@ final class Win32Notifications {
     }
   }
 
-  private record Request(
-      String id,
-      String name,
-      String iconUri,
-      String title,
-      String body,
-      Runnable clicked,
-      Consumer<String> failed) {}
+  private static final class Request {
+    final String id;
+    final String name;
+    final String iconUri;
+    final String title;
+    final String body;
+    final String tag;
+    final Runnable clicked;
+    final Consumer<String> failed;
+    final AtomicBoolean closed = new AtomicBoolean();
+    ActiveToast active; // once shown; on the WinRT thread only
+
+    Request(
+        String id,
+        String name,
+        String iconUri,
+        String title,
+        String body,
+        String tag,
+        Runnable clicked,
+        Consumer<String> failed) {
+      this.id = id;
+      this.name = name;
+      this.iconUri = iconUri;
+      this.title = title;
+      this.body = body;
+      this.tag = tag;
+      this.clicked = clicked;
+      this.failed = failed;
+    }
+  }
 
   /** A live toast COM object kept until clicked, dismissed by user/app, or failed. */
   private static final class ActiveToast {
@@ -286,25 +346,29 @@ final class Win32Notifications {
     }
   }
 
+  // Unique per process run (36 chars, within WinRT's 64-character group limit).
+  private static final String GROUP = UUID.randomUUID().toString();
+  private static final AtomicLong TOAST_TAGS = new AtomicLong();
   private static final AtomicLong HANDLER_IDS = new AtomicLong();
   private static final ConcurrentHashMap<Long, ComHandler> HANDLERS = new ConcurrentHashMap<>();
   private static final ConcurrentLinkedQueue<ActiveToast> ACTIVE = new ConcurrentLinkedQueue<>();
 
   private static final Object LOCK = new Object();
   private static final ConcurrentLinkedQueue<Request> OUTGOING = new ConcurrentLinkedQueue<>();
+  private static final ConcurrentLinkedQueue<Request> CLOSING = new ConcurrentLinkedQueue<>();
   private static final ConcurrentLinkedQueue<ActiveToast> RELEASES = new ConcurrentLinkedQueue<>();
   private static boolean started;
   private static String registeredId;
   private static String registeredName;
   private static String registeredIconUri;
 
-  static void show(
+  static Notifications.Handle show(
       Window window, String title, String body, Runnable clicked, Consumer<String> failed) {
     String id = Window.appId();
     if (id == null) {
       failed.accept("Desktop notifications on Windows need an app identity: call"
           + " Window.identity(id, name) before opening the first window.");
-      return;
+      return () -> {};
     }
     String name = Window.appName();
     if (name == null || name.isEmpty()) {
@@ -314,7 +378,9 @@ final class Win32Notifications {
     }
     Path icon = window != null ? SystemNotifications.iconFile(window, id) : null;
     String iconUri = icon != null ? icon.toString() : null;
-    OUTGOING.add(new Request(id, name, iconUri, title, body, clicked, failed));
+    String tag = Long.toString(TOAST_TAGS.incrementAndGet());
+    Request req = new Request(id, name, iconUri, title, body, tag, clicked, failed);
+    OUTGOING.add(req);
     synchronized (LOCK) {
       if (!started) {
         started = true;
@@ -325,6 +391,14 @@ final class Win32Notifications {
       }
       LOCK.notifyAll();
     }
+    return () -> {
+      if (req.closed.compareAndSet(false, true)) {
+        CLOSING.add(req);
+        synchronized (LOCK) {
+          LOCK.notifyAll();
+        }
+      }
+    };
   }
 
   private static void loop() {
@@ -336,6 +410,9 @@ final class Win32Notifications {
       }
       Request req;
       while ((req = OUTGOING.poll()) != null) {
+        if (req.closed.get()) {
+          continue;
+        }
         if (!initialized) {
           try {
             int hr = (int) H.RO_INITIALIZE_H.invokeExact(RO_INIT_MULTITHREADED);
@@ -351,8 +428,11 @@ final class Win32Notifications {
         }
         send(req);
       }
+      while ((req = CLOSING.poll()) != null) {
+        withdraw(req);
+      }
       synchronized (LOCK) {
-        while (OUTGOING.isEmpty() && RELEASES.isEmpty()) {
+        while (OUTGOING.isEmpty() && RELEASES.isEmpty() && CLOSING.isEmpty()) {
           try {
             LOCK.wait();
           } catch (InterruptedException _) {
@@ -365,11 +445,15 @@ final class Win32Notifications {
   }
 
   private static void send(Request req) {
+    if (req.closed.get()) {
+      return;
+    }
     MemorySegment xmlInspectable = MemorySegment.NULL;
     MemorySegment xmlDocIo = MemorySegment.NULL;
     MemorySegment xmlDoc = MemorySegment.NULL;
     MemorySegment toastFactory = MemorySegment.NULL;
     MemorySegment toast = MemorySegment.NULL;
+    MemorySegment toast2 = MemorySegment.NULL;
     MemorySegment manager = MemorySegment.NULL;
     MemorySegment notifier = MemorySegment.NULL;
     boolean kept = false;
@@ -383,9 +467,12 @@ final class Win32Notifications {
       xmlDoc = queryInterface(arena, xmlInspectable, IID_IXML_DOCUMENT);
 
       // 2. Create ToastNotification via IToastNotificationFactory::CreateToastNotification (slot
-      // 6).
+      // 6), and set its tag and group via IToastNotification2 so close() can withdraw it later.
       toastFactory = activationFactory(arena, CLASS_TOAST_NOTIFICATION, IID_ITOAST_FACTORY);
       toast = createToast(arena, toastFactory, xmlDoc);
+      toast2 = queryInterface(arena, toast, IID_ITOAST_NOTIFICATION2);
+      setToastString(arena, toast2, VTBL_TOAST2_PUT_TAG, req.tag, "put_Tag");
+      setToastString(arena, toast2, VTBL_TOAST2_PUT_GROUP, GROUP, "put_Group");
 
       // 3. Register Activated (slot 11), Dismissed (slot 9), Failed (slot 13) event handlers.
       ActiveToast[] holder = new ActiveToast[1];
@@ -437,6 +524,7 @@ final class Win32Notifications {
         return;
       }
       kept = true;
+      req.active = entry;
       // Kept only once shown, so a toast that failed to show evicts none still clickable.
       ACTIVE.add(entry);
       if (entry.settled.get()) {
@@ -453,6 +541,7 @@ final class Win32Notifications {
     } finally {
       comRelease(notifier);
       comRelease(manager);
+      comRelease(toast2);
       if (!kept) {
         comRelease(toast);
       }
@@ -460,6 +549,51 @@ final class Win32Notifications {
       comRelease(xmlDoc);
       comRelease(xmlDocIo);
       comRelease(xmlInspectable);
+    }
+  }
+
+  private static void withdraw(Request req) {
+    ActiveToast active = req.active;
+    if (active == null) {
+      return; // never shown
+    }
+    MemorySegment manager2 = MemorySegment.NULL;
+    MemorySegment history = MemorySegment.NULL;
+    MemorySegment hTag = MemorySegment.NULL;
+    MemorySegment hGroup = MemorySegment.NULL;
+    MemorySegment hAppId = MemorySegment.NULL;
+    try (Arena arena = Arena.ofConfined()) {
+      manager2 = activationFactory(arena, CLASS_TOAST_MANAGER, IID_ITOAST_MANAGER_STATICS2);
+      MemorySegment historyOut = arena.allocate(ADDRESS);
+      int hr = (int) H.COM_THIS_PTR_H.invokeExact(
+          Win32.method(manager2, VTBL_MANAGER2_GET_HISTORY), manager2, historyOut);
+      if (hr >= 0) {
+        history = historyOut.get(ADDRESS, 0);
+        if (!history.equals(MemorySegment.NULL)) {
+          hTag = createHString(arena, req.tag);
+          hGroup = createHString(arena, GROUP);
+          hAppId = createHString(arena, req.id);
+          // Ignore a failing HRESULT: the toast may already be gone from the notification center.
+          int _ = (int) H.COM_THIS_PTR_PTR_PTR_H.invokeExact(
+              Win32.method(history, VTBL_HISTORY_REMOVE_GROUPED_TAG_WITH_ID),
+              history,
+              hTag,
+              hGroup,
+              hAppId);
+        }
+      }
+    } catch (Throwable _) {
+      // best-effort: the toast may be gone already
+    } finally {
+      deleteHString(hAppId);
+      deleteHString(hGroup);
+      deleteHString(hTag);
+      comRelease(history);
+      comRelease(manager2);
+      if (active.settled.compareAndSet(false, true)) {
+        ACTIVE.remove(active);
+        releaseToast(active);
+      }
     }
   }
 
@@ -635,6 +769,19 @@ final class Win32Notifications {
           "IToastNotificationFactory::CreateToastNotification failed: " + hex(hr));
     }
     return out.get(ADDRESS, 0);
+  }
+
+  private static void setToastString(
+      Arena arena, MemorySegment toast2, int slot, String value, String method) throws Throwable {
+    MemorySegment hValue = createHString(arena, value);
+    try {
+      int hr = (int) H.COM_THIS_PTR_H.invokeExact(Win32.method(toast2, slot), toast2, hValue);
+      if (hr < 0) {
+        throw new IllegalStateException("IToastNotification2::" + method + " failed: " + hex(hr));
+      }
+    } finally {
+      deleteHString(hValue);
+    }
   }
 
   private static MemorySegment createNotifierWithId(

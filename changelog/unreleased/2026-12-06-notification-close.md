@@ -1,0 +1,1 @@
+- `App.notify` returns a `Notifications.Handle` whose `close()` withdraws the desktop notification once it is no longer current, on Linux and Windows. A custom `Notifications` returns such a handle from `show`, and under a script a withdrawn notification ends in ` closed` in `<name>.notifications.txt`.

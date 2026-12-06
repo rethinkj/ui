@@ -1,0 +1,1 @@
+- `Icon.mask(image, label)` creates a one-color picture icon (`Icon.Picture` with `mask = true`) whose alpha shape takes the variant's or component's color, including button tones and the disabled color, instead of keeping its own colors and dimming. A record pattern on `Icon.Picture` now names three components.
