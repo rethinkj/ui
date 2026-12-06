@@ -21,10 +21,10 @@ import java.util.Set;
  *
  * <p>Supports standard icon SVGs: {@code viewBox}, {@code <path>} (all commands including
  * elliptical arcs), {@code <rect>}, {@code <circle>}, {@code <ellipse>}, {@code <line>}, {@code
- * <polyline>}, {@code <polygon>}, {@code <g>}, {@code <defs>}, {@code <use>}, {@code <clipPath>},
- * {@code <linearGradient>}, {@code <radialGradient>}, {@code transform}, inline {@code style},
- * {@code fill}, {@code stroke} (width, caps, joins, miter limit, dash arrays), {@code opacity} and
- * {@code currentColor}.
+ * <polyline>}, {@code <polygon>}, {@code <g>}, {@code <defs>}, {@code <symbol>}, {@code <use>},
+ * {@code <clipPath>}, {@code <linearGradient>}, {@code <radialGradient>}, {@code transform}, inline
+ * {@code style}, {@code fill}, {@code stroke} (width, caps, joins, miter limit, dash arrays),
+ * {@code opacity} and {@code currentColor}.
  *
  * <p>Keep a parsed {@code Svg} in your app's state and pass the same instance to {@code
  * El.vector(svg)} or {@code Icon.vector(svg, label)} so the atlas caches its rasterized bitmaps.
@@ -211,6 +211,8 @@ public final class Svg implements Vector {
     private final Map<String, Paint> gradients = new HashMap<>();
     private final Map<String, List<ClipItem>> clipPaths = new HashMap<>();
     private final Css css = new Css();
+    private double viewportWidth; // 100% for a <use> of a <symbol>: the nearest viewport's size
+    private double viewportHeight;
     private boolean usesCurrentColor;
 
     Parser(Xml.Node root) {
@@ -243,6 +245,8 @@ public final class Svg implements Vector {
         throw new IllegalArgumentException(
             "SVG viewBox dimensions must be positive; got " + vw + "x" + vh + ".");
       }
+      this.viewportWidth = vw;
+      this.viewportHeight = vh;
       float logicalW = (float) (attrW != null && attrW > 0 ? attrW : vw);
       float logicalH = (float) (attrH != null && attrH > 0 ? attrH : vh);
 
@@ -425,6 +429,7 @@ public final class Svg implements Vector {
         Xml.Node elem, StyleState parentStyle, List<Xml.Node> ancestors, Set<String> activeUse) {
       String tag = elem.tag();
       if (tag.equals("defs")
+          || tag.equals("symbol")
           || tag.equals("title")
           || tag.equals("desc")
           || tag.equals("metadata")
@@ -477,8 +482,14 @@ public final class Svg implements Vector {
           Transform useTransform =
               (x != 0 || y != 0) ? transform.multiply(Transform.translate(x, y)) : transform;
           ancestors.add(elem);
-          Node referenced = parseNode(target, style, ancestors, activeUse);
-          ancestors.removeLast();
+          Node referenced;
+          try {
+            referenced = target.tag().equals("symbol")
+                ? parseSymbol(target, attrs, style, ancestors, activeUse)
+                : parseNode(target, style, ancestors, activeUse);
+          } finally {
+            ancestors.removeLast();
+          }
           if (referenced == null) {
             return null;
           }
@@ -516,6 +527,128 @@ public final class Svg implements Vector {
           style.dashOffset(),
           opacity,
           clip);
+    }
+
+    private Node parseSymbol(
+        Xml.Node symbol,
+        Map<String, String> useAttrs,
+        StyleState parentStyle,
+        List<Xml.Node> ancestors,
+        Set<String> activeUse) {
+      // A symbol's own display does not hide its instance: SVG 2 renders it as display: inline.
+      Map<String, String> symAttrs = mergedAttrs(symbol, ancestors);
+      Double useW = parseLength(useAttrs.get("width"));
+      Double useH = parseLength(useAttrs.get("height"));
+      Double symW = parseLength(symAttrs.get("width"));
+      Double symH = parseLength(symAttrs.get("height"));
+      double w = useW != null ? useW : (symW != null ? symW : viewportWidth);
+      double h = useH != null ? useH : (symH != null ? symH : viewportHeight);
+      if (!(w > 0 && h > 0)) {
+        return null;
+      }
+
+      double[] vb;
+      try {
+        vb = parseViewBox(symbol.attr("viewBox"));
+      } catch (IllegalArgumentException _) {
+        vb = new double[0]; // a malformed viewBox is ignored, as are negative sizes below
+      }
+      if (vb.length == 4 && (vb[2] == 0 || vb[3] == 0)) {
+        return null;
+      }
+      boolean mapped = vb.length == 4 && vb[2] > 0 && vb[3] > 0;
+      Transform vbTransform = mapped
+          ? viewBoxTransform(vb[0], vb[1], vb[2], vb[3], w, h, symbol.attr("preserveAspectRatio"))
+          : Transform.IDENTITY;
+
+      StyleState style = applyStyle(parentStyle, symAttrs);
+      double outerWidth = viewportWidth;
+      double outerHeight = viewportHeight;
+      viewportWidth = mapped ? vb[2] : w;
+      viewportHeight = mapped ? vb[3] : h;
+      ancestors.add(symbol);
+      List<Node> children;
+      try {
+        children = parseChildren(symbol, style, ancestors, activeUse);
+      } finally {
+        ancestors.removeLast();
+        viewportWidth = outerWidth;
+        viewportHeight = outerHeight;
+      }
+      if (children.isEmpty()) {
+        return null;
+      }
+
+      List<Node> content = vbTransform.equals(Transform.IDENTITY)
+          ? children
+          : List.of(new Group(vbTransform, 1.0, List.of(), children));
+
+      Transform symTransform = Transform.parse(symAttrs.get("transform"));
+      double sx = parseNumberOr(symAttrs.get("x"), 0);
+      double sy = parseNumberOr(symAttrs.get("y"), 0);
+      Transform symOffset = (sx != 0 || sy != 0) ? Transform.translate(sx, sy) : Transform.IDENTITY;
+      double symOpacity = parseOpacity(symAttrs.get("opacity"), 1.0);
+      List<ClipItem> symClip = resolveClipPath(symAttrs.get("clip-path"));
+      String overflow = symAttrs.get("overflow");
+      boolean clipViewport =
+          overflow == null || !overflow.trim().matches("(?i)visible|auto"); // auto acts as visible
+      List<ClipItem> viewportClip = clipViewport
+          ? List.of(new ClipItem(
+              Path.rect(0, 0, w, h, 0, 0), Transform.IDENTITY, Rasterizer.FillRule.NONZERO))
+          : List.of();
+
+      // A Group's clip list is a union of items transformed by the Group's transform, so the
+      // viewport clip stays in viewport space (before vbTransform) and separate from symClip.
+      if (symClip.isEmpty()) {
+        return new Group(symTransform.multiply(symOffset), symOpacity, viewportClip, content);
+      }
+      Group viewportGroup = new Group(symOffset, 1.0, viewportClip, content);
+      return new Group(symTransform, symOpacity, symClip, List.of(viewportGroup));
+    }
+
+    private static Transform viewBoxTransform(
+        double vx,
+        double vy,
+        double vw,
+        double vh,
+        double w,
+        double h,
+        String preserveAspectRatio) {
+      String align = "xMidYMid";
+      boolean slice = false;
+      if (preserveAspectRatio != null && !preserveAspectRatio.isBlank()) {
+        String[] parts = preserveAspectRatio.trim().split("\\s+");
+        int i = parts[0].equals("defer") ? 1 : 0;
+        if (i < parts.length) {
+          align = parts[i];
+          if (i + 1 < parts.length && parts[i + 1].equals("slice")) {
+            slice = true;
+          }
+        }
+      }
+      if (align.equals("none")) {
+        double sx = w / vw;
+        double sy = h / vh;
+        return new Transform(sx, 0, 0, sy, -vx * sx, -vy * sy);
+      }
+      if (!align.matches("x(Min|Mid|Max)Y(Min|Mid|Max)")) {
+        align = "xMidYMid";
+        slice = false;
+      }
+      double ax = alignFraction(align.substring(1, 4));
+      double ay = alignFraction(align.substring(5, 8));
+      double scale = slice ? Math.max(w / vw, h / vh) : Math.min(w / vw, h / vh);
+      double tx = (w - vw * scale) * ax - vx * scale;
+      double ty = (h - vh * scale) * ay - vy * scale;
+      return new Transform(scale, 0, 0, scale, tx, ty);
+    }
+
+    private static double alignFraction(String position) {
+      return switch (position) {
+        case "Min" -> 0.0;
+        case "Max" -> 1.0;
+        default -> 0.5;
+      };
     }
 
     /**
