@@ -1891,12 +1891,16 @@ public final class DataGrid {
         return false;
       }
       boolean gone = row >= 0 && to[0] < 0;
-      if (gone) { // to the nearest of the rows kept that is left
+      if (gone) { // to the nearest of the rows kept that is left; of two as near, the one after
         int nearest = -1;
         long distance = Long.MAX_VALUE;
         for (int i = 1; i < n; i++) {
-          if (to[i] >= 0 && Math.abs((long) keptRows[i] - row) < distance) {
-            distance = Math.abs((long) keptRows[i] - row);
+          if (to[i] < 0) {
+            continue;
+          }
+          long d = Math.abs((long) keptRows[i] - row);
+          if (d < distance || d == distance && keptRows[i] > row) {
+            distance = d;
             nearest = to[i];
           }
         }

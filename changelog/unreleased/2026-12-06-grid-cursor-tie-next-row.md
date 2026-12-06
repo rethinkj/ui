@@ -1,0 +1,1 @@
+- Fixed `DataGrid` with `Options.rowKey` or `Options.changes`: when the cursor's row is gone and two kept rows (such as both neighbors) are equally near, the cursor now lands on the one after it instead of the one above.
