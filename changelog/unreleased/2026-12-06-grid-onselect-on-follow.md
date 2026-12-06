@@ -1,0 +1,1 @@
+- Fixed `DataGrid` so `Options.onSelect` now runs once after the build when the selection follows moved or removed rows (`Options.rowKey`, `Options.changes`) and changes, rebuilding the view in the same frame so elements built before the grid see the updated state.

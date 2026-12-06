@@ -225,12 +225,15 @@ class DataGridTest {
     }
     DataGrid.Selection selection = new DataGrid.Selection(DataGrid.Mode.ROWS);
     selection.select(10, 0);
+    int[] selectCalls = {0};
+    int[] seen = {-1};
     App<List<Long>> app = new App<>(
             keys,
             rows -> col()
                 .wFull()
                 .hFull()
                 .padding(T.space().m())
+                .child(El.text("row " + seen[0]).key("seen"))
                 .child(DataGrid.dataGrid(
                         List.of(new DataGrid.Column(
                             "id",
@@ -238,7 +241,13 @@ class DataGridTest {
                             DataGrid.DataType.INTEGER,
                             r -> String.valueOf(rows.get(r)))),
                         rows.size(),
-                        DataGrid.options().select(selection).rowKey(rows::get))
+                        DataGrid.options()
+                            .select(selection)
+                            .onSelect(() -> {
+                              selectCalls[0]++;
+                              seen[0] = selection.row();
+                            })
+                            .rowKey(rows::get))
                     .key("orders")
                     .grow(1)))
         .provide(Theme.CURRENT, rows -> T);
@@ -247,6 +256,7 @@ class DataGridTest {
     long topKey = keys.get(firstBefore);
     double scrollBefore = find(app, "rows").scrollY();
     assertEquals(10, selection.row());
+    assertEquals(0, selectCalls[0]);
     assertTrue(firstBefore > 30, "scrolled well past the cursor: " + firstBefore);
 
     // Inserting above moves the cursor and anchors the viewport to topKey without revealing row 11.
@@ -255,9 +265,17 @@ class DataGridTest {
     app.frame();
     assertEquals(11, selection.row(), "cursor followed key 10");
     assertEquals(10L, keys.get(selection.row()));
+    assertEquals(1, selectCalls[0], "onSelect ran once when follow moved the selection");
+    assertEquals(11, seen[0]);
+    assertEquals("row 11", find(app, "seen").text().string(), "view rebuilt in the same frame");
     assertEquals(scrollBefore + 24.0, find(app, "rows").scrollY(), "shifted by one row, no reveal");
     assertEquals(firstBefore + 1, selection.firstRowInView());
     assertEquals(topKey, keys.get(selection.firstRowInView()));
+
+    // Another frame without changing rows does not run onSelect again.
+    app.invalidate();
+    app.frame();
+    assertEquals(1, selectCalls[0]);
 
     // Removing rows above shifts the viewport back to keep topKey at the top.
     keys.remove(0);
@@ -266,6 +284,9 @@ class DataGridTest {
     app.frame();
     assertEquals(9, selection.row(), "cursor followed key 10");
     assertEquals(10L, keys.get(selection.row()));
+    assertEquals(2, selectCalls[0]);
+    assertEquals(9, seen[0]);
+    assertEquals("row 9", find(app, "seen").text().string());
     assertEquals(scrollBefore - 24.0, find(app, "rows").scrollY(), "shifted back by two rows");
     assertEquals(firstBefore - 1, selection.firstRowInView());
     assertEquals(topKey, keys.get(selection.firstRowInView()));
@@ -274,6 +295,7 @@ class DataGridTest {
     run(app, "focus #orders\nframe\nkey ArrowDown\nframe");
     assertEquals(10, selection.row());
     assertEquals(11L, keys.get(selection.row()));
+    assertEquals(3, selectCalls[0]);
     assertInView(app, 10);
 
     // Scroll anchoring works with scrollToRow and with no selection either.
@@ -287,6 +309,7 @@ class DataGridTest {
     app.invalidate();
     app.frame();
     assertEquals(-1, selection.row());
+    assertEquals(3, selectCalls[0], "empty selection unchanged: onSelect not called");
     assertEquals(41 * 24.0, find(app, "rows").scrollY());
     assertEquals(topKey2, keys.get(selection.firstRowInView()));
 
@@ -331,6 +354,7 @@ class DataGridTest {
     selection.select(5, 0);
     app.invalidate();
     app.frame();
+    int beforeAppSelect = selectCalls[0];
     long next = keys.get(6);
     keys.remove(5);
     selection.select(5, 0);
@@ -338,6 +362,34 @@ class DataGridTest {
     app.frame();
     assertEquals(5, selection.row(), "on the row that took the place of the one removed");
     assertEquals(next, keys.get(selection.row()));
+    assertEquals(beforeAppSelect, selectCalls[0], "app select won: follow did not change it");
+
+    // Another input in the same frame after rows move still notifies onSelect once.
+    app.post(() -> keys.add(0, 3000L));
+    app.pointerMove(10, 10);
+    app.frame();
+    assertEquals(6, selection.row());
+    assertEquals(beforeAppSelect + 1, selectCalls[0]);
+    assertEquals(6, seen[0]);
+    assertEquals("row 6", find(app, "seen").text().string());
+
+    // The cursor's first row removed: the cursor keeps its place but is on another row.
+    selection.select(0, 0);
+    app.invalidate();
+    app.frame();
+    keys.remove(0);
+    app.invalidate();
+    app.frame();
+    assertEquals(0, selection.row());
+    assertEquals(beforeAppSelect + 2, selectCalls[0], "told although the place stayed");
+
+    // A key that moves nothing, in the frame whose rows moved, keeps that move to tell.
+    app.post(() -> keys.remove(0));
+    app.keyDown(new Key("ArrowUp"));
+    app.keyUp(new Key("ArrowUp"));
+    app.frame();
+    assertEquals(0, selection.row());
+    assertEquals(beforeAppSelect + 3, selectCalls[0]);
   }
 
   @Test

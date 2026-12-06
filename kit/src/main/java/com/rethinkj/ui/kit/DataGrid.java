@@ -1455,6 +1455,10 @@ public final class DataGrid {
     private long[] keptKeys = {};
     private int[] keptFrom = {};
     private boolean keptAll;
+    // Set when follow moved the selection and cleared when onSelect runs (or the selection is
+    // replaced), so a build between two inputs of one frame still notifies on the frame's last.
+    boolean followed;
+    int follows;
     // Keys of rows built since the last build (plus the first row in view at keep), so that
     // follow anchors the scroll offset to the first row in view even after wheel or bar scrolling.
     private final java.util.TreeMap<Integer, Long> builtKeys = new java.util.TreeMap<>();
@@ -1544,6 +1548,7 @@ public final class DataGrid {
 
     public void clear() {
       keptAt = null; // the app's word wins over following the rows, also where nothing changes
+      followed = false;
       row = column = anchorRow = anchorColumn = -1;
       ranges.clear();
     }
@@ -1686,24 +1691,28 @@ public final class DataGrid {
     /** Selects this cell alone, or its row in {@link Mode#ROWS}, with cursor and anchor on it. */
     public void select(int row, int column) {
       keptAt = null;
+      followed = false;
       select(row, column, false);
     }
 
     /** Moves the cursor here and replaces the last range by the one from the anchor to it. */
     public void extend(int row, int column) {
       keptAt = null;
+      followed = false;
       extend(row, column, !ranges.isEmpty() && ranges.getLast().wholeRows());
     }
 
     /** Adds this cell, or row, with cursor and anchor on it; removes it where it is selected. */
     public void toggle(int row, int column) {
       keptAt = null;
+      followed = false;
       toggle(row, column, false);
     }
 
     /** Selects every row, with the anchor at the first cell; the cursor stays. */
     public void selectAll(int rowCount) {
       keptAt = null;
+      followed = false;
       ranges.clear();
       if (rowCount > 0) {
         ranges.add(new Range(0, 0, rowCount - 1, Range.ALL));
@@ -1841,14 +1850,17 @@ public final class DataGrid {
      * Before a build, where the rows have keys: anchors the rows' scroll position to the key of
      * the first row in view, and when the selection is as the last build left it but the rows it
      * was on have moved, as when the app sorted, filtered, inserted or removed rows, puts cursor,
-     * anchor and ranges on the same rows without revealing the cursor. A selection that changed
+     * anchor and ranges on the same rows without revealing the cursor; when that changes the
+     * selection, the grid tells {@link Options#onSelect} after the build. A selection that changed
      * meanwhile, or that the app set, also to what it was, is taken as it is, for the rows as they
      * are now.
      *
      * @param count the app's rows
      * @param rows the rows shown, with the row to append
+     * @return whether the cursor's row is gone, so that the cursor is on another row even where it
+     *     kept its place
      */
-    void follow(
+    boolean follow(
         IntToLongFunction key,
         java.util.function.LongToIntFunction place,
         int count,
@@ -1857,11 +1869,11 @@ public final class DataGrid {
       if (key == null) {
         keptAt = null;
         builtKeys.clear();
-        return;
+        return false;
       }
       anchorScroll(key, count, rows, rowHeight);
       if (keptAt == null || !keptAt.equals(snapshot()) || !moved(key, count, rows)) {
-        return;
+        return false;
       }
       keptAt = null; // taken anew in keep
       int before = row;
@@ -1871,9 +1883,11 @@ public final class DataGrid {
       boolean selected = !ranges.isEmpty();
       if (rows == 0) {
         clear();
-        return;
+        return false;
       }
-      if (row >= 0 && to[0] < 0) { // gone: to the nearest of the rows kept that is left
+      boolean gone = row >= 0 && to[0] < 0;
+      if (gone) { // to the nearest of the rows kept that is left: to the nearest of the rows kept
+        // that is left
         int nearest = -1;
         long distance = Long.MAX_VALUE;
         for (int i = 1; i < n; i++) {
@@ -1917,6 +1931,7 @@ public final class DataGrid {
         heldRow = row;
         heldColumn = column;
       }
+      return gone;
     }
 
     /**
@@ -2344,7 +2359,11 @@ public final class DataGrid {
       return this;
     }
 
-    /** Runs after the grid changed the selection, and only then. */
+    /**
+     * Runs after the grid changed the selection, and only then: also when the selection follows
+     * its rows ({@link #rowKey}, {@link #changes}), as a handler after the build, after which the
+     * view is built again in the same frame.
+     */
     public Options onSelect(Runnable handler) {
       this.onSelect = handler;
       return this;
@@ -3068,7 +3087,15 @@ public final class DataGrid {
     if (options.selection != null) { // without a layout the columns shown are the app's
       int rows = rowCount + (options.appendRow ? 1 : 0);
       float rowHeight = theme.grid().rowHeight();
-      options.selection.follow(options.rowKey, options.rowPlace, rowCount, rows, rowHeight);
+      List<Object> before = options.selection.snapshot();
+      boolean gone =
+          options.selection.follow(options.rowKey, options.rowPlace, rowCount, rows, rowHeight);
+      if (gone || !before.equals(options.selection.snapshot())) {
+        options.selection.followed = options.onSelect != null;
+        options.selection.follows++;
+      } else if (options.onSelect == null) {
+        options.selection.followed = false;
+      }
       options.selection.showing(options.full, all);
       options.selection.keep(options.rowKey, rowCount, rows, rowHeight);
     }
@@ -3166,6 +3193,20 @@ public final class DataGrid {
     }
     if (options.fit != null) {
       fitting(b, content);
+    }
+    if (sel != null && sel.followed && options.onSelect != null) {
+      // Tell onSelect as a handler after layout (like fitting), so the view builds again in the
+      // same frame with whatever state the handler updates, including elements built before the
+      // grid.
+      content.child(el().key("followed-" + sel.follows)
+          .absolute(0, 0)
+          .size(0, 0)
+          .onResize((width, height) -> {
+            if (sel.followed) { // not where a handler before it set the selection itself
+              sel.followed = false;
+              options.onSelect.run();
+            }
+          }));
     }
     content.style().minWidth = Len.percent(1); // the rows reach across a grid wider than them
     // Header and rows scroll sideways together in the grid; the rows scroll up and down alone.
@@ -4374,13 +4415,16 @@ public final class DataGrid {
     Selection sel = b.sel;
     List<Object> before = sel.snapshot();
     List<Object> kept = sel.keptAt;
+    boolean followed = sel.followed;
     change.run();
     sel.keptAt =
         kept; // the grid's own moves follow the rows where they left the selection as it was
+    sel.followed = followed; // and one that changes nothing still tells what follow moved
     if (!before.equals(sel.snapshot())) {
       sel.moves++;
       sel.edgeColumn = -1;
       sel.start = false;
+      sel.followed = false; // told now, with what follow moved
       if (b.o.onSelect != null) {
         b.o.onSelect.run();
       }
