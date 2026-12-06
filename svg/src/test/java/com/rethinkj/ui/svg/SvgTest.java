@@ -452,6 +452,86 @@ class SvgTest {
   }
 
   @Test
+  void gradientStopsMatchAncestorSelectorsAndInheritDocumentColor() {
+    String xml = """
+        <svg viewBox="0 0 32 16" color="#0000FF" xmlns="http://www.w3.org/2000/svg">
+          <style>
+            svg .first { stop-color: #FF0000; }
+            .palette { color: #00FF00 !important; }
+            svg g.palette { color: #FFFFFF; }
+          </style>
+          <defs>
+            <linearGradient id="from-root" color="currentColor">
+              <stop class="first" offset="0"/>
+              <stop offset="1" color="inherit" stop-color="currentColor"/>
+            </linearGradient>
+          </defs>
+          <g class="palette">
+            <defs>
+              <linearGradient id="in-group">
+                <stop offset="0" stop-color="currentColor"/>
+                <stop offset="1" color="#FF00FF" stop-color="currentColor"/>
+              </linearGradient>
+            </defs>
+          </g>
+          <g color="#FFFFFF">
+            <defs>
+              <linearGradient id="linked" href="#in-group"/>
+            </defs>
+          </g>
+          <g color="#FFFF00">
+            <rect x="0" y="0" width="32" height="8" fill="url(#from-root)"/>
+            <rect x="0" y="8" width="32" height="8" fill="url(#linked)"/>
+          </g>
+        </svg>
+        """;
+    Svg svg = Svg.parse(xml);
+    assertFalse(svg.usesCurrentColor(), "explicit ancestor colors resolve currentColor stops");
+    Pixels px = svg.rasterize(32, 16, Colors.rgb(0x112233));
+
+    // Top bar: svg .first matches through <svg>, second stop inherits <svg color="#0000FF">
+    // across gradient color="currentColor" and stop color="inherit" (not the rect's yellow <g>).
+    int topLeft = px.argb(0, 4);
+    int topRight = px.argb(31, 4);
+    assertTrue(
+        redChannel(topLeft) > 240 && blueChannel(topLeft) < 20,
+        "ancestor selector stop: " + Integer.toHexString(topLeft));
+    assertTrue(
+        blueChannel(topRight) > 240 && redChannel(topRight) < 20 && greenChannel(topRight) < 20,
+        "inherited root color stop: " + Integer.toHexString(topRight));
+
+    // Bottom bar: href-linked gradient uses the target gradient's own DOM tree (.palette green
+    // from stylesheet, !important over a more specific rule, and magenta on the stop itself),
+    // not the wrapper <g color="#FFFFFF">.
+    int botLeft = px.argb(0, 12);
+    int botRight = px.argb(31, 12);
+    assertTrue(
+        greenChannel(botLeft) > 240 && redChannel(botLeft) < 20 && blueChannel(botLeft) < 20,
+        "href target ancestor stylesheet color: " + Integer.toHexString(botLeft));
+    assertTrue(
+        redChannel(botRight) > 240 && blueChannel(botRight) > 240 && greenChannel(botRight) < 20,
+        "stop's own color attribute: " + Integer.toHexString(botRight));
+
+    // When no ancestor of the stop sets color, or color: initial resets it, currentColor stays
+    // dynamic at rasterize time and does not inherit from the element referencing the gradient.
+    Svg dynamic = Svg.parse("""
+        <svg viewBox="0 0 8 8" color="#0000FF" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="dyn" style="color: initial">
+              <stop offset="0" stop-color="currentColor"/>
+              <stop offset="1" stop-color="currentColor"/>
+            </linearGradient>
+          </defs>
+          <g color="#FF0000">
+            <rect width="8" height="8" fill="url(#dyn)"/>
+          </g>
+        </svg>""");
+    assertTrue(dynamic.usesCurrentColor(), "unresolved stop keeps dynamic currentColor");
+    Pixels dynPx = dynamic.rasterize(8, 8, Colors.rgb(0x00CC88));
+    assertEquals(0xFF00CC88, dynPx.argb(4, 4), "dynamic currentColor comes from rasterize()");
+  }
+
+  @Test
   void rectangularClipLeavesNoInkOutsideAtFractionalScale() {
     String xml = """
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
