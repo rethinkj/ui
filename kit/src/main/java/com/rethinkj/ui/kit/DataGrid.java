@@ -90,9 +90,10 @@ import java.util.regex.Pattern;
  * <p>A press on a header cell sorts by its column ({@link Options#sort}), Shift with a press adds
  * it as a further key; dragging the right edge of a header cell resizes its column, and a double
  * press on it fits the column to its header and the cells of its rows that exist, icons
- * included. A cell shows its text on one line, with {@link #LINE_BREAK} for each line break and
- * {@link #TAB} for each tab; where it is wider than its column it ends in an ellipsis and shows
- * whole in a tooltip, and a {@link Column#detail} beside it keeps its width. {@link
+ * included. A cell shows and fits by at most its first 1,024 characters on one line, with {@link
+ * #LINE_BREAK} for each line break and {@link #TAB} for each tab; where it is wider than its
+ * column or longer than that bound it shows that start in a tooltip while {@link #copyText} keeps
+ * the whole text, and a {@link Column#detail} beside it keeps its width. {@link
  * Options#fitColumns} makes the columns as wide as their content once per result. Scrollbars ({@link
  * Theme#scrollbars}) show where the rows and columns in view are: one along the right edge of the
  * rows, below the header, and one along the bottom of the grid. They lie over the rows, and the
@@ -3376,13 +3377,18 @@ public final class DataGrid {
         ? null
         : aggregateText(b.texts, total.function()).toUpperCase(Locale.ROOT);
     String raw = total.value();
-    String value = raw == null || raw.isEmpty() ? null : oneLine(raw);
+    String value = raw == null || raw.isEmpty() ? null : shown(raw);
     if (fn != null) {
       cell.child(Label.label(Label.Variant.SMALL, fn).shrink(0));
     }
     if (value != null) {
       cell.child(text(theme, column.mono(), value, theme.text().primary()));
-      Tooltip.whenShortened(cell, fn == null ? raw : fn + " " + raw);
+      String tip = fn == null ? tip(raw) : fn + " " + tip(raw);
+      if (raw.length() > SHOWN) {
+        Tooltip.tooltip(cell, tip);
+      } else {
+        Tooltip.whenShortened(cell, tip);
+      }
     }
     return cell;
   }
@@ -3724,7 +3730,7 @@ public final class DataGrid {
         parts++;
       }
       if (icon == null || !icon.alone()) {
-        String shown = oneLine(value == null ? nullText(b, i, c) : value);
+        String shown = shown(value == null ? nullText(b, i, c) : value);
         boolean badge = b.o.nullBadge && value == null;
         // A badge's text is told apart from the same plain text by a character no cell shows.
         if (!treeColumn
@@ -3739,7 +3745,7 @@ public final class DataGrid {
         parts++;
       }
       if (detail != null) {
-        width += width(style, oneLine(detail), shaping);
+        width += width(style, shown(detail), shaping);
         parts++;
       }
       widest = Math.max(widest, width + Math.max(parts - 1, 0) * theme.space().s());
@@ -4138,11 +4144,10 @@ public final class DataGrid {
         shieldControls(view, sel);
         box.child(view);
       } else {
-        String shown = oneLine(value == null ? nullText(b, i, c) : value);
+        String shown = shown(value == null ? nullText(b, i, c) : value);
         El more = null;
         if (detail != null) {
-          more =
-              text(theme, column.mono(), oneLine(detail), theme.text().muted()).shrink(0);
+          more = text(theme, column.mono(), shown(detail), theme.text().muted()).shrink(0);
           float least =
               alone ? 0 : natural(text(theme, column.mono(), TextSizing.least(shown), 0)) + pad;
           // Whole beside the icon, or the value's first character and an ellipsis, or not at all.
@@ -4266,20 +4271,23 @@ public final class DataGrid {
     String own = lines(error, told);
     IntFunction<String> tooltips = loaded && !append && !pending ? column.cellTooltip() : null;
     if (valueText != null || alone || own != null || tooltips != null) {
-      // The icon's own tooltip, else the text an icon alone stands for, and the whole text where
-      // the column cuts it short, with the detail where that or the detail is cut.
+      // The icon's own tooltip, else the text an icon alone stands for, and the bounded text where
+      // the column or SHOWN cuts it short, with the detail where that or the detail is cut.
       String whole = value == null ? nullText(b, i, c) : value;
-      String named = detail == null ? whole : whole + " " + detail;
       boolean hidden = detail != null && detailWidth == 0;
+      boolean clipped =
+          valueText != null && whole.length() > SHOWN || detail != null && detail.length() > SHOWN;
       El shownText = valueText;
       Tooltip.whenHovered(theme, box, () -> {
         if (onActions[0]) {
           return null;
         }
         boolean shortened = shownText != null && shownText.text().shortened();
-        String cut = shortened || hidden ? named : null;
+        String bounded = tip(whole);
+        String named = detail == null ? bounded : bounded + " " + tip(detail);
+        String cut = shortened || clipped || hidden ? named : null;
         String said = lines(own, tooltips == null ? null : tooltips.apply(i));
-        return said == null ? (alone && cut == null ? whole : cut) : lines(said, cut);
+        return said == null ? (alone && cut == null ? bounded : cut) : lines(said, cut);
       });
     }
     return box;
@@ -5055,6 +5063,37 @@ public final class DataGrid {
   }
 
   // Parts
+
+  /**
+   * Longest prefix of a cell's text that the grid shapes, measures or shows in a tooltip:
+   * a one-line cell never fits more, so megabyte values are not copied or shaped each frame.
+   */
+  static final int SHOWN = 1024;
+
+  /** {@code value} cut to at most {@link #SHOWN} chars without splitting a surrogate pair. */
+  private static String cut(String value) {
+    if (value.length() <= SHOWN) {
+      return value;
+    }
+    int end = SHOWN;
+    if (Character.isHighSurrogate(value.charAt(end - 1))) {
+      end--;
+    }
+    return value.substring(0, end);
+  }
+
+  /**
+   * The bounded start of a cell's text on one line: cut to at most {@link #SHOWN} chars before
+   * {@link #oneLine} runs, so long values are neither copied nor scanned whole.
+   */
+  static String shown(String value) {
+    return oneLine(cut(value));
+  }
+
+  /** {@code value} for a tooltip: keeps its line breaks, cut to {@link #SHOWN} with an ellipsis. */
+  private static String tip(String value) {
+    return value.length() <= SHOWN ? value : cut(value) + Text.ELLIPSIS;
+  }
 
   /**
    * A cell's text on one line: each line break, also CR LF, as {@link #LINE_BREAK} and each tab

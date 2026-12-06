@@ -1,0 +1,1 @@
+- `DataGrid` now displays and fits columns using at most the first 1,024 characters of each cell's text (with that bounded start and `…` in the hover tooltip when truncated), so multi-megabyte values from `Column.cell` are no longer copied or shaped whole on every frame while copying (`copyText`) still writes the whole value.

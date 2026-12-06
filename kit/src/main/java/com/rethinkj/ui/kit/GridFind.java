@@ -529,7 +529,7 @@ final class GridFind {
         || value.isEmpty()) {
       return null;
     }
-    String shown = DataGrid.oneLine(value);
+    String shown = DataGrid.shown(value);
     long deadline = Search.deadline(1);
     try {
       if (!Search.hasMatch(f.pattern, shown, deadline)) {
