@@ -197,6 +197,61 @@ class FontTest {
   }
 
   @Test
+  void aFirstFrameThatOutlastsAnotherAppsFramesProtectsItsRunsOnceItEnds() throws Exception {
+    TextLibraries.assumeLoaded();
+    Atlas first = new Atlas();
+    Atlas second = new Atlas();
+    try (Font font = Font.of(defaultFontBytes("Inter-Regular.ttf"));
+        ExecutorService threadA = Executors.newSingleThreadExecutor();
+        ExecutorService threadB = Executors.newSingleThreadExecutor()) {
+      GlyphRun[] firstLines = threadA
+          .submit(() -> {
+            GlyphRun[] lines = new GlyphRun[2000];
+            for (int i = 0; i < lines.length; i++) {
+              lines[i] = font.shape("first frame line " + i, 14, 1);
+            }
+            return lines;
+          })
+          .get();
+      threadB
+          .submit(() -> {
+            for (int frame = 0; frame <= Font.OPEN_FRAME_LIMIT; frame++) {
+              for (int i = 0; i < firstLines.length; i++) { // also shown by the other app
+                font.shape("first frame line " + i, 14, 1);
+              }
+              second.nextFrame();
+            }
+          })
+          .get();
+      threadA.submit(first::nextFrame).get();
+      threadB
+          .submit(() -> {
+            for (int frame = 0; frame < 3; frame++) {
+              for (int i = 0; i < 2000; i++) {
+                font.shape("other app " + frame + " line " + i, 14, 1);
+              }
+              second.nextFrame();
+            }
+          })
+          .get();
+      GlyphRun[] secondPass = threadA
+          .submit(() -> {
+            GlyphRun[] lines = new GlyphRun[firstLines.length];
+            for (int i = 0; i < lines.length; i++) {
+              lines[i] = font.shape("first frame line " + i, 14, 1);
+            }
+            return lines;
+          })
+          .get();
+      for (int i = 0; i < firstLines.length; i++) {
+        assertSame(firstLines[i], secondPass[i], "line " + i);
+      }
+      Reference.reachabilityFence(first);
+      Reference.reachabilityFence(second);
+    }
+  }
+
+  @Test
   void runsShapedOnABackgroundThreadGoStale() throws Exception {
     TextLibraries.assumeLoaded();
     Atlas atlas = new Atlas();

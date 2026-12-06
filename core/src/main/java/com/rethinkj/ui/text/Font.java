@@ -219,7 +219,10 @@ public final class Font implements AutoCloseable {
       frames = new Frame[] {used, null};
     }
 
-    /** Records {@code now}, dropping frames no longer recent and beyond MAX_FRAMES the oldest. */
+    /**
+     * Records {@code now}, dropping frames no longer recent except first frames still open, which
+     * an atlas may yet take, and beyond MAX_FRAMES one of those or else the oldest.
+     */
     void use(Frame now) {
       Frame[] list = frames;
       for (Frame frame : list) {
@@ -229,7 +232,8 @@ public final class Font implements AutoCloseable {
       }
       int count = 0;
       for (Frame frame : list) {
-        if (frame != null && frame.recent()) {
+        // open first, so a frame its thread ends between the two reads is kept as recent
+        if (frame != null && (frame.atlas == null && frame.app == null || frame.recent())) {
           list[count++] = frame;
         }
       }
@@ -237,7 +241,14 @@ public final class Font implements AutoCloseable {
         if (count < MAX_FRAMES) {
           list = frames = Arrays.copyOf(list, count * 2);
         } else {
-          System.arraycopy(list, 1, list, 0, --count);
+          int drop = 0; // a first frame that aged out while open, or else the oldest
+          for (int i = 0; i < count; i++) {
+            if (!list[i].recent()) {
+              drop = i;
+              break;
+            }
+          }
+          System.arraycopy(list, drop + 1, list, drop, --count - drop);
         }
       }
       list[count++] = now;
