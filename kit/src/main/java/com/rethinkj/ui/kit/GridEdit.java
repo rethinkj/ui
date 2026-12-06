@@ -71,6 +71,8 @@ final class GridEdit {
     String refused;
     int refusedRow = -1;
     int refusedColumn = -1;
+    boolean refusedKeyed;
+    long refusedKey;
     // Where the edit popup anchor last stood, kept while closed so a leaving popup does not jump.
     float anchorX;
     float anchorY;
@@ -99,12 +101,28 @@ final class GridEdit {
       noValue = false;
     }
 
-    /** Puts the editor on its column's new place, or closes it where its column is gone. */
+    /** Clears a refused boolean switch's message and its cell. */
+    void clearRefused() {
+      refused = null;
+      refusedRow = refusedColumn = -1;
+      refusedKeyed = false;
+    }
+
+    /**
+     * Puts the editor and any refused boolean's message on their column's new place, or closes or
+     * drops them where their column is gone.
+     */
     void onColumnsChanged(IntUnaryOperator to) {
       if (row >= 0) {
         column = to.applyAsInt(column);
         if (column < 0) {
           cancel();
+        }
+      }
+      if (refused != null) {
+        refusedColumn = to.applyAsInt(refusedColumn);
+        if (refusedColumn < 0) {
+          clearRefused();
         }
       }
     }
@@ -241,12 +259,13 @@ final class GridEdit {
   }
 
   /**
-   * Puts the editor on the row with its key, where the rows have keys and have moved since it
-   * opened; closes it without handing anything on when the row is gone. Whether it is open.
+   * Puts the editor and any refused boolean's message on the row with their key, where the rows
+   * have keys and have moved since they opened or were refused; closes or drops them when the row
+   * is gone. Whether the editor is open.
    */
   static boolean follow(Build b) {
     Selection sel = b.sel;
-    if (sel.isEditing() && sel.edit.keyed) {
+    if (sel.isEditing() && sel.edit.keyed && b.o.rowKey != null) {
       int place = sel.edit.key == Selection.APPEND
           ? b.o.rowsNow.getAsInt()
           : b.o.rowPlace.applyAsInt(sel.edit.key);
@@ -254,6 +273,16 @@ final class GridEdit {
         sel.cancelEdit();
       } else {
         sel.edit.row = place;
+      }
+    }
+    if (sel.edit.refused != null && sel.edit.refusedKeyed && b.o.rowKey != null) {
+      int place = sel.edit.refusedKey == Selection.APPEND
+          ? b.o.rowsNow.getAsInt()
+          : b.o.rowPlace.applyAsInt(sel.edit.refusedKey);
+      if (place < 0) {
+        sel.edit.clearRefused();
+      } else {
+        sel.edit.refusedRow = place;
       }
     }
     if (sel.isEditing()
@@ -380,17 +409,28 @@ final class GridEdit {
     String next = value == null || !truthy(value)
         ? (value == null ? "false" : "true")
         : c.editing().nullable() ? null : "false";
+    boolean appended = false;
     String error = check(c, next);
     if (error == null) {
       if (row >= b.rowCount) {
         b.o.onInsertRow.accept(b.rowCount - 1);
+        appended = true;
       }
       error = b.o.onCommit.commit(row, column, next);
     }
     Selection sel = b.sel;
+    if (error == null) {
+      sel.edit.clearRefused();
+      return;
+    }
     sel.edit.refused = error;
     sel.edit.refusedRow = row;
     sel.edit.refusedColumn = column;
+    sel.edit.refusedKeyed = b.o.rowKey != null;
+    if (sel.edit.refusedKeyed) {
+      sel.edit.refusedKey =
+          !appended && row >= b.rowCount ? Selection.APPEND : b.o.rowKey.applyAsLong(row);
+    }
   }
 
   /** The message of a refused value, below the editor or the switched cell. */

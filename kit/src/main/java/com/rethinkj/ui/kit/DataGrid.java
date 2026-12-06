@@ -3168,7 +3168,7 @@ public final class DataGrid {
     Theme.Grid g = b.g;
     El header = header(b);
     Selection sel = b.sel;
-    if (sel != null && sel.isEditing() && b.edits) {
+    if (sel != null && b.edits && (sel.isEditing() || sel.edit.refused != null)) {
       GridEdit.follow(b);
     }
     if (sel != null
@@ -3178,6 +3178,14 @@ public final class DataGrid {
             || sel.edit.column >= columns.size()
             || b.pending(sel.edit.row))) {
       sel.cancelEdit(); // the rows or columns it was on are gone, or its row is loading
+    }
+    if (sel != null
+        && sel.edit.refused != null
+        && (!b.edits
+            || sel.edit.refusedRow >= b.rows
+            || sel.edit.refusedColumn >= columns.size()
+            || b.pending(sel.edit.refusedRow))) {
+      sel.edit.clearRefused();
     }
     if (b.edits) {
       sel.edit.handOn = () -> GridEdit.commit(b, GridEdit.Move.NONE);
@@ -4163,7 +4171,7 @@ public final class DataGrid {
         if (toggle != null) {
           handle.onPointerDown((clicks, modifiers) -> {
             if (sel != null) {
-              sel.edit.refused = null;
+              sel.edit.clearRefused();
               sel.pressedCell = false;
             }
           });
@@ -4417,7 +4425,7 @@ public final class DataGrid {
 
   private static void down(Build b, int row, int column, boolean rows, int clicks, int modifiers) {
     Selection sel = b.sel;
-    sel.edit.refused = null;
+    sel.edit.clearRefused();
     sel.pressedCell = true;
     if (sel.isEditing()) {
       return; // the press handed the value on, and the app refused it: the editor stays
@@ -4532,7 +4540,7 @@ public final class DataGrid {
     Selection sel = b.sel;
     int n = b.columns.size();
     int mods = k.modifiers();
-    sel.edit.refused = null;
+    sel.edit.clearRefused();
     if (sel.isEditing()) {
       // What the editor left goes on and moves nothing here; before the editor has the focus,
       // in the frame that opened it, or while its row is scrolled away, its keys come here.

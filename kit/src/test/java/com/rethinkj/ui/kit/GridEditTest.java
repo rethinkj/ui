@@ -465,6 +465,72 @@ class GridEditTest {
   }
 
   @Test
+  void anOpenEditorAndARefusedBooleanFollowLayoutChangesAndKeyedRows() throws IOException {
+    Ledger ledger = new Ledger(T, 3);
+    ledger.changes.rows(keyed(10, 20, 30));
+    DataGrid.Layout layout = new DataGrid.Layout(
+        ledger.columns().stream().map(DataGrid.Column::title).toList());
+    ledger.layout = layout;
+    ledger.more = o -> o.columns(ledger.layout);
+    App<Ledger> app = start(ledger);
+
+    // Open editor on customer (column 1): follows hide/move and removing the layout.
+    run(app, "type \"Draft\"\nframe");
+    app.post(() -> {
+      layout.hide(0);
+      layout.moveBefore(4, 2); // shown: customer(1), paid(4), qty(2), ...
+    });
+    run(app, "await\nframe");
+    assertEquals(0, ledger.selection.editingColumn(), "customer moved to 0");
+    app.post(() -> ledger.layout = null); // columns(null): all columns in their order
+    run(app, "await\nframe");
+    assertEquals(1, ledger.selection.editingColumn(), "back to 1 without the layout");
+    run(app, "key Enter control\nframe");
+    assertEquals("Draft", ledger.changes.cell(0, 1));
+
+    // Refused boolean on paid (row 0 = key 10, column 4): follows layout, removal and keyed rows.
+    ledger.refuse = "Locked";
+    run(app, "press #cell-0-4\nkey Space\nframe");
+    assertTrue(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
+    assertTrue(
+        app.tree().dump().contains("role=alert label=\"Locked\""), app.tree().dump());
+
+    app.post(() -> ledger.layout = layout); // paid is shown at 1
+    run(app, "await\nframe");
+    assertTrue(line(app, "cell-0-1").contains(" invalid"), line(app, "cell-0-1"));
+    assertFalse(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
+    assertTrue(
+        app.tree().dump().contains("role=alert label=\"Locked\""), app.tree().dump());
+
+    app.post(() -> ledger.layout = null); // back to 4 without the layout
+    run(app, "await\nframe");
+    assertTrue(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
+    assertFalse(line(app, "cell-0-1").contains(" invalid"), line(app, "cell-0-1"));
+    assertTrue(
+        app.tree().dump().contains("role=alert label=\"Locked\""), app.tree().dump());
+
+    app.post(() -> ledger.changes.rows(keyed(30, 20, 10))); // row 10 moved to 2
+    run(app, "await\nframe");
+    assertTrue(line(app, "cell-2-4").contains(" invalid"), line(app, "cell-2-4"));
+    assertFalse(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
+    assertTrue(
+        app.tree().dump().contains("role=alert label=\"Locked\""), app.tree().dump());
+
+    app.post(() -> ledger.changes.rows(keyed(30, 20))); // row 10 is gone
+    run(app, "await\nframe");
+    assertFalse(app.tree().dump().contains("role=alert"), "gone with its row");
+
+    run(app, "press #cell-0-4\nkey Space\nframe");
+    assertTrue(line(app, "cell-0-4").contains(" invalid"), line(app, "cell-0-4"));
+    app.post(() -> {
+      layout.hide(4);
+      ledger.layout = layout;
+    });
+    run(app, "await\nframe");
+    assertFalse(app.tree().dump().contains("role=alert"), "gone with its column");
+  }
+
+  @Test
   void anEnumerationChoosesFromAListThatTypingGoesThrough() throws IOException {
     Ledger ledger = new Ledger(T, 40);
     App<Ledger> app = start(ledger);

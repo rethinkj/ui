@@ -1,0 +1,1 @@
+- Fixed: the message of a `DataGrid` boolean the app refused now moves with its cell when the columns shown change, by a `DataGrid.Layout` or its removal, and when rows with keys move, as an open editor does; it goes when its column or row is gone.
