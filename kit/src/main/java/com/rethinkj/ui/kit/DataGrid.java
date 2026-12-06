@@ -208,9 +208,9 @@ public final class DataGrid {
    * @param mono whether the cells use the monospaced font, as for numbers and timestamps
    * @param sortable whether a press on its header sorts by it, when the grid sorts at all
    * @param cell the text of the cell in the row with this index, or null for SQL NULL, which shows
-   *     as a muted {@code NULL}. Called while a frame runs, for the rows that exist and the
-   *     columns in view only, so it has to be cheap. It is what a copy takes, also from a cell
-   *     that shows its icon alone.
+   *     muted as {@link Options#nullShown}, {@code NULL} unless set. Called while a frame runs,
+   *     for the rows that exist and the columns in view only, so it has to be cheap. It is what a
+   *     copy takes, also from a cell that shows its icon alone.
    * @param icon shown in the header before the title, such as the kind of data or a key; null for
    *     none
    * @param iconVariant the color of {@code icon}
@@ -2284,6 +2284,7 @@ public final class DataGrid {
     int frozen;
     Clipboard clipboard;
     String nullText = "";
+    String nullShown = "NULL";
     String noValueText = "NULL";
     long copyLimit = 100_000;
     ObjLongConsumer<Copy> onLargeCopy;
@@ -2435,6 +2436,16 @@ public final class DataGrid {
     /** What a copied NULL is; "" unless set, as spreadsheets read an empty cell. */
     public Options nullText(String text) {
       this.nullText = Objects.requireNonNull(text, "text");
+      return this;
+    }
+
+    /**
+     * What a NULL cell shows, muted, and what column fitting and an editor's null draft use;
+     * "NULL" unless set, such as "" or "∅". What Copy writes and Paste reads stays {@link
+     * #nullText}.
+     */
+    public Options nullShown(String text) {
+      this.nullShown = Objects.requireNonNull(text, "text");
       return this;
     }
 
@@ -2868,7 +2879,7 @@ public final class DataGrid {
 
     /**
      * Draws {@code NULL} cells in a quiet rounded badge instead of plain muted text, with the same
-     * text inside, which tree dumps show; false by default.
+     * text ({@link #nullShown}) inside, which tree dumps show; false by default.
      */
     public Options nullBadge(boolean on) {
       this.nullBadge = on;
@@ -3543,9 +3554,12 @@ public final class DataGrid {
     return b.o.changes != null && !b.o.changes.hasValue(row, full(b, c));
   }
 
-  /** What a cell whose text is null shows: NULL, or {@link Options#noValueText}. */
+  /**
+   * What a cell whose text is null shows: {@link Options#nullShown}, or {@link
+   * Options#noValueText}.
+   */
   static String nullText(Build b, int row, int c) {
-    return noValue(b, row, c) ? b.o.noValueText : "NULL";
+    return noValue(b, row, c) ? b.o.noValueText : b.o.nullShown;
   }
 
   /**

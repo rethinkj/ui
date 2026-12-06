@@ -989,9 +989,12 @@ final class GridEdit {
     }
   }
 
-  /** What the editor shows for a draft of null: NULL, or the text of a cell without a value. */
+  /**
+   * What the editor shows for a draft of null: {@link DataGrid.Options#nullShown}, or the text of a
+   * cell without a value.
+   */
   private static String nullText(Build b) {
-    return b.sel.edit.noValue ? b.o.noValueText : "NULL";
+    return b.sel.edit.noValue ? b.o.noValueText : b.o.nullShown;
   }
 
   /** Puts typed text on the end of the draft, where the column takes it. */
@@ -1139,13 +1142,18 @@ final class GridEdit {
     float caret = theme.space().xs(); // room for the caret after the text, which then never scrolls
     float wide =
         DataGrid.natural(El.text(text).font(style.font().get()).fontSize(style.size())) + caret;
+    boolean hint = sel.edit.draft == null && (c.editing().nullable() || sel.edit.noValue);
+    float shown = hint // the placeholder, as long as Options.nullShown makes it, fits too
+        ? DataGrid.natural(El.text(nullText(b)).font(style.font().get()).fontSize(style.size()))
+            + caret
+        : wide;
     float frame = 2 * (pad + w);
     // Longer than the cell: a button at the right opens the field of several lines.
     boolean longer = textLike(c) && wide + frame > cell;
     boolean date = sel.edit.mode instanceof CellEditMode.DateText;
     float button = theme.size().icon() + 2 * stroke;
     float extra = longer || date ? button + theme.space().xs() : 0;
-    float grown = Math.min(wide + frame + extra, room(b, column, right));
+    float grown = Math.min(shown + frame + extra, room(b, column, right));
     float width = Math.max(cell, grown); // the room may be less than the cell: no clamp
     El field = El.text(text)
         .editable(v -> edit(c, sel, v))
@@ -1160,7 +1168,6 @@ final class GridEdit {
         .minSize(0, 0)
         .focusRing(0) // the editor's edge says where the keys go
         .autofocus(sel.edit.edits);
-    boolean hint = sel.edit.draft == null && (c.editing().nullable() || sel.edit.noValue);
     if (sel.edit.draft == null) {
       field.value(nullText(b));
       if (hint) {
