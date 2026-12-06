@@ -396,6 +396,11 @@ public interface Texts {
     return "Breadcrumb";
   }
 
+  /** The button of a collapsed {@link MenuBar#button menu bar}. */
+  default String mainMenu() {
+    return "Main menu";
+  }
+
   /** Default label of a {@link TileGrid}. */
   default String tileGrid() {
     return "Tiles";
