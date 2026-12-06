@@ -237,8 +237,9 @@ class EdgesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(ints = {145, 119}) // on the run after the jog, and on the jog
-  void tooltipDoesNotRestartWhenPanningSnapsASubPixelJogFlat(int x) throws IOException {
+  // On the run after the jog, on the jog, where the jog meets that run, and beside the jog.
+  @ValueSource(strings = {"145,53", "119,53", "120,53", "119,52"})
+  void tooltipDoesNotRestartWhenPanningSnapsASubPixelJogFlat(String pointer) throws IOException {
     Canvas.Viewport viewport = new Canvas.Viewport();
     viewport.zoomBy(-1, 0, 0); // 75 %: the 1-unit offset between ports is 0.75 logical pixels
     List<Node> nodes =
@@ -259,11 +260,11 @@ class EdgesTest {
     Script.run("""
         size 300 120
         frame
-        move %d,53
+        move %s
         frame
         advance 0.3
         frame
-        """.formatted(x), app, out);
+        """.formatted(pointer), app, out);
     String beforePan = app.tree().dump();
     assertTrue(beforePan.contains("#fk/run-1 "), beforePan);
     assertFalse(beforePan.contains("role=tooltip"), beforePan);
@@ -271,11 +272,11 @@ class EdgesTest {
     // Pan down by 0.4 pixels so both y coordinates round to 52.5 and the jog snaps flat into one
     // run.
     Script.run("""
-        wheel %d,53 0 0.4
+        wheel %s 0 0.4
         frame
         advance 0.3
         frame
-        """.formatted(x), app, out);
+        """.formatted(pointer), app, out);
     String afterPan = app.tree().dump();
     assertTrue(afterPan.contains("75,52 90x1"), afterPan);
     assertTrue(afterPan.contains("role=tooltip label=\"a_b_fk\""), afterPan);
