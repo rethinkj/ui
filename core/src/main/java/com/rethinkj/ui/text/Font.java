@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * A TrueType or OpenType font, shaped with HarfBuzz and rasterized with FreeType. The
@@ -67,22 +68,33 @@ public final class Font implements AutoCloseable {
   private static final Font[] DEFAULT_FONTS = new Font[DEFAULT_FILES.length];
 
   /**
-   * Shaped runs kept per font, the least recently used dropped first, except those of the current
-   * frame or of any reachable atlas's last frame that shaped text: a view that shapes more texts
-   * than this finds them again in its next rebuild. Runs are dropped when a new one is added.
+   * Shaped runs kept per font, the least recently used dropped first, except those of a thread's
+   * still-recent open frame or of any reachable atlas's last frame that shaped text: a view that
+   * shapes more texts than this finds them again in its next rebuild. Runs are dropped when a new
+   * one is added.
    */
   private static final int CACHED_RUNS = 1024;
 
   /** Shaped runs kept per font at most, even when recent: a bound on the memory. */
   private static final int MAX_RUNS = 16_384;
 
-  private static final Object FRAME_LOCK = new Object();
+  /**
+   * Frames counted by all atlases before the open frame of a thread that has never ended one goes
+   * stale: a background thread that shapes text never closes its frame.
+   */
+  static final int OPEN_FRAME_LIMIT = 64;
+
+  /** Frames counted by {@link #nextFrame(Atlas)} across all atlases, to age out open frames. */
+  private static final AtomicLong FRAMES = new AtomicLong();
 
   /**
-   * The current frame of the caches of shaped runs, handed to the atlas that calls {@link
-   * #nextFrame(Atlas)}.
+   * Each thread's open frame of shaped runs, created on its first {@link #shape} after its last
+   * {@link #nextFrame(Atlas)} and handed to the atlas that ends it.
    */
-  private static volatile Frame frame = new Frame();
+  private static final ThreadLocal<Frame> OPEN = new ThreadLocal<>();
+
+  /** The atlas each thread last ended a frame for, whose app its next frame most likely is. */
+  private static final ThreadLocal<WeakReference<Atlas>> RENDERS = new ThreadLocal<>();
 
   /** Applied before the caller's features, so that {@code +calt} turns contextual forms on. */
   private static final String DEFAULT_FEATURES = "-calt";
@@ -161,16 +173,29 @@ public final class Font implements AutoCloseable {
 
   private record Key(String text, float size, float pixelSize, List<String> features) {}
 
-  /** One frame of shaping, owned by the atlas that ends it via {@link #nextFrame(Atlas)}. */
+  /**
+   * One thread's frame of shaping, open until {@link #nextFrame(Atlas)} on that thread hands it to
+   * an atlas.
+   */
   static final class Frame {
-    private volatile WeakReference<Atlas> atlas; // null while current
-    private volatile boolean used;
+    private final long opened;
+    private final WeakReference<Atlas> app; // the atlas its thread last ended a frame for, or null
+    private volatile WeakReference<Atlas> atlas; // null while open
 
-    /** Whether runs from this frame are still recent: current, or their atlas's last shaped frame. */
+    Frame(long opened, WeakReference<Atlas> app) {
+      this.opened = opened;
+      this.app = app;
+    }
+
+    /**
+     * Whether runs from this frame are still recent: open while the atlas its thread last ended a
+     * frame for is reachable, or, on a thread that has never ended one, fewer than {@link
+     * #OPEN_FRAME_LIMIT} frames old; or its atlas's last shaped frame.
+     */
     boolean recent() {
       WeakReference<Atlas> ref = atlas;
       if (ref == null) {
-        return true;
+        return app != null ? app.get() != null : FRAMES.get() - opened < OPEN_FRAME_LIMIT;
       }
       Atlas owner = ref.get();
       return owner != null && owner.shaped == this;
@@ -583,16 +608,15 @@ public final class Font implements AutoCloseable {
     Key key = new Key(text, size, size * scale, List.of(features));
     synchronized (this) {
       checkOpen();
-      Frame now = frame; // in the monitor, so that the runs' frames follow LRU order
-      if (!now.used) {
-        now.used = true;
-      }
       Shaped shaped = runs.get(key);
       if (shaped == null) {
-        shaped = new Shaped(shape(key), now);
-        runs.put(key, shaped);
+        GlyphRun run = shape(key);
+        runs.put(key, new Shaped(run, openFrame()));
         trim();
-      } else if (shaped.used != now) {
+        return run;
+      }
+      Frame now = openFrame();
+      if (shaped.used != now) {
         shaped.before = shaped.used;
         shaped.used = now;
       }
@@ -600,20 +624,33 @@ public final class Font implements AutoCloseable {
     }
   }
 
+  private static Frame openFrame() {
+    Frame now = OPEN.get();
+    if (now == null) {
+      now = new Frame(FRAMES.get(), RENDERS.get());
+      OPEN.set(now);
+    }
+    return now;
+  }
+
   /**
-   * Ends the current frame of the caches of shaped runs for {@code atlas} if any text was shaped in
-   * it, making that frame {@code atlas}'s last shaped frame and letting its previous one go. {@link
-   * Atlas#nextFrame} calls this.
+   * Ends the calling thread's open frame of shaped runs for {@code atlas} if that thread shaped
+   * any text, making that frame {@code atlas}'s last shaped frame and letting its previous one go,
+   * and advances the frame count. {@link Atlas#nextFrame} calls this.
    */
   static void nextFrame(Atlas atlas) {
-    synchronized (FRAME_LOCK) {
-      Frame current = frame;
-      if (current.used) {
-        atlas.shaped = current;
-        current.atlas = new WeakReference<>(atlas);
-        frame = new Frame();
-      }
+    WeakReference<Atlas> ref = RENDERS.get();
+    if (ref == null || ref.get() != atlas) {
+      ref = new WeakReference<>(atlas);
+      RENDERS.set(ref);
     }
+    Frame current = OPEN.get();
+    if (current != null) {
+      OPEN.remove();
+      atlas.shaped = current;
+      current.atlas = ref;
+    }
+    FRAMES.incrementAndGet();
   }
 
   /**

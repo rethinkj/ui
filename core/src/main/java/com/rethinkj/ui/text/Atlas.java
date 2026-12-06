@@ -346,9 +346,9 @@ public final class Atlas {
 
   /**
    * Starts a frame: glyphs used before may be evicted from now on, those used after this call not
-   * until the next one. A scene calls this when it is built. It also hands the current frame of the
-   * fonts' caches of shaped runs to this atlas, so those runs stay cached until this atlas shapes
-   * another frame or is collected.
+   * until the next one. A scene calls this when it is built. It also hands the calling thread's
+   * open frame of the fonts' caches of shaped runs to this atlas, so those runs stay cached until
+   * this atlas shapes another frame or is collected.
    */
   public void nextFrame() {
     frame++;
