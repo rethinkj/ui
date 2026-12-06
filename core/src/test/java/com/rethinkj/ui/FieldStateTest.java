@@ -371,7 +371,7 @@ class FieldStateTest {
         final FieldState state = new FieldState();
         String text = "original";
         boolean open = attached;
-        boolean moved;
+        int moves;
       }
       Box box = new Box();
       App<Box> app = new App<>(box, b -> {
@@ -382,9 +382,10 @@ class FieldStateTest {
               .editable(value -> b.text = value)
               .fieldState(b.state)
               .onSelect((caret, anchor) -> {
-                if (caret == 9 && !b.moved) {
-                  b.moved = true;
-                  b.state.select(0, 0);
+                int at = caret == 9 && b.moves == 0 ? 0 : caret == 0 && b.moves == 1 ? 2 : -1;
+                if (at >= 0) { // after A to 0, and from there, told again, to 2
+                  b.moves++;
+                  b.state.select(at, at);
                 }
               }));
         }
@@ -400,7 +401,7 @@ class FieldStateTest {
         app.invalidate();
       }
       app.frame();
-      assertEquals("BoriginalA", box.text, "attached=" + attached);
+      assertEquals("orBiginalA", box.text, "attached=" + attached);
     }
   }
 

@@ -4670,7 +4670,7 @@ public final class App<S> {
         if (state.editor.answerPending()) {
           edited = true;
           rebuildFirst(between, last, told, state);
-          if (tellSelections()) {
+          while (tellSelections()) { // until onSelect moves it no more, as between inputs
             rebuildFirst(between, last, told, state);
           }
         } else if (state.pending != null) {
