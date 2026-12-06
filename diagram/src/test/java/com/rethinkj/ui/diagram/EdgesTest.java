@@ -188,11 +188,17 @@ class EdgesTest {
         new Node("a", "a", 20, 40, 80, 60),
         new Node("b", "b", 140, 40, 80, 60),
         new Node("c", "c", 280, 40, 80, 60),
-        new Node("d", "d", 960, 140, 80, 60));
+        // With the key the box over the marker at its end would have: the box takes another.
+        new Node("second/to-hover", "d", 960, 140, 80, 60));
     List<Edge> edges = List.of(
         new Edge("first", "first_fk", new Port("a", 30), new Port("b", 30), Marker.ONE, Marker.ONE),
         new Edge(
-            "second", "second_fk", new Port("c", 30), new Port("d", 30), Marker.ONE, Marker.ONE));
+            "second",
+            "second_fk",
+            new Port("c", 30),
+            new Port("second/to-hover", 30),
+            Marker.ONE,
+            Marker.ONE));
     App<Canvas.Viewport> app = new App<>(
         viewport,
         view -> Canvas.canvas(view, nodes, edges, EdgesTest::card, null)
@@ -225,5 +231,6 @@ class EdgesTest {
     String afterPan = app.tree().dump();
     assertFalse(afterPan.contains("#first "), afterPan);
     assertTrue(afterPan.contains("role=tooltip label=\"second_fk\""), afterPan);
+    assertTrue(afterPan.contains("#second/to-hover/ "), afterPan);
   }
 }

@@ -55,7 +55,7 @@ An edge connects two `Canvas.Port(node, y)` points, where `node` is the node's k
 
 | Field | Description |
 | --- | --- |
-| `key` | Unique key across all nodes and edges on the canvas |
+| `key` | Unique key across all nodes and edges on the canvas. The edge's other parts, such as its runs after the first, have it followed by `/` and their part, such as `fk/run-1`, so that its tooltip stays while you pan |
 | `label` | Text used for the tooltip and tree dump label (pass `null` for neither) |
 | `from`, `to` | The ports it connects |
 | `fromMarker`, `toMarker` | `NONE`, `ONE` (`\|\|`), `ZERO_OR_ONE` (`o\|`), `ONE_OR_MANY` (`\|<`), `ZERO_OR_MANY` (`o<`), or `ARROW` |
