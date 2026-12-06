@@ -1,0 +1,1 @@
+- Hovering a sub-pixel jog on an edge in a `Canvas` no longer restarts its tooltip delay when panning snaps the jog flat: the snapped jog keeps a hit box of its own across the merged run under its run key.

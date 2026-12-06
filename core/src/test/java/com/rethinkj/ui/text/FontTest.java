@@ -56,6 +56,7 @@ class FontTest {
     TextLibraries.assumeLoaded();
     Atlas atlas = new Atlas();
     Font font = Font.of(defaultFontBytes("Inter-Regular.ttf")); // a cache of its own
+    atlas.nextFrame(); // the thread's app is this one, not one of an earlier test that may go
     GlyphRun[] lines = new GlyphRun[2000];
     for (int i = 0; i < lines.length; i++) {
       lines[i] = font.shape("kept line " + i, 14, 1);
@@ -80,6 +81,7 @@ class FontTest {
     Atlas first = new Atlas();
     Atlas second = new Atlas();
     Font font = Font.of(defaultFontBytes("Inter-Regular.ttf")); // a cache of its own
+    first.nextFrame(); // the thread's app is this one, not one of an earlier test that may go
     GlyphRun[] firstLines = new GlyphRun[2000];
     for (int i = 0; i < firstLines.length; i++) {
       firstLines[i] = font.shape("window a line " + i, 14, 1);
@@ -101,6 +103,38 @@ class FontTest {
     Reference.reachabilityFence(first);
     Reference.reachabilityFence(second);
     font.close();
+  }
+
+  @Test
+  void sharedRunsStayProtectedAfterAnotherAppRebuildsTwice() throws IOException {
+    TextLibraries.assumeLoaded();
+    Atlas first = new Atlas();
+    Atlas second = new Atlas();
+    try (Font font = Font.of(defaultFontBytes("Inter-Regular.ttf"))) {
+      first.nextFrame(); // the thread's app is this one, not one of an earlier test that may go
+      GlyphRun[] firstLines = new GlyphRun[2000];
+      for (int i = 0; i < firstLines.length; i++) {
+        firstLines[i] = font.shape("shared line " + i, 14, 1);
+      }
+      first.nextFrame();
+      for (int frame = 0; frame < 2; frame++) {
+        for (int i = 0; i < firstLines.length; i++) {
+          font.shape("shared line " + i, 14, 1);
+        }
+        second.nextFrame();
+      }
+      for (int frame = 0; frame < 2; frame++) {
+        for (int i = 0; i < 2000; i++) {
+          font.shape("other app " + frame + " line " + i, 14, 1);
+        }
+        second.nextFrame();
+      }
+      for (int i = 0; i < firstLines.length; i++) {
+        assertSame(firstLines[i], font.shape("shared line " + i, 14, 1), "line " + i);
+      }
+      Reference.reachabilityFence(first);
+      Reference.reachabilityFence(second);
+    }
   }
 
   @Test

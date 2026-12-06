@@ -1,0 +1,1 @@
+- Fixed a press in the same frame as a scroll that brings a virtual-list row back: its handlers now run after the fields of that row have told `El.onSelect` a selection it had not heard yet, such as one set with `FieldState.select` while the row was out of view. Before, they read the caret from before.

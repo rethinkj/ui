@@ -1,0 +1,8 @@
+size 880 200 scale 2
+frame
+snap view
+key F alt
+frame
+advance 0.3
+frame
+snap file

@@ -31,6 +31,7 @@ import com.rethinkj.ui.kit.Group;
 import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Menu;
+import com.rethinkj.ui.kit.MenuBar;
 import com.rethinkj.ui.kit.Meter;
 import com.rethinkj.ui.kit.NavList;
 import com.rethinkj.ui.kit.Progress;
@@ -89,6 +90,7 @@ final class Layouts {
   final Menu.State runMenu = new Menu.State();
   final Menu.State encodings = new Menu.State();
   final Menu.State mainMenu = new Menu.State();
+  final MenuBar.State bar = new MenuBar.State();
   final Menu.State projectMenu = new Menu.State();
   final Menu.State branchMenu = new Menu.State();
   String project = "hooricode";
@@ -973,13 +975,23 @@ final class Layouts {
 
   static El titleBarCompact(Layouts state) {
     Theme theme = Theme.CURRENT.get();
+    float gap = theme.space().m();
+    El cards = Split.cards(
+            Split.Direction.ROW,
+            state.sidebar,
+            Split.Position.first(160),
+            state::sidebar,
+            Card.card(Label.label("Files")).grow(1),
+            120,
+            Card.card(Label.label("Editor")).grow(1),
+            200)
+        .grow(1)
+        .margin(0, gap, gap, gap);
     // docs:start title-bar-compact
-    El mainMenu = Menu.dropdown(
-        Button.icon(GHOST, Symbol.NAVIGATION, "Main menu", state.mainMenu::toggle),
-        state.mainMenu,
-        List.of(
-            Menu.submenu("File", List.of(Menu.item("New file", state::newFile))),
-            Menu.submenu("Edit", List.of(Menu.item("Undo", state::undo)))));
+    List<Menu.Item> menus = List.of(
+        Menu.submenu("&File", List.of(Menu.item("New file", state::newFile))),
+        Menu.submenu("&Edit", List.of(Menu.item("Undo", state::undo))));
+    El mainMenu = MenuBar.button(state.bar, menus);
     El badge = Avatar.avatar(state.project, null, theme.size().icon())
         .radius(theme.radius().small());
     El project = Button.menu(
@@ -1006,20 +1018,15 @@ final class Layouts {
         TitleBar.search("Search commands", "Ctrl+Shift+P", state::search),
         List.of(Button.icon(GHOST, Symbol.WEATHER_MOON, "Dark theme", state::toggleDark)
             .checked(state.dark)));
+    El window = col()
+        .wFull()
+        .hFull()
+        .fill(theme.surface().window())
+        .onKey(MenuBar.keys(state.bar, menus))
+        .onKeyUp(MenuBar.keysUp(state.bar, menus))
+        .children(bar, cards);
     // docs:end title-bar-compact
-    float gap = theme.space().m();
-    El cards = Split.cards(
-            Split.Direction.ROW,
-            state.sidebar,
-            Split.Position.first(160),
-            state::sidebar,
-            Card.card(Label.label("Files")).grow(1),
-            120,
-            Card.card(Label.label("Editor")).grow(1),
-            200)
-        .grow(1)
-        .margin(0, gap, gap, gap);
-    return col().wFull().hFull().fill(theme.surface().window()).children(bar, cards);
+    return window;
   }
 
   static El titleBarRail(Layouts state) {

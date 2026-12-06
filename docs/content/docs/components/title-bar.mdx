@@ -35,7 +35,7 @@ Pass a `leading` element before `icon` and `title` to place a control such as a 
 
 ## Compact header
 
-Pass `null` for `icon` and `title` to start the bar with the app's own controls, such as a main menu button and project and branch switchers. `Button.options().mark(...)` puts the project's initials before its name. The controls sit `theme.space().s()` apart, and the gaps between them still move the window. In a narrow window the search gives way first, then the switchers shorten their text with an ellipsis; the drag gap and the window buttons keep their width.
+Pass `null` for `icon` and `title` to start the bar with the app's own controls, such as a collapsed [MenuBar](/docs/components/menu-bar) (`MenuBar.button`) and project and branch switchers. `Button.options().mark(...)` puts the project's initials before its name. The controls sit `theme.space().s()` apart, and the gaps between them still move the window. In a narrow window the search gives way first, then the switchers shorten their text with an ellipsis; the drag gap and the window buttons keep their width.
 
 <Shot src="examples/docs/title-bar-compact/view-{theme}" alt="A frameless window with a compact header showing a menu icon button, a project switcher with an initials avatar, a branch switcher, a centered search button, a theme action, and window buttons above two cards" />
 

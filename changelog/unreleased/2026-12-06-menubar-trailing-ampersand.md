@@ -1,0 +1,1 @@
+- Fixed a menu bar title ending in `&&`, which dropped its ampersand: `"Fish && &chips &&"` now shows `Fish & chips &`.
