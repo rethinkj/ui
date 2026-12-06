@@ -1,0 +1,37 @@
+el 0,0 640x200
+  el window=drag 0,0 640x32
+    el 0,0 438x32
+      el role=button label="Main menu" 8,4 24x24
+        text label="navigation" "\u{E85F}" 12,8 16x16
+      el 40,8 16x16
+        el 40,8 16x16
+          el 41,9 14x14
+            text "\u{F0D7}" 43,11 10x10
+      text "Workbench" 64,8 71x16
+      el role=button label="feat/compact-header" 143,4 198x24 expanded=false
+        text label="branch" "\u{F0A6}" 156,8 16x16
+        text "feat/compact-header" 176,8 132x16
+        text label="chevron_down" "\u{F2A2}" 312,8 16x16
+    el 438,16 24x0
+    el 462,0 40x32
+      el 462,4 24x24
+        el role=button label="Dark theme" 462,4 24x24 checked
+          text label="weather_moon" "\u{EE44}" 466,8 16x16
+      el 486,16 16x0
+    el role=button label="Minimize" window=minimize 502,0 46x32
+      text label="subtract" "\u{EBCE}" 519,10 12x12
+    el role=button label="Maximize" window=maximize 548,0 46x32
+      text label="maximize" "\u{F533}" 565,10 12x12
+    el role=button label="Close" window=close 594,0 46x32
+      text label="dismiss" "\u{F367}" 611,10 12x12
+  el 8,32 624x160
+    el #first 8,32 160x160
+      el 8,32 160x160
+        text "Schema" 25,49 126x16
+    el #rest 168,32 464x160
+      el #second 176,32 456x160
+        el 176,32 456x160
+          text "Query" 193,49 422x16
+      el #divider role=separator label="Resize" 168,32 8x160 value="first 160"
+        el 168,32 8x160
+          el 172,32 1x160

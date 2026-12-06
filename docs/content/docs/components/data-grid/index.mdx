@@ -17,7 +17,7 @@ Javadoc: [`DataGrid`](/api/com/rethinkj/ui/kit/DataGrid.html), [`DataGrid.Column
 ```
 
 - Store `DataGrid.Selection` and `DataGrid.Commands` in your app state.
-- Each `Column` takes a title, width, `DataType`, and cell text function (`null` renders as muted `NULL`).
+- Each `Column` takes a title, width, `DataType`, and cell text function (`null` renders as muted `NULL`, or `options().nullShown(text)`).
 - `DataType` sets default alignment, font, and header icon (`INTEGER`, `DECIMAL`, `TEXT`, `BOOLEAN`, `DATE`, `TIME`, `DATE_TIME`, `INTERVAL`, `UUID`, `JSON`, `BINARY`, `ARRAY`, `ENUM`, `GEOMETRY`, `OTHER`).
 - Cell functions run on every frame for visible cells only — keep them fast (e.g., list/array lookup, never a database call).
 - Give the grid a fixed height or `grow(1)`. `DataGrid` has no outer border, so wrap it in `Card.flush(grid)`.
@@ -91,6 +91,7 @@ Enable features with `DataGrid.options()` (all features are off by default):
 | `rowNumbers()` | Adds a row-number gutter column that selects whole rows |
 | `columnLines(true)` | Draws a subtle vertical line between columns in the header, rows and footer |
 | `nullBadge(true)` | Shows `NULL` cells in a quiet rounded badge instead of plain muted text |
+| `nullShown(String)` | Muted text shown and measured for `NULL` cells and an editor's null draft (default `"NULL"`, independent of `nullText`) |
 | `noValueText(String)` | Muted text shown in new `GridChanges` cells without a value yet (default `"NULL"`, e.g. `"DEFAULT"`). See [Editing](/docs/components/data-grid/editing#built-in-cell-editors) |
 | `frozen(int columns)` | Keeps the first `N` columns fixed while scrolling horizontally |
 | `copy(Clipboard)`, `nullText(String)`, `copyLimit(cells)`, `onLargeCopy(handler)` | Enables Ctrl+C tab-separated copy. See [Copying](/docs/components/data-grid/selection#copying) |

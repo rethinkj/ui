@@ -45,7 +45,7 @@ Example headless script:
 | `TIME` | Validated ISO 8601 time (`14:30`, `14:30:15`) |
 | `editor((value, onChange) -> El)` | Custom editor element |
 
-In `nullable()` columns, `NULL` appears as muted placeholder text; typing enters a string, and **Ctrl+0** sets `NULL`. Invalid values keep the editor open with an error message below it.
+In `nullable()` columns, `NULL` (or `options().nullShown(text)`) appears as muted placeholder text; typing enters a string, and **Ctrl+0** sets `NULL`. Invalid values keep the editor open with an error message below it.
 
 With `GridChanges`, a new row's cell that no edit gave a value (`hasValue` is `false`) shows `options().noValueText(text)` in place of `NULL`, such as `DEFAULT` for a column the database fills. Its editor starts from that text: Enter alone leaves the cell without a value, while `NULL` (**Ctrl+0**) and an empty string both count as a change.
 

@@ -675,6 +675,29 @@ class GridEditTest {
     assertEquals("NULL", shown(app, "cell-2-3"));
   }
 
+  @Test
+  void nullShownChangesHowANullCellAndItsEditorShowWithoutChangingCopy() throws IOException {
+    Ledger ledger = new Ledger(T, 40);
+    ledger.more = o -> o.nullShown("(database null)").nullText("");
+    App<Ledger> app = start(ledger);
+    assertEquals("(database null)", shown(app, "cell-4-3"));
+    app.clipboard().write("before");
+    run(app, "press #cell-4-3\nframe\nkey C control\nframe");
+    assertEquals("\"\"", app.clipboard().read());
+    run(app, "key F2\nframe");
+    assertTrue(line(app, "field").contains("value=\"(database null)\""), line(app, "field"));
+    assertTrue(
+        width(line(app, "field")) > width(line(app, "cell-4-3")),
+        "the editor grows for the placeholder: " + line(app, "field"));
+  }
+
+  /** The width in a tree dump line, as in {@code 268,130 111x21}. */
+  private static int width(String line) {
+    var size = java.util.regex.Pattern.compile(" \\d+,\\d+ (\\d+)x\\d+").matcher(line);
+    assertTrue(size.find(), line);
+    return Integer.parseInt(size.group(1));
+  }
+
   /** The text a cell shows. */
   private static String shown(App<?> app, String key) {
     return CellEditorTest.find(app, key).children().stream()

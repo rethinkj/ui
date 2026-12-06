@@ -3,6 +3,7 @@ package com.rethinkj.ui.diagram;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
@@ -178,5 +179,58 @@ class EdgesTest {
     Files.createDirectories(light);
     files = Script.run("size 600 300\nframe\nsnap view\n", app(Theme.LIGHT), light);
     Golden.assertSnaps("edges-light-", files, "view");
+  }
+
+  @Test
+  void tooltipDoesNotRestartWhenPanningCullsAnEarlierEdge() throws IOException {
+    Canvas.Viewport viewport = new Canvas.Viewport();
+    List<Node> nodes = List.of(
+        new Node("a", "a", 20, 40, 80, 60),
+        new Node("b", "b", 140, 40, 80, 60),
+        new Node("c", "c", 280, 40, 80, 60),
+        // With the key the box over the marker at its end would have: the box takes another.
+        new Node("second/to-hover", "d", 960, 140, 80, 60));
+    List<Edge> edges = List.of(
+        new Edge("first", "first_fk", new Port("a", 30), new Port("b", 30), Marker.ONE, Marker.ONE),
+        new Edge(
+            "second",
+            "second_fk",
+            new Port("c", 30),
+            new Port("second/to-hover", 30),
+            Marker.ONE,
+            Marker.ONE));
+    App<Canvas.Viewport> app = new App<>(
+        viewport,
+        view -> Canvas.canvas(view, nodes, edges, EdgesTest::card, null)
+            .key("board")
+            .wFull()
+            .hFull());
+    app.provide(Theme.CURRENT, view -> Theme.DARK);
+    app.textRendering(TextRendering.LINUX);
+
+    // Rest on the third run of "second" (y=170, between x=660 and x=960) for part of the 0.5 s
+    // tooltip delay, then pan right so "first" is culled while the pointer stays on the same run.
+    Script.run("""
+        size 760 240
+        frame
+        move 720,170
+        frame
+        advance 0.3
+        frame
+        """, app, out);
+    String beforePan = app.tree().dump();
+    assertTrue(beforePan.contains("#first "), beforePan);
+    assertFalse(beforePan.contains("role=tooltip"), beforePan);
+
+    Script.run("""
+        wheel 720,170 200 0
+        frame
+        advance 0.3
+        frame
+        """, app, out);
+    String afterPan = app.tree().dump();
+    assertFalse(afterPan.contains("#first "), afterPan);
+    assertTrue(afterPan.contains("role=tooltip label=\"second_fk\""), afterPan);
+    assertTrue(afterPan.contains("#second/to-hover/ "), afterPan);
   }
 }
