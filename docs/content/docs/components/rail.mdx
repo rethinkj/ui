@@ -3,20 +3,20 @@ title: Rail
 description: Vertical strip of icon buttons along a window edge for toggling tool windows and running commands.
 ---
 
-`Rail.rail` renders a narrow vertical band of icon-only buttons along the left or right edge of a window (`Side.LEFT` or `Side.RIGHT`), with a top group, an optional bottom group pinned to the bottom, and optional separators. Pressing a closed toggle item calls `onSelect` with its index; by default, pressing the open item closes it by passing `-1`. Command actions (`Rail.action`) run their own handler without affecting the active panel.
+`Rail.rail` renders a narrow vertical band of icon-only buttons along the left or right edge of a window (`Side.LEFT` or `Side.RIGHT`), with a top group, an optional bottom group pinned to the bottom, and optional separators. Pressing a closed toggle item calls `onSelect` with its index; by default, pressing the open item closes it by passing `-1`. Command actions (`Rail.action`) run their own handler without affecting the active panel, and toggle entries (`Rail.toggle`) keep their own checked state independent of `open`.
 
 Use `Rail` for edge-docked tool windows and compact icon selectors. For labeled sidebar navigation, use [NavList](/docs/components/nav-list); for document switching, use [Tabs](/docs/components/tabs); for a horizontal row of actions, use [Toolbar](/docs/components/toolbar).
 
 Javadoc: [`Rail`](/api/com/rethinkj/ui/kit/Rail.html), [`Rail.Item`](/api/com/rethinkj/ui/kit/Rail.Item.html), [`Rail.Action`](/api/com/rethinkj/ui/kit/Rail.Action.html), [`Rail.Options`](/api/com/rethinkj/ui/kit/Rail.Options.html), [`Rail.State`](/api/com/rethinkj/ui/kit/Rail.State.html), [`Rail.Dot`](/api/com/rethinkj/ui/kit/Rail.Dot.html), [`Rail.Count`](/api/com/rethinkj/ui/kit/Rail.Count.html), [`Rail.Size`](/api/com/rethinkj/ui/kit/Rail.Size.html), [`Rail.Surface`](/api/com/rethinkj/ui/kit/Rail.Surface.html).
 
-<Shot src="examples/docs/rail/view-{theme}" alt="A left rail with Explorer open, Search, a separator, Problems with a red dot, and Settings pinned to the bottom, beside a split showing the Explorer pane and an editor" />
+<Shot src="examples/docs/rail/view-{theme}" alt="A left rail with Explorer open, Search, a separator, Problems with a red dot, and Log on above Settings pinned to the bottom, beside a split showing the Explorer pane and an editor" />
 
 ## Example
 
 ```java snippet="rail"
 ```
 
-The rail knows nothing about `Split` or `Drawer` — pair it with `Split.Position.collapse` and `restore` to collapse and restore a side pane (`Split.Part.FIRST` beside a `Side.LEFT` rail, `Split.Part.SECOND` beside `Side.RIGHT`). In this example, closing the active item collapses the pane, collapsing the pane at its divider closes the item, and the bottom **Settings** action runs independently:
+The rail knows nothing about `Split` or `Drawer` — pair it with `Split.Position.collapse` and `restore` to collapse and restore a side pane (`Split.Part.FIRST` beside a `Side.LEFT` rail, `Split.Part.SECOND` beside `Side.RIGHT`). In this example, closing the active item collapses the pane, collapsing the pane at its divider closes the item, and the bottom **Log** toggle and **Settings** action run independently:
 
 ```java snippet="rail-state"
 ```
@@ -29,6 +29,7 @@ Store one `Rail.State` per rail in your app state. Item indexes count only toggl
 | --- | --- |
 | `Rail.item(icon, label)` | Icon toggle button that opens or closes a panel |
 | `Rail.action(icon, label, onPress)` | Icon command button independent of panel selection (`null` handler disables it) |
+| `Rail.toggle(icon, label, on, onToggle)` | Icon toggle button with its own checked state independent of `open`, drawn pressed in while `on` (`null` handler disables it) |
 | `Rail.separator()` | Horizontal hairline separating groups of entries |
 | `.shortcut(modifiers, key)` | Displays a key combination on keycaps in the tooltip (display only — bind the shortcut in your app) |
 | `.description(text)` | Secondary text below the label in the tooltip (followed by `— <status>` when a dot or count is also set) |
@@ -69,7 +70,7 @@ The rail is a single Tab stop that remembers the last focused button. **Up/Down*
 
 ## In a tree dump
 
-`role=toolbar` with its `label` (and `disabled` when no buttons are enabled), containing `#rail-items` and optional `#overflow-top` / `#overflow-bottom` indicators. Inside `#rail-items`, separators are `role=separator`, toggle items are `role=button` (`#item-<index>`, `checked` / `checked=false`), and actions are `role=button` (`#action-<index>`, without `checked`). Custom keys override `#item-` / `#action-`; entries may also report `disabled`, `busy`, `value` (from a dot or count), `#count`, and `#indicator`:
+`role=toolbar` with its `label` (and `disabled` when no buttons are enabled), containing `#rail-items` and optional `#overflow-top` / `#overflow-bottom` indicators. Inside `#rail-items`, separators are `role=separator`, toggle items are `role=button` (`#item-<index>`, `checked` / `checked=false`), and actions are `role=button` (`#action-<index>`, with `checked` / `checked=false` on toggle actions and omitted on plain commands). Custom keys override `#item-` / `#action-`; entries may also report `disabled`, `busy`, `value` (from a dot or count), `#count`, and `#indicator`:
 
-```text file="examples/src/test/resources/golden/docs/rail/view.tree.txt" start="role=toolbar" count="16"
+```text file="examples/src/test/resources/golden/docs/rail/view.tree.txt" start="role=toolbar" count="19"
 ```

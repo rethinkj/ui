@@ -84,6 +84,7 @@ final class Layouts {
   final Rail.State statesRail = new Rail.State();
   int stateTool;
   int tool;
+  boolean log = true;
   Split.Position toolPane = Split.Position.first(180);
   final Menu.State runMenu = new Menu.State();
   final Menu.State encodings = new Menu.State();
@@ -233,6 +234,10 @@ final class Layouts {
     }
   }
   // docs:end rail-state
+
+  void log(boolean on) {
+    log = on;
+  }
 
   void settings() {
     said = "settings";
@@ -1096,7 +1101,9 @@ final class Layouts {
             Rail.item(Symbol.SEARCH, "Search").shortcut(Key.CONTROL, "2"),
             Rail.separator(),
             Rail.item(Symbol.WARNING, "Problems").dot(Badge.Kind.DANGER, "3 errors")),
-        List.of(Rail.action(Symbol.SETTINGS, "Settings", state::settings)),
+        List.of(
+            Rail.toggle(Symbol.TEXT_BULLET_LIST_LTR, "Log", state.log, state::log),
+            Rail.action(Symbol.SETTINGS, "Settings", state::settings)),
         state.tool,
         state::tool);
     String title = switch (state.tool) {
