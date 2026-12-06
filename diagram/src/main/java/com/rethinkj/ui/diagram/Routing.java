@@ -2670,8 +2670,8 @@ final class Routing {
     private static double clearBetween(double at, double before, double after, double stub) {
       double lo = before + stub;
       double hi = after - stub;
-      // Math.clamp throws on lo = 0.0, hi = -0.0 when stub is 0 and nodes touch at 0.0 / -0.0.
-      return lo <= hi ? Math.max(lo, Math.min(hi, at)) : (before + after) / 2;
+      // Math.max: lo = 0.0 and hi = -0.0 pass the check but make Math.clamp throw.
+      return lo <= hi ? Math.clamp(at, lo, Math.max(lo, hi)) : (before + after) / 2;
     }
 
     private int[] buildRowStrip(double at, double stub) {
