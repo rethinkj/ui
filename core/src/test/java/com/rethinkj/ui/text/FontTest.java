@@ -104,6 +104,37 @@ class FontTest {
   }
 
   @Test
+  void sharedRunsStayProtectedAfterAnotherAppRebuildsTwice() throws IOException {
+    TextLibraries.assumeLoaded();
+    Atlas first = new Atlas();
+    Atlas second = new Atlas();
+    try (Font font = Font.of(defaultFontBytes("Inter-Regular.ttf"))) {
+      GlyphRun[] firstLines = new GlyphRun[2000];
+      for (int i = 0; i < firstLines.length; i++) {
+        firstLines[i] = font.shape("shared line " + i, 14, 1);
+      }
+      first.nextFrame();
+      for (int frame = 0; frame < 2; frame++) {
+        for (int i = 0; i < firstLines.length; i++) {
+          font.shape("shared line " + i, 14, 1);
+        }
+        second.nextFrame();
+      }
+      for (int frame = 0; frame < 2; frame++) {
+        for (int i = 0; i < 2000; i++) {
+          font.shape("other app " + frame + " line " + i, 14, 1);
+        }
+        second.nextFrame();
+      }
+      for (int i = 0; i < firstLines.length; i++) {
+        assertSame(firstLines[i], font.shape("shared line " + i, 14, 1), "line " + i);
+      }
+      Reference.reachabilityFence(first);
+      Reference.reachabilityFence(second);
+    }
+  }
+
+  @Test
   void appsOnSeparateThreadsKeepEachOthersRuns() throws Exception {
     TextLibraries.assumeLoaded();
     Atlas first = new Atlas();
