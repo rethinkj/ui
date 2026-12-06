@@ -175,7 +175,6 @@ public final class Svg implements Vector {
 
   // ---- SVG document parser -----------------------------------------------------------------
 
-  @SuppressWarnings("java:S6218") // never compared or hashed
   private record StyleState(
       Paint fill,
       double fillOpacity,
@@ -186,8 +185,8 @@ public final class Svg implements Vector {
       Stroker.Cap lineCap,
       Stroker.Join lineJoin,
       double miterLimit,
-      double[] dashArray,
-      double dashOffset,
+      String dashArray, // as specified, or null for none
+      String dashOffset, // as specified
       Integer color) {
 
     static final StyleState INITIAL = new StyleState(
@@ -201,7 +200,7 @@ public final class Svg implements Vector {
         Stroker.Join.MITER,
         4.0,
         null,
-        0.0,
+        "0",
         null);
   }
 
@@ -514,6 +513,7 @@ public final class Svg implements Vector {
       if (fill.usesCurrentColor() || stroke.usesCurrentColor()) {
         usesCurrentColor = true;
       }
+      double diag = viewportDiagonal();
       return new Shape(
           path,
           transform,
@@ -522,12 +522,12 @@ public final class Svg implements Vector {
           style.fillRule(),
           stroke,
           style.strokeOpacity(),
-          length(style.strokeWidth(), viewportDiagonal(), 1.0),
+          length(style.strokeWidth(), diag, 1.0),
           style.lineCap(),
           style.lineJoin(),
           style.miterLimit(),
-          style.dashArray(),
-          style.dashOffset(),
+          parseDashArray(style.dashArray(), diag),
+          length(style.dashOffset(), diag, 0.0),
           opacity,
           clip);
     }
@@ -710,8 +710,8 @@ public final class Svg implements Vector {
       Stroker.Cap lineCap = base.lineCap();
       Stroker.Join lineJoin = base.lineJoin();
       double miterLimit = base.miterLimit();
-      double[] dashArray = base.dashArray();
-      double dashOffset = base.dashOffset();
+      String dashArray = base.dashArray();
+      String dashOffset = base.dashOffset();
       Integer color = base.color();
 
       String colorAttr = attrs.get("color");
@@ -783,26 +783,14 @@ public final class Svg implements Vector {
       if (da != null) {
         if (da.trim().equalsIgnoreCase("none")) {
           dashArray = null;
-        } else {
-          List<Double> nums = Transform.parseNumbers(da);
-          if (!nums.isEmpty()) {
-            double[] arr = new double[nums.size()];
-            boolean valid = true;
-            for (int i = 0; i < nums.size(); i++) {
-              arr[i] = nums.get(i);
-              if (arr[i] < 0) {
-                valid = false;
-                break;
-              }
-            }
-            if (valid) {
-              dashArray = arr;
-            }
-          }
+        } else if (parseDashArray(da, 1.0) != null) {
+          dashArray = da;
         }
       }
       if (attrs.containsKey("stroke-dashoffset")) {
-        dashOffset = parseNumberOr(attrs.get("stroke-dashoffset"), dashOffset);
+        if (parseLength(attrs.get("stroke-dashoffset"), 1.0) != null) {
+          dashOffset = attrs.get("stroke-dashoffset");
+        }
       }
 
       return new StyleState(
@@ -970,6 +958,12 @@ public final class Svg implements Vector {
       } else if (s.endsWith("em") || s.endsWith("rem")) {
         s = s.substring(0, s.endsWith("rem") ? s.length() - 3 : s.length() - 2).trim();
         unit = 16.0;
+      } else if (s.endsWith("pc")) {
+        s = s.substring(0, s.length() - 2).trim();
+        unit = 16.0;
+      } else if (s.endsWith("in") || s.endsWith("cm") || s.endsWith("mm")) {
+        unit = s.endsWith("in") ? 96.0 : s.endsWith("cm") ? 96.0 / 2.54 : 96.0 / 25.4;
+        s = s.substring(0, s.length() - 2).trim();
       }
       try {
         double v = Double.parseDouble(s) * unit;
@@ -977,6 +971,25 @@ public final class Svg implements Vector {
       } catch (NumberFormatException _) {
         return null;
       }
+    }
+
+    private static double[] parseDashArray(String raw, double percentBase) {
+      if (raw == null || raw.isBlank()) {
+        return null;
+      }
+      String[] tokens = raw.trim().split("[\\s,]+");
+      if (tokens.length == 0) {
+        return null;
+      }
+      double[] arr = new double[tokens.length];
+      for (int i = 0; i < tokens.length; i++) {
+        Double v = parseLength(tokens[i], percentBase);
+        if (v == null || v < 0) {
+          return null;
+        }
+        arr[i] = v;
+      }
+      return arr;
     }
 
     private static double length(String raw, double percentBase, double fallback) {

@@ -1,0 +1,1 @@
+- `Svg` joins a dash that runs over the start point of a closed path with the path's `stroke-linejoin`, and strokes a closed path without caps when one dash covers its whole length. Percentages in `stroke-dasharray` and `stroke-dashoffset` resolve against the normalized diagonal of the viewport, and lengths in `mm`, `cm`, `in` and `pc` are now read everywhere a length is.
