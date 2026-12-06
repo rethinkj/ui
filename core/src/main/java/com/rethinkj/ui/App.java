@@ -1380,14 +1380,15 @@ public final class App<S> {
     final Object endRowKey;
     final Object anchorFieldId;
     final Object endFieldId;
-    // The selected text, its occurrence in its row, the row's number of fields and the text of the
-    // field it starts in, recorded when first told (new endpoints make a new selection) so a row
-    // whose fields reshape (a paragraph becoming a table) still finds the same text; "" when
-    // skipped.
+    // The selected text, its occurrence in its row, the row's number of fields and the text and
+    // within-row identity of the field it starts in, recorded when first told (new endpoints make a
+    // new selection) so a row whose fields reshape (a paragraph becoming a table) still finds the
+    // same text; "" when skipped.
     String text;
     int occurrence;
     int fields;
     String field;
+    Object fieldId;
     Nest anchorNest; // where anchorFrom and anchorTo lie in a list in their row, or null
     Nest endNest;
 
@@ -5431,9 +5432,10 @@ public final class App<S> {
     ScopePosition anchor = s.end.compareTo(s.anchorFrom) < 0 ? s.anchorTo : s.anchorFrom;
     int caret = index.offset(s.end);
     int from = index.offset(anchor);
-    int[] tracked = trackInRow(s, index, caret, from);
+    El list = scopeList(scope);
+    int[] tracked = trackInRow(s, list, index, caret, from);
     if (tracked != null) {
-      nested(s, scopeList(scope)); // its fields are others now
+      nested(s, list); // its fields are others now
       caret = tracked[0];
       from = tracked[1];
       stale |= s == scopeSelection; // its fields' ranges come from the next build
@@ -5443,13 +5445,12 @@ public final class App<S> {
 
   /**
    * Keeps a scope selection inside one keyed row on its text when the row's fields reshape: while
-   * the row has as many fields as it had or the field it starts in is as it was, records the
-   * selected text and its occurrence in the row; once both changed, moves {@code s} onto that
-   * occurrence. Returns {@code {caret, from}} when moved, else null. shortcut: a reshape is told by
-   * the row's number of fields and the field's text, so one that keeps either keeps the offsets;
-   * compare the field's identity within its row when that shows.
+   * the start field's identity below its row is unchanged (or unknown) and either the row has as
+   * many fields as it had or the start field's text is as it was, records the selected text and
+   * its occurrence in the row; otherwise moves {@code s} onto that occurrence. Returns {@code
+   * {caret, from}} when moved, else null.
    */
-  private static int[] trackInRow(ScopeSelection s, ScopeIndex index, int caret, int from) {
+  private int[] trackInRow(ScopeSelection s, El list, ScopeIndex index, int caret, int from) {
     if (!s.anchorFrom.inRows() || s.anchorFrom.row() != s.end.row() || s.anchorRowKey == null) {
       if (s.text == null) {
         s.text = "";
@@ -5467,13 +5468,19 @@ public final class App<S> {
       return null;
     }
     String field = index.fieldText(s.start());
-    if (s.text == null || span[2] == s.fields || (field != null && field.equals(s.field))) {
+    Object fieldId = fieldIdInRow(list, s.start());
+    boolean sameField = s.fieldId == null || fieldId == null || fieldId.equals(s.fieldId);
+    if (s.text == null
+        || (sameField && (span[2] == s.fields || (field != null && field.equals(s.field))))) {
       if (s.text == null) {
         if (start >= finish || start < span[0] || finish > span[1]) {
           s.text = "";
           return null;
         }
         s.text = text.substring(start, finish);
+        s.fieldId = fieldId;
+      } else if (fieldId != null) {
+        s.fieldId = fieldId;
       }
       s.fields = span[2];
       s.field = field;
@@ -5500,6 +5507,7 @@ public final class App<S> {
     ScopePosition endPos = index.position(index.fieldAt(foundEnd), foundEnd);
     s.fields = span[2];
     s.field = index.fieldText(startPos);
+    s.fieldId = fieldIdInRow(list, startPos);
     if (s.forward()) {
       s.anchorFrom = startPos;
       s.anchorTo = startPos;
@@ -5510,6 +5518,30 @@ public final class App<S> {
     s.anchorTo = endPos;
     s.end = startPos;
     return new int[] {index.offset(startPos), index.offset(endPos)};
+  }
+
+  /**
+   * The identity of the field at {@code at} below its row of {@code list}, or null: of the built
+   * row, or else of the row as the row function builds it, as the scope's index read it.
+   */
+  private Object fieldIdInRow(El list, ScopePosition at) {
+    El field = builtScopeRowField(list, at.row(), at.field());
+    El rowEl;
+    if (field != null) {
+      rowEl = list.children().get(at.row() - list.firstRow());
+    } else {
+      rowEl = list.rowElement(at.row()); // a row layout deferred, such as after a rebuild
+      List<El> fields = new ArrayList<>();
+      if (rowEl != null) {
+        collectRowFields(rowEl, true, fields, true);
+      }
+      field = at.field() >= 0 && at.field() < fields.size() ? fields.get(at.field()) : null;
+      if (field == null) {
+        return null;
+      }
+    }
+    List<El> path = new ArrayList<>();
+    return pathTo(rowEl, field, path) ? Animator.identities(path).getLast() : null;
   }
 
   /** Whether a field of the tree has a selection that {@link #tellSelections} would tell. */

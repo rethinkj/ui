@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Clipboard;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Key;
 import com.rethinkj.ui.RowHeights;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.ScrollState;
@@ -19,10 +20,13 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Behavior of {@link Chat}: user bubble sizing, copy actions, tool call toggling and working. */
@@ -1186,6 +1190,84 @@ class ChatTest {
     assertTrue(
         next.lines().anyMatch(l -> l.contains("\"Message 15 has x.\"") && l.contains("underline")),
         next);
+  }
+
+  private static Stream<Arguments> fieldIdentityReshapeCases() {
+    List<Arguments> cases = new ArrayList<>();
+    for (String how : List.of("invalidate", "press query", "post with Enter")) {
+      // A table completes above a standalone "x" paragraph: the second header cell lands at the
+      // paragraph's old ordinal with equal text "x", so only the field's identity tells them apart.
+      cases.add(Arguments.of(
+          how, "| x | x |\n\nx", 2, "3 of 4", "| x | x |\n| --- | --- |\n\nx", "4 of 5", "5 of 5"));
+      // The paragraph "| x x |" becomes a one-column table: the row still has one field, so the
+      // old offsets would put the match on the second "x" of the header cell.
+      cases.add(Arguments.of(how, "| x x |", 0, "1 of 3", "| x x |\n| --- |", "2 of 4", "3 of 4"));
+    }
+    return cases.stream();
+  }
+
+  @ParameterizedTest(name = "{1} ({0})")
+  @MethodSource("fieldIdentityReshapeCases")
+  void findKeepsMatchByFieldIdentityWhenRowReshapes(
+      String how,
+      String before,
+      int enters,
+      String initialCount,
+      String after,
+      String afterCount,
+      String nextCount)
+      throws IOException {
+    List<Entry> messages = needleMessages();
+    messages.set(2, new Entry(8, Markdown.parse(before)));
+    messages.set(9, new Entry(15, Markdown.parse("Message 15 has x.")));
+    App<Object> app = findApp(messages);
+
+    Script.run("""
+        size 560 240 scale 2
+        frame
+        press text="Message 19." at left+20
+        frame
+        key F control
+        frame
+        type "x"
+        frame
+        """ + "key Enter\nframe\n".repeat(enters) + "advance 1\nframe", app, out);
+    if (how.equals("press query")) {
+      Script.run("press #find-field at left+20\nframe", app, out);
+    }
+    String first = app.tree().dump();
+    assertTrue(
+        first.lines().anyMatch(l -> l.contains("#count ") && l.contains(initialCount)), first);
+
+    // Prepend older messages (with a match) and reshape message 8 in one build: the match stays
+    // on its text, and Enter goes on to the next match. Posted, the build defers message 8's row
+    // and Enter comes in the same frame.
+    Runnable update = () -> {
+      List<Entry> older = new ArrayList<>();
+      for (int id = 1; id <= 3; id++) {
+        String body = id == 2 ? "Message 2 has x." : "Message " + id + " older.";
+        older.add(new Entry(id, Markdown.parse(body)));
+      }
+      messages.addAll(0, older);
+      messages.set(5, new Entry(8, Markdown.parse(after)));
+    };
+    if (how.equals("post with Enter")) {
+      app.post(update);
+      app.keyDown(new Key("Enter"));
+      app.keyUp(new Key("Enter"));
+      app.frame();
+    } else {
+      update.run();
+      app.invalidate();
+      Script.run("frame", app, out);
+      String afterReshape = app.tree().dump();
+      assertTrue(
+          afterReshape.lines().anyMatch(l -> l.contains("#count ") && l.contains(afterCount)),
+          afterReshape);
+      Script.run("key Enter\nframe", app, out);
+    }
+    String next = app.tree().dump();
+    assertTrue(next.lines().anyMatch(l -> l.contains("#count ") && l.contains(nextCount)), next);
   }
 
   private record Entry(int id, MarkdownDocument doc) {}

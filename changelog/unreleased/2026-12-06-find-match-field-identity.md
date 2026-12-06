@@ -1,0 +1,1 @@
+- Find over a selection scope keeps its current match when a streaming row reshapes so that an equal text lands at the match's old place or the row keeps its number of fields (a paragraph becoming a one-column table), so Enter goes on to the next match instead of repeating or skipping one.
