@@ -3,7 +3,7 @@ title: Icon
 description: Render Fluent UI System Icons, custom font glyphs, images, or SVGs as icons.
 ---
 
-`Icon.icon` renders an `Icon` — a `Symbol` from the bundled Fluent UI System Icons font (`rethinkj-ui-icons`), a glyph from your own font (`Icon.glyph`), an image (`Icon.image`), or a scalable vector such as an SVG (`Icon.vector`) — sized at 16×16 px by default. Buttons, tabs, menus, toolbars, and grids all accept any `Icon`.
+`Icon.icon` renders an `Icon` — a `Symbol` from the bundled Fluent UI System Icons font (`rethinkj-ui-icons`), a glyph from your own font (`Icon.glyph`), an image (`Icon.image` or `Icon.mask`), or a scalable vector such as an SVG (`Icon.vector`) — sized at 16×16 px by default. Buttons, tabs, menus, toolbars, and grids all accept any `Icon`.
 
 Javadoc: [`Icon`](/api/com/rethinkj/ui/kit/Icon.html), [`Symbol`](/api/com/rethinkj/ui/kit/Symbol.html), [`Vector`](/api/com/rethinkj/ui/Vector.html), [`Svg`](/api/com/rethinkj/ui/svg/Svg.html).
 
@@ -28,9 +28,10 @@ Every component that takes an icon accepts any `Icon`, not only a `Symbol`:
 
 - `Icon.glyph(font, codePoint, label)` — one glyph of your own font, sized to a square of the icon's size and colored by the component's variant or tone, just as a `Symbol` is.
 - `Icon.image(image, label)` — an `Image` fitted into the icon's square (`Image.Fit.CONTAIN`). A picture keeps its own colors and dims to 40 % opacity while disabled.
+- `Icon.mask(image, label)` — a one-color `Image` whose alpha shape is filled with the component's variant or tone color, including the disabled color, just as a `Symbol` or `Icon.glyph` is.
 - `Icon.vector(vector, label)` — a scalable `Vector` (such as `Svg.parse(...)` from the optional `rethinkj-ui-svg` module) rasterized on demand for the drawn size and display scale. Vectors that use `currentColor` (or `svg.monochrome()`) take the component's variant or tone color; multicolor vectors keep their own colors and dim to 40 % opacity while disabled.
 
-<Shot src="examples/docs/icon-own/view-{theme}" alt="Ghost icon buttons with a custom glyph and a picture icon, enabled and disabled" />
+<Shot src="examples/docs/icon-own/view-{theme}" alt="Ghost icon buttons with a custom glyph, a picture icon, and a masked picture icon, enabled and disabled" />
 
 ```java snippet="icon-own"
 ```
@@ -46,7 +47,7 @@ Parse an SVG once into your state with `Svg.parse(...)` from `rethinkj-ui-svg` a
 
 ## In a tree dump
 
-Appears as a `text` element (`image` for `Icon.image`, `vector` for `Icon.vector`) whose `label` is the lowercase symbol name or the label passed to `Icon.glyph`, `Icon.image`, or `Icon.vector`:
+Appears as a `text` element (`image` for `Icon.image` and `Icon.mask`, `vector` for `Icon.vector`) whose `label` is the lowercase symbol name or the label passed to `Icon.glyph`, `Icon.image`, `Icon.mask`, or `Icon.vector`:
 
 ```text file="examples/src/test/resources/golden/docs/parts/view.tree.txt" start="label=\"table\"" count="3"
 ```

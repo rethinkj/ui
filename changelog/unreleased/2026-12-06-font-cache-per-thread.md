@@ -1,0 +1,1 @@
+- Fixed: apps that render on separate threads of one process no longer make each other shape their text again, and text shaped on a background thread still leaves the font's cache of shaped runs once that cache is full.

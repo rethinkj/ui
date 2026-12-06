@@ -211,7 +211,7 @@ class DocsExamplesTest {
     controls(all, "growing-text-area", Controls::growingTextArea, 304, 82);
     controls(all, "password-caps-lock", Controls::passwordCapsLock, 224, 48);
     controls(all, "parts", Controls::parts, 400, 200);
-    controls(all, "icon-own", Controls::ownIcons, 132, 48);
+    controls(all, "icon-own", Controls::ownIcons, 188, 48);
     controls(all, "icon-svg", Controls::svgIcons, 132, 48);
     controls(all, "values", Controls::values, 360, 240);
     controls(all, "tile-grid", Controls::tileGrids, 442, 279);

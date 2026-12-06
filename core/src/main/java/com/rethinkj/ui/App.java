@@ -2308,35 +2308,57 @@ public final class App<S> {
    * Under a {@link Script} nothing shows on the desktop: a {@code snap} writes the notifications
    * shown so far, and {@code notification click "<title>"} clicks one.
    *
+   * <p>Returns a handle whose {@link Notifications.Handle#close() close()} withdraws the
+   * notification where the system can and keeps {@code onClick} and {@code onError} from running
+   * afterwards. Call {@code close()} on the app's thread; it does nothing if the notification is
+   * gone already and may be called more than once.
+   *
    * <pre>{@code
-   * app.notify("Export finished", "orders.csv is ready.", () -> openExport(), error -> status = error);
+   * Notifications.Handle notice = app.notify(
+   *     "Export finished", "orders.csv is ready.", () -> openExport(), error -> status = error);
+   * notice.close(); // withdraw it if the user already opened the export
    * }</pre>
    */
-  public void notify(String title, String body, Runnable onClick, Consumer<String> onError) {
+  public Notifications.Handle notify(
+      String title, String body, Runnable onClick, Consumer<String> onError) {
     Objects.requireNonNull(title, "title");
     Objects.requireNonNull(body, "body");
     Objects.requireNonNull(onClick, "onClick");
     Objects.requireNonNull(onError, "onError");
     AtomicBoolean done = new AtomicBoolean();
-    notifications.show(
-        title,
-        body,
-        () -> {
-          if (done.compareAndSet(false, true)) {
-            post(() -> {
-              Windows.Handle handle = windows.of(this);
-              if (handle != null) {
-                handle.show(); // also a window hidden to the tray
+    AtomicBoolean closed = new AtomicBoolean();
+    Notifications.Handle handle = Objects.requireNonNull(
+        notifications.show(
+            title,
+            body,
+            () -> {
+              if (done.compareAndSet(false, true)) {
+                post(() -> {
+                  if (closed.get()) {
+                    return; // closed after the click arrived
+                  }
+                  Windows.Handle window = windows.of(this);
+                  if (window != null) {
+                    window.show(); // also a window hidden to the tray
+                  }
+                  onClick.run();
+                });
               }
-              onClick.run();
-            });
-          }
-        },
-        error -> {
-          if (done.compareAndSet(false, true)) {
-            post(() -> onError.accept(error));
-          }
-        });
+            },
+            error -> {
+              if (done.compareAndSet(false, true)) {
+                post(() -> {
+                  if (!closed.get()) {
+                    onError.accept(error);
+                  }
+                });
+              }
+            }),
+        "notifications.show");
+    return () -> {
+      closed.set(true);
+      handle.close();
+    };
   }
 
   /**
