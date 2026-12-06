@@ -26,7 +26,7 @@ Use `AppIcon.appIcon(size, color, icon)` (for example, `AppIcon.appIcon(16, colo
 
 ## Main menu before the title
 
-Pass a `leading` element before `icon` and `title` to place a control such as a main menu button at the bar's leading edge while keeping the bar's own title styling. The icon, title, and `start` parts follow at `theme.space().m()` intervals, and the title still dims while the window is inactive and shortens with an ellipsis in a narrow window.
+Pass a `leading` element before `icon` and `title` to place a control such as a main menu button at the bar's leading edge while keeping the bar's own title styling. The icon, the title and the first `start` part each follow `theme.space().m()` after what comes before them, further `start` parts sit `theme.space().s()` apart, and the title still dims while the window is inactive and shortens with an ellipsis in a narrow window.
 
 <Shot src="examples/docs/title-bar-leading/view-{theme}" alt="A frameless window whose title bar starts with a main menu icon button before the app icon, Workbench title, branch switcher, theme action, and window buttons above two cards" />
 
@@ -44,7 +44,7 @@ Pass `null` for `icon` and `title` to start the bar with the app's own controls,
 
 ## Glow
 
-`TitleBar.glow(color)` returns a radial [`Background`](/api/com/rethinkj/ui/Background.html) that washes the bar with a project color from above the app icon and fades to transparent by the bar's bottom edge, leaving no seam. Its strength (`Theme.Caption.glow`) and horizontal reach (`Theme.Caption.glowRadius`) adapt to the theme, and the glow stays visible while the window is inactive. A color much lighter or darker than the theme's hues gets a weaker glow, so that the muted title of an inactive window keeps its contrast.
+`TitleBar.glow(color)` returns a radial [`Background`](/api/com/rethinkj/ui/Background.html) that washes the bar with a project color from above the app icon and fades to transparent by the bar's bottom edge, leaving no seam. Its center stays where the icon sits in a bar without a `leading` part. Its strength (`Theme.Caption.glow`) and horizontal reach (`Theme.Caption.glowRadius`) adapt to the theme, and the glow stays visible while the window is inactive. A color much lighter or darker than the theme's hues gets a weaker glow, so that the muted title of an inactive window keeps its contrast.
 
 <Shot src="examples/docs/title-bar-glow/view-{theme}" alt="A frameless window whose title bar carries a soft teal glow fading from the top-left app icon across the bar into the window surface above two cards" />
 

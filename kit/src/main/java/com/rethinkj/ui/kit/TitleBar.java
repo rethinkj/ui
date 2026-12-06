@@ -86,7 +86,7 @@ public final class TitleBar {
    * at the start, in the middle and at the end.
    *
    * @param leading before the icon and title at the bar's leading inset, such as a main menu
-   *     button; null for none
+   *     button; in a narrow window it shortens as a start part does; null for none
    * @param icon before the title, in a square of the theme's icon size, such as {@link
    *     AppIcon#appIcon}; null for none
    * @param title the window's title; null or blank for none
@@ -121,7 +121,7 @@ public final class TitleBar {
     El lead =
         row().grow(1).basis(0).hFull().minSize(0, 0).align(Style.Align.CENTER).clip();
     if (leading != null) {
-      lead.child(leading.margin(0, 0, 0, inset));
+      lead.child(shortening(leading).margin(0, 0, 0, inset));
     }
     if (icon != null) {
       float side = theme.size().icon();
@@ -137,10 +137,7 @@ public final class TitleBar {
     float before = inset;
     for (El part : start) {
       if (part != null) {
-        if (hasEllipsis(part)) { // as a button's text: it shortens, and below that it is cut
-          part.shrink(1).minSize(0, 0).clip();
-        }
-        lead.child(part.margin(0, 0, 0, before));
+        lead.child(shortening(part).margin(0, 0, 0, before));
         before = gap;
       }
     }
@@ -271,6 +268,11 @@ public final class TitleBar {
               .justify(Style.Content.END));
     }
     return field;
+  }
+
+  /** A part whose text ends in an ellipsis, as a button's: it shortens, and below that is cut. */
+  private static El shortening(El part) {
+    return hasEllipsis(part) ? part.shrink(1).minSize(0, 0).clip() : part;
   }
 
   private static boolean hasEllipsis(El el) {
