@@ -1,0 +1,301 @@
+el 0,0 556x571
+  el 12,12 532x547
+    el 13,13 530x40
+      text role=heading "Verlauf" 29,25 49x17 level=3
+      el label="24 Commits" 86,22 85x22
+        text "24 Commits" 94,26 69x15
+      el 179,33 3x0
+      el
+      el role=button label="Abrufen" 190,21 76x24
+        text "Abrufen" 203,25 50x16
+      el role=button label="Pull" 274,21 48x24
+        text "Pull" 287,25 22x16
+      el role=button label="Push" 330,21 57x24
+        text "Push" 343,25 31x16
+      el role=button label="Branch wechseln" 395,21 132x24
+        text "Branch wechseln" 408,25 106x16
+    el 13,53 530x32
+      el 29,53 498x24
+        el 29,53 444x24
+          text role=textbox label="Commits filtern" "null" 29,53 444x24 focused caret 4
+          text label="search" "\u{EA7C}" 33,57 16x16
+          el role=button label="Clear" 451,55 20x20
+            text label="dismiss" "\u{F368}" 453,57 16x16
+        text "3 von 24" 477,58 50x15
+    el #table 13,85 530x444 thumb-x 15,521 438.33x6
+      el #content 13,85 636x444
+        el #header role=row 13,85 636x28
+          el role=columnheader label="Graph" 13,92 96x15
+            text "Graph" 29,92 35x15
+          el role=columnheader label="Nachricht" 109,92 176x15
+            text "Nachricht" 117,92 56x15
+          el role=columnheader label="Autor" 285,92 176x15
+            text "Autor" 293,92 32x15
+          el role=columnheader label="Datum" 461,92 100x15
+            text "Datum" 469,92 38x15
+          el role=columnheader label="Commit" 561,92 88x15
+            text "Commit" 569,92 45x15
+        el #rows role=grid label="Verlauf" 13,113 636x416 rows 0-15/24 thumb-y 535,115 6x214.95
+          el #row-0 role=row label="Commit a41f9c2, Show query duration in the status bar, Mara Lindqvist, vor 38 Min., HEAD → main" 13,113 636x32 pos=1/24
+            el 13,113 96x32
+              el label="●" 13,113 96x32
+                el 21,121 16x16
+                el 23,123 12x12
+            el 109,113 176x32
+              el 117,120 48x18
+                el label="HEAD → main" 117,120 48x18
+                  el 123,127 4x4
+                  text "main" 131,122 28x15
+              text "Show query duration in the status bar" 169,121 108x16
+            el 285,113 176x32
+              el role=img label="Mara Lindqvist" 293,119 20x20
+                text "ML" 297,124 12x10
+              text "Mara Lindqvist" 321,121 132x16
+            el 461,113 100x32
+              text "vor 38 Min." 469,122 65x15
+            el 561,113 88x32
+              text "a41f9c2" 569,121 51x16
+          el #row-1 role=row label="Commit 9d2e6b1, Export the diagram as SVG, Jonas Weber, vor 2 Std., Branch feature/er-export, synchron mit origin/feature/er-export" 13,145 636x32 pos=2/24
+            el 13,145 96x32
+              el label="│ ●" 13,145 96x32
+                el 39,155 12x12
+            el 109,145 176x32
+              el 117,152 56x18
+                el label="Branch feature/er-export, synchron mit origin/feature/er-export" 117,152 56x18
+                  text label="branch" "\u{F0A6}" 123,155 12x12
+                  text "feature/er-export" 137,154 16x15
+                  text label="cloud" "\u{E382}" 155,155 12x12
+              text "Export the diagram as SVG" 177,153 100x16
+            el 285,145 176x32
+              el role=img label="Jonas Weber" 293,151 20x20
+                text "JW" 297,156 13x10
+              text "Jonas Weber" 321,153 132x16
+            el 461,145 100x32
+              text "vor 2 Std." 469,154 55x15
+            el 561,145 88x32
+              text "9d2e6b1" 569,153 51x16
+          el #row-2 role=row label="Commit 7be3d10, Merge branch 'fix/null-timestamps', Priya Raman, vor 3 Std., Remote-Branch origin/main" 13,177 636x32 selected current pos=3/24
+            el 13,177 96x32
+              el label="● │ ╮" 13,177 96x32
+                el 21,185 16x16
+                el 23,187 12x12
+                el 19,183 20x20
+            el 109,177 176x32
+              el 117,184 56x18
+                el label="Remote-Branch origin/main" 117,184 56x18
+                  text label="cloud" "\u{E382}" 124,187 12x12
+                  text "origin/main" 138,186 28x15
+              text "Merge branch 'fix/null-timestamps'" 177,185 100x16
+            el 285,177 176x32
+              el role=img label="Priya Raman" 293,183 20x20
+                text "PR" 298,188 10x10
+              text "Priya Raman" 321,185 132x16
+            el 461,177 100x32
+              text "vor 3 Std." 469,186 55x15
+            el 561,177 88x32
+              text "7be3d10" 569,185 51x16
+            el 13,181 3x24
+          el #row-3 role=row label="Commit 6c0d5a8, Keep the last fifty statements per connection, Aiko Tanaka, vor 5 Std., Branch feature/query-history" 13,209 636x32 pos=4/24
+            el 13,209 96x32
+              el label="│ │ │ ●" 13,209 96x32
+                el 71,219 12x12
+            el 109,209 176x32
+              el 117,216 56x18
+                el label="Branch feature/query-history" 117,216 56x18
+                  text label="branch" "\u{F0A6}" 123,219 12x12
+                  text "feature/query-history" 137,218 30x15
+              text "Keep the last fifty statements per connection" 177,217 100x16
+            el 285,209 176x32
+              el role=img label="Aiko Tanaka" 293,215 20x20
+                text "AT" 298,220 10x10
+              text "Aiko Tanaka" 321,217 132x16
+            el 461,209 100x32
+              text "vor 5 Std." 469,218 55x15
+            el 561,209 88x32
+              text "6c0d5a8" 569,217 51x16
+          el #row-4 role=row label="Commit 2f9b8d4, Render NULL timestamps as an empty cell, Priya Raman, gestern" 13,241 636x32 pos=5/24
+            el 13,241 96x32
+              el label="│ │ ● │" 13,241 96x32
+                el 55,251 12x12
+            el 109,241 176x32
+              text "Render NULL timestamps as an empty cell" 117,249 160x16
+            el 285,241 176x32
+              el role=img label="Priya Raman" 293,247 20x20
+                text "PR" 298,252 10x10
+              text "Priya Raman" 321,249 132x16
+            el 461,241 100x32
+              text "gestern" 469,250 43x15
+            el 561,241 88x32
+              text "2f9b8d4" 569,249 51x16
+          el #row-5 role=row label="Commit c3a8f40, Route edges around frames on export, Jonas Weber, gestern" 13,273 636x32 pos=6/24
+            el 13,273 96x32
+              el label="│ ● │ │" 13,273 96x32
+                el 39,283 12x12
+            el 109,273 176x32
+              text "Route edges around frames on export" 117,281 160x16
+            el 285,273 176x32
+              el role=img label="Jonas Weber" 293,279 20x20
+                text "JW" 297,284 13x10
+              text "Jonas Weber" 321,281 132x16
+            el 461,273 100x32
+              text "gestern" 469,282 43x15
+            el 561,273 88x32
+              text "c3a8f40" 569,281 51x16
+          el #row-6 role=row label="Commit b81e2f3, Merge branch 'main' into feature/query-history, Aiko Tanaka, vor 2 Tagen" 13,305 636x32 pos=7/24
+            el 13,305 96x32
+              el label="├ │ │ ●" 13,305 96x32
+                el 69,313 16x16
+                el 71,315 12x12
+            el 109,305 176x32
+              text "Merge branch 'main' into feature/query-history" 117,313 160x16
+            el 285,305 176x32
+              el role=img label="Aiko Tanaka" 293,311 20x20
+                text "AT" 298,316 10x10
+              text "Aiko Tanaka" 321,313 132x16
+            el 461,305 100x32
+              text "vor 2 Tagen" 469,314 67x15
+            el 561,305 88x32
+              text "b81e2f3" 569,313 51x16
+          el #row-7 role=row label="Commit e5c1a77, Merge branch 'release/0.9', Luis Ortega, vor 2 Tagen" 13,337 636x32 pos=8/24
+            el 13,337 96x32
+              el label="● │ │ │ ╮" 13,337 96x32
+                el 21,345 16x16
+                el 23,347 12x12
+            el 109,337 176x32
+              text "Merge branch 'release/0.9'" 117,345 160x16
+            el 285,337 176x32
+              el role=img label="Luis Ortega" 293,343 20x20
+                text "LO" 298,348 10x10
+              text "Luis Ortega" 321,345 132x16
+            el 461,337 100x32
+              text "vor 2 Tagen" 469,346 67x15
+            el 561,337 88x32
+              text "e5c1a77" 569,345 51x16
+          el #row-8 role=row label="Commit d47a1c9, Add a failing test for NULL timestamps, Priya Raman, vor 3 Tagen" 13,369 636x32 pos=9/24
+            el 13,369 96x32
+              el label="│ │ ● │ │" 13,369 96x32
+                el 55,379 12x12
+            el 109,369 176x32
+              text "Add a failing test for NULL timestamps" 117,377 160x16
+            el 285,369 176x32
+              el role=img label="Priya Raman" 293,375 20x20
+                text "PR" 298,380 10x10
+              text "Priya Raman" 321,377 132x16
+            el 461,369 100x32
+              text "vor 3 Tagen" 469,378 68x15
+            el 561,369 88x32
+              text "d47a1c9" 569,377 51x16
+          el #row-9 role=row label="Commit 88aa1f0, Fix crash when a connection drops mid-query, Luis Ortega, vor 3 Tagen, Branch release/0.9, synchron mit origin/release/0.9, Tag v0.9.1" 13,401 636x32 pos=10/24
+            el 13,401 96x32
+              el label="│ │ │ │ ●" 13,401 96x32
+                el 87,411 12x12
+            el 109,401 176x32
+              el 117,408 56x18
+                el label="Branch release/0.9, synchron mit origin/release/0.9" 117,408 31x18
+                  text label="branch" "\u{F0A6}" 123,411 12x12
+                  text "release/0.9" 137,410 0x15
+                  text label="cloud" "\u{E382}" 139,411 12x12
+                el label="Tag v0.9.1" 152,408 21x18
+                  text label="tag" "\u{EC70}" 158,411 12x12
+                  text "v0.9.1" 172,410 0x15
+              text "Fix crash when a connection drops mid-query" 177,409 100x16
+            el 285,401 176x32
+              el role=img label="Luis Ortega" 293,407 20x20
+                text "LO" 298,412 10x10
+              text "Luis Ortega" 321,409 132x16
+            el 461,401 100x32
+              text "vor 3 Tagen" 469,410 68x15
+            el 561,401 88x32
+              text "88aa1f0" 569,409 51x16
+          el #row-10 role=row label="Commit 5ea9c61, Search the history with fuzzy matching, Aiko Tanaka, vor 4 Tagen" 13,433 636x32 pos=11/24
+            el 13,433 96x32
+              el label="│ │ │ ● │" 13,433 96x32
+                el 71,443 12x12
+            el 109,433 176x32
+              text "Search the history with fuzzy matching" 117,441 160x16
+            el 285,433 176x32
+              el role=img label="Aiko Tanaka" 293,439 20x20
+                text "AT" 298,444 10x10
+              text "Aiko Tanaka" 321,441 132x16
+            el 461,433 100x32
+              text "vor 4 Tagen" 469,442 68x15
+            el 561,433 88x32
+              text "5ea9c61" 569,441 51x16
+          el #row-11 role=row label="Commit ff31b72, Add an export dialog for diagrams, Jonas Weber, vor 5 Tagen" 13,465 636x32 pos=12/24
+            el 13,465 96x32
+              el label="├ ● │ │ │" 13,465 96x32
+                el 39,475 12x12
+            el 109,465 176x32
+              text "Add an export dialog for diagrams" 117,473 160x16
+            el 285,465 176x32
+              el role=img label="Jonas Weber" 293,471 20x20
+                text "JW" 297,476 13x10
+              text "Jonas Weber" 321,473 132x16
+            el 461,465 100x32
+              text "vor 5 Tagen" 469,474 67x15
+            el 561,465 88x32
+              text "ff31b72" 569,473 51x16
+          el #row-12 role=row label="Commit 0b4c7e2, Bump wgpu-native to 24.0.3, Mara Lindqvist, vor 5 Tagen" 13,497 636x32 pos=13/24
+            el 13,497 96x32
+              el label="● ─ ╯ │ │" 13,497 96x32
+                el 23,507 12x12
+            el 109,497 176x32
+              text "Bump wgpu-native to 24.0.3" 117,505 160x16
+            el 285,497 176x32
+              el role=img label="Mara Lindqvist" 293,503 20x20
+                text "ML" 297,508 12x10
+              text "Mara Lindqvist" 321,505 132x16
+            el 461,497 100x32
+              text "vor 5 Tagen" 469,506 67x15
+            el 561,497 88x32
+              text "0b4c7e2" 569,505 51x16
+          el #row-13 role=row label="Commit 41d0e93, Store executed statements in a history table, Aiko Tanaka, vor 6 Tagen" 13,529 636x32 pos=14/24
+            el 13,529 96x32
+              el label="│     ● │" 13,529 96x32
+                el 71,539 12x12
+            el 109,529 176x32
+              text "Store executed statements in a history table" 117,537 160x16
+            el 285,529 176x32
+              el role=img label="Aiko Tanaka" 293,535 20x20
+                text "AT" 298,540 10x10
+              text "Aiko Tanaka" 321,537 132x16
+            el 461,529 100x32
+              text "vor 6 Tagen" 469,538 68x15
+            el 561,529 88x32
+              text "41d0e93" 569,537 51x16
+          el #row-14 role=row label="Commit 3e7d2b5, Prepare release 0.9.0, Luis Ortega, 16. Nov., Tag v0.9.0" 13,561 636x32 pos=15/24
+            el 13,561 96x32
+              el label="│     │ ●" 13,561 96x32
+                el 87,571 12x12
+            el 109,561 176x32
+              el 117,568 56x18
+                el label="Tag v0.9.0" 117,568 56x18
+                  text label="tag" "\u{EC70}" 123,571 12x12
+                  text "v0.9.0" 137,570 30x15
+              text "Prepare release 0.9.0" 177,569 100x16
+            el 285,561 176x32
+              el role=img label="Luis Ortega" 293,567 20x20
+                text "LO" 298,572 10x10
+              text "Luis Ortega" 321,569 132x16
+            el 461,561 100x32
+              text "16. Nov." 469,570 45x15
+            el 561,561 88x32
+              text "3e7d2b5" 569,569 51x16
+          el #row-15 role=row label="Commit 6f2a0d8, Speed up the first frame by caching glyph atlases, Mara Lindqvist, 15. Nov." 13,593 636x32 pos=16/24
+            el 13,593 96x32
+              el label="● ─ ─ ╯ │" 13,593 96x32
+                el 23,603 12x12
+            el 109,593 176x32
+              text "Speed up the first frame by caching glyph atlases" 117,601 160x16
+            el 285,593 176x32
+              el role=img label="Mara Lindqvist" 293,599 20x20
+                text "ML" 297,604 12x10
+              text "Mara Lindqvist" 321,601 132x16
+            el 461,593 100x32
+              text "15. Nov." 469,602 45x15
+            el 561,593 88x32
+              text "6f2a0d8" 569,601 51x16
+    el 13,529 530x29
+      text "1 vor origin/main" 29,537 94x15
+      el 135,544 267x0
+      text "4 Branches · 3 Tags" 414,537 113x15

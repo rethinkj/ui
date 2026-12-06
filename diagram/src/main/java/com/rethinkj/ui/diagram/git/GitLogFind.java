@@ -140,6 +140,7 @@ final class GitLogFind {
         .minSize(0, 0);
     El field = box.children().getFirst();
     field
+        .fieldState(state.filterField)
         .takeFocus(state.filterFocus == 0 ? null : state.filterFocus)
         .onKeyFirst(key -> handleFieldKey(key, state, commits, needle, rowHeight));
     El group = row().gap(theme.space().s()).align(Style.Align.CENTER).child(box);

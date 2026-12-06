@@ -6,6 +6,7 @@ import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.FieldState;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.ScrollState;
@@ -112,6 +113,7 @@ public final class GitLog {
   public static final class State {
 
     private final ScrollState scroll = new ScrollState();
+    private final ScrollState tableScroll = new ScrollState();
     private CommitGraph graph = new CommitGraph();
     private List<Commit> laidOut = new ArrayList<>();
     private int cursor = -1;
@@ -119,7 +121,11 @@ public final class GitLog {
     private int hoveredRow = -1;
     private String filter = "";
     final CommandPalette.State palette = new CommandPalette.State();
+    final FieldState filterField = new FieldState();
     int filterFocus;
+    float headerWidth;
+    boolean filterBelow;
+    float filterFitWidth;
     String jumped = ""; // the filter the last jump was for
     El list; // the commit list of the last build, null while it is empty
     private int askedAt = -1;
@@ -575,6 +581,9 @@ public final class GitLog {
     float authorColWidth = theme.size().field() - theme.space().xxl();
     float dateColWidth = theme.size().field() / 2;
     float commitColWidth = 3 * theme.size().control() + theme.space().xl();
+    float minMessageWidth = authorColWidth;
+    float minTableWidth =
+        graphColWidth + minMessageWidth + authorColWidth + dateColWidth + commitColWidth;
 
     String needle = GitLogFind.normalize(state.filter());
     int matchCount = needle.isEmpty() ? count : GitLogFind.countMatches(commits, needle);
@@ -593,18 +602,43 @@ public final class GitLog {
         .radius(theme.badge().toolbar() / 2);
     El filterControl =
         GitLogFind.filterControl(state, commits, needle, matchCount, rowHeight, theme, texts);
+    El filterBox = filterControl.children().getFirst();
+    float minFilterWidth = theme.size().minTabGroup();
     El tools = viewTools(state, localBranches, options, texts);
     List<El> barList = new ArrayList<>(actions.length + 4);
     barList.add(countBadge);
     barList.add(Card.spacer());
-    barList.add(filterControl);
+    // Below, an empty slot that takes no gap keeps the places, and so the focus, of what follows.
+    El slot = el();
+    slot.style().display = Style.Display.NONE;
+    barList.add(state.filterBelow ? slot : filterControl);
     if (tools != null) {
       barList.add(tools);
     }
     barList.addAll(Arrays.asList(actions));
-    El header = Card.toolbar(texts.history(), null, barList.toArray(El[]::new));
-    // After the toolbar's shrink(0): the filter gives way before the app's actions.
-    filterControl.shrink(1).minSize(0, 0);
+    El header = Card.toolbar(texts.history(), null, barList.toArray(El[]::new)).onResize((w, h) -> {
+      state.headerWidth = w;
+      if (state.filterBelow && w >= state.filterFitWidth) {
+        moveFilter(state, false);
+      }
+    });
+    El filters = null;
+    if (state.filterBelow) {
+      filterControl.grow(1).minSize(0, 0);
+      filterBox.grow(1);
+      filters = Card.filters(filterControl);
+    } else {
+      // After the toolbar's shrink(0): the filter gives way before the title and app's actions,
+      // and moves into a second header row once it would shrink below a usable width.
+      filterControl.shrink(SUBJECT_SHRINK).minSize(0, 0);
+      filterBox.onResize((w, h) -> {
+        if (w < minFilterWidth) {
+          state.filterFitWidth =
+              state.headerWidth + (minFilterWidth - w) + theme.size().stroke();
+          moveFilter(state, true);
+        }
+      });
+    }
 
     El columns =
         columnHeader(theme, texts, graphColWidth, authorColWidth, dateColWidth, commitColWidth);
@@ -686,6 +720,28 @@ public final class GitLog {
       body = list;
     }
 
+    El content = col().key("content").w(minTableWidth).child(columns);
+    content.style().minWidth = Len.percent(1);
+    El table = row()
+        .key("table")
+        .grow(1)
+        .minSize(0, 0)
+        .scrollBoth()
+        .scrollbars(theme.scrollbars())
+        .scrollState(state.tableScroll)
+        .child(content);
+    if (count == 0 && !hasMore) {
+      Style s = body.fixedX().style();
+      s.position = Style.Position.ABSOLUTE;
+      s.left = Len.px(0);
+      s.right = Len.px(0);
+      s.top = Len.px(theme.size().paletteRow());
+      s.bottom = Len.px(0);
+      table.child(body);
+    } else {
+      content.child(body);
+    }
+
     El statusEl = options.status != null && !options.status.isEmpty()
         ? Label.label(Label.Variant.SMALL, options.status).color(theme.text().primary())
         : null;
@@ -694,7 +750,7 @@ public final class GitLog {
         Label.label(Label.Variant.SMALL, countsText).color(theme.text().muted());
     El footer = Card.footer(statusEl, countsEl);
 
-    El card = Card.flush(header, columns, body, footer)
+    El card = Card.flush(header, filters, table, footer)
         .onKey(key -> GitLogFind.handleCardKey(key, state, commits, refs, needle, rowHeight, texts))
         .overlay(CommandPalette.palette(state.palette, List.of(), List.of()));
     if (options.details == null) {
@@ -710,6 +766,15 @@ public final class GitLog {
         minHeight,
         options.details,
         minHeight);
+  }
+
+  /**
+   * Moves the filter to the other header row. A focused field keeps the focus by its FieldState;
+   * the last Control+F is not asked again, or the moved field would take the focus from elsewhere.
+   */
+  private static void moveFilter(State state, boolean below) {
+    state.filterBelow = below;
+    state.filterFocus = 0;
   }
 
   private static El columnHeader(

@@ -69,7 +69,7 @@ The app fills the menus and keeps the view; the log shows it and reports changes
 
 <Shot src="examples/docs/git-log/filtered-{theme}" alt="A commit history filtered by export with three matching commits highlighted, non-matching commits dimmed, and a 3 of 18 match count in the header" />
 
-The filter field in the header matches commit subjects and authors by case-insensitive substring and commit hashes by prefix (full or short). Non-matching commits are dimmed while the branch graph stays whole, matched text is highlighted in the row, and a match count such as `3 of 18` (or `No matches`) appears beside the field. Read or change the filter programmatically with `state.filter()` and `state.filter(String)`. The first jump for a filter of four or more hex digits goes to the commit whose hash starts with it. These keys work while the focus is within the log:
+The filter field in the header matches commit subjects and authors by case-insensitive substring and commit hashes by prefix (full or short). When the header is too narrow for the filter field alongside the actions, it moves into a second header row, and the columns scroll horizontally together below their minimum width. Non-matching commits are dimmed while the branch graph stays whole, matched text is highlighted in the row, and a match count such as `3 of 18` (or `No matches`) appears beside the field. Read or change the filter programmatically with `state.filter()` and `state.filter(String)`. The first jump for a filter of four or more hex digits goes to the commit whose hash starts with it. These keys work while the focus is within the log:
 
 | Key | Action |
 | --- | --- |

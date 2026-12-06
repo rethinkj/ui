@@ -31,6 +31,8 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -909,5 +911,168 @@ class GitLogTest {
     Script.run("frame\nadvance 1\nframe\n", app, out);
     String afterRemove = app.tree().dump();
     assertFalse(afterRemove.contains("role=menu"), afterRemove);
+  }
+
+  private static final Pattern BOUNDS = Pattern.compile(
+      "\\s(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)\\s(\\d+(?:\\.\\d+)?)x(\\d+(?:\\.\\d+)?)");
+
+  private static float[] bounds(String line) {
+    Matcher m = BOUNDS.matcher(line);
+    assertTrue(m.find(), "no bounds in: " + line);
+    return new float[] {
+      Float.parseFloat(m.group(1)),
+      Float.parseFloat(m.group(2)),
+      Float.parseFloat(m.group(3)),
+      Float.parseFloat(m.group(4))
+    };
+  }
+
+  @Test
+  void narrowHeaderMovesFilterAndColumnsScrollSideways() throws IOException {
+    assumeText();
+    GitLog.State log = new GitLog.State(CLOCK);
+    List<Commit> commits = sampleCommits();
+    List<Ref> refs = sampleRefs();
+    App<GitLog.State> app = new App<>(log, state -> {
+      Theme theme = Theme.CURRENT.get();
+      return col()
+          .wFull()
+          .hFull()
+          .fill(theme.surface().window())
+          .padding(theme.space().l())
+          .child(GitLog.gitLog(
+                  state,
+                  commits,
+                  refs,
+                  GitLog.options().status("1 vor origin/main"),
+                  Button.button(Button.Variant.SECONDARY, "Abrufen", () -> {}),
+                  Button.button(Button.Variant.SECONDARY, "Pull", () -> {}),
+                  Button.button(Button.Variant.SECONDARY, "Push", () -> {}),
+                  Button.button(Button.Variant.SECONDARY, "Branch wechseln", () -> {}))
+              .grow(1));
+    });
+    app.provide(Theme.CURRENT, ignored -> Theme.DARK);
+    app.provide(DiagramTexts.CURRENT, ignored -> new GermanDiagramTexts());
+    app.textRendering(TextRendering.LINUX);
+
+    List<Path> files = Script.run("""
+        size 700 571 scale 2
+        frame
+        press #row-0
+        frame
+        snap inline-700
+        key F control
+        frame
+        type "null"
+        frame
+        key Enter
+        frame
+        advance 0.5
+        frame
+        snap typed-700
+        size 680 571
+        frame
+        advance 0.5
+        frame
+        snap narrow-de
+        size 556 571
+        frame
+        advance 0.5
+        frame
+        snap narrow-556
+        wheel #table 300 0
+        frame
+        snap scrolled-x
+        size 960 571
+        frame
+        advance 0.5
+        frame
+        snap wide-again
+        frame
+        snap wide-stable
+        size 680 571
+        frame
+        advance 0.5
+        frame
+        focus role=button label="Branch wechseln"
+        frame
+        size 960 571
+        frame
+        advance 0.5
+        frame
+        snap moved-focus
+        """, app, out);
+
+    Golden.assertSnaps("git-log-dark-", files, "narrow-556");
+
+    float minFilter = Theme.DARK.size().minTabGroup();
+
+    // At 700 px empty, the filter still fits inline; typing a query shows the match count, which
+    // would squeeze the field below its minimum, so it drops to the second row while keeping focus.
+    String inline700 = Files.readString(out.resolve("inline-700.tree.txt"));
+    float[] filterInline = bounds(rowLine(inline700, "role=textbox label=\"Commits filtern\""));
+    float[] actionInline = bounds(rowLine(inline700, "role=button label=\"Branch wechseln\""));
+    assertEquals(actionInline[1], filterInline[1], 1f, "empty filter should fit inline at 700");
+    assertTrue(filterInline[2] >= minFilter, "inline filter width at 700: " + filterInline[2]);
+
+    String typed700 = Files.readString(out.resolve("typed-700.tree.txt"));
+    float[] filterTyped = bounds(rowLine(typed700, "role=textbox label=\"Commits filtern\""));
+    float[] actionTyped = bounds(rowLine(typed700, "role=button label=\"Branch wechseln\""));
+    assertTrue(filterTyped[1] > actionTyped[1], "filter should move below while typing at 700");
+    assertTrue(filterTyped[2] >= minFilter, "filter too narrow after typing at 700");
+    assertTrue(rowLine(typed700, "role=textbox").contains("focused caret 4"), typed700);
+
+    // At 680 px with four German actions: filter stays on the second header row and usably wide.
+    String at680 = Files.readString(out.resolve("narrow-de.tree.txt"));
+    float[] filter680 = bounds(rowLine(at680, "role=textbox label=\"Commits filtern\""));
+    float[] action680 = bounds(rowLine(at680, "role=button label=\"Branch wechseln\""));
+    assertTrue(filter680[2] >= minFilter, "filter too narrow at 680: " + filter680[2]);
+    assertTrue(filter680[1] > action680[1], "filter should sit below toolbar at 680");
+    assertTrue(rowLine(at680, "role=textbox").contains("focused"), at680);
+    assertTrue(at680.contains("\"3 von 24\""), at680);
+    assertTrue(action680[0] + action680[2] <= 680 - Theme.DARK.space().l(), at680);
+
+    // At 556 px: no action is clipped, filter stays wide and focused, and columns scroll sideways.
+    String at556 = Files.readString(out.resolve("narrow-556.tree.txt"));
+    float cardRight556 = 556 - Theme.DARK.space().l() - Theme.DARK.size().stroke();
+    float[] action556 = bounds(rowLine(at556, "role=button label=\"Branch wechseln\""));
+    float[] filter556 = bounds(rowLine(at556, "role=textbox label=\"Commits filtern\""));
+    assertTrue(
+        action556[0] + action556[2] <= cardRight556,
+        "last action clipped at 556: " + (action556[0] + action556[2]) + " > " + cardRight556);
+    assertTrue(filter556[2] >= minFilter, "filter too narrow at 556: " + filter556[2]);
+    assertTrue(rowLine(at556, "role=textbox").contains("focused"), at556);
+    String table556 = rowLine(at556, "#table");
+    assertTrue(table556.contains("thumb-x"), table556);
+    float[] tableBounds = bounds(table556);
+    assertTrue(tableBounds[0] + tableBounds[2] <= cardRight556, table556);
+
+    // Scrolling sideways brings the Commit column header and hashes into the card together.
+    String scrolled = Files.readString(out.resolve("scrolled-x.tree.txt"));
+    float[] headerX = bounds(rowLine(scrolled, "#header role=row"));
+    float[] row0X = bounds(rowLine(scrolled, "#row-0 role=row"));
+    assertEquals(headerX[0], row0X[0], 0.01f, "header and rows should scroll sideways together");
+    float[] commitCol = bounds(rowLine(scrolled, "role=columnheader label=\"Commit\""));
+    assertTrue(
+        commitCol[0] >= tableBounds[0]
+            && commitCol[0] + commitCol[2] <= tableBounds[0] + tableBounds[2],
+        "Commit column should be inside the table after scrolling right: "
+            + rowLine(scrolled, "role=columnheader label=\"Commit\""));
+
+    // Widening back returns the filter inline without losing focus or flip-flopping.
+    String wide = Files.readString(out.resolve("wide-again.tree.txt"));
+    String wideStable = Files.readString(out.resolve("wide-stable.tree.txt"));
+    float[] filterWide = bounds(rowLine(wide, "role=textbox label=\"Commits filtern\""));
+    float[] actionWide = bounds(rowLine(wide, "role=button label=\"Branch wechseln\""));
+    assertEquals(actionWide[1], filterWide[1], 1f, "filter should return inline at 960");
+    assertTrue(rowLine(wide, "role=textbox").contains("focused"), wide);
+    assertFalse(rowLine(wide, "#table").contains("thumb-x"), wide);
+    assertEquals(wide, wideStable, "wide header should not flip-flop");
+
+    // An action focused while the filter moves back inline keeps the focus; the field does not take
+    // it.
+    String moved = Files.readString(out.resolve("moved-focus.tree.txt"));
+    assertTrue(rowLine(moved, "role=button label=\"Branch wechseln\"").contains("focused"), moved);
+    assertFalse(rowLine(moved, "role=textbox").contains("focused"), moved);
   }
 }

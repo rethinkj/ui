@@ -1,0 +1,1 @@
+- Fixed `GitLog` at narrow widths: the filter field keeps a usable minimum width and moves into a second header row (`Card.filters`) once the toolbar runs out of room, so actions are no longer clipped by its gap; below their minimum width, the column header and commit rows scroll horizontally together inside the card.
