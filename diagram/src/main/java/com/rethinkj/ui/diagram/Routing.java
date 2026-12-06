@@ -988,6 +988,7 @@ final class Routing {
     }
     // Between facing ports at one height a channel is no shape of its own, only a straight line.
     if (lo <= hi && !(y1 == y2 && fromSide == -toSide) && !close) {
+      hi = Math.max(lo, hi); // Math.clamp below throws on lo = 0.0, hi = -0.0
       double middle = Math.clamp(
           Double.isInfinite(wantLo)
               ? wantHi
@@ -2485,9 +2486,7 @@ final class Routing {
       }
       lastClearBefore = before;
       lastClearAfter = after;
-      return before + stub <= after - stub
-          ? Math.clamp(at, before + stub, after - stub)
-          : (before + after) / 2;
+      return clearBetween(at, before, after, stub);
     }
 
     /**
@@ -2593,9 +2592,7 @@ final class Routing {
       }
       lastClearBefore = before;
       lastClearAfter = after;
-      return before + stub <= after - stub
-          ? Math.clamp(at, before + stub, after - stub)
-          : (before + after) / 2;
+      return clearBetween(at, before, after, stub);
     }
 
     /**
@@ -2667,9 +2664,14 @@ final class Routing {
       }
       lastClearBefore = before;
       lastClearAfter = after;
-      return before + stub <= after - stub
-          ? Math.clamp(at, before + stub, after - stub)
-          : (before + after) / 2;
+      return clearBetween(at, before, after, stub);
+    }
+
+    private static double clearBetween(double at, double before, double after, double stub) {
+      double lo = before + stub;
+      double hi = after - stub;
+      // Math.clamp throws on lo = 0.0, hi = -0.0 when stub is 0 and nodes touch at 0.0 / -0.0.
+      return lo <= hi ? Math.max(lo, Math.min(hi, at)) : (before + after) / 2;
     }
 
     private int[] buildRowStrip(double at, double stub) {

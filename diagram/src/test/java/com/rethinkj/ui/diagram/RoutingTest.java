@@ -1,5 +1,6 @@
 package com.rethinkj.ui.diagram;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -462,5 +463,29 @@ class RoutingTest {
         assertEquals(fresh.get(i).points(), reused.get(i).points());
       }
     }
+  }
+
+  @Test
+  void zeroStubRoutesPastNodesTouchingAtNegativeZero() {
+    EdgeStyle zeroStub = new EdgeStyle(0, 6, 10, 8, 4, 1, 2, 8, 0.6f);
+    List<Edge> edges = List.of(edge("e", "from", 20, "to", 20));
+    List<Node> atZero = List.of(
+        new Node("from", null, 0, 0, 100, 40),
+        new Node("top", null, 200, -40, 100, 40),
+        new Node("bottom", null, 200, 0.0, 100, 40),
+        new Node("to", null, 400, 0, 100, 40));
+    List<Node> atNegZero = List.of(
+        atZero.get(0), atZero.get(1), new Node("bottom", null, 200, -0.0, 100, 40), atZero.get(3));
+
+    assertEquals(
+        Routing.route(atZero, edges, zeroStub).getFirst().points(),
+        Routing.route(atNegZero, edges, zeroStub).getFirst().points());
+
+    // Side by side, so the channel between the ports runs from 0.0 to -0.0.
+    EdgeStyle noRoom = new EdgeStyle(0, 0, 10, 8, 4, 1, 2, 8, 0.6f);
+    List<Node> sideBySide = List.of(
+        new Node("left", null, -100, 0, 100, 40), new Node("right", null, -0.0, 0, 100, 40));
+    assertDoesNotThrow(
+        () -> Routing.route(sideBySide, List.of(edge("e", "left", 10, "right", 30)), noRoom));
   }
 }
