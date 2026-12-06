@@ -66,7 +66,8 @@ import java.util.regex.Pattern;
  * when there is any, {@code <name>.opened.txt} with the addresses the app opened so far ({@link
  * App#openUri}), one per line, when there are any, {@code <name>.notifications.txt} with the
  * notifications the app showed so far ({@link App#notify(String, String, Runnable, Consumer)}),
- * one per line as quoted title and body, when there are any, {@code <name>.tray.txt} with the
+ * one per line as quoted title and body (marking withdrawn ones with {@code closed}), when there
+ * are any, {@code <name>.tray.txt} with the
  * window's tray tooltip and menu ({@link App#tray}), when it has one, and {@code
  * <name>.windows.txt} with the open windows front to back (marking hidden ones with {@code
  * hidden}) when more than one window is open or any open window is hidden; a script opens no
@@ -630,8 +631,11 @@ public final class Script {
                   String.join(
                       "",
                       desk.notifications.stream()
-                          .map(n ->
-                              TreeDumper.quote(n.title) + " " + TreeDumper.quote(n.body) + "\n")
+                          .map(n -> TreeDumper.quote(n.title)
+                              + " "
+                              + TreeDumper.quote(n.body)
+                              + (n.closed ? " closed" : "")
+                              + "\n")
                           .toList()));
               written.add(notified);
             }
@@ -1026,6 +1030,7 @@ public final class Script {
       final String body;
       final Runnable clicked;
       boolean clickedOnce;
+      boolean closed;
 
       Notice(String title, String body, Runnable clicked) {
         this.title = title;
@@ -1034,12 +1039,19 @@ public final class Script {
       }
     }
 
-    final Notifications notifier =
-        (title, body, clicked, failed) -> notifications.add(new Notice(title, body, clicked));
+    final Notifications notifier = (title, body, clicked, failed) -> {
+      Notice notice = new Notice(title, body, clicked);
+      notifications.add(notice);
+      return () -> {
+        if (!notice.clickedOnce) {
+          notice.closed = true; // a clicked notification is gone already
+        }
+      };
+    };
 
     void clickNotification(Line line, String title) {
       for (Notice notice : notifications) {
-        if (!notice.clickedOnce && notice.title.equals(title)) {
+        if (!notice.clickedOnce && !notice.closed && notice.title.equals(title)) {
           notice.clickedOnce = true;
           notice.clicked.run(); // posts the app's handler, as a click of the system's does
           return;
@@ -1048,17 +1060,20 @@ public final class Script {
       if (notifications.isEmpty()) {
         throw line.fail("No notification has been shown yet, so there is nothing to click.");
       }
+      if (notifications.stream().anyMatch(n -> n.closed && n.title.equals(title))) {
+        throw line.fail("The notification " + TreeDumper.quote(title) + " was withdrawn.");
+      }
       if (notifications.stream().anyMatch(n -> n.clickedOnce && n.title.equals(title))) {
         throw line.fail("The notification " + TreeDumper.quote(title) + " was already clicked.");
       }
       List<String> titles = notifications.stream()
-          .filter(n -> !n.clickedOnce)
+          .filter(n -> !n.clickedOnce && !n.closed)
           .map(n -> TreeDumper.quote(n.title))
           .distinct()
           .toList();
       throw line.fail("No notification is titled " + TreeDumper.quote(title) + ". "
           + (titles.isEmpty()
-              ? "All shown notifications were already clicked."
+              ? "All shown notifications were already clicked or withdrawn."
               : "The shown notifications are " + String.join(", ", titles) + "."));
     }
 

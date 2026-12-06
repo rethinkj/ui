@@ -10,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,17 +27,27 @@ class NotificationsTest {
     String title = "Export finished";
     String body = "orders.csv is ready.";
     final List<String> log = new ArrayList<>();
+    Notifications.Handle last;
     App<Notifier> app;
 
     El view() {
-      return el().key("send").size(80, 40).onPress(() -> {
-        log.add("sent on " + Thread.currentThread().getName());
-        app.notify(
-            title,
-            body,
-            () -> log.add("clicked " + title + " on " + Thread.currentThread().getName()),
-            error -> log.add("error " + error));
-      });
+      return el().row()
+          .size(80, 40)
+          .children(
+              el().key("send").size(40, 40).onPress(() -> {
+                log.add("sent on " + Thread.currentThread().getName());
+                last = app.notify(
+                    title,
+                    body,
+                    () -> log.add(
+                        "clicked " + title + " on " + Thread.currentThread().getName()),
+                    error -> log.add("error " + error));
+              }),
+              el().key("withdraw").size(40, 40).onPress(() -> {
+                if (last != null) {
+                  last.close();
+                }
+              }));
     }
   }
 
@@ -52,7 +64,7 @@ class NotificationsTest {
     String error;
 
     @Override
-    public void show(String title, String body, Runnable clicked, Consumer<String> failed) {
+    public Handle show(String title, String body, Runnable clicked, Consumer<String> failed) {
       Thread thread = Thread.ofPlatform().name("notify").start(() -> {
         if (error != null) {
           failed.accept(error);
@@ -66,6 +78,7 @@ class NotificationsTest {
       } catch (InterruptedException e) {
         throw new AssertionError(e);
       }
+      return () -> {};
     }
   }
 
@@ -98,6 +111,31 @@ class NotificationsTest {
     app.frame();
     app.frame();
     assertEquals("error " + Notifications.MISSING, app.state().log.getLast());
+    app.state().last.close(); // Notifications.NONE returns a no-op handle
+  }
+
+  @Test
+  void closingAHandleWithdrawsItAndIgnoresLateClicks() {
+    App<Notifier> app = notifier();
+    AtomicReference<Runnable> click = new AtomicReference<>();
+    AtomicReference<Consumer<String>> error = new AtomicReference<>();
+    AtomicInteger closed = new AtomicInteger();
+    app.notifications((title, body, clicked, failed) -> {
+      click.set(clicked);
+      error.set(failed);
+      return closed::incrementAndGet;
+    });
+    app.pointerDown(10, 10);
+    app.pointerUp(10, 10);
+    app.frame();
+
+    click.get().run(); // posted, but closed before the next frame runs it
+    app.state().last.close();
+    assertEquals(1, closed.get());
+    error.get().accept("late failure");
+    app.frame();
+    String main = Thread.currentThread().getName();
+    assertEquals(List.of("sent on " + main), app.state().log);
   }
 
   @Test
@@ -142,5 +180,27 @@ class NotificationsTest {
     Script.Failure usage = assertThrows(
         Script.Failure.class, () -> Script.run("notification click Export", notifier(), out));
     assertTrue(usage.getMessage().contains("`notification click \"<title>\"`"), usage.getMessage());
+  }
+
+  @Test
+  void aScriptMarksWithdrawnNotificationsAndRefusesToClickThem(@TempDir Path out)
+      throws IOException {
+    App<Notifier> app = notifier();
+    Script.run("""
+        size 80 40
+        frame
+        press #send
+        frame
+        press #withdraw
+        frame
+        snap withdrawn
+        """, app, out);
+    assertEquals(
+        "\"Export finished\" \"orders.csv is ready.\" closed\n",
+        Files.readString(out.resolve("withdrawn.notifications.txt")));
+
+    Script.Failure withdrawn = assertThrows(
+        Script.Failure.class, () -> Script.run("notification click \"Export finished\"", app, out));
+    assertTrue(withdrawn.getMessage().contains("was withdrawn"), withdrawn.getMessage());
   }
 }

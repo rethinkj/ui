@@ -1,0 +1,1 @@
+- Added `DataGrid.Options.nullShown(String)` to customize the muted text shown and measured for `NULL` cells (cells, column fitting, tree dumps, and cell editors), defaulting to `"NULL"` while keeping `nullText(String)` for copy and paste.

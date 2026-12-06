@@ -371,6 +371,22 @@ class IconTest {
     assertEquals(0.4f, labelled(combo, "logo_svg").opacity());
   }
 
+  @Test
+  void maskPictureTakesTheComponentsColorInsteadOfDimming() {
+    Icon mask = Icon.mask(samplePicture(), "brand_mask");
+    El checked = Theme.CURRENT.with(T, () -> Button.toggleIcon(mask, "Brand", true, on -> {}));
+    assertEquals(T.accent().edge(), labelled(checked, "brand_mask").maskColor());
+
+    TextLibraries.assumeLoaded(); // a combo box measures its text
+    El combo = Theme.CURRENT.with(
+        T,
+        () -> ComboBox.items(
+            List.of(ComboBox.item("Brand").icon(mask)), 0, new ComboBox.State(), null));
+    El icon = labelled(combo, "brand_mask");
+    assertEquals(T.text().disabled(), icon.maskColor());
+    assertEquals(1f, icon.opacity());
+  }
+
   private static Vector sampleVector(boolean currentColor) {
     return new Vector() {
       @Override

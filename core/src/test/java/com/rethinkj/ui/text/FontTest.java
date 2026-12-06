@@ -19,6 +19,8 @@ import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 
 /** Fonts and shaping, with the default fonts. Skipped without FreeType and HarfBuzz. */
@@ -99,6 +101,89 @@ class FontTest {
     Reference.reachabilityFence(first);
     Reference.reachabilityFence(second);
     font.close();
+  }
+
+  @Test
+  void appsOnSeparateThreadsKeepEachOthersRuns() throws Exception {
+    TextLibraries.assumeLoaded();
+    Atlas first = new Atlas();
+    Atlas second = new Atlas();
+    try (Font font = Font.of(defaultFontBytes("Inter-Regular.ttf"));
+        ExecutorService threadA = Executors.newSingleThreadExecutor();
+        ExecutorService threadB = Executors.newSingleThreadExecutor()) {
+      GlyphRun[] firstLines = threadA
+          .submit(() -> {
+            first.nextFrame(); // an earlier frame of this app
+            GlyphRun[] lines = new GlyphRun[2000];
+            for (int i = 0; i < lines.length; i++) {
+              lines[i] = font.shape("app a line " + i, 14, 1);
+            }
+            return lines;
+          })
+          .get();
+      threadB
+          .submit(() -> {
+            for (int frame = 0; frame < Font.OPEN_FRAME_LIMIT; frame++) {
+              second.nextFrame(); // frames without new text while the first app lays out
+            }
+            for (int frame = 0; frame < 3; frame++) {
+              for (int i = 0; i < 2000; i++) {
+                font.shape("app b " + frame + " line " + i, 14, 1);
+              }
+              second.nextFrame();
+            }
+          })
+          .get();
+      threadA.submit(first::nextFrame).get();
+      threadB
+          .submit(() -> {
+            for (int frame = 3; frame < 5; frame++) {
+              for (int i = 0; i < 2000; i++) {
+                font.shape("app b " + frame + " line " + i, 14, 1);
+              }
+              second.nextFrame();
+            }
+          })
+          .get();
+      GlyphRun[] secondPass = threadA
+          .submit(() -> {
+            GlyphRun[] lines = new GlyphRun[firstLines.length];
+            for (int i = 0; i < lines.length; i++) {
+              lines[i] = font.shape("app a line " + i, 14, 1);
+            }
+            return lines;
+          })
+          .get();
+      for (int i = 0; i < firstLines.length; i++) {
+        assertSame(firstLines[i], secondPass[i], "line " + i);
+      }
+      Reference.reachabilityFence(first);
+      Reference.reachabilityFence(second);
+    }
+  }
+
+  @Test
+  void runsShapedOnABackgroundThreadGoStale() throws Exception {
+    TextLibraries.assumeLoaded();
+    Atlas atlas = new Atlas();
+    try (Font font = Font.of(defaultFontBytes("Inter-Regular.ttf"))) {
+      try (ExecutorService background = Executors.newSingleThreadExecutor()) {
+        background
+            .submit(() -> {
+              for (int i = 0; i < 2000; i++) {
+                font.shape("background line " + i, 14, 1);
+              }
+            })
+            .get();
+      }
+      for (int i = 0; i <= Font.OPEN_FRAME_LIMIT; i++) {
+        atlas.nextFrame();
+      }
+      for (int i = 0; i < 2000; i++) {
+        font.shape("other line " + i, 14, 1);
+      }
+      assertFalse(font.shaped("background line"));
+    }
   }
 
   @Test

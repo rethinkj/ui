@@ -9,9 +9,9 @@ import java.util.Objects;
 /**
  * An icon value that any kit component can show: a {@link Symbol} from the bundled icon font, a
  * {@link Glyph} from an app's own font ({@link #glyph}), a {@link Picture} from an image ({@link
- * #image}), or a {@link Graphic} from a scalable {@link Vector} ({@link #vector}). {@link
- * #icon(Icon, Variant, float)} turns one into an element that is as wide and as high as its size
- * and does not shrink. In a row it lines up with the text beside it when the row centers its
+ * #image} or {@link #mask}), or a {@link Graphic} from a scalable {@link Vector} ({@link #vector}).
+ * {@link #icon(Icon, Variant, float)} turns one into an element that is as wide and as high as its
+ * size and does not shrink. In a row it lines up with the text beside it when the row centers its
  * children:
  *
  * <pre>{@code
@@ -21,11 +21,13 @@ import java.util.Objects;
  *
  * <p>A {@link Symbol} uses the theme's {@link Theme.Type#icons}, by default {@link Font#icons()},
  * which needs the artifact {@code rethinkj-ui-icons} and is loaded when the first symbol is built.
- * A {@link Glyph} takes the variant's or component's color just as a symbol does; a {@link
- * Picture} keeps its own colors and dims to 40 % opacity while disabled. A {@link Graphic} takes
- * the variant's or component's color when {@link Vector#usesCurrentColor} is true, and otherwise
- * keeps its own colors and dims to 40 % opacity while disabled. A symbol or glyph has no role; a
- * picture or graphic is an image element ({@code role=img}).
+ * A {@link Glyph} takes the variant's or component's color just as a symbol does. A {@link Picture}
+ * takes the variant's or component's color when {@link Picture#mask} is true (filling its alpha
+ * shape with that color), and otherwise keeps its own colors and dims to 40 % opacity while
+ * disabled. A {@link Graphic} takes the variant's or component's color when {@link
+ * Vector#usesCurrentColor} is true, and otherwise keeps its own colors and dims to 40 % opacity
+ * while disabled. A symbol or glyph has no role; a picture or graphic is an image element ({@code
+ * role=img}).
  * Its {@link #label} names it in a tree dump (for a symbol, its name in lower case, {@code
  * label="chevron_right"}); one that means something by itself, such as a button with no text, gets
  * a {@code label} on the element that takes the press.
@@ -72,13 +74,16 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
   }
 
   /**
-   * An image shown as an icon, fitted whole inside the icon's square. It keeps its own colors and
-   * is drawn at 40 % opacity while disabled.
+   * An image shown as an icon, fitted whole inside the icon's square. When {@code mask} is true,
+   * its alpha shape is filled with the variant's or component's color like a {@link Symbol};
+   * otherwise it keeps its own colors and is drawn at 40 % opacity while disabled.
    *
    * @param image the image to show
    * @param label what names the icon in a tree dump
+   * @param mask true to fill the image's alpha shape with the variant's or component's color; false
+   *     to keep its own colors and dim while disabled
    */
-  record Picture(com.rethinkj.ui.Image image, String label) implements Icon {
+  record Picture(com.rethinkj.ui.Image image, String label, boolean mask) implements Icon {
 
     /**
      * The opacity of a picture icon while disabled: 40 %, as {@link Theme.Danger#disabled} is its
@@ -91,18 +96,35 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
       Objects.requireNonNull(label, "label");
     }
 
+    /** A picture icon in its own colors. */
+    public Picture(com.rethinkj.ui.Image image, String label) {
+      this(image, label, false);
+    }
+
     /**
-     * Sets the color of a symbol, glyph, or current-color vector element and leaves fixed-color
-     * pictures and vectors alone, which keep their own colors and dim only when disabled.
+     * Sets the color of a symbol, glyph, masked picture, or current-color vector element and leaves
+     * fixed-color pictures and vectors alone, which keep their own colors and dim only when
+     * disabled.
      */
     static El color(El icon, int color) {
       if (icon.text() != null) {
         return icon.color(color);
       }
+      if (icon.image() != null && icon.maskColor() != 0) {
+        return fill(icon, color);
+      }
       if (icon.vector() != null && icon.vector().usesCurrentColor()) {
         return icon.color(color);
       }
       return icon;
+    }
+
+    /**
+     * Fills an image element's alpha shape with {@code color}. Core reads a mask color of 0 as the
+     * image's own colors, so a fully transparent 0 becomes another fully transparent color.
+     */
+    static El fill(El image, int color) {
+      return image.color(color == 0 ? 1 : color);
     }
 
     /**
@@ -146,6 +168,14 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
     return new Picture(image, label);
   }
 
+  /**
+   * A one-color image as an icon whose alpha shape is filled with the variant's or component's
+   * color, including the disabled color.
+   */
+  static Picture mask(com.rethinkj.ui.Image image, String label) {
+    return new Picture(image, label, true);
+  }
+
   /** A scalable vector graphic as an icon. */
   static Graphic vector(Vector vector, String label) {
     return new Graphic(vector, label);
@@ -166,7 +196,10 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
    * The icon in the variant's color, {@code size} logical pixels wide and high: for a {@link
    * Symbol}, the drawing {@link Symbol#codePoint} picks for that size; for a {@link Glyph}, that
    * glyph centered in a square of {@code size}; for a {@link Picture}, the image fitted inside that
-   * square with {@link com.rethinkj.ui.Image.Fit#CONTAIN}, dimmed while {@link Variant#DISABLED}.
+   * square with {@link com.rethinkj.ui.Image.Fit#CONTAIN}, filled with the variant's color when
+   * {@link Picture#mask} is true and otherwise dimmed while {@link Variant#DISABLED}; for a {@link
+   * Graphic}, the vector fitted with {@link com.rethinkj.ui.Image.Fit#CONTAIN}, colored when {@link
+   * Vector#usesCurrentColor} is true and otherwise dimmed while {@link Variant#DISABLED}.
    */
   static El icon(Icon icon, Variant variant, float size) {
     Objects.requireNonNull(icon, "icon");
@@ -220,6 +253,9 @@ public sealed interface Icon permits Symbol, Icon.Glyph, Icon.Picture, Icon.Grap
             .label(picture.label())
             .size(size, size)
             .shrink(0);
+        if (picture.mask()) {
+          yield Picture.fill(el, color);
+        }
         yield variant == Variant.DISABLED ? Picture.off(el) : el;
       }
       case Graphic graphic -> {
