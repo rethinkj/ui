@@ -363,16 +363,19 @@ class PointerTest {
   @Test
   void aPointerMoveHandlerIsToldThePointOnItsElementAndNaNOnceThePointerLeaves() {
     List<String> log = new ArrayList<>();
+    boolean[] shown = {true};
     App<Object> app = new App<>(
         new Object(),
         s -> row()
             .padding(10)
             .children(
                 el().key("plain").size(50, 50),
-                el().key("chart")
-                    .size(100, 50)
-                    .onPointerMove((x, y) -> log.add(x + "," + y))
-                    .child(el().key("dot").size(20, 20))));
+                shown[0]
+                    ? el().key("chart")
+                        .size(100, 50)
+                        .onPointerMove((x, y) -> log.add(x + "," + y))
+                        .child(el().key("dot").size(20, 20))
+                    : el()));
     app.resize(200, 100, 1);
     app.frame();
 
@@ -385,5 +388,13 @@ class PointerTest {
     app.pointerMove(20, 20);
     app.frame();
     assertEquals(List.of("30.0,30.0", "5.0,5.0", "NaN,NaN"), log, "the last over the dot inside");
+
+    log.clear();
+    app.pointerMove(90, 40);
+    app.frame();
+    shown[0] = false; // the chart goes while the pointer rests on it
+    app.invalidate();
+    app.frame();
+    assertEquals(List.of("30.0,30.0", "NaN,NaN"), log);
   }
 }

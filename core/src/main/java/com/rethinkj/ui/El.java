@@ -4552,9 +4552,11 @@ public final class El {
    * under the pointer changes while the pointer is over this element or an element inside it, as
    * when the pointer moves or the element moves under it; told that point in logical pixels from
    * the top left of this element's border box, and once {@code (NaN, NaN)} when the pointer leaves
-   * the element. It works in the rows of a virtual list ({@link #rows}) as anywhere else. While a
+   * the element or the element leaves the tree under it. It works in the rows of a virtual list ({@link #rows}) as anywhere else. While a
    * press or a drag holds the pointer, as in dragging or selecting text, it waits and reports where
-   * the pointer is after release, as {@link #onTextPointerMove} does. Moving over elements without
+   * the pointer is after release, as {@link #onTextPointerMove} does. It runs after the frame's
+   * other handlers of input: a press handler sees the point of the frame before, and one that needs
+   * where the press is takes it from {@link #onPress(PressAtHandler)}. Moving over elements without
    * such a handler builds nothing.
    *
    * @param handler told the point, or {@code NaN} for both once the pointer leaves, or null for
