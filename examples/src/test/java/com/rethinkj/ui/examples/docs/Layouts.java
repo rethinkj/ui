@@ -31,6 +31,7 @@ import com.rethinkj.ui.kit.Form;
 import com.rethinkj.ui.kit.Group;
 import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Label;
+import com.rethinkj.ui.kit.LineChart;
 import com.rethinkj.ui.kit.Menu;
 import com.rethinkj.ui.kit.MenuBar;
 import com.rethinkj.ui.kit.Meter;
@@ -778,6 +779,33 @@ final class Layouts {
         .h(200);
     El card = Card.card(Card.header("Queries per hour", "Primary database, today"), queries);
     // docs:end bar-chart
+    return Frame.of(card.wFull());
+  }
+
+  static El lineChart() {
+    Theme theme = Theme.CURRENT.get();
+    LineChart.Samples reads = new LineChart.Samples(60);
+    LineChart.Samples writes = new LineChart.Samples(60);
+    LineChart.Samples connections = new LineChart.Samples(60);
+    for (int second = -59; second <= 0; second++) {
+      reads.add(second, 320 + 90 * Math.sin(second / 8.0) + (second % 13 == 0 ? 70 : 0));
+      writes.add(second, 110 + 35 * Math.cos(second / 5.0));
+      connections.add(second, 128 - second * 0.6 + 14 * Math.sin(second / 4.0));
+    }
+    // docs:start line-chart
+    El queries = LineChart.lineChart(
+            List.of(new LineChart.Series("Reads", reads), new LineChart.Series("Writes", writes)),
+            LineChart.options().area().formatX(seconds -> (long) seconds + " s"))
+        .label("Queries per second")
+        .h(200);
+    El stat = row()
+        .align(Style.Align.CENTER)
+        .gap(theme.space().l())
+        .child(Label.label("Connections"))
+        .child(Label.label(Label.Variant.STAT, "128"))
+        .child(LineChart.sparkline(connections).label("Connections").w(120));
+    El card = Card.card(Card.header("Primary database", "Last 60 seconds"), stat, queries);
+    // docs:end line-chart
     return Frame.of(card.wFull());
   }
 

@@ -71,6 +71,7 @@ class DocsExamplesTest {
       Map.entry("skeleton", List.of("view")),
       Map.entry("meter", List.of("view")),
       Map.entry("bar-chart", List.of("view")),
+      Map.entry("line-chart", List.of("view")),
       Map.entry("meter-usage", List.of("view")),
       Map.entry("bars", List.of("view")),
       Map.entry("title-bar-glow", List.of("view")),
@@ -254,6 +255,7 @@ class DocsExamplesTest {
     layouts(all, "skeleton", state -> Layouts.skeleton(), 346, 242);
     layouts(all, "meter", state -> Layouts.meter(), 520, 56);
     layouts(all, "bar-chart", state -> Layouts.barChart(), 560, 308);
+    layouts(all, "line-chart", state -> Layouts.lineChart(), 560, 360);
     layouts(all, "meter-usage", state -> Layouts.meterUsage(), 720, 371);
     layouts(all, "bars", Layouts::bars, 720, 160);
     layouts(all, "title-bar-glow", Layouts::titleBarGlow, 640, 200);

@@ -940,7 +940,7 @@ public record Theme(
   }
 
   /**
-   * The colors of a chart, such as a {@link BarChart}'s bars and a line chart's lines and areas.
+   * The colors of a chart, such as a {@link BarChart}'s bars and {@link LineChart}'s lines and areas.
    * Series {@code i} takes {@link #color(int) color(i)}, wrapped modulo the list's size. Each color
    * stands out 3:1 or more from the window, the panel and the raised surface in both default
    * themes, and neighbors in the list tell apart in color, also for the common forms of color
@@ -1595,7 +1595,8 @@ public record Theme(
    * @param step how far an arrow key moves a split's line
    * @param icon the side of an {@link Icon}, unless the view gives it another; the icons are
    *     sharpest at a size they are drawn for (see {@link Symbol})
-   * @param indicator the thickness of the line that marks the active tab
+   * @param indicator the thickness of the line that marks the active tab, and of a {@link
+   *     LineChart}'s lines
    * @param ringGap the gap between a button and its focus ring, in which what lies behind the
    *     button shows, so that the ring in the accent's edge stands out from the accent's fill and
    *     reads as a ring, not as the edge of a button

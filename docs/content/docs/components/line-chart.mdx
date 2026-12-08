@@ -1,0 +1,39 @@
+---
+title: LineChart
+description: Line chart of values over time or any number, with gaps, an area, nice axis ticks, a crosshair, and a sparkline without axes.
+---
+
+`LineChart.lineChart` shows values over time or along any other number, such as connections or queries per second over the last minute: one line per series, with a value axis down the left and an x axis along the bottom. `LineChart.sparkline` draws one series small and without axes, beside a figure or in a row of a `DataGrid`. The lines lie in a segment space, so neither needs a size of its own: the chart fills its parent unless the view gives it a size, so give it a height where the parent has none. Neither takes focus.
+
+Javadoc: [`LineChart`](/api/com/rethinkj/ui/kit/LineChart.html), [`LineChart.Samples`](/api/com/rethinkj/ui/kit/LineChart.Samples.html), [`LineChart.Series`](/api/com/rethinkj/ui/kit/LineChart.Series.html), [`LineChart.Options`](/api/com/rethinkj/ui/kit/LineChart.Options.html), [`LineChart.State`](/api/com/rethinkj/ui/kit/LineChart.State.html), [`Theme.Chart`](/api/com/rethinkj/ui/kit/Theme.Chart.html).
+
+<Shot src="examples/docs/line-chart/view-{theme}" alt="A card titled Primary database with a connection count of 128 beside a sparkline, and a line chart of reads and writes per second over the last 60 seconds with filled areas" />
+
+## Example
+
+```java snippet="line-chart"
+```
+
+A series' `LineChart.Samples` hold points of `x` and `y` as `double`: plain numbers, or a time as epoch milliseconds. Keep them in your state and call `samples.add(x, y)` as values arrive; it takes constant time, and a full buffer drops its oldest point. Each `x` must be finite and at least the one before, or `add` throws and leaves the buffer as it was. `LineChart.Samples.of(xs, ys)` holds a fixed list of points. A `y` that is not finite, such as `Double.NaN`, leaves a gap in the line; a point between two gaps shows as a dot. Series `i` takes color `i` of `Theme.chart()`.
+
+| Option | Description |
+| --- | --- |
+| `format(value -> …)` | Writes the values, on the value axis, in the crosshair's panel and in the tree dump; plain numbers by default |
+| `formatX(x -> …)` | Writes the `x` of the samples, such as a time of day from epoch milliseconds; plain numbers by default |
+| `range(min, max)` | Fixes the value axis instead of a range around the values; points beyond it are drawn at its edge |
+| `area()` | Fills the region between each line and the zero line, at the opacity `Theme.Chart.area()` |
+| `crosshair(state)` | Shows a hairline, a dot on each line and a panel with the values where the pointer is over the plot |
+
+The axes, gridlines and legend look like the [bar chart's](/docs/components/bar-chart). The value axis steps by 1, 2 or 5 times a power of ten; the x axis spans the first to the last sample. Where a series has more than 2,000 points, the line keeps the first, lowest, highest and last point of each of 1,000 sections of the x range, so a one-sample spike still shows. With no value to draw, the chart shows `Texts.noData()`.
+
+For the crosshair, keep a `LineChart.State` in your state, one per chart, and pass it with `crosshair(state)`. The panel lies on the side of the hairline with more room.
+
+## In a tree dump
+
+The chart is `role=figure` with its `label`, and each series `#series-<index>` with its name as `label` and its last value as `value`; the points have no nodes. A sparkline is `role=img` with its `label` and last value:
+
+```text file="examples/src/test/resources/golden/docs/line-chart/view.tree.txt" start="label=\"Reads\"" count="1"
+```
+
+```text file="examples/src/test/resources/golden/docs/line-chart/view.tree.txt" start="role=img" count="1"
+```

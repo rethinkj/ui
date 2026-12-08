@@ -6,7 +6,6 @@ import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Len;
-import com.rethinkj.ui.Measure;
 import com.rethinkj.ui.Style;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -164,10 +163,10 @@ public final class BarChart {
     El chart =
         col().role("figure").wFull().hFull().minSize(0, 0).gap(theme.space().s());
     if (bars.isEmpty()) {
-      return chart.child(el().grow(1).center().child(label(theme, texts.noData())));
+      return chart.child(el().grow(1).center().child(Charts.label(theme, texts.noData())));
     }
     if (series.size() > 1) {
-      chart.child(legend(theme, series));
+      chart.child(Charts.legend(theme, series.stream().map(Series::name).toList()));
     }
 
     Ticks ticks = options.range;
@@ -180,14 +179,15 @@ public final class BarChart {
       }
       ticks = Ticks.nice(low, high);
     }
-    Scale scale = new Scale(ticks.min(), ticks.max());
+    Charts.Scale scale = new Charts.Scale(ticks.min(), ticks.max());
 
     El plot = options.horizontal ? col() : row();
     plot.key("plot").grow(1).basis(0).minSize(0, 0);
     // keyed, so that the bars keep springing when a new value changes the number of ticks
     for (int i = 0; i < ticks.values().size(); i++) {
       double at = scale.at(ticks.values().get(i));
-      plot.child(line(theme, at, options.horizontal, theme.border().divider()).key("grid-" + i));
+      plot.child(
+          Charts.line(theme, at, options.horizontal, theme.border().divider()).key("grid-" + i));
     }
     for (int c = 0; c < categories.size(); c++) {
       plot.child(slot(theme, texts, categories.get(c), series, bars, c, scale, options)
@@ -195,15 +195,14 @@ public final class BarChart {
     }
     double zero = Math.clamp(0, ticks.min(), ticks.max());
     plot.child(
-        line(theme, scale.at(zero), options.horizontal, theme.border().strong()).key("zero"));
+        Charts.line(theme, scale.at(zero), options.horizontal, theme.border().strong())
+            .key("zero"));
 
-    List<El> values = new ArrayList<>();
-    for (double tick : ticks.values()) {
-      values.add(label(theme, options.format.apply(tick)));
-    }
+    Charts.Axis values =
+        Charts.Axis.of(theme, "values", ticks, scale, options.format, !options.horizontal);
     return options.horizontal
-        ? horizontal(theme, chart, plot, categories, ticks, scale, values)
-        : vertical(theme, chart, plot, categories, ticks, scale, values);
+        ? horizontal(theme, chart, plot, categories, values)
+        : vertical(theme, chart, plot, categories, values);
   }
 
   /**
@@ -211,36 +210,15 @@ public final class BarChart {
    * their gridlines, the top one reaching above the plot.
    */
   private static El vertical(
-      Theme theme,
-      El chart,
-      El plot,
-      List<String> categories,
-      Ticks ticks,
-      Scale scale,
-      List<El> values) {
+      Theme theme, El chart, El plot, List<String> categories, Charts.Axis values) {
     float gap = theme.space().m();
-    float width = 0;
-    float height = 0;
-    for (El value : values) {
-      width = Math.max(width, TextSizing.natural(value));
-      height = Math.max(height, lineHeight(value));
-    }
-    El axis = el().key("values").w(width).shrink(0);
-    for (int i = 0; i < values.size(); i++) {
-      El value = values.get(i);
-      Style place = value.style();
-      place.position = Style.Position.ABSOLUTE;
-      place.right = Len.ZERO;
-      place.top = Len.percent((float) (1 - scale.at(ticks.values().get(i))));
-      place.marginTop = Len.px(-height / 2);
-      axis.child(value);
-    }
-    El body = row().grow(1).basis(0).minSize(0, 0).gap(gap).child(axis).child(plot);
-    body.style().paddingTop = Len.px(height / 2);
+    float width = values.width();
+    El body = row().grow(1).basis(0).minSize(0, 0).gap(gap).child(values.el()).child(plot);
+    body.style().paddingTop = Len.px(values.height() / 2);
 
     El names = row().key("categories").shrink(0).child(el().w(width + gap).shrink(0));
     for (String category : categories) {
-      El name = label(theme, category)
+      El name = Charts.label(theme, category)
           .grow(1)
           .basis(0)
           .minSize(0, 0)
@@ -257,43 +235,23 @@ public final class BarChart {
    * on their gridlines, the last one reaching beyond the plot.
    */
   private static El horizontal(
-      Theme theme,
-      El chart,
-      El plot,
-      List<String> categories,
-      Ticks ticks,
-      Scale scale,
-      List<El> values) {
+      Theme theme, El chart, El plot, List<String> categories, Charts.Axis values) {
     float gap = theme.space().m();
     float below = theme.space().s();
-    float height = 0;
-    float[] widths = new float[values.size()];
-    El axis = el().key("values").wFull().shrink(0);
-    for (int i = 0; i < values.size(); i++) {
-      El value = values.get(i);
-      widths[i] = TextSizing.natural(value);
-      height = Math.max(height, lineHeight(value));
-      Style place = value.style();
-      place.position = Style.Position.ABSOLUTE;
-      place.top = Len.ZERO;
-      place.left = Len.percent((float) scale.at(ticks.values().get(i)));
-      place.marginLeft = Len.px(-widths[i] / 2);
-      axis.child(value);
-    }
-    axis.h(height);
+    float height = values.height();
     El main = col()
         .grow(1)
         .basis(0)
         .minSize(0, 0)
         .gap(below)
-        .padding(0, widths[widths.length - 1] / 2, 0, 0)
+        .padding(0, values.last() / 2, 0, 0)
         .child(plot)
-        .child(axis);
+        .child(values.el());
 
-    float width = widths[0] / 2;
+    float width = values.first() / 2;
     El names = col().key("categories").shrink(0).minSize(0, 0);
     for (String category : categories) {
-      El name = label(theme, category).minSize(0, 0).shrink(1).ellipsis();
+      El name = Charts.label(theme, category).minSize(0, 0).shrink(1).ellipsis();
       width = Math.max(width, TextSizing.natural(name));
       names.child(row()
           .grow(1)
@@ -319,7 +277,7 @@ public final class BarChart {
       List<Series> series,
       List<Bar> bars,
       int index,
-      Scale scale,
+      Charts.Scale scale,
       Options options) {
     boolean horizontal = options.horizontal;
     El group = horizontal ? col() : row();
@@ -349,7 +307,13 @@ public final class BarChart {
   }
 
   private static El bar(
-      Theme theme, Texts texts, String category, Series series, Bar bar, Scale scale, Options o) {
+      Theme theme,
+      Texts texts,
+      String category,
+      Series series,
+      Bar bar,
+      Charts.Scale scale,
+      Options o) {
     String name = texts.chartBar(category, series.name());
     String value = o.format.apply(bar.value);
     El shape = el().key("bar-" + bar.category + "-" + bar.series)
@@ -393,62 +357,6 @@ public final class BarChart {
       }
     }
     return Tooltip.tooltip(shape, name, Tooltip.options().description(value));
-  }
-
-  /** A hairline across the plot at {@code at} along the value axis, centered on it. */
-  private static El line(Theme theme, double at, boolean horizontal, int color) {
-    float stroke = theme.size().stroke();
-    El line = el().fill(color);
-    Style place = line.style();
-    place.position = Style.Position.ABSOLUTE;
-    if (horizontal) {
-      line.w(stroke);
-      place.top = Len.ZERO;
-      place.bottom = Len.ZERO;
-      place.left = Len.percent((float) at);
-      place.marginLeft = Len.px(-stroke / 2);
-    } else {
-      line.h(stroke);
-      place.left = Len.ZERO;
-      place.right = Len.ZERO;
-      place.top = Len.percent((float) (1 - at));
-      place.marginTop = Len.px(-stroke / 2);
-    }
-    return line;
-  }
-
-  /** The series' names beside their colors. */
-  private static El legend(Theme theme, List<Series> series) {
-    float swatch = theme.space().m();
-    El legend = row().key("legend").wrap().gap(theme.space().l()).shrink(0);
-    legend.style().marginBottom = Len.px(theme.space().s());
-    for (int i = 0; i < series.size(); i++) {
-      legend.child(row()
-          .align(Style.Align.CENTER)
-          .gap(theme.space().s())
-          .child(el().size(swatch, swatch)
-              .shrink(0)
-              .radius(theme.space().xs())
-              .fill(theme.chart().color(i)))
-          .child(label(theme, series.get(i).name())));
-    }
-    return legend;
-  }
-
-  private static El label(Theme theme, String text) {
-    Theme.TextStyle small = theme.type().small();
-    return El.text(text)
-        .font(small.font().get())
-        .fontSize(small.size())
-        .fontFeatures("+tnum")
-        .color(theme.text().muted());
-  }
-
-  /** The height of a text element's line, shaped as {@link TextSizing#natural} shapes it. */
-  private static float lineHeight(El text) {
-    return text.text()
-        .measure(Float.NaN, Float.NaN, Measure.MAX_CONTENT, Measure.MAX_CONTENT)
-        .height();
   }
 
   /**
@@ -507,15 +415,6 @@ public final class BarChart {
 
     Bar outermost() {
       return new Bar(category, series, value, from, to, joined, true);
-    }
-  }
-
-  /** Where a value lies along the axis, from 0 at {@code min} to 1 at {@code max}, clamped. */
-  private record Scale(double min, double max) {
-
-    double at(double value) {
-      // halved, so that a range across all doubles does not overflow
-      return Math.clamp((value / 2 - min / 2) / (max / 2 - min / 2), 0.0, 1.0);
     }
   }
 }

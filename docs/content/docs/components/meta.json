@@ -71,6 +71,7 @@
     "skeleton",
     "meter",
     "bar-chart",
+    "line-chart",
     "callout",
     "empty-state",
     "chat"
