@@ -1165,4 +1165,14 @@ public class GermanTexts implements Texts {
   public String marker() {
     return "Markierung";
   }
+
+  @Override
+  public String noData() {
+    return "Keine Daten";
+  }
+
+  @Override
+  public String chartBar(String category, String series) {
+    return series.isEmpty() ? category : category + ", " + series;
+  }
 }

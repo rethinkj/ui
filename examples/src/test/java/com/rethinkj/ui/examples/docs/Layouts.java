@@ -20,6 +20,7 @@ import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.AppIcon;
 import com.rethinkj.ui.kit.Avatar;
 import com.rethinkj.ui.kit.Badge;
+import com.rethinkj.ui.kit.BarChart;
 import com.rethinkj.ui.kit.Breadcrumb;
 import com.rethinkj.ui.kit.Button;
 import com.rethinkj.ui.kit.Callout;
@@ -764,6 +765,20 @@ final class Layouts {
         .label("Monthly quota");
     // docs:end meter
     return Frame.of(usage);
+  }
+
+  static El barChart() {
+    // docs:start bar-chart
+    El queries = BarChart.barChart(
+            List.of("08:00", "10:00", "12:00", "14:00", "16:00", "18:00"),
+            List.of(
+                new BarChart.Series("Reads", 120, 340, 280, 410, 360, 190),
+                new BarChart.Series("Writes", 40, 90, 150, 120, 80, 60)))
+        .label("Queries per hour")
+        .h(200);
+    El card = Card.card(Card.header("Queries per hour", "Primary database, today"), queries);
+    // docs:end bar-chart
+    return Frame.of(card.wFull());
   }
 
   static El meterUsage() {

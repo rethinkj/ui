@@ -80,6 +80,7 @@ public final class Palette {
   public static final int BLUE_469 = 0xFF3768DD;
   public static final int BLUE_490 = 0xFF3578B6;
   public static final int BLUE_496 = 0xFF3D6FE6;
+  public static final int BLUE_619 = 0xFF6694F0;
   public static final int BLUE_694 = 0xFF86A8F8;
   public static final int BLUE_782 = 0xFFA9C1FA;
   public static final int BLUE_918 = 0xFFDFE8FB;
@@ -88,7 +89,9 @@ public final class Palette {
   public static final int VIOLET_362 = 0xFF6A28CF;
   public static final int VIOLET_389 = 0xFF5E5390;
   public static final int VIOLET_438 = 0xFF6A5BB0;
+  public static final int VIOLET_474 = 0xFF7A5AD6;
   public static final int VIOLET_478 = 0xFF765FD1;
+  public static final int VIOLET_616 = 0xFF9A86EC;
   public static final int VIOLET_700 = 0xFFACA1F4;
   public static final int VIOLET_782 = 0xFFD2B4FF;
 
@@ -97,7 +100,9 @@ public final class Palette {
   public static final int PURPLE_702 = 0xFFD991EB;
 
   // Pink
+  public static final int PINK_488 = 0xFFC2448A;
   public static final int PINK_491 = 0xFFC84182;
+  public static final int PINK_608 = 0xFFDB6FA3;
   public static final int PINK_702 = 0xFFEF8EB5;
 
   // Red
@@ -117,6 +122,8 @@ public final class Palette {
   // Orange
   public static final int ORANGE_380 = 0xFF95400C;
   public static final int ORANGE_488 = 0xFFA86331;
+  public static final int ORANGE_522 = 0xFFC2621F;
+  public static final int ORANGE_621 = 0xFFD9803F;
   public static final int ORANGE_702 = 0xFFD4A17F;
   public static final int ORANGE_806 = 0xFFF5BD8C;
 
@@ -140,6 +147,8 @@ public final class Palette {
   public static final int GREEN_389 = 0xFF17693A;
   public static final int GREEN_452 = 0xFF1F7A47;
   public static final int GREEN_492 = 0xFF278636;
+  public static final int GREEN_518 = 0xFF4E8A2E;
+  public static final int GREEN_648 = 0xFF74AC4C;
   public static final int GREEN_702 = 0xFF7DBA81;
   public static final int GREEN_735 = 0xFF5CC98A;
   public static final int GREEN_823 = 0xFFA6DB94;
@@ -149,6 +158,8 @@ public final class Palette {
   public static final int TEAL_431 = 0xFF3F6E69;
   public static final int TEAL_480 = 0xFF3F7C76;
   public static final int TEAL_490 = 0xFF268272;
+  public static final int TEAL_512 = 0xFF008A76;
+  public static final int TEAL_616 = 0xFF2FA690;
   public static final int TEAL_700 = 0xFF7EB6A9;
 
   // Cyan

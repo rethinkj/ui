@@ -1,0 +1,182 @@
+el 0,0 640x440
+  el 12,12 616x200
+    el #grouped role=figure label="Queries per hour" 12,12 300x200
+      el #legend 12,12 300x15
+        el 12,12 47x15
+          el 12,15 8x8
+          text "Reads" 24,12 35x15
+        el 71,12 48x15
+          el 71,15 8x8
+          text "Writes" 83,12 36x15
+      el 12,35 300x159
+        el #values 12,42 23x152
+          text "0" 28,186 7x15
+          text "100" 12,148 23x15
+          text "200" 12,110 23x15
+          text "300" 12,72 23x15
+          text "400" 12,35 23x14
+        el #plot 43,42 269x152
+          el 43,193 269x1
+          el 43,155 269x1
+          el 43,117 269x1
+          el 43,79 269x1
+          el 43,41 269x1
+          el 43,42 67x152
+            el 43,42 14x152
+            el 57,42 40x152
+              el 57,42 19x152
+                el #bar-0-0 label="08:00, Reads" 57,148 19x46 value="120"
+              el 78,42 19x152
+                el #bar-0-1 label="08:00, Writes" 78,178 19x16 value="40"
+            el 97,42 13x152
+          el 110,42 68x152
+            el 110,42 14x152
+            el 124,42 40x152
+              el 124,42 19x152
+                el #bar-1-0 label="10:00, Reads" 124,65 19x129 value="340"
+              el 145,42 19x152
+                el #bar-1-1 label="10:00, Writes" 145,159 19x35 value="90"
+            el 164,42 14x152
+          el 178,42 67x152
+            el 178,42 13x152
+            el 191,42 40x152
+              el 191,42 19x152
+                el #bar-2-0 label="12:00, Reads" 191,87 19x107 value="280"
+              el 212,42 19x152
+                el #bar-2-1 label="12:00, Writes" 212,137 19x57 value="150"
+            el 231,42 14x152
+          el 245,42 67x152
+            el 245,42 13x152
+            el 258,42 41x152
+              el 258,42 19x152
+              el 279,42 20x152
+                el #bar-3-1 label="14:00, Writes" 279,171 20x23 value="60"
+            el 299,42 13x152
+          el 43,193 269x1
+      el #categories 12,198 300x14
+        el 12,198 31x14
+        text "08:00" 45,198 63x14
+        text "10:00" 112,198 64x14
+        text "12:00" 180,198 63x14
+        text "14:00" 247,198 63x14
+    el #stacked role=figure label="Changes per hour" 328,12 300x200
+      el #legend 328,12 300x15
+        el 328,12 51x15
+          el 328,15 8x8
+          text "Inserts" 340,12 39x15
+        el 391,12 59x15
+          el 391,15 8x8
+          text "Updates" 403,12 47x15
+        el 462,12 55x15
+          el 462,15 8x8
+          text "Deletes" 474,12 43x15
+      el 328,35 300x159
+        el #values 328,42 30x152
+          text "-40k" 328,186 30x15
+          text "-20k" 328,165 30x14
+          text "0k" 344,143 14x14
+          text "20k" 336,121 22x15
+          text "40k" 336,100 22x14
+          text "60k" 336,78 22x14
+          text "80k" 336,56 22x15
+          text "100k" 328,35 30x14
+        el #plot 366,42 262x152
+          el 366,193 262x1
+          el 366,171 262x1
+          el 366,150 262x1
+          el 366,128 262x1
+          el 366,106 262x1
+          el 366,85 262x1
+          el 366,63 262x1
+          el 366,41 262x1
+          el 366,42 65x152
+            el 366,42 13x152
+            el 379,42 39x152
+              el 379,42 39x152
+                el #bar-0-0 label="08:00, Inserts" 379,118 39x32 value="30k"
+                el #bar-0-1 label="08:00, Updates" 379,91 39x25 value="25k"
+                el #bar-0-2 label="08:00, Deletes" 379,150 39x11 value="-10k"
+            el 418,42 13x152
+          el 431,42 66x152
+            el 431,42 14x152
+            el 445,42 39x152
+              el 445,42 39x152
+                el #bar-1-0 label="10:00, Inserts" 445,91 39x59 value="55k"
+                el #bar-1-1 label="10:00, Updates" 445,58 39x31 value="30k"
+                el #bar-1-2 label="10:00, Deletes" 445,150 39x6 value="-5k"
+            el 484,42 13x152
+          el 497,42 65x152
+            el 497,42 13x152
+            el 510,42 39x152
+              el 510,42 39x152
+                el #bar-2-0 label="12:00, Inserts" 510,128 39x22 value="20k"
+                el #bar-2-1 label="12:00, Updates" 510,91 39x35 value="35k"
+                el #bar-2-2 label="12:00, Deletes" 510,150 39x27 value="-25k"
+            el 549,42 13x152
+          el 562,42 66x152
+            el 562,42 14x152
+            el 576,42 39x152
+              el 576,42 39x152
+                el #bar-3-0 label="14:00, Inserts" 576,101 39x49 value="45k"
+                el #bar-3-1 label="14:00, Updates" 576,85 39x14 value="15k"
+                el #bar-3-2 label="14:00, Deletes" 576,150 39x9 value="-8k"
+            el 615,42 13x152
+          el 366,150 262x1
+      el #categories 328,198 300x14
+        el 328,198 38x14
+        text "08:00" 368,198 61x14
+        text "10:00" 433,198 62x14
+        text "12:00" 499,198 61x14
+        text "14:00" 564,198 62x14
+  el #horizontal role=figure label="Rows per table" 12,228 616x180
+    el 12,228 616x180
+      el #categories 12,228 151x180
+        el 12,228 151x40
+          text "orders" 126,241 37x14
+        el 12,268 151x41
+          text "customers" 103,281 60x15
+        el 12,309 151x40
+          text "order_items_archive_2025" 12,322 151x14
+        el 12,349 151x41
+          text "products" 112,362 51x15
+        el 12,390 151x18
+      el 171,228 457x180
+        el #plot 171,228 430x162
+          el 170,228 1x162
+          el 256,228 1x162
+          el 342,228 1x162
+          el 428,228 1x162
+          el 514,228 1x162
+          el 600,228 1x162
+          el 171,228 430x40
+            el 171,228 430x8
+            el 171,236 430x24
+              el 171,236 430x24
+                el #bar-0-0 label="orders, Rows" 171,236 215x24 value="1250000"
+            el 171,260 430x8
+          el 171,268 430x41
+            el 171,268 430x8
+            el 171,276 430x25
+              el 171,276 430x25
+                el #bar-1-0 label="customers, Rows" 171,276 58x25 value="340000"
+            el 171,301 430x8
+          el 171,309 430x40
+            el 171,309 430x8
+            el 171,317 430x24
+              el 171,317 430x24
+                el #bar-2-0 label="order_items_archive_2025, Rows" 171,317 361x24 value="2100000"
+            el 171,341 430x8
+          el 171,349 430x41
+            el 171,349 430x8
+            el 171,357 430x24
+              el 171,357 430x24
+                el #bar-3-0 label="products, Rows" 171,357 13x24 value="80000"
+            el 171,381 430x9
+          el 170,228 1x162
+        el #values 171,394 430x14
+          text "0" 167,394 7x14
+          text "500000" 233,394 47x14
+          text "1000000" 316,394 54x14
+          text "1500000" 402,394 54x14
+          text "2000000" 488,394 54x14
+          text "2500000" 574,394 54x14

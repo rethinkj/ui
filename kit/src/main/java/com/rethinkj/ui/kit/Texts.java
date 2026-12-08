@@ -1125,4 +1125,19 @@ public interface Texts {
   default String marker() {
     return "Marker";
   }
+
+  // Charts
+
+  /** What a {@link BarChart} shows in place of its bars when it has no value to draw. */
+  default String noData() {
+    return "No data";
+  }
+
+  /**
+   * The name of a {@link BarChart}'s bar, in its tooltip and its label: its category, and its
+   * series where it has a name.
+   */
+  default String chartBar(String category, String series) {
+    return series.isEmpty() ? category : category + ", " + series;
+  }
 }
