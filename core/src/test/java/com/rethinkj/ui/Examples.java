@@ -829,6 +829,50 @@ public final class Examples {
   }
 
   /**
+   * Bands under lines ({@link El#bands}): on the left an area in logical pixels whose translucent
+   * bands meet at fractional x, where a seam or an overlap would show; on the right, in a {@link
+   * El#segmentSpace} stretched over an element that grows with the window, the area between a line
+   * and its zero line, which the line crosses within some bands.
+   */
+  public static El bands() {
+    int ink = 0xFFE5E7EB;
+    int accent = 0xFF60A5FA;
+    float[] xs = {4, 16.3f, 28.7f, 41.1f, 53.45f, 65.9f, 78.2f, 96};
+    float[] ys = {60, 40, 48, 22, 30, 14, 26, 18};
+    List<Band> area = new ArrayList<>();
+    List<Segment> line = new ArrayList<>();
+    for (int i = 0; i + 1 < xs.length; i++) {
+      area.add(new Band(xs[i], ys[i], 76, xs[i + 1], ys[i + 1], 76, 0x6060A5FA));
+      line.add(new Segment(xs[i], ys[i], xs[i + 1], ys[i + 1], 1.5f, accent));
+    }
+    float[] values = {30, 18, 34, 40, 12, 20, 38, 28, 16};
+    List<Band> crossing = new ArrayList<>();
+    List<Segment> trace = new ArrayList<>();
+    trace.add(new Segment(0, 25, 100, 25, 1, ink));
+    for (int i = 0; i + 1 < values.length; i++) {
+      float x1 = i * 12.5f;
+      float x2 = (i + 1) * 12.5f;
+      crossing.add(new Band(x1, values[i], 25, x2, values[i + 1], 25, 0x8034D399));
+      trace.add(new Segment(x1, values[i], x2, values[i + 1], 1.5f, 0xFF34D399));
+    }
+    return row()
+        .wFull()
+        .hFull()
+        .padding(8)
+        .gap(8)
+        .fill(0xFF1B1C1F)
+        .children(
+            el().size(100, 84).radius(8).fill(0xFF26262E).clip().bands(area).segments(line),
+            el().grow(1)
+                .radius(8)
+                .fill(0xFF26262E)
+                .clip()
+                .segmentSpace(100, 50)
+                .bands(crossing)
+                .segments(trace));
+  }
+
+  /**
    * Colored tiles and text behind frosted cards with {@link El#backdropBlur}: one with rounded
    * corners and a translucent fill, one at half opacity, one clipped by a rounded ancestor, and
    * one extending over transparent pixels.

@@ -75,6 +75,9 @@ public final class El {
   private float backdropBlur;
   private Background background;
   private List<Segment> segments = List.of();
+  private List<Band> bands = List.of();
+  private float segmentSpaceWidth;
+  private float segmentSpaceHeight;
   private Measure measure;
   private Text text;
   private float lineHeight; // as a multiple of the font size, 0 when unset; see #lineHeight
@@ -1342,12 +1345,13 @@ public final class El {
   }
 
   /**
-   * Draws straight lines over this element's fill and image, in logical pixels from the top left
-   * corner of its border box, in the order given: the edges of a diagram, the marks of a chart.
-   * They come before its text and children, which lie on top, and are clipped as its children
-   * are, so with {@link #clip} they stay inside its box. They take no presses; what takes a press
-   * is still the element's box. A line along the pixel grid is sharpest with its edges on physical
-   * pixel boundaries: at scale 1, one 1 pixel wide at {@code y = 10.5}, not at 10.
+   * Draws straight lines over this element's fill, image and {@link #bands}, in logical pixels
+   * from the top left corner of its border box or in its {@link #segmentSpace}, in the order
+   * given: the edges of a diagram, the marks of a chart. They come before its text and children,
+   * which lie on top, and are clipped as its children are, so with {@link #clip} they stay inside
+   * its box. They take no presses; what takes a press is still the element's box. A line along the
+   * pixel grid is sharpest with its edges on physical pixel boundaries: at scale 1, one 1 pixel
+   * wide at {@code y = 10.5}, not at 10.
    */
   public El segments(Segment... segments) {
     this.segments = List.of(segments);
@@ -1363,6 +1367,60 @@ public final class El {
   /** The lines this element draws ({@link #segments(Segment...)}); empty without any. */
   public List<Segment> segments() {
     return segments;
+  }
+
+  /**
+   * Fills regions between two straight lines over this element's fill and image and under its
+   * {@link #segments}, in the order given: the area under a chart's line, or stacked areas. As
+   * segments, they are in logical pixels from the top left corner of the border box or in its
+   * {@link #segmentSpace}, are clipped as its children are and take no presses.
+   */
+  public El bands(Band... bands) {
+    this.bands = List.of(bands);
+    return this;
+  }
+
+  /** As {@link #bands(Band...)}, from a list. */
+  public El bands(List<Band> bands) {
+    this.bands = List.copyOf(bands);
+    return this;
+  }
+
+  /** The regions this element fills ({@link #bands(Band...)}); empty without any. */
+  public List<Band> bands() {
+    return bands;
+  }
+
+  /**
+   * Gives the ends of this element's {@link #segments} and the coordinates of its {@link #bands}
+   * in a space {@code width} by {@code height}, stretched over its border box as laid out, so a
+   * chart or a sparkline need not know the element's size. A segment's width stays in logical
+   * pixels. Without it, they are logical pixels.
+   *
+   * @param width the space's width, more than 0
+   * @param height the space's height, more than 0
+   */
+  public El segmentSpace(float width, float height) {
+    if (!(width > 0
+        && width < Float.POSITIVE_INFINITY
+        && height > 0
+        && height < Float.POSITIVE_INFINITY)) {
+      throw new IllegalArgumentException(
+          "A segment space must be larger than 0 and finite, was " + width + "x" + height);
+    }
+    this.segmentSpaceWidth = width;
+    this.segmentSpaceHeight = height;
+    return this;
+  }
+
+  /** The width of the {@link #segmentSpace}; 0 without one. */
+  public float segmentSpaceWidth() {
+    return segmentSpaceWidth;
+  }
+
+  /** The height of the {@link #segmentSpace}; 0 without one. */
+  public float segmentSpaceHeight() {
+    return segmentSpaceHeight;
   }
 
   /** For {@link Animator}: the opacity of the moment while this element springs to its own. */

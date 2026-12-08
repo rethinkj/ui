@@ -11,6 +11,7 @@ import static com.rethinkj.ui.kit.Button.Variant.SECONDARY;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Background;
+import com.rethinkj.ui.Band;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.Drag;
@@ -649,25 +650,24 @@ final class Concepts {
   static El lines() {
     Theme theme = Theme.CURRENT.get();
     // docs:start lines
-    float[] queries = {14, 32, 24, 46, 38, 58}; // per minute, drawn as a line chart
+    float[] queries = {14, 32, 24, 46, 38, 58}; // per minute, drawn as an area chart
+    int line = theme.accent().color();
+    int area = Colors.alpha(line, 0.25f);
+    List<Band> bands = new ArrayList<>();
     List<Segment> segments = new ArrayList<>();
-    segments.add(new Segment(0, 70.5f, 220, 70.5f, 1, theme.border().divider())); // the axis
     for (int minute = 1; minute < queries.length; minute++) {
-      float x1 = 10 + (minute - 1) * 40;
-      float x2 = 10 + minute * 40;
-      segments.add(new Segment(
-          x1,
-          70 - queries[minute - 1],
-          x2,
-          70 - queries[minute],
-          2,
-          theme.accent().color()));
+      float top1 = 64 - queries[minute - 1];
+      float top2 = 64 - queries[minute];
+      bands.add(new Band(minute - 1, top1, 64, minute, top2, 64, area)); // down to the bottom
+      segments.add(new Segment(minute - 1, top1, minute, top2, 2, line));
     }
     El chart = el().key("chart")
         .size(220, 80)
         .radius(theme.radius().medium())
         .fill(theme.surface().raised())
         .clip() // keeps the lines inside the rounded box
+        .segmentSpace(queries.length - 1, 64) // minutes across, queries up, stretched over the box
+        .bands(bands)
         .segments(segments);
     // docs:end lines
     return Frame.of(chart);
