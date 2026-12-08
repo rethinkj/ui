@@ -311,7 +311,7 @@ public final class LineChart {
     El chart =
         col().role("figure").wFull().hFull().minSize(0, 0).gap(theme.space().s());
     Extent extent = Extent.of(series.stream().map(Series::samples).toList());
-    if (!(extent.low <= extent.high)) {
+    if (Double.isNaN(extent.low)) {
       return chart.child(el().grow(1).center().child(Charts.label(theme, texts.noData())));
     }
     if (series.size() > 1) {
@@ -390,7 +390,7 @@ public final class LineChart {
     Theme theme = Theme.CURRENT.get();
     El line = col().role("img").wFull().h(theme.size().controlSmall()).minSize(0, 0);
     Extent extent = Extent.of(List.of(samples));
-    if (!(extent.low <= extent.high)) {
+    if (Double.isNaN(extent.low)) {
       return line;
     }
     line.value(Ticks.plain(samples.last()));
@@ -413,7 +413,7 @@ public final class LineChart {
   private static void crosshair(
       Theme theme, El plot, List<Series> series, Options options, Charts.Scale x, Charts.Scale y) {
     State state = options.state;
-    if (Float.isNaN(state.pointer) || !(state.width > 0)) {
+    if (Float.isNaN(state.pointer) || state.width <= 0) {
       return;
     }
     double share = Math.clamp(state.pointer / state.width, 0.0, 1.0);
@@ -488,7 +488,7 @@ public final class LineChart {
         .fontFeatures("+tnum")
         .color(theme.text().primary());
     float content = TextSizing.natural(title);
-    if (rows.children().size() > 0) {
+    if (!rows.children().isEmpty()) {
       content = Math.max(content, dot + names + values + 2 * theme.space().s());
     }
     float width = content + 2 * (theme.space().m() + theme.size().stroke());
@@ -594,7 +594,26 @@ public final class LineChart {
    * {@link #SECTIONS} points, of each section's run of points between gaps only the first, the
    * lowest, the highest and the last, in their order.
    */
-  record Line(float[] xs, float[] ys, int size) {
+  static final class Line {
+    private final float[] xs;
+    private final float[] ys;
+    private final int size;
+
+    private Line(float[] xs, float[] ys, int size) {
+      this.xs = xs;
+      this.ys = ys;
+      this.size = size;
+    }
+
+    /** The number of points, gaps included. */
+    int size() {
+      return size;
+    }
+
+    /** The points' {@code y}, NaN for a gap; the first {@link #size} count. */
+    float[] ys() {
+      return ys;
+    }
 
     static Line of(Samples samples, Charts.Scale x, Charts.Scale y) {
       int n = samples.size();
@@ -611,7 +630,7 @@ public final class LineChart {
       for (int i = 0; i <= n; i++) {
         boolean end = i == n;
         boolean finite = !end && Double.isFinite(samples.y(i));
-        int now = end || !thin ? -1 : (int) Math.min(SECTIONS - 1, x.at(samples.x(i)) * SECTIONS);
+        int now = end || !thin ? -1 : (int) Math.min(SECTIONS - 1.0, x.at(samples.x(i)) * SECTIONS);
         if (!thin) {
           if (end) {
             break;
