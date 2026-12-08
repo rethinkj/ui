@@ -63,6 +63,8 @@ final class ReferenceCpuRenderer {
         image(scene, i, frame, width, height, scale, blends);
       } else if (kind == Scene.LINE) {
         line(scene, i, frame, width, height, scale, blends);
+      } else if (kind == Scene.BAND) {
+        band(scene, i, frame, width, height, scale, blends);
       } else if (kind == Scene.SQUIGGLE) {
         squiggle(scene, i, frame, width, height, scale, blends);
       } else if (kind == Scene.BLUR) {
@@ -448,6 +450,50 @@ final class ReferenceCpuRenderer {
           coverage *= clipCoverage(scene, clip, x, y, scale);
         }
         if (coverage <= 0) {
+          continue;
+        }
+        int at = (py * width + px) * 4;
+        double alpha = scene.get(i, Scene.COLOR + 12) * coverage;
+        if (blends != null) {
+          blends.blend(frame, at, alpha);
+        }
+        for (int c = 0; c < 4; c++) {
+          double source = scene.get(i, Scene.COLOR + c * 4) * coverage;
+          frame[at + c] = (float) (source + frame[at + c] * (1 - alpha));
+        }
+      }
+    }
+  }
+
+  /** Draws a band between two lines: plain loop over every pixel of its columns. */
+  private static void band(
+      Scene scene, int i, float[] frame, int width, int height, double scale, Blends blends) {
+    float x1 = scene.get(i, Scene.X);
+    float x2 = scene.get(i, Scene.X2);
+    double top1 = scene.get(i, Scene.Y);
+    double top2 = scene.get(i, Scene.Y2);
+    double bottom1 = scene.get(i, Scene.BOTTOM1);
+    double bottom2 = scene.get(i, Scene.BOTTOM2);
+    float left = x1 * (float) scale;
+    float right = x2 * (float) scale;
+    int clip = scene.clipOf(i);
+    for (int py = 0; py < height; py++) {
+      for (int px = 0; px < width; px++) {
+        if (!(px + 0.5f >= left && px + 0.5f < right)) {
+          continue;
+        }
+        double x = (px + 0.5) / scale;
+        double y = (py + 0.5) / scale;
+        // From the nearer end, so a far end costs no precision near the other.
+        boolean near = x - x1 <= x2 - x;
+        double t = Math.clamp((near ? x - x1 : x2 - x) / (x2 - (double) x1), 0, 1);
+        double a = near ? top1 + (top2 - top1) * t : top2 + (top1 - top2) * t;
+        double b = near ? bottom1 + (bottom2 - bottom1) * t : bottom2 + (bottom1 - bottom2) * t;
+        double coverage = coverage(y - Math.max(a, b), scale) - coverage(y - Math.min(a, b), scale);
+        if (clip != 0) {
+          coverage *= clipCoverage(scene, clip, x, y, scale);
+        }
+        if (Double.isNaN(coverage) || coverage <= 0) {
           continue;
         }
         int at = (py * width + px) * 4;

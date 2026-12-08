@@ -68,6 +68,7 @@ public final class CpuRenderer {
         case Scene.SHADOW -> shadow(scene, i, frame, width, height, scale, blends, scratch);
         case Scene.IMAGE -> image(scene, i, frame, width, height, scale, blends, scratch);
         case Scene.LINE -> line(scene, i, frame, width, height, scale, blends);
+        case Scene.BAND -> band(scene, i, frame, width, height, scale, blends);
         case Scene.SQUIGGLE -> squiggle(scene, i, frame, width, height, scale, blends, scratch);
         case Scene.BLUR -> blur(scene, i, frame, width, height, scale, scratch);
         case Scene.STOPS, Scene.SHADER -> {} // drawn with the gradient before them, or GPU only
@@ -834,6 +835,76 @@ public final class CpuRenderer {
           cover *= bounds.clipWhole ? 1 : clip.coverage(x, y, scale);
         }
         if (cover <= 0) {
+          continue;
+        }
+        blend(
+            frame,
+            (py * width + px) * 4,
+            color[0] * cover,
+            color[1] * cover,
+            color[2] * cover,
+            color[3] * cover,
+            blends);
+      }
+    }
+  }
+
+  /**
+   * Draws a band between two lines over the pixel columns whose centers lie in {@code [x1, x2)},
+   * each pixel covered as far as its height at the column's center lies between the lines.
+   */
+  private static void band(
+      Scene scene, int i, float[] frame, int width, int height, double scale, Blends blends) {
+    float x1 = scene.get(i, Scene.X);
+    float x2 = scene.get(i, Scene.X2);
+    double top1 = scene.get(i, Scene.Y);
+    double top2 = scene.get(i, Scene.Y2);
+    double bottom1 = scene.get(i, Scene.BOTTOM1);
+    double bottom2 = scene.get(i, Scene.BOTTOM2);
+    if (x2 <= x1) {
+      return;
+    }
+    // Within the image and a pixel beyond, so that a far end costs the box no precision.
+    double left = Math.max(x1, -1 / scale);
+    double right = Math.min(x2, (width + 1) / scale);
+    double highest = Math.min(Math.min(top1, top2), Math.min(bottom1, bottom2));
+    double lowest = Math.max(Math.max(top1, top2), Math.max(bottom1, bottom2));
+    double high = Math.max(highest, -1 / scale);
+    double low = Math.min(lowest, (height + 1) / scale);
+    Box shape = new Box(
+        (left + right) / 2,
+        (high + low) / 2,
+        (right - left) / 2,
+        (low - high) / 2,
+        null,
+        null,
+        null);
+    Box clip = Box.clip(scene, scene.clipOf(i));
+    Bounds bounds = bounds(shape, clip, scale, width, height);
+    if (bounds == null) {
+      return;
+    }
+    // The column's bounds in physical pixels as 32-bit products, as the GPU computes them.
+    float from = x1 * (float) scale;
+    float to = x2 * (float) scale;
+    double[] color = color(scene, i, Scene.COLOR);
+    for (int py = bounds.top; py < bounds.bottom; py++) {
+      double y = (py + 0.5) / scale;
+      for (int px = bounds.left; px < bounds.right; px++) {
+        if (!(px + 0.5f >= from && px + 0.5f < to)) {
+          continue;
+        }
+        double x = (px + 0.5) / scale;
+        // From the nearer end, so a far end costs no precision near the other.
+        boolean near = x - x1 <= x2 - x;
+        double t = Math.clamp((near ? x - x1 : x2 - x) / (x2 - (double) x1), 0, 1);
+        double a = near ? top1 + (top2 - top1) * t : top2 + (top1 - top2) * t;
+        double b = near ? bottom1 + (bottom2 - bottom1) * t : bottom2 + (bottom1 - bottom2) * t;
+        double cover = coverage(y - Math.max(a, b), scale) - coverage(y - Math.min(a, b), scale);
+        if (clip != null) {
+          cover *= bounds.clipWhole ? 1 : clip.coverage(x, y, scale);
+        }
+        if (Double.isNaN(cover) || cover <= 0) { // NaN where lines far beyond a float meet
           continue;
         }
         blend(

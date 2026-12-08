@@ -1,0 +1,6 @@
+# A crosshair follows the pointer over a plot, at 88,48 inside it.
+size 280 140 scale 2
+frame
+move 100,60
+frame
+snap crosshair

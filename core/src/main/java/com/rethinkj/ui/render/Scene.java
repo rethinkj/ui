@@ -1,6 +1,7 @@
 package com.rethinkj.ui.render;
 
 import com.rethinkj.ui.Background;
+import com.rethinkj.ui.Band;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Image;
@@ -31,14 +32,15 @@ import java.util.Map;
  * reads this format. All numbers are 32 bits wide, in the byte order of the machine, and all
  * positions are window coordinates in logical pixels, x to the right and y down.
  *
- * <p>An instance is {@link #STRIDE} bytes, twenty-four 4-byte slots, and is one of eleven kinds,
+ * <p>An instance is {@link #STRIDE} bytes, twenty-four 4-byte slots, and is one of twelve kinds,
  * told apart by the u32 at {@link #KIND}: a rounded rectangle ({@link #RECT}, 0), a glyph ({@link
  * #GLYPH}, 1), a shadow ({@link #SHADOW}, 2), an image ({@link #IMAGE}, 3), a line segment ({@link
  * #LINE}, 4), a squiggly underline ({@link #SQUIGGLE}, 5), a color glyph ({@link #COLOR_GLYPH}, 6),
  * a rounded rectangle with a gradient ({@link #GRADIENT}, 7), that gradient's stops ({@link
  * #STOPS}, 8), a rounded rectangle whose fill is drawn by a custom {@link Shader} on the GPU
- * ({@link #SHADER}, 9) or a backdrop blur ({@link #BLUR}, 10). All kinds share one ordered list, so
- * boxes, text, shadows, images, lines, squiggles and blurs overlap in the order of the tree. The
+ * ({@link #SHADER}, 9), a backdrop blur ({@link #BLUR}, 10) or a band between two lines ({@link
+ * #BAND}, 11). All kinds share one ordered list, so boxes, text, shadows, images, lines, bands,
+ * squiggles and blurs overlap in the order of the tree. The
  * byte offsets are the constants below. A rounded rectangle with a fill and a border:
  *
  * <pre>
@@ -371,6 +373,47 @@ import java.util.Map;
  * middle; from a pixel wide on, the second term is 0 and its edges are a rectangle's. Renderers
  * draw it over the box around its ends grown by half its width and a physical pixel.
  *
+ * <p>A band between two lines ({@link El#bands}): from {@code x1} to {@code x2}, what lies
+ * between the line from {@code x1, top1} to {@code x2, top2} and the one from {@code x1, bottom1}
+ * to {@code x2, bottom2}, whichever is above.
+ *
+ * <pre>
+ *  0  x1           f32   left end
+ *  4  top1         f32   one line's y at x1
+ *  8  x2           f32   right end, more than x1
+ * 12  top2         f32   that line's y at x2
+ * 16  bottom1      f32   the other line's y at x1
+ * 20  bottom2      f32   and at x2
+ * 24  clip         u32   as for a rectangle
+ * 28  kind         u32   11, BAND
+ * 32  color       f32 x 4   r, g, b, a
+ * 48  unused       f32 x 12  0
+ * </pre>
+ *
+ * <p>As WGSL it is read as an {@code Instance}, {@code x1, top1, x2, top2} in {@code rect} and
+ * the bottoms in {@code shape}. A pixel column belongs to it when {@code x1 * scale <= c < x2 *
+ * scale}, with {@code c} the column's center in physical pixels and the products in 32-bit
+ * floats, so that bands sharing an x meet without a seam or an overlap in every renderer. For a
+ * pixel of such a column whose center is {@code p}, with {@code coverage(t) = clamp(0.5 - t
+ * scale, 0, 1)}:
+ *
+ * <pre>
+ * when p.x - x1 &lt;= x2 - p.x, from x1:
+ * t        = clamp((p.x - x1) / (x2 - x1), 0, 1)
+ * a        = top1 + (top2 - top1) t
+ * b        = bottom1 + (bottom2 - bottom1) t
+ * otherwise the same from x2, so that a far end costs no precision near the other:
+ * t        = clamp((x2 - p.x) / (x2 - x1), 0, 1)
+ * a        = top2 + (top1 - top2) t
+ * b        = bottom2 + (bottom1 - bottom2) t
+ * coverage = (coverage(p.y - max(a, b)) - coverage(p.y - min(a, b))) * clip coverage
+ * output   = color * coverage, blended as a rectangle's fill
+ * </pre>
+ *
+ * <p>That is how much of the pixel's height at the column's center lies between the lines, so the
+ * top and bottom edges are smoothed and the sides are not. Renderers draw it over the box from
+ * {@code x1} to {@code x2} and between its highest and lowest y, grown by a physical pixel.
+ *
  * <p>A squiggly underline ({@link com.rethinkj.ui.Spans#squiggle}): a sine wave along {@code x}
  * between {@code x} and {@code x + width}, centered at {@code y}, antialiased by distance to the
  * curve.
@@ -575,9 +618,10 @@ import java.util.Map;
  * shadows nor its fill), followed by its shadows, the last of them first, so that the first lies
  * on top, as in CSS; all with the element's clip and opacity.
  *
- * <p>An element's line segments come after its rectangle and its image and before its text and
- * children, in their order, from its border box as drawn, so they move with its snapped edges;
- * with the clip it gives its children and its opacity. The ends are not snapped.
+ * <p>An element's bands and then its line segments come after its rectangle and its image and
+ * before its text and children, in their order, from its border box as drawn, so they move with
+ * its snapped edges, and in its segment space stretched over that box; with the clip it gives its
+ * children and its opacity. The ends are not snapped.
  *
  * <p>A scene built for a scale ({@link #of(El, float)}) puts the boxes at rest on the physical
  * pixel grid: each edge of a border box at {@code round(x * scale)} physical pixels, halves up;
@@ -646,6 +690,8 @@ public final class Scene {
   public static final int SHADER = 9;
   /** The {@link #KIND} of a backdrop blur ({@link El#backdropBlur}). */
   public static final int BLUR = 10;
+  /** The {@link #KIND} of a band between two lines ({@link El#bands}). */
+  public static final int BAND = 11;
 
   /** Largest physical standard deviation of a {@link #BLUR}, in physical pixels. */
   static final float MAX_BLUR_SIGMA = 64;
@@ -688,6 +734,10 @@ public final class Scene {
   public static final int X2 = 8;
   public static final int Y2 = 12;
   public static final int LINE_WIDTH = 16;
+
+  // The slots of a band that differ from a line segment's: the other line's ends.
+  public static final int BOTTOM1 = 16;
+  public static final int BOTTOM2 = 20;
 
   // The slots of an image that differ from a rectangle's.
   public static final int IMAGE_SIZE = 16;
@@ -1166,8 +1216,11 @@ public final class Scene {
       inner = clip(left, top, left + width, top + height, radii, clip);
     }
     if (inner >= 0) { // else everything below is clipped away
+      for (Band band : el.bands()) {
+        band(band, el, left, top, width, height, opacity, inner);
+      }
       for (Segment segment : el.segments()) {
-        segment(segment, left, top, opacity, inner);
+        segment(segment, el, left, top, width, height, opacity, inner);
       }
       float content = contentBehind(el, opacity, behind);
       int contentColor = contentBehindColor(el, opacity, behindColor);
@@ -1330,6 +1383,11 @@ public final class Scene {
           scalePoint(offset, X2, Y2, cx, cy, k);
           scaleFloat(offset, LINE_WIDTH, k);
         }
+        case BAND -> {
+          scalePoint(offset, X, Y, cx, cy, k);
+          scalePoint(offset, X2, Y2, cx, cy, k);
+          scalePoint(offset, BOTTOM1, BOTTOM2, cy, cy, k); // both are y
+        }
         case SQUIGGLE -> {
           scalePoint(offset, X, Y, cx, cy, k);
           scaleFloat(offset, WIDTH, k);
@@ -1405,11 +1463,19 @@ public final class Scene {
    * A line of an element from its border box's top left corner at {@code left, top}, unless it is
    * transparent or lies outside its clip.
    */
-  private void segment(Segment segment, float left, float top, float opacity, int clip) {
-    float x1 = left + segment.x1();
-    float y1 = top + segment.y1();
-    float x2 = left + segment.x2();
-    float y2 = top + segment.y2();
+  private void segment(
+      Segment segment,
+      El el,
+      float left,
+      float top,
+      float width,
+      float height,
+      float opacity,
+      int clip) {
+    float x1 = left + stretch(segment.x1(), width, el.segmentSpaceWidth());
+    float y1 = top + stretch(segment.y1(), height, el.segmentSpaceHeight());
+    float x2 = left + stretch(segment.x2(), width, el.segmentSpaceWidth());
+    float y2 = top + stretch(segment.y2(), height, el.segmentSpaceHeight());
     // What the renderers draw: half the width and a pixel beyond the ends, under 2 logical
     // pixels at scales from 0.5.
     float reach = segment.width() / 2 + 2;
@@ -1432,6 +1498,57 @@ public final class Scene {
     data.set(ValueLayout.JAVA_INT, offset + CLIP, clip);
     data.set(ValueLayout.JAVA_INT, offset + KIND, LINE);
     color(offset + COLOR, segment.color(), opacity);
+    for (int slot = COLOR + 16; slot < STRIDE; slot += 4) {
+      put(offset + slot, 0);
+    }
+    count++;
+  }
+
+  /**
+   * A coordinate of a {@link El#segmentSpace} {@code space} wide stretched over {@code size}
+   * logical pixels, or the coordinate itself without a space; in doubles, so that what meets in
+   * the space meets on the screen.
+   */
+  private static float stretch(float value, float size, float space) {
+    return space > 0 ? (float) ((double) value * size / space) : value;
+  }
+
+  private void band(
+      Band band, El el, float left, float top, float width, float height, float opacity, int clip) {
+    float x1 = left + stretch(band.x1(), width, el.segmentSpaceWidth());
+    float x2 = left + stretch(band.x2(), width, el.segmentSpaceWidth());
+    float top1 = top + stretch(band.top1(), height, el.segmentSpaceHeight());
+    float top2 = top + stretch(band.top2(), height, el.segmentSpaceHeight());
+    float bottom1 = top + stretch(band.bottom1(), height, el.segmentSpaceHeight());
+    float bottom2 = top + stretch(band.bottom2(), height, el.segmentSpaceHeight());
+    float clipX = clipGet(clip, X);
+    float clipY = clipGet(clip, Y);
+    // A smoothed edge and a clip's reach a physical pixel, under 2 logical pixels from scale 0.5.
+    if (band.color() >>> 24 == 0
+        || !(x2 > x1)
+        || !(Float.isFinite(x1)
+            && Float.isFinite(x2)
+            && Float.isFinite(top1)
+            && Float.isFinite(top2)
+            && Float.isFinite(bottom1)
+            && Float.isFinite(bottom2)) // stretched beyond a float
+        || x1 - 2 >= clipX + clipGet(clip, WIDTH)
+        || x2 + 2 <= clipX
+        || Math.min(Math.min(top1, top2), Math.min(bottom1, bottom2)) - 2
+            >= clipY + clipGet(clip, HEIGHT)
+        || Math.max(Math.max(top1, top2), Math.max(bottom1, bottom2)) + 2 <= clipY) {
+      return;
+    }
+    long offset = next();
+    put(offset + X, x1);
+    put(offset + Y, top1);
+    put(offset + X2, x2);
+    put(offset + Y2, top2);
+    put(offset + BOTTOM1, bottom1);
+    put(offset + BOTTOM2, bottom2);
+    data.set(ValueLayout.JAVA_INT, offset + CLIP, clip);
+    data.set(ValueLayout.JAVA_INT, offset + KIND, BAND);
+    color(offset + COLOR, band.color(), opacity);
     for (int slot = COLOR + 16; slot < STRIDE; slot += 4) {
       put(offset + slot, 0);
     }

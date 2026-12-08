@@ -21,6 +21,14 @@ class HeadlessTest {
   }
 
   @Test
+  void rendersBandsAndASegmentSpaceThatStretchesWithItsElement() {
+    Headless.Frame frame = Headless.render(Examples.bands(), 240, 100, 1);
+    Golden.assertMatches("bands", frame.pixels(), frame.tree());
+    Headless.Frame wide = Headless.render(Examples.bands(), 320, 100, 1);
+    Golden.assertMatches("bands-wide", wide.pixels(), wide.tree());
+  }
+
+  @Test
   void rendersBackdropBlur() {
     TextLibraries.assumeLoaded();
     Headless.Frame frame =

@@ -75,6 +75,9 @@ public final class El {
   private float backdropBlur;
   private Background background;
   private List<Segment> segments = List.of();
+  private List<Band> bands = List.of();
+  private float segmentSpaceWidth;
+  private float segmentSpaceHeight;
   private Measure measure;
   private Text text;
   private float lineHeight; // as a multiple of the font size, 0 when unset; see #lineHeight
@@ -217,7 +220,10 @@ public final class El {
   private static final FieldPart RAIL_PART = new FieldPart(PartKind.RAIL, "rail");
   private static final FieldPart GUTTER_PART = new FieldPart(PartKind.GUTTER, "gutter");
 
-  /** Told a position in logical pixels of the window, as {@link #onSecondaryPress} is. */
+  /**
+   * Told a point in logical pixels: of the window for {@link #onSecondaryPress}, of the element's
+   * border box for {@link #onPointerMove}.
+   */
   @FunctionalInterface
   public interface PointHandler {
     void accept(float x, float y);
@@ -644,6 +650,7 @@ public final class El {
     Runnable onHoverFor;
     double hoverDelay;
     Consumer<Boolean> onHover;
+    PointHandler onPointerMove;
     TextPointerHandler onTextPointerMove;
     TextPointerHandler onTextHoverFor;
     double textHoverDelay;
@@ -675,6 +682,7 @@ public final class El {
       copy.onFocusIn = handlers.onFocusIn;
       copy.onEdit = handlers.onEdit;
       copy.onHover = handlers.onHover;
+      copy.onPointerMove = handlers.onPointerMove;
       copy.onTextPointerMove = handlers.onTextPointerMove;
       copy.onTextHoverFor = handlers.onTextHoverFor;
       return copy;
@@ -701,6 +709,7 @@ public final class El {
           && onFocusIn == a.onFocusIn
           && onEdit == a.onEdit
           && onHover == a.onHover
+          && onPointerMove == a.onPointerMove
           && onTextPointerMove == a.onTextPointerMove
           && onTextHoverFor == a.onTextHoverFor;
     }
@@ -1336,12 +1345,13 @@ public final class El {
   }
 
   /**
-   * Draws straight lines over this element's fill and image, in logical pixels from the top left
-   * corner of its border box, in the order given: the edges of a diagram, the marks of a chart.
-   * They come before its text and children, which lie on top, and are clipped as its children
-   * are, so with {@link #clip} they stay inside its box. They take no presses; what takes a press
-   * is still the element's box. A line along the pixel grid is sharpest with its edges on physical
-   * pixel boundaries: at scale 1, one 1 pixel wide at {@code y = 10.5}, not at 10.
+   * Draws straight lines over this element's fill, image and {@link #bands}, in logical pixels
+   * from the top left corner of its border box or in its {@link #segmentSpace}, in the order
+   * given: the edges of a diagram, the marks of a chart. They come before its text and children,
+   * which lie on top, and are clipped as its children are, so with {@link #clip} they stay inside
+   * its box. They take no presses; what takes a press is still the element's box. A line along the
+   * pixel grid is sharpest with its edges on physical pixel boundaries: at scale 1, one 1 pixel
+   * wide at {@code y = 10.5}, not at 10.
    */
   public El segments(Segment... segments) {
     this.segments = List.of(segments);
@@ -1357,6 +1367,60 @@ public final class El {
   /** The lines this element draws ({@link #segments(Segment...)}); empty without any. */
   public List<Segment> segments() {
     return segments;
+  }
+
+  /**
+   * Fills regions between two straight lines over this element's fill and image and under its
+   * {@link #segments}, in the order given: the area under a chart's line, or stacked areas. As
+   * segments, they are in logical pixels from the top left corner of the border box or in its
+   * {@link #segmentSpace}, are clipped as its children are and take no presses.
+   */
+  public El bands(Band... bands) {
+    this.bands = List.of(bands);
+    return this;
+  }
+
+  /** As {@link #bands(Band...)}, from a list. */
+  public El bands(List<Band> bands) {
+    this.bands = List.copyOf(bands);
+    return this;
+  }
+
+  /** The regions this element fills ({@link #bands(Band...)}); empty without any. */
+  public List<Band> bands() {
+    return bands;
+  }
+
+  /**
+   * Gives the ends of this element's {@link #segments} and the coordinates of its {@link #bands}
+   * in a space {@code width} by {@code height}, stretched over its border box as laid out, so a
+   * chart or a sparkline need not know the element's size. A segment's width stays in logical
+   * pixels. Without it, they are logical pixels.
+   *
+   * @param width the space's width, more than 0
+   * @param height the space's height, more than 0
+   */
+  public El segmentSpace(float width, float height) {
+    if (!(width > 0
+        && width < Float.POSITIVE_INFINITY
+        && height > 0
+        && height < Float.POSITIVE_INFINITY)) {
+      throw new IllegalArgumentException(
+          "A segment space must be larger than 0 and finite, was " + width + "x" + height);
+    }
+    this.segmentSpaceWidth = width;
+    this.segmentSpaceHeight = height;
+    return this;
+  }
+
+  /** The width of the {@link #segmentSpace}; 0 without one. */
+  public float segmentSpaceWidth() {
+    return segmentSpaceWidth;
+  }
+
+  /** The height of the {@link #segmentSpace}; 0 without one. */
+  public float segmentSpaceHeight() {
+    return segmentSpaceHeight;
   }
 
   /** For {@link Animator}: the opacity of the moment while this element springs to its own. */
@@ -4542,6 +4606,26 @@ public final class El {
   }
 
   /**
+   * Runs {@code handler} in {@link App#frame}, which then builds the view again, whenever the point
+   * under the pointer changes while the pointer is over this element or an element inside it, as
+   * when the pointer moves or the element moves under it; told that point in logical pixels from
+   * the top left of this element's border box, and once {@code (NaN, NaN)} when the pointer leaves
+   * the element or the element leaves the tree under it. It works in the rows of a virtual list ({@link #rows}) as anywhere else. While a
+   * press or a drag holds the pointer, as in dragging or selecting text, it waits and reports where
+   * the pointer is after release, as {@link #onTextPointerMove} does. It runs after the frame's
+   * other handlers of input: a press handler sees the point of the frame before, and one that needs
+   * where the press is takes it from {@link #onPress(PressAtHandler)}. Moving over elements without
+   * such a handler builds nothing.
+   *
+   * @param handler told the point, or {@code NaN} for both once the pointer leaves, or null for
+   *     none
+   */
+  public El onPointerMove(PointHandler handler) {
+    handlers().onPointerMove = handler;
+    return this;
+  }
+
+  /**
    * The UTF-16 offset into the string of a laid-out {@link #multiline} field under the point
    * {@code (x, y)}, in logical pixels from the top left of this element's border box; -1 before
    * layout, outside the field's content box (including its gutter, padding and border), past the
@@ -5286,6 +5370,10 @@ public final class El {
 
   Consumer<Boolean> onHover() {
     return handlers == null ? null : handlers.onHover;
+  }
+
+  PointHandler onPointerMove() {
+    return handlers == null ? null : handlers.onPointerMove;
   }
 
   TextPointerHandler onTextPointerMove() {

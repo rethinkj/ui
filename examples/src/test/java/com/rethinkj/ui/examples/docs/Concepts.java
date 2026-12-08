@@ -11,6 +11,7 @@ import static com.rethinkj.ui.kit.Button.Variant.SECONDARY;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Background;
+import com.rethinkj.ui.Band;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.Drag;
@@ -50,6 +51,8 @@ final class Concepts {
   boolean open;
   boolean menu;
   float knob;
+  float pointerX = Float.NaN; // where the pointer is on the plot, NaN while it is elsewhere
+  float pointerY = Float.NaN;
   String name = "orders";
   final FieldState query = new FieldState();
   String sql = "SELECT *\nFROM orders\nLIMIT 20;";
@@ -220,6 +223,31 @@ final class Concepts {
     }
   }
   // docs:end drag-handlers
+
+  static El pointer(Concepts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start pointer-move
+    El plot = el().key("plot")
+        .size(240, 100)
+        .radius(theme.radius().medium())
+        .fill(theme.surface().raised())
+        .onPointerMove(state::point);
+    if (!Float.isNaN(state.pointerX)) { // a crosshair while the pointer is on the plot
+      plot.child(
+              el().absolute(state.pointerX, 0).w(1).hFull().fill(theme.accent().edge()))
+          .child(
+              el().absolute(0, state.pointerY).wFull().h(1).fill(theme.accent().edge()));
+    }
+    // docs:end pointer-move
+    return Frame.of(plot);
+  }
+
+  // docs:start pointer-move-handlers
+  void point(float x, float y) { // NaN for both once the pointer leaves
+    pointerX = x;
+    pointerY = y;
+  }
+  // docs:end pointer-move-handlers
 
   static El states(Concepts state) {
     Theme theme = Theme.CURRENT.get();
@@ -622,25 +650,24 @@ final class Concepts {
   static El lines() {
     Theme theme = Theme.CURRENT.get();
     // docs:start lines
-    float[] queries = {14, 32, 24, 46, 38, 58}; // per minute, drawn as a line chart
+    float[] queries = {14, 32, 24, 46, 38, 58}; // per minute, drawn as an area chart
+    int line = theme.accent().color();
+    int area = Colors.alpha(line, 0.25f);
+    List<Band> bands = new ArrayList<>();
     List<Segment> segments = new ArrayList<>();
-    segments.add(new Segment(0, 70.5f, 220, 70.5f, 1, theme.border().divider())); // the axis
     for (int minute = 1; minute < queries.length; minute++) {
-      float x1 = 10 + (minute - 1) * 40;
-      float x2 = 10 + minute * 40;
-      segments.add(new Segment(
-          x1,
-          70 - queries[minute - 1],
-          x2,
-          70 - queries[minute],
-          2,
-          theme.accent().color()));
+      float top1 = 64 - queries[minute - 1];
+      float top2 = 64 - queries[minute];
+      bands.add(new Band(minute - 1, top1, 64, minute, top2, 64, area)); // down to the bottom
+      segments.add(new Segment(minute - 1, top1, minute, top2, 2, line));
     }
     El chart = el().key("chart")
         .size(220, 80)
         .radius(theme.radius().medium())
         .fill(theme.surface().raised())
         .clip() // keeps the lines inside the rounded box
+        .segmentSpace(queries.length - 1, 64) // minutes across, queries up, stretched over the box
+        .bands(bands)
         .segments(segments);
     // docs:end lines
     return Frame.of(chart);

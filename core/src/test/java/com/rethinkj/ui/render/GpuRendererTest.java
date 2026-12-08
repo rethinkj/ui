@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Background;
+import com.rethinkj.ui.Band;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Examples;
@@ -165,6 +166,18 @@ class GpuRendererTest {
     cases.add(view("shader-backgrounds", shaderBackgrounds(), 220, 96, 1.25f));
     cases.add(text("backdrop-blur", Examples.backdropBlur(), 300, 160, 1.5f));
     cases.add(view("lines", Examples.lines(), 240, 120, s));
+    cases.add(view("bands", Examples.bands(), 240, 100, s));
+    // Bands with an end a billion pixels out, and one whose left edge is a column's center.
+    cases.add(view(
+        "bands-far",
+        el().size(40, 20)
+            .bands(
+                new Band(-1e20f, 2, 6, 40, 2, 6, 0x80E5E7EB),
+                new Band(-1e9f, -1e9f, 20, 12, 12, 20, 0xFF60A5FA),
+                new Band(1f / 3, 10, 18, Math.nextUp(1f / 3), 16, 18, 0xFFF97316)),
+        40,
+        20,
+        s));
     // A line from a billion pixels out, as an edge of a diagram zoomed far in.
     cases.add(view(
         "lines-far",
@@ -714,15 +727,18 @@ class GpuRendererTest {
         continue;
       }
       boolean line = kind == Scene.LINE;
+      boolean band = kind == Scene.BAND;
       boolean squiggle = kind == Scene.SQUIGGLE;
       if (line
           ? s.get(i, Scene.LINE_WIDTH) <= 0
-          : squiggle
-              ? !(s.get(i, Scene.WIDTH) > 0
-                  && s.get(i, Scene.AMPLITUDE) >= 0
-                  && s.get(i, Scene.WAVELENGTH) > 0
-                  && s.get(i, Scene.STROKE) > 0)
-              : !(s.get(i, Scene.WIDTH) > 0 && s.get(i, Scene.HEIGHT) > 0)) {
+          : band
+              ? s.get(i, Scene.X2) <= s.get(i, Scene.X)
+              : squiggle
+                  ? !(s.get(i, Scene.WIDTH) > 0
+                      && s.get(i, Scene.AMPLITUDE) >= 0
+                      && s.get(i, Scene.WAVELENGTH) > 0
+                      && s.get(i, Scene.STROKE) > 0)
+                  : !(s.get(i, Scene.WIDTH) > 0 && s.get(i, Scene.HEIGHT) > 0)) {
         continue;
       }
       int clip = s.clipOf(i);
@@ -757,7 +773,16 @@ class GpuRendererTest {
         double top;
         double right;
         double bottom;
-        if (squiggle) {
+        if (band) {
+          left = x;
+          right = s.get(i, Scene.X2);
+          top = Math.min(
+              Math.min(y, s.get(i, Scene.Y2)),
+              Math.min(s.get(i, Scene.BOTTOM1), s.get(i, Scene.BOTTOM2)));
+          bottom = Math.max(
+              Math.max(y, s.get(i, Scene.Y2)),
+              Math.max(s.get(i, Scene.BOTTOM1), s.get(i, Scene.BOTTOM2)));
+        } else if (squiggle) {
           double reach = s.get(i, Scene.AMPLITUDE) + s.get(i, Scene.STROKE) / 2.0;
           left = x;
           top = y - reach;
