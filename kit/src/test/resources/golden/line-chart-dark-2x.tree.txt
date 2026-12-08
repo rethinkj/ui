@@ -35,12 +35,12 @@ el 0,0 560x360
           el 338,69 114x31
             el 338,69 114x15
               el 338,73 8x8
-              text "Connections" 350,69 71x15
-              text "76.5" 425,69 27x15
+              text "Connections" 350,69 72x15
+              text "76.5" 426,69 26x15
             el 338,86 114x14
               el 338,89 8x8
-              text "Change" 350,86 79x14
-              text "6.3" 433,86 19x14
+              text "Change" 350,86 80x14
+              text "6.3" 434,86 18x14
     el 12,238 510x14
       el 12,238 31x14
       el #x-values 43,238 479x14

@@ -137,7 +137,7 @@ public final class LineChart {
         throw new IllegalArgumentException(
             "x must not be less than the last point's: " + x + " after " + x(size - 1));
       }
-      int at = (start + size) % xs.length;
+      int at = (int) (((long) start + size) % xs.length);
       xs[at] = x;
       ys[at] = y;
       if (size < xs.length) {
@@ -169,7 +169,7 @@ public final class LineChart {
 
     private int at(int index) {
       Objects.checkIndex(index, size);
-      return (start + index) % xs.length;
+      return (int) (((long) start + index) % xs.length);
     }
 
     /** The index of the point whose {@code x} is nearest {@code x}, the earlier on a tie. */
@@ -233,7 +233,7 @@ public final class LineChart {
   /** How a {@link LineChart} writes its values and what it draws besides its lines. */
   public static final class Options {
     private DoubleFunction<String> format = Ticks::plain;
-    private DoubleFunction<String> formatX = Ticks::plain;
+    private DoubleFunction<String> formatX = LineChart::whole;
     private Ticks range;
     private boolean area;
     private State state;
@@ -251,7 +251,8 @@ public final class LineChart {
 
     /**
      * Writes the {@code x} of the samples, on the x axis and in the crosshair's panel, such as a
-     * time of day from epoch milliseconds; plain numbers by default.
+     * time of day from epoch milliseconds; plain numbers by default, whole ones with all their
+     * digits, such as epoch milliseconds.
      */
     public Options formatX(DoubleFunction<String> format) {
       this.formatX = Objects.requireNonNull(format, "format");
@@ -318,9 +319,8 @@ public final class LineChart {
     }
 
     Ticks ys = options.range != null ? options.range : Ticks.nice(extent.low, extent.high);
-    Ticks xs = extent.first < extent.last
-        ? Ticks.within(extent.first, extent.last)
-        : Ticks.nice(extent.first, extent.last);
+    Ticks xs =
+        extent.first < extent.last ? Ticks.within(extent.first, extent.last) : around(extent.first);
     Charts.Scale y = new Charts.Scale(ys.min(), ys.max());
     Charts.Scale x = new Charts.Scale(xs.min(), xs.max());
     double zero = y.at(Math.clamp(0, ys.min(), ys.max()));
@@ -417,7 +417,7 @@ public final class LineChart {
       return;
     }
     double share = Math.clamp(state.pointer / state.width, 0.0, 1.0);
-    double target = x.min() + share * (x.max() / 2 - x.min() / 2) * 2;
+    double target = x.along(share);
     double at = Double.NaN;
     for (Series s : series) {
       if (s.samples.size() > 0) {
@@ -433,12 +433,23 @@ public final class LineChart {
     Theme.TextStyle small = theme.type().small();
     El rows = col().gap(theme.space().xs());
     float dot = theme.space().m();
+    float names = 0;
+    float values = 0;
     for (int i = 0; i < series.size(); i++) {
       Samples samples = series.get(i).samples;
       if (samples.size() == 0) {
         continue;
       }
       int index = samples.nearest(at);
+      // of several samples at this x, the last finite one, where the line arrives
+      while (index + 1 < samples.size() && samples.x(index + 1) == samples.x(index)) {
+        index++;
+      }
+      while (index > 0
+          && !Double.isFinite(samples.y(index))
+          && samples.x(index - 1) == samples.x(index)) {
+        index--;
+      }
       double value = samples.y(index);
       if (samples.x(index) != at || !Double.isFinite(value)) {
         continue;
@@ -455,18 +466,32 @@ public final class LineChart {
       place.marginLeft = Len.px(-dot / 2);
       place.marginTop = Len.px(-dot / 2);
       plot.child(mark);
+      El name = Charts.label(theme, series.get(i).name).grow(1);
+      El written = El.text(options.format.apply(value))
+          .font(small.font().get())
+          .fontSize(small.size())
+          .fontFeatures("+tnum")
+          .color(theme.text().primary());
+      names = Math.max(names, TextSizing.natural(name));
+      values = Math.max(values, TextSizing.natural(written));
       rows.child(row()
           .align(Style.Align.CENTER)
           .gap(theme.space().s())
           .child(Charts.swatch(theme, i))
-          .child(Charts.label(theme, series.get(i).name).grow(1))
-          .child(El.text(options.format.apply(value))
-              .font(small.font().get())
-              .fontSize(small.size())
-              .fontFeatures("+tnum")
-              .color(theme.text().primary())));
+          .child(name)
+          .child(written));
     }
     String label = options.formatX.apply(at);
+    El title = El.text(label)
+        .font(small.font().get())
+        .fontSize(small.size())
+        .fontFeatures("+tnum")
+        .color(theme.text().primary());
+    float content = TextSizing.natural(title);
+    if (rows.children().size() > 0) {
+      content = Math.max(content, dot + names + values + 2 * theme.space().s());
+    }
+    float width = content + 2 * (theme.space().m() + theme.size().stroke());
     El panel = col()
         .key("crosshair-panel")
         .role("tooltip")
@@ -478,32 +503,50 @@ public final class LineChart {
         .fill(theme.surface().popup())
         .border(theme.size().stroke(), theme.border().control())
         .shadow(theme.elevation().card())
-        .child(El.text(label)
-            .font(small.font().get())
-            .fontSize(small.size())
-            .fontFeatures("+tnum")
-            .color(theme.text().primary()))
+        .child(title)
         .child(rows);
     Style place = panel.style();
     place.position = Style.Position.ABSOLUTE;
     place.top = Len.px(theme.space().s());
-    // on the side of the hairline with more room, so it stays inside the plot
-    if (across <= 0.5f) {
-      place.left = Len.percent(across);
-      place.marginLeft = Len.px(theme.space().s());
-    } else {
-      place.right = Len.percent(1 - across);
-      place.marginRight = Len.px(theme.space().s());
-    }
+    place.left =
+        Len.px(beside(across * state.width, width, state.width, theme.space().s()));
     plot.child(panel);
   }
 
-  /** The range from {@code min} to {@code max}, widened around them where they are equal. */
+  /**
+   * Where a panel {@code width} wide begins beside a hairline at {@code at} in a plot {@code
+   * plot} wide: {@code gap} away on the side with more room, else as far inside the plot as it
+   * fits.
+   */
+  static float beside(float at, float width, float plot, float gap) {
+    float right = at + gap;
+    float left = at - gap - width;
+    if (at <= plot / 2 ? right + width <= plot : left >= 0) {
+      return at <= plot / 2 ? right : left;
+    }
+    return Math.max(0, plot - width);
+  }
+
+  /** The range from {@code min} to {@code max}, or around {@code min} where they are equal. */
   private static Charts.Scale span(double min, double max) {
-    Ticks around = min < max ? null : Ticks.nice(min, max);
-    return around == null
-        ? new Charts.Scale(min, max)
-        : new Charts.Scale(around.min(), around.max());
+    Ticks ticks = min < max ? null : around(min);
+    return ticks == null ? new Charts.Scale(min, max) : new Charts.Scale(ticks.min(), ticks.max());
+  }
+
+  /** One tick at {@code value}, in the middle of a range just around it. */
+  private static Ticks around(double value) {
+    double near = Math.max(1, Math.ulp(value));
+    return new Ticks(
+        Math.max(value - near, -Double.MAX_VALUE),
+        Math.min(value + near, Double.MAX_VALUE),
+        List.of(value));
+  }
+
+  /** A whole number with all its digits, such as epoch milliseconds; others {@link Ticks#plain}. */
+  private static String whole(double value) {
+    return value == Math.rint(value) && Math.abs(value) < 1e15
+        ? Long.toString((long) value)
+        : Ticks.plain(value);
   }
 
   /** {@code el} placed over the whole plot. */

@@ -156,6 +156,8 @@ class LineChartTest {
     huge.add(1e300, Double.POSITIVE_INFINITY);
     LineChart.Samples one = LineChart.Samples.of(new double[] {START}, new double[] {5});
     LineChart.Samples flat = LineChart.Samples.of(new double[] {1, 2, 3}, new double[] {7, 7, 7});
+    LineChart.Samples tiny =
+        LineChart.Samples.of(new double[] {0, Double.MIN_VALUE}, new double[] {1, 2});
     LineChart.Samples none =
         LineChart.Samples.of(new double[] {1, 2}, new double[] {Double.NaN, Double.NaN});
     LineChart.State state = new LineChart.State();
@@ -177,6 +179,9 @@ class LineChartTest {
                 .child(LineChart.lineChart(List.of(new LineChart.Series("flat", flat)))
                     .key("flat")
                     .h(80))
+                .child(LineChart.lineChart(List.of(new LineChart.Series("tiny", tiny)))
+                    .key("tiny")
+                    .h(60))
                 .child(LineChart.lineChart(List.of(new LineChart.Series("none", none)))
                     .key("none")
                     .h(40))
@@ -194,5 +199,12 @@ class LineChartTest {
     assertTrue(line(dump, "#spark-one").endsWith("value=\"5\""), dump);
     assertFalse(line(dump, "#spark-empty").contains("value="), dump);
     assertFalse(dump.contains("#crosshair"), "the crosshair goes with the pointer");
+    assertTrue(line(dump, "label=\"tiny\"").endsWith("value=\"2\""), dump);
+
+    // the crosshair's panel: on the side with more room, else as far inside the plot as it fits
+    assertEquals(58, LineChart.beside(50, 100, 300, 8));
+    assertEquals(142, LineChart.beside(250, 100, 300, 8));
+    assertEquals(20, LineChart.beside(60, 100, 120, 8), "no room on either side");
+    assertEquals(0, LineChart.beside(60, 200, 120, 8), "wider than the plot");
   }
 }

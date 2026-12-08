@@ -73,8 +73,21 @@ final class Charts {
   record Scale(double min, double max) {
 
     double at(double value) {
+      double span = max - min;
+      if (Double.isFinite(span)) {
+        // not halved, so that a span of the smallest doubles is not lost
+        return (Math.clamp(value, min, max) - min) / span;
+      }
       // halved, so that a range across all doubles does not overflow
       return Math.clamp((value / 2 - min / 2) / (max / 2 - min / 2), 0.0, 1.0);
+    }
+
+    /** The value at {@code share} of the way from {@code min} to {@code max}. */
+    double along(double share) {
+      double span = max - min;
+      return Double.isFinite(span)
+          ? min + share * span
+          : (min / 2 + share * (max / 2 - min / 2)) * 2;
     }
   }
 

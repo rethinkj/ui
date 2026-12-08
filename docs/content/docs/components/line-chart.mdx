@@ -30,7 +30,7 @@ For the crosshair, keep a `LineChart.State` in your state, one per chart, and pa
 
 ## In a tree dump
 
-The chart is `role=figure` with its `label`, and each series `#series-<index>` with its name as `label` and its last value as `value`; the points have no nodes. A sparkline is `role=img` with its `label` and last value:
+The chart is `role=figure` with its `label`, and each series `#series-<index>` with its name as `label` and its last finite value as `value`; the points have no nodes. A sparkline is `role=img` with its `label` and last finite value:
 
 ```text file="examples/src/test/resources/golden/docs/line-chart/view.tree.txt" start="label=\"Reads\"" count="1"
 ```
