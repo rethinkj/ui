@@ -398,9 +398,14 @@ import java.util.Map;
  * scale, 0, 1)}:
  *
  * <pre>
- * t        = (p.x - x1) / (x2 - x1)
+ * when p.x - x1 &lt;= x2 - p.x, from x1:
+ * t        = clamp((p.x - x1) / (x2 - x1), 0, 1)
  * a        = top1 + (top2 - top1) t
  * b        = bottom1 + (bottom2 - bottom1) t
+ * otherwise the same from x2, so that a far end costs no precision near the other:
+ * t        = clamp((x2 - p.x) / (x2 - x1), 0, 1)
+ * a        = top2 + (top1 - top2) t
+ * b        = bottom2 + (bottom1 - bottom2) t
  * coverage = (coverage(p.y - max(a, b)) - coverage(p.y - min(a, b))) * clip coverage
  * output   = color * coverage, blended as a rectangle's fill
  * </pre>
@@ -1211,14 +1216,11 @@ public final class Scene {
       inner = clip(left, top, left + width, top + height, radii, clip);
     }
     if (inner >= 0) { // else everything below is clipped away
-      // A segment space stretches over the box as drawn; without one, a unit is a logical pixel.
-      float unitX = el.segmentSpaceWidth() > 0 ? width / el.segmentSpaceWidth() : 1;
-      float unitY = el.segmentSpaceHeight() > 0 ? height / el.segmentSpaceHeight() : 1;
       for (Band band : el.bands()) {
-        band(band, left, top, unitX, unitY, opacity, inner);
+        band(band, el, left, top, width, height, opacity, inner);
       }
       for (Segment segment : el.segments()) {
-        segment(segment, left, top, unitX, unitY, opacity, inner);
+        segment(segment, el, left, top, width, height, opacity, inner);
       }
       float content = contentBehind(el, opacity, behind);
       int contentColor = contentBehindColor(el, opacity, behindColor);
@@ -1462,11 +1464,18 @@ public final class Scene {
    * transparent or lies outside its clip.
    */
   private void segment(
-      Segment segment, float left, float top, float unitX, float unitY, float opacity, int clip) {
-    float x1 = left + segment.x1() * unitX;
-    float y1 = top + segment.y1() * unitY;
-    float x2 = left + segment.x2() * unitX;
-    float y2 = top + segment.y2() * unitY;
+      Segment segment,
+      El el,
+      float left,
+      float top,
+      float width,
+      float height,
+      float opacity,
+      int clip) {
+    float x1 = left + stretch(segment.x1(), width, el.segmentSpaceWidth());
+    float y1 = top + stretch(segment.y1(), height, el.segmentSpaceHeight());
+    float x2 = left + stretch(segment.x2(), width, el.segmentSpaceWidth());
+    float y2 = top + stretch(segment.y2(), height, el.segmentSpaceHeight());
     // What the renderers draw: half the width and a pixel beyond the ends, under 2 logical
     // pixels at scales from 0.5.
     float reach = segment.width() / 2 + 2;
@@ -1495,19 +1504,34 @@ public final class Scene {
     count++;
   }
 
+  /**
+   * A coordinate of a {@link El#segmentSpace} {@code space} wide stretched over {@code size}
+   * logical pixels, or the coordinate itself without a space; in doubles, so that what meets in
+   * the space meets on the screen.
+   */
+  private static float stretch(float value, float size, float space) {
+    return space > 0 ? (float) ((double) value * size / space) : value;
+  }
+
   private void band(
-      Band band, float left, float top, float unitX, float unitY, float opacity, int clip) {
-    float x1 = left + band.x1() * unitX;
-    float x2 = left + band.x2() * unitX;
-    float top1 = top + band.top1() * unitY;
-    float top2 = top + band.top2() * unitY;
-    float bottom1 = top + band.bottom1() * unitY;
-    float bottom2 = top + band.bottom2() * unitY;
+      Band band, El el, float left, float top, float width, float height, float opacity, int clip) {
+    float x1 = left + stretch(band.x1(), width, el.segmentSpaceWidth());
+    float x2 = left + stretch(band.x2(), width, el.segmentSpaceWidth());
+    float top1 = top + stretch(band.top1(), height, el.segmentSpaceHeight());
+    float top2 = top + stretch(band.top2(), height, el.segmentSpaceHeight());
+    float bottom1 = top + stretch(band.bottom1(), height, el.segmentSpaceHeight());
+    float bottom2 = top + stretch(band.bottom2(), height, el.segmentSpaceHeight());
     float clipX = clipGet(clip, X);
     float clipY = clipGet(clip, Y);
     // A smoothed edge and a clip's reach a physical pixel, under 2 logical pixels from scale 0.5.
     if (band.color() >>> 24 == 0
         || !(x2 > x1)
+        || !(Float.isFinite(x1)
+            && Float.isFinite(x2)
+            && Float.isFinite(top1)
+            && Float.isFinite(top2)
+            && Float.isFinite(bottom1)
+            && Float.isFinite(bottom2)) // stretched beyond a float
         || x1 - 2 >= clipX + clipGet(clip, WIDTH)
         || x2 + 2 <= clipX
         || Math.min(Math.min(top1, top2), Math.min(bottom1, bottom2)) - 2

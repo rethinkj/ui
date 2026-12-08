@@ -864,12 +864,16 @@ public final class CpuRenderer {
     if (!(x2 > x1)) {
       return;
     }
-    double high = Math.min(Math.min(top1, top2), Math.min(bottom1, bottom2));
-    double low = Math.max(Math.max(top1, top2), Math.max(bottom1, bottom2));
+    // Within the image and a pixel beyond, so that a far end costs the box no precision.
+    double left = Math.max(x1, -1 / scale);
+    double right = Math.min(x2, (width + 1) / scale);
+    double high = Math.max(Math.min(Math.min(top1, top2), Math.min(bottom1, bottom2)), -1 / scale);
+    double low =
+        Math.min(Math.max(Math.max(top1, top2), Math.max(bottom1, bottom2)), (height + 1) / scale);
     Box shape = new Box(
-        (x1 + (double) x2) / 2,
+        (left + right) / 2,
         (high + low) / 2,
-        (x2 - (double) x1) / 2,
+        (right - left) / 2,
         (low - high) / 2,
         null,
         null,
@@ -880,24 +884,26 @@ public final class CpuRenderer {
       return;
     }
     // The column's bounds in physical pixels as 32-bit products, as the GPU computes them.
-    float left = x1 * (float) scale;
-    float right = x2 * (float) scale;
+    float from = x1 * (float) scale;
+    float to = x2 * (float) scale;
     double[] color = color(scene, i, Scene.COLOR);
     for (int py = bounds.top; py < bounds.bottom; py++) {
       double y = (py + 0.5) / scale;
       for (int px = bounds.left; px < bounds.right; px++) {
-        if (!(px + 0.5f >= left && px + 0.5f < right)) {
+        if (!(px + 0.5f >= from && px + 0.5f < to)) {
           continue;
         }
         double x = (px + 0.5) / scale;
-        double t = (x - x1) / (x2 - (double) x1);
-        double a = top1 + (top2 - top1) * t;
-        double b = bottom1 + (bottom2 - bottom1) * t;
+        // From the nearer end, so a far end costs no precision near the other.
+        boolean near = x - x1 <= x2 - x;
+        double t = Math.clamp((near ? x - x1 : x2 - x) / (x2 - (double) x1), 0, 1);
+        double a = near ? top1 + (top2 - top1) * t : top2 + (top1 - top2) * t;
+        double b = near ? bottom1 + (bottom2 - bottom1) * t : bottom2 + (bottom1 - bottom2) * t;
         double cover = coverage(y - Math.max(a, b), scale) - coverage(y - Math.min(a, b), scale);
         if (clip != null) {
           cover *= bounds.clipWhole ? 1 : clip.coverage(x, y, scale);
         }
-        if (cover <= 0) {
+        if (!(cover > 0)) { // NaN where lines far beyond a float meet
           continue;
         }
         blend(

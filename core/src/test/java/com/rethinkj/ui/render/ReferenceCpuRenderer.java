@@ -484,14 +484,16 @@ final class ReferenceCpuRenderer {
         }
         double x = (px + 0.5) / scale;
         double y = (py + 0.5) / scale;
-        double t = (x - x1) / (x2 - (double) x1);
-        double a = top1 + (top2 - top1) * t;
-        double b = bottom1 + (bottom2 - bottom1) * t;
+        // From the nearer end, so a far end costs no precision near the other.
+        boolean near = x - x1 <= x2 - x;
+        double t = Math.clamp((near ? x - x1 : x2 - x) / (x2 - (double) x1), 0, 1);
+        double a = near ? top1 + (top2 - top1) * t : top2 + (top1 - top2) * t;
+        double b = near ? bottom1 + (bottom2 - bottom1) * t : bottom2 + (bottom1 - bottom2) * t;
         double coverage = coverage(y - Math.max(a, b), scale) - coverage(y - Math.min(a, b), scale);
         if (clip != 0) {
           coverage *= clipCoverage(scene, clip, x, y, scale);
         }
-        if (coverage <= 0) {
+        if (!(coverage > 0)) {
           continue;
         }
         int at = (py * width + px) * 4;

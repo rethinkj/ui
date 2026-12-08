@@ -659,14 +659,19 @@ public final class GpuRenderer implements AutoCloseable {
             discard;
           }
           let bottoms = bitcast<vec2f>(instance.shape);
-          let t = (point.x - instance.rect.x) / (instance.rect.z - instance.rect.x);
-          let a = instance.rect.y + (instance.rect.w - instance.rect.y) * t;
-          let b = bottoms.x + (bottoms.y - bottoms.x) * t;
+          // From the nearer end, so a far end costs no precision near the other.
+          let near = point.x - instance.rect.x <= instance.rect.z - point.x;
+          let t = clamp(select(instance.rect.z - point.x, point.x - instance.rect.x, near)
+              / (instance.rect.z - instance.rect.x), 0.0, 1.0);
+          let a = select(instance.rect.w + (instance.rect.y - instance.rect.w) * t,
+              instance.rect.y + (instance.rect.w - instance.rect.y) * t, near);
+          let b = select(bottoms.y + (bottoms.x - bottoms.y) * t,
+              bottoms.x + (bottoms.y - bottoms.x) * t, near);
           var band_cover = coverage(point.y - max(a, b)) - coverage(point.y - min(a, b));
           if instance.clip != 0u {
             band_cover *= clip_coverage(instance.clip, point);
           }
-          if band_cover <= 0.0 {
+          if !(band_cover > 0.0) {
             discard;
           }
           return instance.fill * band_cover;
