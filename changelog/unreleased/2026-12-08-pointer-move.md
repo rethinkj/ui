@@ -1,0 +1,1 @@
+- `El.onPointerMove((x, y) -> …)` tells an element where the pointer is on it, in logical pixels from its top left corner, whenever that point changes, and `NaN, NaN` once the pointer leaves: enough for a crosshair that follows the pointer over a chart.

@@ -217,7 +217,10 @@ public final class El {
   private static final FieldPart RAIL_PART = new FieldPart(PartKind.RAIL, "rail");
   private static final FieldPart GUTTER_PART = new FieldPart(PartKind.GUTTER, "gutter");
 
-  /** Told a position in logical pixels of the window, as {@link #onSecondaryPress} is. */
+  /**
+   * Told a point in logical pixels: of the window for {@link #onSecondaryPress}, of the element's
+   * border box for {@link #onPointerMove}.
+   */
   @FunctionalInterface
   public interface PointHandler {
     void accept(float x, float y);
@@ -644,6 +647,7 @@ public final class El {
     Runnable onHoverFor;
     double hoverDelay;
     Consumer<Boolean> onHover;
+    PointHandler onPointerMove;
     TextPointerHandler onTextPointerMove;
     TextPointerHandler onTextHoverFor;
     double textHoverDelay;
@@ -675,6 +679,7 @@ public final class El {
       copy.onFocusIn = handlers.onFocusIn;
       copy.onEdit = handlers.onEdit;
       copy.onHover = handlers.onHover;
+      copy.onPointerMove = handlers.onPointerMove;
       copy.onTextPointerMove = handlers.onTextPointerMove;
       copy.onTextHoverFor = handlers.onTextHoverFor;
       return copy;
@@ -701,6 +706,7 @@ public final class El {
           && onFocusIn == a.onFocusIn
           && onEdit == a.onEdit
           && onHover == a.onHover
+          && onPointerMove == a.onPointerMove
           && onTextPointerMove == a.onTextPointerMove
           && onTextHoverFor == a.onTextHoverFor;
     }
@@ -4542,6 +4548,26 @@ public final class El {
   }
 
   /**
+   * Runs {@code handler} in {@link App#frame}, which then builds the view again, whenever the point
+   * under the pointer changes while the pointer is over this element or an element inside it, as
+   * when the pointer moves or the element moves under it; told that point in logical pixels from
+   * the top left of this element's border box, and once {@code (NaN, NaN)} when the pointer leaves
+   * the element or the element leaves the tree under it. It works in the rows of a virtual list ({@link #rows}) as anywhere else. While a
+   * press or a drag holds the pointer, as in dragging or selecting text, it waits and reports where
+   * the pointer is after release, as {@link #onTextPointerMove} does. It runs after the frame's
+   * other handlers of input: a press handler sees the point of the frame before, and one that needs
+   * where the press is takes it from {@link #onPress(PressAtHandler)}. Moving over elements without
+   * such a handler builds nothing.
+   *
+   * @param handler told the point, or {@code NaN} for both once the pointer leaves, or null for
+   *     none
+   */
+  public El onPointerMove(PointHandler handler) {
+    handlers().onPointerMove = handler;
+    return this;
+  }
+
+  /**
    * The UTF-16 offset into the string of a laid-out {@link #multiline} field under the point
    * {@code (x, y)}, in logical pixels from the top left of this element's border box; -1 before
    * layout, outside the field's content box (including its gutter, padding and border), past the
@@ -5286,6 +5312,10 @@ public final class El {
 
   Consumer<Boolean> onHover() {
     return handlers == null ? null : handlers.onHover;
+  }
+
+  PointHandler onPointerMove() {
+    return handlers == null ? null : handlers.onPointerMove;
   }
 
   TextPointerHandler onTextPointerMove() {

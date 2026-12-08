@@ -56,6 +56,7 @@ class DocsExamplesTest {
       Map.entry("text", List.of("view")),
       Map.entry("line-height", List.of("view")),
       Map.entry("input", List.of("pressed")),
+      Map.entry("pointer-move", List.of("crosshair")),
       Map.entry("motion", List.of("opening")),
       Map.entry("overlay", List.of("open")),
       Map.entry("rows", List.of("far")),
@@ -398,6 +399,7 @@ class DocsExamplesTest {
     concepts(all, "text", Concepts::texts, 320, 200);
     concepts(all, "line-height", Concepts::lineHeight, 320, 200);
     concepts(all, "input", Concepts::input, 280, 140);
+    concepts(all, "pointer-move", Concepts::pointer, 280, 140);
     concepts(all, "states", Concepts::states, 240, 80);
     concepts(all, "motion", Concepts::motion, 320, 160);
     concepts(all, "overlay", Concepts::overlay, 280, 160);
