@@ -1,0 +1,78 @@
+el 0,0 560x360
+  el #chart role=figure label="Connections per second" 12,12 536x240
+    el #legend 12,12 510x15
+      el 12,12 84x15
+        el 12,15 8x8
+        text "Connections" 24,12 72x15
+      el 108,12 56x15
+        el 108,15 8x8
+        text "Change" 120,12 44x15
+    el 12,35 510x197
+      el #values 12,42 23x190
+        text "-20" 12,224 23x15
+        text "0" 28,193 7x14
+        text "20" 20,161 15x15
+        text "40" 20,129 15x15
+        text "60" 20,98 15x14
+        text "80" 20,66 15x15
+        text "100" 12,35 23x14
+      el #plot 43,42 479x190
+        el #grid-0 43,231 479x1
+        el #grid-1 43,199 479x1
+        el #grid-2 43,168 479x1
+        el #grid-3 43,136 479x1
+        el #grid-4 43,105 479x1
+        el #grid-5 43,73 479x1
+        el #grid-6 43,41 479x1
+        el #zero 43,199 479x1
+        el #series-0 label="Connections" 43,42 479x190 value="60.2"
+        el #series-1 label="Change" 43,42 479x190 value="-12.1"
+        el #crosshair 464,42 1x190
+        el #crosshair-0 461,75 8x8
+        el #crosshair-1 461,186 8x8
+        el #crosshair-panel role=tooltip label="12:00:53" 329,46 132x59
+          text "12:00:53" 338,51 114x14
+          el 338,69 114x31
+            el 338,69 114x15
+              el 338,73 8x8
+              text "Connections" 350,69 72x15
+              text "76.5" 426,69 26x15
+            el 338,86 114x14
+              el 338,89 8x8
+              text "Change" 350,86 80x14
+              text "6.3" 434,86 18x14
+    el 12,238 510x14
+      el 12,238 31x14
+      el #x-values 43,238 479x14
+        text "12:00:10" 90,238 53x14
+        text "12:00:20" 171,238 53x14
+        text "12:00:30" 252,238 53x14
+        text "12:00:40" 333,238 53x14
+        text "12:00:50" 414,238 53x14
+        text "12:01:00" 495,238 53x14
+  el role=grid 12,268 536x76
+    el #content 12,268 536x76
+      el #header 12,268 536x25
+        el #column-0 role=columnheader label="table" 12,268 119x24 pos=1/2
+          text "table" 16,272 31x16
+        el 131,268 1x24
+        el #column-1 role=columnheader label="rows per second" 132,268 199x24 pos=2/2
+          text "rows per second" 136,272 103x16
+        el 331,268 1x24
+      el #rows 12,293 536x51 rows 0-1/2
+        el #row-0 role=row 12,293 536x24 pos=1/2
+          el #cell-0-0 role=gridcell 12,293 119x23 pos=1/2
+            text "table_0" 16,297 43x15
+          el 131,293 1x23
+          el #cell-0-1 role=gridcell label="" 132,293 199x23 pos=2/2
+            el #spark-0 role=img label="Rows per second" 136,295 191x20 value="10"
+              el 137,296 189x18
+          el 331,293 1x23
+        el #row-1 role=row 12,317 536x24 pos=2/2
+          el #cell-1-0 role=gridcell 12,317 119x23 pos=1/2
+            text "table_1" 16,321 40x15
+          el 131,317 1x23
+          el #cell-1-1 role=gridcell label="" 132,317 199x23 pos=2/2
+            el #spark-1 role=img label="Rows per second" 136,319 191x20 value="2"
+              el 137,320 189x18
+          el 331,317 1x23

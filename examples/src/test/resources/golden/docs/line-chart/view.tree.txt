@@ -1,0 +1,46 @@
+el 0,0 560x360
+  el 12,12 536x327
+    el 29,29 502x35
+      el 29,29 502x35
+        text role=heading "Primary database" 29,29 502x17 level=3
+        text "Last 60 seconds" 29,48 502x16
+    el 29,76 502x34
+      text "Connections" 29,85 77x16
+      text "128" 118,76 53x34
+      el role=img label="Connections" 183,83 120x20 value="128"
+        el 184,84 118x18
+    el role=figure label="Queries per second" 29,122 502x200
+      el #legend 29,122 493x15
+        el 29,122 47x15
+          el 29,126 8x8
+          text "Reads" 41,122 35x15
+        el 88,122 48x15
+          el 88,126 8x8
+          text "Writes" 100,122 36x15
+      el 29,145 493x156
+        el #values 29,153 23x148
+          text "0" 45,294 7x15
+          text "100" 29,264 23x15
+          text "200" 29,234 23x15
+          text "300" 29,204 23x15
+          text "400" 29,175 23x15
+          text "500" 29,145 23x15
+        el #plot 60,153 462x148
+          el #grid-0 60,301 462x1
+          el #grid-1 60,271 462x1
+          el #grid-2 60,241 462x1
+          el #grid-3 60,211 462x1
+          el #grid-4 60,182 462x1
+          el #grid-5 60,152 462x1
+          el #zero 60,301 462x1
+          el #series-0 label="Reads" 60,153 462x148 value="390"
+          el #series-1 label="Writes" 60,153 462x148 value="145"
+      el 29,307 493x15
+        el 29,307 31x15
+        el #x-values 60,307 462x15
+          text "-50 s" 114,307 33x15
+          text "-40 s" 193,307 32x15
+          text "-30 s" 271,307 33x15
+          text "-20 s" 349,307 33x15
+          text "-10 s" 428,307 32x15
+          text "0 s" 514,307 17x15
