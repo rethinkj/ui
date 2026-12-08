@@ -861,15 +861,16 @@ public final class CpuRenderer {
     double top2 = scene.get(i, Scene.Y2);
     double bottom1 = scene.get(i, Scene.BOTTOM1);
     double bottom2 = scene.get(i, Scene.BOTTOM2);
-    if (!(x2 > x1)) {
+    if (x2 <= x1) {
       return;
     }
     // Within the image and a pixel beyond, so that a far end costs the box no precision.
     double left = Math.max(x1, -1 / scale);
     double right = Math.min(x2, (width + 1) / scale);
-    double high = Math.max(Math.min(Math.min(top1, top2), Math.min(bottom1, bottom2)), -1 / scale);
-    double low =
-        Math.min(Math.max(Math.max(top1, top2), Math.max(bottom1, bottom2)), (height + 1) / scale);
+    double highest = Math.min(Math.min(top1, top2), Math.min(bottom1, bottom2));
+    double lowest = Math.max(Math.max(top1, top2), Math.max(bottom1, bottom2));
+    double high = Math.max(highest, -1 / scale);
+    double low = Math.min(lowest, (height + 1) / scale);
     Box shape = new Box(
         (left + right) / 2,
         (high + low) / 2,
@@ -903,7 +904,7 @@ public final class CpuRenderer {
         if (clip != null) {
           cover *= bounds.clipWhole ? 1 : clip.coverage(x, y, scale);
         }
-        if (!(cover > 0)) { // NaN where lines far beyond a float meet
+        if (Double.isNaN(cover) || cover <= 0) { // NaN where lines far beyond a float meet
           continue;
         }
         blend(

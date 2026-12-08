@@ -732,7 +732,7 @@ class GpuRendererTest {
       if (line
           ? s.get(i, Scene.LINE_WIDTH) <= 0
           : band
-              ? !(s.get(i, Scene.X2) > s.get(i, Scene.X))
+              ? s.get(i, Scene.X2) <= s.get(i, Scene.X)
               : squiggle
                   ? !(s.get(i, Scene.WIDTH) > 0
                       && s.get(i, Scene.AMPLITUDE) >= 0

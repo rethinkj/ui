@@ -493,7 +493,7 @@ final class ReferenceCpuRenderer {
         if (clip != 0) {
           coverage *= clipCoverage(scene, clip, x, y, scale);
         }
-        if (!(coverage > 0)) {
+        if (Double.isNaN(coverage) || coverage <= 0) {
           continue;
         }
         int at = (py * width + px) * 4;
