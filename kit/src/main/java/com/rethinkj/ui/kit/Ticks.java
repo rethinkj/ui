@@ -129,7 +129,7 @@ record Ticks(double min, double max, List<Double> values) {
     if (!Double.isFinite(value)) {
       return Double.toString(value);
     }
-    BigDecimal rounded = new BigDecimal(value).round(new MathContext(12)).stripTrailingZeros();
+    BigDecimal rounded = BigDecimal.valueOf(value).round(new MathContext(12)).stripTrailingZeros();
     if (rounded.signum() == 0) {
       return "0";
     }
