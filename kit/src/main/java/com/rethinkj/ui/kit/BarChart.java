@@ -184,14 +184,18 @@ public final class BarChart {
 
     El plot = options.horizontal ? col() : row();
     plot.key("plot").grow(1).basis(0).minSize(0, 0);
-    for (double tick : ticks.values()) {
-      plot.child(line(theme, scale.at(tick), options.horizontal, theme.border().divider()));
+    // keyed, so that the bars keep springing when a new value changes the number of ticks
+    for (int i = 0; i < ticks.values().size(); i++) {
+      double at = scale.at(ticks.values().get(i));
+      plot.child(line(theme, at, options.horizontal, theme.border().divider()).key("grid-" + i));
     }
     for (int c = 0; c < categories.size(); c++) {
-      plot.child(slot(theme, texts, categories.get(c), series, bars, c, scale, options));
+      plot.child(slot(theme, texts, categories.get(c), series, bars, c, scale, options)
+          .key("category-" + c));
     }
     double zero = Math.clamp(0, ticks.min(), ticks.max());
-    plot.child(line(theme, scale.at(zero), options.horizontal, theme.border().strong()));
+    plot.child(
+        line(theme, scale.at(zero), options.horizontal, theme.border().strong()).key("zero"));
 
     List<El> values = new ArrayList<>();
     for (double tick : ticks.values()) {
@@ -360,6 +364,9 @@ public final class BarChart {
     float r = theme.radius().small();
     float gap = theme.space().xs();
     boolean up = bar.value >= 0;
+    // a value that is not zero shows, however small, also beside the gap in a stack
+    float least = bar.value != 0 ? theme.size().stroke() : 0;
+    shape.minSize(o.horizontal ? least : 0, o.horizontal ? 0 : least);
     if (o.horizontal) {
       place.top = Len.ZERO;
       place.bottom = Len.ZERO;
@@ -464,12 +471,15 @@ public final class BarChart {
         if (!stacked) {
           bars.add(new Bar(c, s, value, Math.min(0, value), Math.max(0, value), false, true));
         } else if (value >= 0) {
-          bars.add(new Bar(c, s, value, up, up + value, lastUp >= 0, false));
-          up += value;
+          // a stack beyond the largest double ends there
+          double top = Math.min(up + value, Double.MAX_VALUE);
+          bars.add(new Bar(c, s, value, up, top, lastUp >= 0, false));
+          up = top;
           lastUp = bars.size() - 1;
         } else {
-          bars.add(new Bar(c, s, value, down + value, down, lastDown >= 0, false));
-          down += value;
+          double bottom = Math.max(down + value, -Double.MAX_VALUE);
+          bars.add(new Bar(c, s, value, bottom, down, lastDown >= 0, false));
+          down = bottom;
           lastDown = bars.size() - 1;
         }
       }
@@ -504,7 +514,8 @@ public final class BarChart {
   private record Scale(double min, double max) {
 
     double at(double value) {
-      return Math.clamp((value - min) / (max - min), 0.0, 1.0);
+      // halved, so that a range across all doubles does not overflow
+      return Math.clamp((value / 2 - min / 2) / (max / 2 - min / 2), 0.0, 1.0);
     }
   }
 }

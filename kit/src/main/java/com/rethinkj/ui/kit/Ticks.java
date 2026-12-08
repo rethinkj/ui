@@ -19,42 +19,38 @@ record Ticks(double min, double max, List<Double> values) {
   /** How many ticks an axis aims at; nice steps give a few more or fewer. */
   static final int COUNT = 5;
 
+  /** More ticks than a nice step can give, where the doubles of a range run out. */
+  private static final int MAX_TICKS = 100;
+
   Ticks {
     values = List.copyOf(values);
   }
 
   /**
    * Ticks for values from {@code min} to {@code max}, the range widened to the nearest ticks
-   * outside it. Where the two are equal, the range is widened around them; where either is not
-   * finite, the range is 0 to 1.
+   * outside it. Where the two are equal, or too close for doubles to tell ticks between them
+   * apart, the range is widened around them; where either is not finite, the range is 0 to 1.
+   * Where no decimal step fits the range, such as near the smallest or the largest doubles, the
+   * range stays and its ends are the ticks.
    */
   static Ticks nice(double min, double max) {
-    // values too small for a decimal step count as zeros
-    if (!Double.isFinite(min)
-        || !Double.isFinite(max)
-        || Math.max(Math.abs(min), Math.abs(max)) < 1e-290) {
+    if (!Double.isFinite(min) || !Double.isFinite(max)) {
       return nice(0, 1);
     }
     double low = Math.min(min, max);
     double high = Math.max(min, max);
-    // a range too narrow for doubles to tell its ticks apart counts as a single value
-    if (high - low <= Math.max(Math.abs(low), Math.abs(high)) * 1e-12) {
+    if (high - low <= Math.ulp(Math.max(Math.abs(low), Math.abs(high))) * 1024) {
       double half = low == 0 ? 1 : Math.abs(low) / 2;
       low = low == 0 ? 0 : Math.max(low - half, -Double.MAX_VALUE);
       high = Math.min(high + half, Double.MAX_VALUE);
     }
-    Step step = Step.of(low, high);
-    double first = Math.floor(low / step.size());
-    double last = Math.ceil(high / step.size());
-    // near the largest doubles, the next tick out may overflow; keep the range then
-    if (!Double.isFinite(step.at(first)) || !Double.isFinite(step.at(last))) {
-      return within(low, high);
-    }
-    return ticks(step, first, last);
+    Ticks ticks = fit(low, high, true);
+    return ticks != null ? ticks : new Ticks(low, high, List.of(low, high));
   }
 
   /**
-   * Ticks inside a fixed range from {@code min} to {@code max}, which stays as it is.
+   * Ticks inside a fixed range from {@code min} to {@code max}, which stays as it is. Where no
+   * decimal step fits the range, its ends are the ticks.
    *
    * @throws IllegalArgumentException unless both are finite and {@code min < max}
    */
@@ -62,18 +58,42 @@ record Ticks(double min, double max, List<Double> values) {
     if (!(Double.isFinite(min) && Double.isFinite(max) && min < max)) {
       throw new IllegalArgumentException("range must be finite and min < max: " + min + ", " + max);
     }
-    Step step = Step.of(min, max);
-    Ticks inside = ticks(step, Math.ceil(min / step.size()), Math.floor(max / step.size()));
-    return new Ticks(min, max, inside.values());
+    Ticks inside = fit(min, max, false);
+    return new Ticks(min, max, inside != null ? inside.values() : List.of(min, max));
   }
 
-  /** The ticks from {@code first} to {@code last} times the step. */
-  private static Ticks ticks(Step step, double first, double last) {
-    List<Double> values = new ArrayList<>();
-    for (double k = first; k <= last; k++) {
-      values.add(step.at(k));
+  /**
+   * The ticks of a nice step from {@code low} to {@code high}: from the nearest ones outside the
+   * range, or inside it. Null where doubles cannot hold the step or its ticks apart.
+   */
+  private static Ticks fit(double low, double high, boolean outward) {
+    Step step = Step.of(low, high);
+    double size = step.size();
+    if (!(size > 0 && Double.isFinite(size))) {
+      return null;
     }
-    return new Ticks(step.at(first), step.at(last), values);
+    double first = outward ? Math.floor(low / size) : Math.ceil(low / size);
+    double last = outward ? Math.ceil(high / size) : Math.floor(high / size);
+    // the division rounds, so 0.3 / 0.05 falls just short of 6; the decimal ticks decide
+    if (outward) {
+      first += step.at(first + 1) <= low ? 1 : 0;
+      last -= step.at(last - 1) >= high ? 1 : 0;
+    } else {
+      first -= step.at(first - 1) >= low ? 1 : 0;
+      last += step.at(last + 1) <= high ? 1 : 0;
+    }
+    if (first + 1 == first || !(last >= first && last - first <= MAX_TICKS)) {
+      return null;
+    }
+    List<Double> values = new ArrayList<>();
+    for (int i = 0; i <= last - first; i++) {
+      double value = step.at(first + i);
+      if (!Double.isFinite(value)) {
+        return null;
+      }
+      values.add(value);
+    }
+    return new Ticks(values.getFirst(), values.getLast(), values);
   }
 
   /** A step of {@code nice} times ten to the {@code exponent}. */
@@ -102,13 +122,18 @@ record Ticks(double min, double max, List<Double> values) {
 
   /**
    * A value written plainly, with up to 12 significant digits and no trailing zeros: {@code 1200},
-   * {@code 0.25}, {@code -3.5}. The default label of a chart's values.
+   * {@code 0.25}, {@code -3.5}; from 10<sup>15</sup> and below 10<sup>-6</sup> with an exponent,
+   * as {@code 1E+60}. The default label of a chart's values.
    */
   static String plain(double value) {
     if (!Double.isFinite(value)) {
       return Double.toString(value);
     }
     BigDecimal rounded = new BigDecimal(value).round(new MathContext(12)).stripTrailingZeros();
-    return rounded.signum() == 0 ? "0" : rounded.toPlainString();
+    if (rounded.signum() == 0) {
+      return "0";
+    }
+    double size = Math.abs(rounded.doubleValue());
+    return size >= 1e15 || size < 1e-6 ? rounded.toString() : rounded.toPlainString();
   }
 }

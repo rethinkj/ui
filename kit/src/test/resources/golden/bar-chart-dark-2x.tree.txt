@@ -16,12 +16,12 @@ el 0,0 640x440
           text "300" 12,72 23x15
           text "400" 12,35 23x14
         el #plot 43,42 269x152
-          el 43,193 269x1
-          el 43,155 269x1
-          el 43,117 269x1
-          el 43,79 269x1
-          el 43,41 269x1
-          el 43,42 67x152
+          el #grid-0 43,193 269x1
+          el #grid-1 43,155 269x1
+          el #grid-2 43,117 269x1
+          el #grid-3 43,79 269x1
+          el #grid-4 43,41 269x1
+          el #category-0 43,42 67x152
             el 43,42 14x152
             el 57,42 40x152
               el 57,42 19x152
@@ -29,7 +29,7 @@ el 0,0 640x440
               el 78,42 19x152
                 el #bar-0-1 label="08:00, Writes" 78,178 19x16 value="40"
             el 97,42 13x152
-          el 110,42 68x152
+          el #category-1 110,42 68x152
             el 110,42 14x152
             el 124,42 40x152
               el 124,42 19x152
@@ -37,7 +37,7 @@ el 0,0 640x440
               el 145,42 19x152
                 el #bar-1-1 label="10:00, Writes" 145,159 19x35 value="90"
             el 164,42 14x152
-          el 178,42 67x152
+          el #category-2 178,42 67x152
             el 178,42 13x152
             el 191,42 40x152
               el 191,42 19x152
@@ -45,14 +45,14 @@ el 0,0 640x440
               el 212,42 19x152
                 el #bar-2-1 label="12:00, Writes" 212,137 19x57 value="150"
             el 231,42 14x152
-          el 245,42 67x152
+          el #category-3 245,42 67x152
             el 245,42 13x152
             el 258,42 41x152
               el 258,42 19x152
               el 279,42 20x152
                 el #bar-3-1 label="14:00, Writes" 279,171 20x23 value="60"
             el 299,42 13x152
-          el 43,193 269x1
+          el #zero 43,193 269x1
       el #categories 12,198 300x14
         el 12,198 31x14
         text "08:00" 45,198 63x14
@@ -81,15 +81,15 @@ el 0,0 640x440
           text "80k" 336,56 22x15
           text "100k" 328,35 30x14
         el #plot 366,42 262x152
-          el 366,193 262x1
-          el 366,171 262x1
-          el 366,150 262x1
-          el 366,128 262x1
-          el 366,106 262x1
-          el 366,85 262x1
-          el 366,63 262x1
-          el 366,41 262x1
-          el 366,42 65x152
+          el #grid-0 366,193 262x1
+          el #grid-1 366,171 262x1
+          el #grid-2 366,150 262x1
+          el #grid-3 366,128 262x1
+          el #grid-4 366,106 262x1
+          el #grid-5 366,85 262x1
+          el #grid-6 366,63 262x1
+          el #grid-7 366,41 262x1
+          el #category-0 366,42 65x152
             el 366,42 13x152
             el 379,42 39x152
               el 379,42 39x152
@@ -97,7 +97,7 @@ el 0,0 640x440
                 el #bar-0-1 label="08:00, Updates" 379,91 39x25 value="25k"
                 el #bar-0-2 label="08:00, Deletes" 379,150 39x11 value="-10k"
             el 418,42 13x152
-          el 431,42 66x152
+          el #category-1 431,42 66x152
             el 431,42 14x152
             el 445,42 39x152
               el 445,42 39x152
@@ -105,7 +105,7 @@ el 0,0 640x440
                 el #bar-1-1 label="10:00, Updates" 445,58 39x31 value="30k"
                 el #bar-1-2 label="10:00, Deletes" 445,150 39x6 value="-5k"
             el 484,42 13x152
-          el 497,42 65x152
+          el #category-2 497,42 65x152
             el 497,42 13x152
             el 510,42 39x152
               el 510,42 39x152
@@ -113,7 +113,7 @@ el 0,0 640x440
                 el #bar-2-1 label="12:00, Updates" 510,91 39x35 value="35k"
                 el #bar-2-2 label="12:00, Deletes" 510,150 39x27 value="-25k"
             el 549,42 13x152
-          el 562,42 66x152
+          el #category-3 562,42 66x152
             el 562,42 14x152
             el 576,42 39x152
               el 576,42 39x152
@@ -121,7 +121,7 @@ el 0,0 640x440
                 el #bar-3-1 label="14:00, Updates" 576,85 39x14 value="15k"
                 el #bar-3-2 label="14:00, Deletes" 576,150 39x9 value="-8k"
             el 615,42 13x152
-          el 366,150 262x1
+          el #zero 366,150 262x1
       el #categories 328,198 300x14
         el 328,198 38x14
         text "08:00" 368,198 61x14
@@ -142,37 +142,37 @@ el 0,0 640x440
         el 12,390 151x18
       el 171,228 457x180
         el #plot 171,228 430x162
-          el 170,228 1x162
-          el 256,228 1x162
-          el 342,228 1x162
-          el 428,228 1x162
-          el 514,228 1x162
-          el 600,228 1x162
-          el 171,228 430x40
+          el #grid-0 170,228 1x162
+          el #grid-1 256,228 1x162
+          el #grid-2 342,228 1x162
+          el #grid-3 428,228 1x162
+          el #grid-4 514,228 1x162
+          el #grid-5 600,228 1x162
+          el #category-0 171,228 430x40
             el 171,228 430x8
             el 171,236 430x24
               el 171,236 430x24
                 el #bar-0-0 label="orders, Rows" 171,236 215x24 value="1250000"
             el 171,260 430x8
-          el 171,268 430x41
+          el #category-1 171,268 430x41
             el 171,268 430x8
             el 171,276 430x25
               el 171,276 430x25
                 el #bar-1-0 label="customers, Rows" 171,276 58x25 value="340000"
             el 171,301 430x8
-          el 171,309 430x40
+          el #category-2 171,309 430x40
             el 171,309 430x8
             el 171,317 430x24
               el 171,317 430x24
                 el #bar-2-0 label="order_items_archive_2025, Rows" 171,317 361x24 value="2100000"
             el 171,341 430x8
-          el 171,349 430x41
+          el #category-3 171,349 430x41
             el 171,349 430x8
             el 171,357 430x24
               el 171,357 430x24
                 el #bar-3-0 label="products, Rows" 171,357 13x24 value="80000"
             el 171,381 430x9
-          el 170,228 1x162
+          el #zero 170,228 1x162
         el #values 171,394 430x14
           text "0" 167,394 7x14
           text "500000" 233,394 47x14

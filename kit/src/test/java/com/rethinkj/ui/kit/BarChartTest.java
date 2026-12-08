@@ -96,4 +96,34 @@ class BarChartTest {
     float[] large = rect(line(tree, "order_items_archive_2025, Rows"));
     assertTrue(Math.abs(small[0] - large[0]) < 0.5 && large[2] > 20 * small[2], tree);
   }
+
+  @Test
+  void extremeValuesDrawWithoutBreaking() throws IOException {
+    App<Object> app = new App<>(
+            new Object(),
+            ignored -> col()
+                .wFull()
+                .hFull()
+                .child(BarChart.barChart(
+                        List.of("a"),
+                        List.of(new BarChart.Series("x", 1e-310)),
+                        BarChart.options().horizontal().range(0, 1e-310))
+                    .key("tiny")
+                    .h(80))
+                .child(BarChart.barChart(
+                        List.of("b"),
+                        List.of(new BarChart.Series("x", 1e308), new BarChart.Series("y", 1e308)),
+                        BarChart.options().stacked())
+                    .key("huge")
+                    .h(80))
+                .child(BarChart.barChart(List.of(), List.of()).key("empty").h(40)))
+        .provide(Texts.CURRENT, ignored -> new GermanTexts());
+    Script.run("size 400 240\nframe", app, out);
+
+    String dump = app.tree().dump();
+    assertTrue(rect(line(dump, "label=\"a, x\""))[2] > 100, dump);
+    assertTrue(rect(line(dump, "label=\"b, x\""))[3] > 10, dump);
+    assertTrue(dump.contains("label=\"b, y\""), dump);
+    assertTrue(dump.contains("\"Keine Daten\""), dump);
+  }
 }

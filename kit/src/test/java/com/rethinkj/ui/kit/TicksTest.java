@@ -26,6 +26,19 @@ class TicksTest {
     assertEquals(Ticks.nice(0, 1), Ticks.nice(Double.NaN, Double.NaN));
     // a fixed range stays, its ticks inside it
     assertEquals(new Ticks(5, 95, List.of(20.0, 40.0, 60.0, 80.0)), Ticks.within(5, 95));
+    assertEquals(List.of(0.1, 0.15, 0.2, 0.25, 0.3), Ticks.within(0.1, 0.3).values());
+    // values a millisecond apart stay apart
+    assertEquals(
+        new Ticks(
+            1.7e12,
+            1.7e12 + 1,
+            List.of(1.7e12, 1.7e12 + 0.2, 1.7e12 + 0.4, 1.7e12 + 0.6, 1.7e12 + 0.8, 1.7e12 + 1)),
+        Ticks.nice(1.7e12, 1.7e12 + 1));
+    // where doubles hold no step, the range's ends are the ticks
+    assertEquals(
+        List.of(1.0, Math.nextUp(1.0)), Ticks.within(1, Math.nextUp(1.0)).values());
+    assertEquals(List.of(0.0, 1e-310), Ticks.within(0, 1e-310).values());
+    assertEquals(Double.MAX_VALUE, Ticks.nice(0, Double.MAX_VALUE).max());
   }
 
   @Test
@@ -34,5 +47,6 @@ class TicksTest {
     assertEquals("1200", Ticks.plain(1200));
     assertEquals("0", Ticks.plain(-0.0));
     assertEquals("-2.5", Ticks.plain(-2.5));
+    assertEquals("1E+60", Ticks.plain(1e60));
   }
 }
