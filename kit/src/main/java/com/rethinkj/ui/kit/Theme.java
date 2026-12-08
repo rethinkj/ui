@@ -83,7 +83,62 @@ public record Theme(
     Lanes lanes,
     Chat chat,
     Series series,
-    Material material) {
+    Material material,
+    Chart chart) {
+
+  /** A theme whose charts look as {@link Chart#DARK} or {@link Chart#LIGHT}. */
+  public Theme(
+      Surfaces surface,
+      TextColors text,
+      Borders border,
+      Accent accent,
+      Status status,
+      Spacing space,
+      Radii radius,
+      Type type,
+      Sizes size,
+      Motion motion,
+      Grid grid,
+      Scrollbars scrollbars,
+      Elevation elevation,
+      Code code,
+      Caption caption,
+      Prose prose,
+      Badges badge,
+      Danger danger,
+      Callouts callout,
+      Diff diff,
+      Lanes lanes,
+      Chat chat,
+      Series series,
+      Material material) {
+    this(
+        surface,
+        text,
+        border,
+        accent,
+        status,
+        space,
+        radius,
+        type,
+        size,
+        motion,
+        grid,
+        scrollbars,
+        elevation,
+        code,
+        caption,
+        prose,
+        badge,
+        danger,
+        callout,
+        diff,
+        lanes,
+        chat,
+        series,
+        material,
+        lightness(surface.raised()) < 0.5 ? Chart.DARK : Chart.LIGHT);
+  }
 
   /** A theme whose floating surfaces are opaque ({@code material == null}). */
   public Theme(
@@ -879,6 +934,43 @@ public record Theme(
         new Series(List.of(GRAY_414, RED_444, TEAL_480, VIOLET_438), WHITE);
 
     /** The fill at {@code index}, wrapped modulo the list's size. */
+    public int color(int index) {
+      return colors.get(Math.floorMod(index, colors.size()));
+    }
+  }
+
+  /**
+   * The colors of a chart, such as a {@link BarChart}'s bars and a line chart's lines and areas.
+   * Series {@code i} takes {@link #color(int) color(i)}, wrapped modulo the list's size. Each color
+   * stands out 3:1 or more from the window, the panel and the raised surface in both default
+   * themes, and neighbors in the list tell apart in color, also for the common forms of color
+   * blindness.
+   *
+   * @param colors opaque series colors in order, at least one
+   * @param area the opacity of an area filled in a series color, such as under a line, in {@code
+   *     [0, 1]}
+   */
+  public record Chart(List<Integer> colors, float area) {
+
+    public Chart {
+      if (colors.isEmpty()) {
+        throw new IllegalArgumentException("at least one chart color");
+      }
+      if (!(area >= 0 && area <= 1)) {
+        throw new IllegalArgumentException("area must be in [0, 1]: " + area);
+      }
+      colors = List.copyOf(colors);
+    }
+
+    /** For dark surfaces. */
+    public static final Chart DARK =
+        new Chart(List.of(BLUE_619, ORANGE_621, TEAL_616, VIOLET_616, GREEN_648, PINK_608), 0.22f);
+
+    /** For light surfaces. */
+    public static final Chart LIGHT =
+        new Chart(List.of(BLUE_496, ORANGE_522, TEAL_512, VIOLET_474, GREEN_518, PINK_488), 0.16f);
+
+    /** The color of series {@code index}, wrapped modulo the list's size. */
     public int color(int index) {
       return colors.get(Math.floorMod(index, colors.size()));
     }
@@ -2333,7 +2425,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withText(TextColors text) {
@@ -2361,7 +2454,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withBorder(Borders border) {
@@ -2389,7 +2483,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withAccent(Accent accent) {
@@ -2417,7 +2512,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   /**
@@ -2453,7 +2549,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withSpace(Spacing space) {
@@ -2481,7 +2578,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withRadius(Radii radius) {
@@ -2509,7 +2607,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withType(Type type) {
@@ -2537,7 +2636,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withSize(Sizes size) {
@@ -2565,7 +2665,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withMotion(Motion motion) {
@@ -2593,7 +2694,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withGrid(Grid grid) {
@@ -2621,7 +2723,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withScrollbars(Scrollbars scrollbars) {
@@ -2649,7 +2752,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withCode(Code code) {
@@ -2677,7 +2781,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withElevation(Elevation elevation) {
@@ -2705,7 +2810,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withProse(Prose prose) {
@@ -2733,7 +2839,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withBadge(Badges badge) {
@@ -2761,7 +2868,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withDanger(Danger danger) {
@@ -2789,7 +2897,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withCaption(Caption caption) {
@@ -2817,7 +2926,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withCallout(Callouts callout) {
@@ -2845,7 +2955,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withDiff(Diff diff) {
@@ -2873,7 +2984,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withLanes(Lanes lanes) {
@@ -2901,7 +3013,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withChat(Chat chat) {
@@ -2929,7 +3042,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withSeries(Series series) {
@@ -2957,7 +3071,8 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
   }
 
   public Theme withMaterial(Material material) {
@@ -2985,7 +3100,37 @@ public record Theme(
         lanes,
         chat,
         series,
-        material);
+        material,
+        chart);
+  }
+
+  public Theme withChart(Chart chart) {
+    return new Theme(
+        surface,
+        text,
+        border,
+        accent,
+        status,
+        space,
+        radius,
+        type,
+        size,
+        motion,
+        grid,
+        scrollbars,
+        elevation,
+        code,
+        caption,
+        prose,
+        badge,
+        danger,
+        callout,
+        diff,
+        lanes,
+        chat,
+        series,
+        material,
+        chart);
   }
 
   /**

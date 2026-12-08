@@ -1,0 +1,86 @@
+el 0,0 560x308
+  el 12,12 536x281
+    el 29,29 502x35
+      el 29,29 502x35
+        text role=heading "Queries per hour" 29,29 502x17 level=3
+        text "Primary database, today" 29,48 502x16
+    el role=figure label="Queries per hour" 29,76 502x200
+      el #legend 29,76 502x15
+        el 29,76 47x15
+          el 29,80 8x8
+          text "Reads" 41,76 35x15
+        el 88,76 48x15
+          el 88,80 8x8
+          text "Writes" 100,76 36x15
+      el 29,99 502x158
+        el #values 29,107 23x150
+          text "0" 45,250 7x15
+          text "100" 29,219 23x15
+          text "200" 29,189 23x15
+          text "300" 29,159 23x15
+          text "400" 29,129 23x15
+          text "500" 29,99 23x15
+        el #plot 60,107 471x150
+          el #grid-0 60,257 471x1
+          el #grid-1 60,226 471x1
+          el #grid-2 60,196 471x1
+          el #grid-3 60,166 471x1
+          el #grid-4 60,136 471x1
+          el #grid-5 60,106 471x1
+          el #category-0 60,107 79x150
+            el 60,107 16x150
+            el 76,107 47x150
+              el 76,107 22x150
+                el #bar-0-0 label="08:00, Reads" 76,221 22x36 value="120"
+              el 100,107 23x150
+                el #bar-0-1 label="08:00, Writes" 100,245 23x12 value="40"
+            el 123,107 16x150
+          el #category-1 139,107 78x150
+            el 139,107 15x150
+            el 154,107 47x150
+              el 154,107 23x150
+                el #bar-1-0 label="10:00, Reads" 154,155 23x102 value="340"
+              el 179,107 22x150
+                el #bar-1-1 label="10:00, Writes" 179,230 22x27 value="90"
+            el 201,107 16x150
+          el #category-2 217,107 79x150
+            el 217,107 16x150
+            el 233,107 47x150
+              el 233,107 22x150
+                el #bar-2-0 label="12:00, Reads" 233,173 22x84 value="280"
+              el 257,107 23x150
+                el #bar-2-1 label="12:00, Writes" 257,212 23x45 value="150"
+            el 280,107 16x150
+          el #category-3 296,107 78x150
+            el 296,107 15x150
+            el 311,107 47x150
+              el 311,107 23x150
+                el #bar-3-0 label="14:00, Reads" 311,134 23x123 value="410"
+              el 336,107 22x150
+                el #bar-3-1 label="14:00, Writes" 336,221 22x36 value="120"
+            el 358,107 16x150
+          el #category-4 374,107 79x150
+            el 374,107 16x150
+            el 390,107 47x150
+              el 390,107 22x150
+                el #bar-4-0 label="16:00, Reads" 390,149 22x108 value="360"
+              el 414,107 23x150
+                el #bar-4-1 label="16:00, Writes" 414,233 23x24 value="80"
+            el 437,107 16x150
+          el #category-5 453,107 78x150
+            el 453,107 15x150
+            el 468,107 47x150
+              el 468,107 23x150
+                el #bar-5-0 label="18:00, Reads" 468,200 23x57 value="190"
+              el 493,107 22x150
+                el #bar-5-1 label="18:00, Writes" 493,239 22x18 value="60"
+            el 515,107 16x150
+          el #zero 60,257 471x1
+      el #categories 29,261 502x15
+        el 29,261 31x15
+        text "08:00" 62,261 75x15
+        text "10:00" 141,261 74x15
+        text "12:00" 219,261 75x15
+        text "14:00" 298,261 74x15
+        text "16:00" 376,261 75x15
+        text "18:00" 455,261 74x15

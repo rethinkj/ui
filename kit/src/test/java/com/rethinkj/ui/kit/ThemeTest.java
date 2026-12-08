@@ -609,6 +609,12 @@ class ThemeTest {
     for (int color : t.lanes().colors()) {
       check(failures, "lane " + Colors.toHex(color), color, laneBg, 3);
     }
+    // Chart: each series color 3:1 on the window, the panel and the raised surface.
+    Map<String, Integer> chartBg =
+        Map.of("window", s.window(), "panel", s.panel(), "raised", s.raised());
+    for (int color : t.chart().colors()) {
+      check(failures, "chart " + Colors.toHex(color), color, chartBg, 3);
+    }
     // Series: text keeps 4.5:1 on each fill.
     for (int color : t.series().colors()) {
       check(
@@ -916,6 +922,8 @@ class ThemeTest {
     assertEquals(Theme.Chat.LIGHT, Theme.LIGHT.chat());
     assertEquals(Theme.Series.DARK, Theme.DARK.series());
     assertEquals(Theme.Series.LIGHT, Theme.LIGHT.series());
+    assertEquals(Theme.Chart.DARK, Theme.DARK.chart());
+    assertEquals(Theme.Chart.LIGHT, Theme.LIGHT.chart());
     assertEquals(null, Theme.DARK.material());
     assertEquals(null, Theme.LIGHT.material());
     assertEquals(

@@ -1,0 +1,38 @@
+---
+title: BarChart
+description: Bar chart of values by category, vertical or horizontal, grouped or stacked, with nice axis ticks, a legend, and a tooltip per bar.
+---
+
+`BarChart.barChart` shows values by category, such as rows per table or reads and writes per hour: one bar per category and series, upright from a zero line or lying along it, the series of a category side by side or stacked. Negative values draw below the zero line, values that are not finite draw no bar. The chart fills its parent unless the view gives it a size, so give it a height where the parent has none. It does not take focus.
+
+Javadoc: [`BarChart`](/api/com/rethinkj/ui/kit/BarChart.html), [`BarChart.Series`](/api/com/rethinkj/ui/kit/BarChart.Series.html), [`BarChart.Options`](/api/com/rethinkj/ui/kit/BarChart.Options.html), [`Theme.Chart`](/api/com/rethinkj/ui/kit/Theme.Chart.html).
+
+<Shot src="examples/docs/bar-chart/view-{theme}" alt="A card titled Queries per hour with a bar chart of reads and writes from 08:00 to 18:00, a legend above and an axis from 0 to 500" />
+
+## Example
+
+```java snippet="bar-chart"
+```
+
+Each `BarChart.Series(name, values…)` holds one value per category, in the categories' order; a missing, `null` or non-finite value draws no bar. Series `i` takes color `i` of `Theme.chart()`, wrapped modulo its size.
+
+| Option | Description |
+| --- | --- |
+| `horizontal()` | Lays the bars along the zero line, categories down the left, values along the bottom |
+| `stacked()` | Stacks a category's series in one bar, positive values up from zero and negative ones down |
+| `format(value -> …)` | Writes the axis's and the bars' values; plain numbers such as `1200` and `0.25` by default |
+| `range(min, max)` | Fixes the value axis instead of a range around the values; bars beyond it are cut |
+
+The value axis steps by 1, 2 or 5 times a power of ten, with gridlines as hairlines in the divider color and the zero line in the strong border color. Category labels ellipsize to their share of the chart and show their whole text in a tooltip. A legend shows when there is more than one series. Each bar shows its category, series and value in a tooltip and springs to new values with `Theme.Motion.move()`. With no value to draw, the chart shows `Texts.noData()`.
+
+Change the series colors on a theme with `theme.withChart(new Theme.Chart(colors, area))`. The default colors stand out 3:1 or more from the window, panel and raised surfaces of both default themes.
+
+## In a tree dump
+
+`role=figure` with its `label`, and each bar as `#bar-<category>-<series>` with its category and series as `label` and its formatted value as `value`:
+
+```text file="examples/src/test/resources/golden/docs/bar-chart/view.tree.txt" start="role=figure" count="1"
+```
+
+```text file="examples/src/test/resources/golden/docs/bar-chart/view.tree.txt" start="label=\"08:00, Reads\"" count="1"
+```
