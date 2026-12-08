@@ -50,6 +50,8 @@ final class Concepts {
   boolean open;
   boolean menu;
   float knob;
+  float pointerX = Float.NaN; // where the pointer is on the plot, NaN while it is elsewhere
+  float pointerY = Float.NaN;
   String name = "orders";
   final FieldState query = new FieldState();
   String sql = "SELECT *\nFROM orders\nLIMIT 20;";
@@ -220,6 +222,31 @@ final class Concepts {
     }
   }
   // docs:end drag-handlers
+
+  static El pointer(Concepts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start pointer-move
+    El plot = el().key("plot")
+        .size(240, 100)
+        .radius(theme.radius().medium())
+        .fill(theme.surface().raised())
+        .onPointerMove(state::point);
+    if (!Float.isNaN(state.pointerX)) { // a crosshair while the pointer is on the plot
+      plot.child(
+              el().absolute(state.pointerX, 0).w(1).hFull().fill(theme.accent().edge()))
+          .child(
+              el().absolute(0, state.pointerY).wFull().h(1).fill(theme.accent().edge()));
+    }
+    // docs:end pointer-move
+    return Frame.of(plot);
+  }
+
+  // docs:start pointer-move-handlers
+  void point(float x, float y) { // NaN for both once the pointer leaves
+    pointerX = x;
+    pointerY = y;
+  }
+  // docs:end pointer-move-handlers
 
   static El states(Concepts state) {
     Theme theme = Theme.CURRENT.get();

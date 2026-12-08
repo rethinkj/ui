@@ -24,6 +24,7 @@ Elements respond to user interaction through event handlers on [`El`](/api/com/r
 | `onSecondaryPress((x, y) -> …)` | Right-click handler (for example, to open a context menu) |
 | `onPointerDown(...)` | Runs immediately when the mouse button goes down |
 | `onDrag(drag -> …)` | Drag handler (starts once the pointer moves more than 4 pixels) |
+| `onPointerMove((x, y) -> …)` | Runs whenever the point under the pointer changes on this element (or a child), with the point inside the element, and once with `NaN, NaN` when the pointer leaves |
 | `cursor(Cursor)` | Sets the mouse cursor shape on hover: `DEFAULT`, `POINTER`, `TEXT`, `NOT_ALLOWED`, `EW_RESIZE`, `NS_RESIZE`, `NWSE_RESIZE`, or `NESW_RESIZE` |
 
 Clicks go to the innermost element under the cursor that has an `onPress` or `onDrag` handler (so a child with `onDrag` prevents even a stationary click from reaching an ancestor's `onPress`).
@@ -35,6 +36,16 @@ Clicks go to the innermost element under the cursor that has an `onPress` or `on
 ```
 
 A [`Drag`](/api/com/rethinkj/ui/Drag.html) provides `phase` (`START`, `MOVE`, `END`, `CANCEL`), distance from the start (`dx`, `dy`), and current position inside the element (`x`, `y`). Pressing **Escape** cancels an active drag.
+
+To follow the pointer over an element, such as a crosshair on a chart, add `onPointerMove`. It reports the point in logical pixels from the element's top left corner, also inside the rows of a virtual list. While a press or a drag holds the pointer, it waits and reports where the pointer is after release. Moving over elements without the handler rebuilds nothing.
+
+```java snippet="pointer-move"
+```
+
+```java snippet="pointer-move-handlers"
+```
+
+<Shot src="examples/docs/pointer-move/crosshair-{theme}" alt="A crosshair on a plot where the pointer is" />
 
 ## Keyboard and focus
 

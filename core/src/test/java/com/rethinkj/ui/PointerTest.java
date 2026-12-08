@@ -359,4 +359,31 @@ class PointerTest {
     assertEquals("a", app.hovered().key());
     assertFalse(app.frame(), "and nothing is left to do: an idle window would show this");
   }
+
+  @Test
+  void aPointerMoveHandlerIsToldThePointOnItsElementAndNaNOnceThePointerLeaves() {
+    List<String> log = new ArrayList<>();
+    App<Object> app = new App<>(
+        new Object(),
+        s -> row()
+            .padding(10)
+            .children(
+                el().key("plain").size(50, 50),
+                el().key("chart")
+                    .size(100, 50)
+                    .onPointerMove((x, y) -> log.add(x + "," + y))
+                    .child(el().key("dot").size(20, 20))));
+    app.resize(200, 100, 1);
+    app.frame();
+
+    app.pointerMove(20, 20);
+    assertFalse(app.frame(), "over an element without the handler nothing is rebuilt");
+    app.pointerMove(90, 40);
+    assertTrue(app.frame());
+    app.pointerMove(65, 15);
+    app.frame();
+    app.pointerMove(20, 20);
+    app.frame();
+    assertEquals(List.of("30.0,30.0", "5.0,5.0", "NaN,NaN"), log, "the last over the dot inside");
+  }
 }

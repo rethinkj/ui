@@ -395,10 +395,15 @@ public final class App<S> {
   private int hoversRun; // onHoverFor, onHover and text hover handlers run so far
   // Elements currently hovered that have an El#onHover handler, by identity.
   private final Set<Object> hoveredCallbacks = new HashSet<>();
+  // Where the pointer was last told to be over elements with an El#onPointerMove handler.
+  private final Map<Object, Point> pointerOver = new HashMap<>();
   // Multi-line fields under the pointer with text pointer/hover handlers, by identity.
   private final Map<Object, TextHover> textHovered = new HashMap<>();
 
   private static final int NOT_PRESSED = Integer.MIN_VALUE;
+
+  /** A point in logical pixels of an element, as {@link El#onPointerMove} is told it. */
+  private record Point(float x, float y) {}
 
   /** Per-field state for {@link El#onTextPointerMove} and {@link El#onTextHoverFor}. */
   private static final class TextHover {
@@ -9021,6 +9026,7 @@ public final class App<S> {
       }
     }
     updateHoverCallbacks(path, ids);
+    updatePointerMoves(path, ids);
     updateTextHover(path, ids);
     return rested;
   }
@@ -9047,6 +9053,43 @@ public final class App<S> {
         hoversRun++;
         ran = true;
         el.onHover().accept(true);
+      }
+    }
+  }
+
+  /** Tells the {@link El#onPointerMove} handlers along {@code path} where the pointer is on them. */
+  private void updatePointerMoves(List<El> path, List<Object> ids) {
+    if (held() != null) {
+      return; // as text hover: told where the pointer is once the press or drag lets it go
+    }
+    for (Iterator<Object> it = pointerOver.keySet().iterator(); it.hasNext(); ) {
+      Object id = it.next();
+      if (!ids.contains(id)) {
+        it.remove();
+        El left = animator.element(id);
+        if (left != null && !left.isExiting() && left.onPointerMove() != null) {
+          hoversRun++;
+          ran = true;
+          left.onPointerMove().accept(Float.NaN, Float.NaN);
+        }
+      }
+    }
+    for (int i = 0; i < path.size(); i++) {
+      El el = path.get(i);
+      if (el.onPointerMove() == null) {
+        continue;
+      }
+      float x = hover.x();
+      float y = hover.y();
+      for (El on : fromOverlay(path.subList(0, i + 1))) {
+        x -= on.x();
+        y -= on.y();
+      }
+      Point point = new Point(x, y);
+      if (!point.equals(pointerOver.put(ids.get(i), point))) {
+        hoversRun++;
+        ran = true;
+        el.onPointerMove().accept(x, y);
       }
     }
   }
