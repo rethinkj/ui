@@ -1,6 +1,6 @@
 ---
 title: Elements and layout
-description: Build Java UI trees with El boxes, rows, columns, flexbox layout, backgrounds, shaders, lines, scrollbars, and custom measurement.
+description: Build Java UI trees with El boxes, rows, columns, flexbox layout, backgrounds, shaders, lines, areas, scrollbars, and custom measurement.
 ---
 
 Everything on screen is an `El`: a box (`el()`), a horizontal row (`row()`), a vertical column (`col()`), text (`text("…")`), an image (`El.image(image)`), or a vector graphic (`El.vector(vector)`). Builder methods chain fluently and layout follows CSS flexbox rules. For the full API, see [`El`](/api/com/rethinkj/ui/El.html) and [`Style`](/api/com/rethinkj/ui/Style.html).
@@ -49,6 +49,8 @@ Note: `Len.pixelsOrZero()` returns a fixed pixel value, or `0` for percentages, 
 | `opacity(value)` | Element opacity (`0` to `1`) |
 | `arc(start, sweep)` | Draws only an arc of the fill and border (such as a ring or pie), measured in turns clockwise from the top |
 | `segments(Segment...)` | Draws straight lines over the fill (see [Drawing lines](#drawing-lines)) |
+| `bands(Band...)` | Fills the regions between two lines, such as the area under a chart's line (see [Drawing lines](#drawing-lines)) |
+| `segmentSpace(width, height)` | Gives segments and bands their own coordinate space, stretched over the element (see [Drawing lines](#drawing-lines)) |
 | `clip()` | Clips children to the rounded border box |
 | `scroll()`, `scrollBoth()`, `scrollbars(look)` | Enables vertical or 2D scrolling with optional scrollbars |
 | `fixedX()` | Freezes an element horizontally inside a horizontal scroll area (for frozen table columns). Place it after scrolled elements and give it an opaque fill |
@@ -84,16 +86,21 @@ For procedural or animated effects on the GPU, pass a [`Shader`](/api/com/rethin
 
 ## Drawing lines
 
-`segments(...)` draws anti-aliased straight lines inside an element (for example, diagram edges or chart lines). Each [`Segment`](/api/com/rethinkj/ui/Segment.html) runs from `x1, y1` to `x2, y2`, measured in pixels from the element's top-left corner. Every segment has a width, a color, and round ends:
+`segments(...)` draws anti-aliased straight lines inside an element (for example, diagram edges or chart lines). Each [`Segment`](/api/com/rethinkj/ui/Segment.html) runs from `x1, y1` to `x2, y2`, measured in pixels from the element's top-left corner. Every segment has a width, a color, and round ends.
+
+`bands(...)` fills the area between two lines. Between `x1` and `x2`, a [`Band`](/api/com/rethinkj/ui/Band.html) fills whatever lies between the line from `top1` to `top2` and the line from `bottom1` to `bottom2`. A run of bands makes an area chart, and stacked areas use the line of the series below as their bottom.
+
+`segmentSpace(width, height)` measures segment ends and band coordinates in a space of that size, stretched over the element's box, so a chart does not need to know its size in pixels. Line widths stay in pixels:
 
 ```java snippet="lines"
 ```
 
-<Shot src="examples/docs/lines/view-{theme}" alt="A rounded card with a line chart of six points rising from left to right over a thin axis" />
+<Shot src="examples/docs/lines/view-{theme}" alt="A rounded card with an area chart of six points rising from left to right, the line over a translucent fill down to the bottom" />
 
-- Lines draw over the element's fill and under its text and children.
+- Bands draw over the element's fill and under its lines; lines draw under its text and children.
+- Bands that share an `x` meet without a seam or an overlap. If a band's two lines cross, such as a line crossing a chart's zero line, it fills both triangles.
 - Lines are clipped just like children, so `clip()` keeps them inside the element's box.
-- Lines do not receive clicks. The element's box handles clicks instead.
+- Lines and bands do not receive clicks. The element's box handles clicks instead.
 - A horizontal or vertical line is sharpest when its edges land on physical pixel boundaries. At scale 1, put a 1-pixel line at `y = 70.5`. At a whole number, it spreads across two rows.
 
 ## Scrollbars

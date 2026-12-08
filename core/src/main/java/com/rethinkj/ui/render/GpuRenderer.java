@@ -105,7 +105,8 @@ public final class GpuRenderer implements AutoCloseable {
 
       // The layouts of Scene's Javadoc: 96 bytes per instance, 64 per clip. An instance is a
       // rounded rectangle, a glyph, a shadow, an image, a line (whose ends are in rect and width
-      // in shape.x), a squiggle (x, mid y, width, amplitude in rect, wavelength and stroke in
+      // in shape.x), a band (x1, top1, x2, top2 in rect, bottom1 and bottom2 in shape), a
+      // squiggle (x, mid y, width, amplitude in rect, wavelength and stroke in
       // shape, phase in more.x), a color glyph (a glyph whose page lies in color_atlas and whose
       // fill holds its opacity), a rectangle with a gradient, or that gradient's stops (the ends
       // or anchor and stripe normal in rect, linear, radial or stripes in shape.x, opacity in
@@ -143,6 +144,7 @@ public final class GpuRenderer implements AutoCloseable {
       const GRADIENT: u32 = 7u;
       const STOPS: u32 = 8u;
       const SHADER: u32 = 9u;
+      const BAND: u32 = 11u;
       const RADIAL: u32 = 1u;
       const STRIPES: u32 = 2u;
 
@@ -195,7 +197,8 @@ public final class GpuRenderer implements AutoCloseable {
       // rectangle, over the rectangle and one pixel larger on every side: the smoothed edge
       // reaches half a pixel beyond the shape. For a shadow, the same over its shape grown by
       // three deviations. For a line, over the box around its ends grown by half its width. For a
-      // glyph, exactly over its texels.
+      // band, over the box from x1 to x2 between its highest and lowest y. For a glyph, exactly
+      // over its texels.
       @vertex
       fn vs_main(@builtin(vertex_index) vertex: u32,
           @builtin(instance_index) index: u32) -> Varyings {
@@ -226,6 +229,12 @@ public final class GpuRenderer implements AutoCloseable {
             start = min(rect.xy, rect.zw) - half;
             end = max(rect.xy, rect.zw) + half;
             empty = !(half > 0.0);
+          }
+          if instance.kind == BAND {
+            let bottoms = bitcast<vec2f>(instance.shape);
+            start = vec2f(rect.x, min(min(rect.y, rect.w), min(bottoms.x, bottoms.y)));
+            end = vec2f(rect.z, max(max(rect.y, rect.w), max(bottoms.x, bottoms.y)));
+            empty = !(rect.z > rect.x);
           }
           if instance.kind == SQUIGGLE {
             let wavelength = bitcast<f32>(instance.shape.x);
@@ -641,6 +650,26 @@ public final class GpuRenderer implements AutoCloseable {
             discard;
           }
           return instance.fill * line_cover;
+        }
+        if instance.kind == BAND {
+          // The column is the band's when its center lies in [x1, x2), in physical pixels.
+          let column = in.position.x;
+          if !(column >= instance.rect.x * globals.scale
+              && column < instance.rect.z * globals.scale) {
+            discard;
+          }
+          let bottoms = bitcast<vec2f>(instance.shape);
+          let t = (point.x - instance.rect.x) / (instance.rect.z - instance.rect.x);
+          let a = instance.rect.y + (instance.rect.w - instance.rect.y) * t;
+          let b = bottoms.x + (bottoms.y - bottoms.x) * t;
+          var band_cover = coverage(point.y - max(a, b)) - coverage(point.y - min(a, b));
+          if instance.clip != 0u {
+            band_cover *= clip_coverage(instance.clip, point);
+          }
+          if band_cover <= 0.0 {
+            discard;
+          }
+          return instance.fill * band_cover;
         }
         if instance.kind == SQUIGGLE {
           let wavelength = bitcast<f32>(instance.shape.x);

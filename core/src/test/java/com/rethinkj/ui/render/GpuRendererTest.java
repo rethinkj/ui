@@ -165,6 +165,7 @@ class GpuRendererTest {
     cases.add(view("shader-backgrounds", shaderBackgrounds(), 220, 96, 1.25f));
     cases.add(text("backdrop-blur", Examples.backdropBlur(), 300, 160, 1.5f));
     cases.add(view("lines", Examples.lines(), 240, 120, s));
+    cases.add(view("bands", Examples.bands(), 240, 100, s));
     // A line from a billion pixels out, as an edge of a diagram zoomed far in.
     cases.add(view(
         "lines-far",
@@ -714,15 +715,18 @@ class GpuRendererTest {
         continue;
       }
       boolean line = kind == Scene.LINE;
+      boolean band = kind == Scene.BAND;
       boolean squiggle = kind == Scene.SQUIGGLE;
       if (line
           ? s.get(i, Scene.LINE_WIDTH) <= 0
-          : squiggle
-              ? !(s.get(i, Scene.WIDTH) > 0
-                  && s.get(i, Scene.AMPLITUDE) >= 0
-                  && s.get(i, Scene.WAVELENGTH) > 0
-                  && s.get(i, Scene.STROKE) > 0)
-              : !(s.get(i, Scene.WIDTH) > 0 && s.get(i, Scene.HEIGHT) > 0)) {
+          : band
+              ? !(s.get(i, Scene.X2) > s.get(i, Scene.X))
+              : squiggle
+                  ? !(s.get(i, Scene.WIDTH) > 0
+                      && s.get(i, Scene.AMPLITUDE) >= 0
+                      && s.get(i, Scene.WAVELENGTH) > 0
+                      && s.get(i, Scene.STROKE) > 0)
+                  : !(s.get(i, Scene.WIDTH) > 0 && s.get(i, Scene.HEIGHT) > 0)) {
         continue;
       }
       int clip = s.clipOf(i);
@@ -757,7 +761,16 @@ class GpuRendererTest {
         double top;
         double right;
         double bottom;
-        if (squiggle) {
+        if (band) {
+          left = x;
+          right = s.get(i, Scene.X2);
+          top = Math.min(
+              Math.min(y, s.get(i, Scene.Y2)),
+              Math.min(s.get(i, Scene.BOTTOM1), s.get(i, Scene.BOTTOM2)));
+          bottom = Math.max(
+              Math.max(y, s.get(i, Scene.Y2)),
+              Math.max(s.get(i, Scene.BOTTOM1), s.get(i, Scene.BOTTOM2)));
+        } else if (squiggle) {
           double reach = s.get(i, Scene.AMPLITUDE) + s.get(i, Scene.STROKE) / 2.0;
           left = x;
           top = y - reach;
