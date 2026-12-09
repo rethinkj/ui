@@ -12,6 +12,8 @@ public enum Cursor {
   POINTER,
   /** An I-beam over text that can be selected or edited. */
   TEXT,
+  /** A crosshair for picking a point or a region precisely. */
+  CROSSHAIR,
   /** What the pointer is over cannot be used now. */
   NOT_ALLOWED,
   /** Resizes or moves something left and right, such as a column's edge. */

@@ -25,7 +25,7 @@ Elements respond to user interaction through event handlers on [`El`](/api/com/r
 | `onPointerDown(...)` | Runs immediately when the mouse button goes down |
 | `onDrag(drag -> …)` | Drag handler (starts once the pointer moves more than 4 pixels) |
 | `onPointerMove((x, y) -> …)` | Runs whenever the point under the pointer changes on this element (or a child), with the point inside the element, and once with `NaN, NaN` when the pointer leaves |
-| `cursor(Cursor)` | Sets the mouse cursor shape on hover: `DEFAULT`, `POINTER`, `TEXT`, `NOT_ALLOWED`, `EW_RESIZE`, `NS_RESIZE`, `NWSE_RESIZE`, or `NESW_RESIZE` |
+| `cursor(Cursor)` | Sets the mouse cursor shape on hover: `DEFAULT`, `POINTER`, `TEXT`, `CROSSHAIR`, `NOT_ALLOWED`, `EW_RESIZE`, `NS_RESIZE`, `NWSE_RESIZE`, or `NESW_RESIZE` |
 
 Clicks go to the innermost element under the cursor that has an `onPress` or `onDrag` handler (so a child with `onDrag` prevents even a stationary click from reaching an ancestor's `onPress`).
 
