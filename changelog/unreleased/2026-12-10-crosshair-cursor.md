@@ -1,0 +1,1 @@
+- Added `Cursor.CROSSHAIR` for elements that ask for a crosshair pointer, such as a region selector or picking canvas, mapped to the system's crosshair cursor.

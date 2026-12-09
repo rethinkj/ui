@@ -103,6 +103,7 @@ final class Sdl {
   // SDL_SystemCursor
   static final int SYSTEM_CURSOR_DEFAULT = 0;
   static final int SYSTEM_CURSOR_TEXT = 1;
+  static final int SYSTEM_CURSOR_CROSSHAIR = 3;
   static final int SYSTEM_CURSOR_NWSE_RESIZE = 5;
   static final int SYSTEM_CURSOR_NESW_RESIZE = 6;
   static final int SYSTEM_CURSOR_EW_RESIZE = 7;

@@ -2150,6 +2150,7 @@ public final class Window implements AutoCloseable {
             case DEFAULT -> Sdl.SYSTEM_CURSOR_DEFAULT;
             case POINTER -> Sdl.SYSTEM_CURSOR_POINTER;
             case TEXT -> Sdl.SYSTEM_CURSOR_TEXT;
+            case CROSSHAIR -> Sdl.SYSTEM_CURSOR_CROSSHAIR;
             case NOT_ALLOWED -> Sdl.SYSTEM_CURSOR_NOT_ALLOWED;
             case EW_RESIZE -> Sdl.SYSTEM_CURSOR_EW_RESIZE;
             case NS_RESIZE -> Sdl.SYSTEM_CURSOR_NS_RESIZE;
