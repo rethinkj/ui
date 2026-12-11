@@ -30,7 +30,10 @@ import java.util.function.Consumer;
  *     Toolbar.text(Symbol.ARROW_EXPORT_LTR, "Export", state::export)))
  * }</pre>
  *
- * <p>The keys follow WAI-ARIA's toolbar: the toolbar is one stop for Tab, at the item it last had
+ * <p>With {@link Item#priority} or {@link #control}, labels on icon buttons give way first,
+ * then lower-priority items move into More. Embedded controls keep their own Tab stops and keys.
+ *
+ * <p>The action keys follow WAI-ARIA's toolbar: the toolbar is one stop for Tab, at the item it last had
  * (the first at first); Arrow Left and Right go to the previous and the next item, around the
  * ends, also through groups, Home and End to the first and the last, and Enter and Space press the
  * item. A press with the pointer leaves the focus where it was, as on any button. In a tree dump it
@@ -42,12 +45,17 @@ public final class Toolbar {
 
   private Toolbar() {}
 
+  private record Stop(String item, boolean arrow) {}
+
+  private static final Stop MORE = new Stop("more", false);
+
   private enum Kind {
     BUTTON,
     TEXT,
     TOGGLE,
     MENU,
     SPLIT,
+    CONTROL,
     GROUP,
     SPACER
   }
@@ -65,6 +73,8 @@ public final class Toolbar {
     final List<Menu.Item> items;
     final List<Item> members;
     final Button.Options options;
+    private Integer priority;
+    private El control;
 
     private Item(
         Kind kind,
@@ -105,8 +115,40 @@ public final class Toolbar {
         throw new IllegalArgumentException(
             "a " + kind.name().toLowerCase(Locale.ROOT) + " takes no button options");
       }
-      return new Item(
-          kind, label, icon, variant, on, onPress, onToggle, menu, items, members, options.copy());
+      return copy(options.copy());
+    }
+
+    private Item copy(Button.Options options) {
+      Item copy = new Item(
+          kind, label, icon, variant, on, onPress, onToggle, menu, items, members, options);
+      copy.priority = priority;
+      copy.control = control;
+      return copy;
+    }
+
+    /**
+     * Enables adaptive fitting. Higher numbers keep their place longer, ties favor the first item.
+     * Other items have priority zero. Set priorities on group members individually.
+     */
+    public Item priority(int priority) {
+      if (kind == Kind.SPACER || kind == Kind.GROUP) {
+        throw new IllegalArgumentException("set priority on individual tools");
+      }
+      Item copy = copy(options);
+      copy.priority = priority;
+      return copy;
+    }
+
+    private boolean compactable() {
+      return icon != null
+          && (kind == Kind.TEXT || kind == Kind.MENU || kind == Kind.SPLIT)
+          && (options == null || options.canCompact());
+    }
+
+    private Button.Options appearance(boolean compact) {
+      Button.Options shown = with(icon);
+      shown.iconOnly = compact;
+      return shown;
     }
 
     /** The item's options, or plain ones, with this icon and the toolbar's size. */
@@ -126,6 +168,8 @@ public final class Toolbar {
     final Menu.State more = new Menu.State();
     final Fitting fitting = new Fitting();
     final Roving keys = new Roving();
+    private List<String> overflow = List.of();
+    private Stop restore;
 
     /** The menu of the items that do not fit. */
     public Menu.State more() {
@@ -242,6 +286,27 @@ public final class Toolbar {
         Kind.GROUP, null, null, null, false, null, null, null, null, List.of(members), null);
   }
 
+  /**
+   * A self-contained control, such as a search field or segmented choice, with its own Tab stop
+   * and keys. Give it a natural or explicit width and an equivalent action or submenu for More.
+   */
+  public static Item control(El control, Menu.Item overflow) {
+    Item item = new Item(
+        Kind.CONTROL,
+        Objects.requireNonNull(overflow.label(), "label"),
+        null,
+        null,
+        false,
+        null,
+        null,
+        null,
+        List.of(overflow),
+        null,
+        null);
+    item.control = Objects.requireNonNull(control, "control");
+    return item;
+  }
+
   /** A space that takes the room left over, which pushes the items after it to the end. */
   public static Item spacer() {
     return new Item(Kind.SPACER, null, null, null, false, null, null, null, null, null, null);
@@ -263,40 +328,79 @@ public final class Toolbar {
         groups.add(item.kind == Kind.GROUP ? g : -1);
       }
     }
-    int shown = state.fitting.fit(
-        theme,
-        flat.size(),
-        i -> flat.get(i).kind == Kind.SPACER
-            ? null // takes what is left, nothing when nothing is
-            : state.fitting.width(id(flat, i), i)
-                + (opens(groups, i) ? 2 * theme.space().xs() + margins(theme, i) : 0));
-    El bar = state.fitting.row(theme).role("toolbar").label(label);
+    boolean adaptive =
+        flat.stream().anyMatch(item -> item.priority != null || item.kind == Kind.CONTROL);
+    Form[] forms = fit(theme, state.fitting, flat, groups, adaptive);
+    List<String> overflow = new ArrayList<>();
+    for (int i = 0; i < forms.length; i++) {
+      if (forms[i] == Form.HIDDEN && flat.get(i).kind != Kind.SPACER) {
+        overflow.add(id(flat, i));
+      }
+    }
+    if (adaptive && !overflow.equals(state.overflow)) {
+      state.more.close(); // an open entry must not silently become another action
+    }
+    state.overflow = overflow;
+    // The measuring layout may clip the focused item before it fits again.
+    Stop[] focused = {null};
+    El bar = state
+        .fitting
+        .row(theme, () -> state.restore = focused[0])
+        .role("toolbar")
+        .label(label);
     List<El> stops = new ArrayList<>();
     El group = null;
-    for (int i = 0; i < shown; i++) {
+    List<Stop> ids = new ArrayList<>();
+    int lastGroup = -1;
+    for (int i = 0; i < flat.size(); i++) {
+      if (forms[i] == Form.HIDDEN) {
+        continue;
+      }
       Item item = flat.get(i);
-      El el = build(item, stops);
+      int first = stops.size();
+      El el = build(item, stops, forms[i] == Form.ICON);
       if (item.kind == Kind.SPACER) {
         bar.child(el);
         continue;
       }
-      el.onResize(state.fitting.measure(id(flat, i), i));
+      String id = id(flat, i);
+      if (adaptive) {
+        el.key("tool-" + i).motion(el.motion(), false);
+        if (item.kind == Kind.CONTROL) {
+          el.whenFocusWithin(e -> focused[0] = new Stop(id, false));
+        }
+        for (int j = first; j < stops.size(); j++) {
+          ids.add(new Stop(id, j != first));
+        }
+        if (forms[i] == Form.FULL) {
+          el.onResize(state.fitting.measure(id, i));
+        }
+      } else {
+        el.onResize(state.fitting.measure(id, i));
+      }
       if (groups.get(i) < 0) {
         bar.child(el);
         continue;
       }
-      if (opens(groups, i)) {
+      if (groups.get(i) != lastGroup) {
+        lastGroup = groups.get(i);
         group = group(theme, i);
+        if (adaptive) {
+          group.key("group-" + lastGroup);
+        }
         bar.child(group);
       }
       group.child(el.h(theme.size().control() - 2 * theme.space().xs())
           .radius(theme.radius().small()));
     }
-    if (shown < flat.size()) {
+    if (!overflow.isEmpty()) {
       List<Menu.Item> hidden = new ArrayList<>();
       El[] confirmTimer = {null};
       Integer previous = null; // the group of the last entry
-      for (int i = shown; i < flat.size(); i++) {
+      for (int i = 0; i < flat.size(); i++) {
+        if (forms[i] != Form.HIDDEN) {
+          continue;
+        }
         Item item = flat.get(i);
         if (item.kind == Kind.SPACER) {
           continue;
@@ -316,12 +420,126 @@ public final class Toolbar {
           .key("more")
           .onResize(state.fitting.measure("more"));
       stops.add(more);
+      ids.add(MORE);
       bar.child(Menu.dropdown(more, state.more, hidden).overlay(confirmTimer[0]));
     } else {
       state.more.close(); // without its button, the menu would else open again when it returns
     }
-    state.keys.apply(bar, stops);
+    Stop restore = state.restore;
+    state.restore = null;
+    if (adaptive && restore != null) {
+      if (overflow.contains(restore.item())) {
+        restore = MORE;
+      }
+      if (ids.contains(restore)) {
+        state.keys.at(restore);
+      }
+    }
+    state.keys.apply(bar, stops, adaptive ? ids : null);
+    if (adaptive && !stops.isEmpty()) {
+      for (int i = 0; i < stops.size(); i++) {
+        Stop id = ids.get(i);
+        El stop = stops.get(i).whenFocused(e -> focused[0] = id);
+        if (id.equals(restore)) {
+          stop.autofocus(new Object());
+        }
+      }
+      var move = bar.onKey();
+      bar.onKey(key -> stops.stream().anyMatch(El::isFocused) && move.test(key));
+    }
     return bar;
+  }
+
+  private enum Form {
+    FULL,
+    ICON,
+    HIDDEN
+  }
+
+  private static Form[] fit(
+      Theme theme, Fitting fitting, List<Item> items, List<Integer> groups, boolean adaptive) {
+    int count = items.size();
+    Form[] forms = new Form[count];
+    java.util.Arrays.fill(forms, Form.FULL);
+    if (!adaptive) {
+      int shown = fitting.fit(
+          theme,
+          count,
+          i -> items.get(i).kind == Kind.SPACER
+              ? null
+              : fitting.width(id(items, i), i)
+                  + (opens(groups, i) ? 2 * theme.space().xs() + margins(theme, i) : 0));
+      java.util.Arrays.fill(forms, shown, count, Form.HIDDEN);
+      return forms;
+    }
+    float[] widths = new float[count];
+    List<Integer> order = new ArrayList<>();
+    for (int i = count - 1; i >= 0; i--) {
+      if (items.get(i).kind != Kind.SPACER) {
+        widths[i] = fitting.width(id(items, i), i);
+        if (Float.isNaN(widths[i])) {
+          return forms; // show all to measure new items
+        }
+        order.add(i);
+      }
+    }
+    order.sort(java.util.Comparator.comparingInt(
+        i -> Objects.requireNonNullElse(items.get(i).priority, 0)));
+    float room = fitting.width();
+    float icon = theme.size().control();
+    for (int i : order) {
+      if (used(theme, forms, groups, widths) <= room) {
+        return forms;
+      }
+      Item item = items.get(i);
+      float compact = item.kind == Kind.SPLIT
+          ? 2 * icon
+              - theme.space().xs()
+              + (item.variant == Button.Variant.PRIMARY ? theme.size().stroke() : 0)
+          : icon;
+      if (item.compactable() && compact < widths[i]) {
+        forms[i] = Form.ICON;
+        widths[i] = compact;
+      }
+    }
+    if (used(theme, forms, groups, widths) > room) {
+      for (int i : order) {
+        forms[i] = Form.HIDDEN;
+        if (used(theme, forms, groups, widths) + icon + theme.space().xs() <= room) {
+          break;
+        }
+      }
+      // A wide control may have freed enough room to restore the most important labels.
+      float left =
+          room - used(theme, forms, groups, widths) - icon - theme.space().xs();
+      for (int i : order.reversed()) {
+        if (forms[i] == Form.ICON) {
+          float extra = fitting.width(id(items, i), i) - widths[i];
+          if (extra <= left) {
+            forms[i] = Form.FULL;
+            left -= extra;
+          }
+        }
+      }
+    }
+    return forms;
+  }
+
+  /** Recount a group's padding only once, even if its first member moved into More. */
+  private static float used(Theme theme, Form[] forms, List<Integer> groups, float[] widths) {
+    float gap = theme.space().xs();
+    float total = -gap;
+    int group = -1;
+    for (int i = 0; i < forms.length; i++) {
+      if (forms[i] != Form.HIDDEN) {
+        total += widths[i] + gap;
+        if (groups.get(i) >= 0 && groups.get(i) != group) {
+          group = groups.get(i);
+          total += 2 * gap + margins(theme, i);
+        }
+      }
+    }
+    return total;
   }
 
   /** Whether the item is the first of its group. */
@@ -365,25 +583,32 @@ public final class Toolbar {
   }
 
   /** Builds an item; the elements Tab and the arrows reach go into {@code stops}. */
-  private static El build(Item item, List<El> stops) {
+  private static El build(Item item, List<El> stops, boolean compact) {
     return switch (item.kind) {
       case BUTTON ->
         stop(
             stops, Button.icon(item.variant, item.icon, item.label, item.onPress, item.with(null)));
       case TEXT ->
-        stop(stops, Button.button(item.variant, item.label, item.onPress, item.with(item.icon)));
+        stop(
+            stops, Button.button(item.variant, item.label, item.onPress, item.appearance(compact)));
       case TOGGLE -> stop(stops, Button.toggleIcon(item.icon, item.label, item.on, item.onToggle));
       case MENU ->
         stop(
             stops,
-            Button.menu(item.variant, item.label, item.menu, item.items, item.with(item.icon)));
+            Button.menu(item.variant, item.label, item.menu, item.items, item.appearance(compact)));
       case SPLIT -> {
         El split = Button.split(
-            item.variant, item.label, item.onPress, item.menu, item.items, item.with(item.icon));
+            item.variant,
+            item.label,
+            item.onPress,
+            item.menu,
+            item.items,
+            item.appearance(compact));
         stop(stops, split.children().getFirst());
         stop(stops, split.children().getLast());
         yield split;
       }
+      case CONTROL -> El.row().shrink(0).child(item.control);
       case SPACER -> el().grow(1);
       case GROUP -> throw new IllegalStateException("a group's members are built in its place");
     };
@@ -435,6 +660,7 @@ public final class Toolbar {
         all.addAll(item.items);
         yield Menu.submenu(item.label, all);
       }
+      case CONTROL -> item.items.getFirst();
       case SPACER, GROUP -> null;
     };
   }

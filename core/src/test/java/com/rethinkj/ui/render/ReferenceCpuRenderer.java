@@ -490,6 +490,9 @@ final class ReferenceCpuRenderer {
         double a = near ? top1 + (top2 - top1) * t : top2 + (top1 - top2) * t;
         double b = near ? bottom1 + (bottom2 - bottom1) * t : bottom2 + (bottom1 - bottom2) * t;
         double coverage = coverage(y - Math.max(a, b), scale) - coverage(y - Math.min(a, b), scale);
+        if (scene.get(i, Scene.BAND_FADE) != 0 && a != b) {
+          coverage *= Math.clamp((b - y) / (b - a), 0, 1);
+        }
         if (clip != 0) {
           coverage *= clipCoverage(scene, clip, x, y, scale);
         }

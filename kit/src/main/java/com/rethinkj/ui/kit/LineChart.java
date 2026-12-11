@@ -25,14 +25,15 @@ import java.util.function.DoubleFunction;
  * numbers, or a time as epoch milliseconds, which {@link Options#formatX} writes as the app likes.
  * The app keeps the samples in its state and {@link Samples#add adds} to them as values arrive; a
  * full buffer drops its oldest point. A {@code y} that is not finite leaves a gap in the line, a
- * point between two gaps shows as a dot. Series {@code i} takes {@link Theme.Chart#color(int)
+ * point between two gaps shows as a dot. By default, series {@code i} takes {@link Theme.Chart#color(int)
  * color i} of {@link Theme#chart}, as a line {@link Theme.Sizes#indicator} wide, and with {@link
  * Options#area} the region between it and the zero line, or the edge of the plot nearer to zero,
  * filled in that color at {@link Theme.Chart#area}.
  *
  * <p>The axes, gridlines and legend match {@link BarChart}'s: the value axis has ticks 1, 2 or 5
  * times a power of ten apart, from a range around the values or from {@link Options#range}, the x
- * axis spans the samples' first to last {@code x} with ticks inside it, gridlines are hairlines in
+ * axis spans {@link Options#window} or the samples' first to last {@code x} with ticks inside
+ * it, gridlines are hairlines in
  * {@link Theme.Borders#divider}, the zero line, where the range holds zero, in {@link
  * Theme.Borders#strong}. The legend shows when there is more than one series. With no value to
  * draw, the chart shows {@link Texts#noData}.
@@ -47,6 +48,7 @@ import java.util.function.DoubleFunction;
  * <p>With {@link Options#crosshair} and a {@link State} the app keeps, the pointer over the plot
  * shows a hairline at the nearest sample's {@code x}, a dot on each line with a sample there, and
  * a panel with that {@code x} and those series' values, on the side of the hairline with room.
+ * A shared {@link Crosshair} reads the lines at a common x instead of snapping to samples.
  *
  * <p>In a tree dump the chart is {@code role=figure} with its {@link El#label label} (if set), and
  * each series a keyed child, {@code #series-<index>}, with its name as {@code label} and its last
@@ -174,17 +176,73 @@ public final class LineChart {
 
     /** The index of the point whose {@code x} is nearest {@code x}, the earlier on a tie. */
     int nearest(double x) {
+      int low = Math.min(size - 1, bound(x, false));
+      return low > 0 && x - x(low - 1) <= x(low) - x ? low - 1 : low;
+    }
+
+    /** First sample at or after x, or strictly after it for the upper bound. */
+    private int bound(double x, boolean upper) {
       int low = 0;
-      int high = size - 1;
+      int high = size;
       while (low < high) {
-        int middle = (low + high) >>> 1;
-        if (x(middle) < x) {
-          low = middle + 1;
+        int mid = (low + high) >>> 1;
+        if (x(mid) < x || upper && x(mid) == x) {
+          low = mid + 1;
         } else {
-          high = middle;
+          high = mid;
         }
       }
-      return low > 0 && x - x(low - 1) <= x(low) - x ? low - 1 : low;
+      return low;
+    }
+
+    /** At a duplicate x take the last finite value. Never interpolate across a gap. */
+    double valueAt(double at, boolean interpolate, boolean steps) {
+      int right = bound(at, true);
+      int left = right - 1;
+      if (left >= 0 && x(left) == at) {
+        while (left > 0 && !Double.isFinite(y(left)) && x(left - 1) == at) {
+          left--;
+        }
+        return y(left);
+      }
+      if (!interpolate
+          || left < 0
+          || right == size
+          || !Double.isFinite(y(left))
+          || !Double.isFinite(y(right))) {
+        return Double.NaN;
+      }
+      if (steps) {
+        return y(left);
+      }
+      double fraction = new Charts.Scale(x(left), x(right)).at(at);
+      return (1 - fraction) * y(left) + fraction * y(right);
+    }
+
+    /** Clip crossing segments to the window, keeping gaps and vertical steps at its edges. */
+    Samples window(Ticks window, boolean steps) {
+      int from = bound(window.min(), false);
+      int to = bound(window.max(), true);
+      if (from == 0 && to == size) {
+        return this;
+      }
+      Samples visible = new Samples(to - from + 2);
+      if (from > 0 && from < size && x(from) > window.min()) {
+        double value = valueAt(window.min(), true, steps);
+        if (Double.isFinite(value)) {
+          visible.add(window.min(), value);
+        }
+      }
+      for (int i = from; i < to; i++) {
+        visible.add(x(i), y(i));
+      }
+      if (to > 0 && to < size && x(to - 1) < window.max()) {
+        double value = valueAt(window.max(), true, steps);
+        if (Double.isFinite(value)) {
+          visible.add(window.max(), value);
+        }
+      }
+      return visible;
     }
 
     /** The last finite {@code y}, NaN without one. */
@@ -198,35 +256,94 @@ public final class LineChart {
     }
   }
 
+  /** A series in its palette color or in an explicit color. */
+  public sealed interface Trace permits Series, Colored {
+    /** Name in the legend and crosshair. */
+    String name();
+
+    /** Points read anew on each build. */
+    Samples samples();
+
+    /** Explicit ARGB color, or null for the chart palette. */
+    default Integer color() {
+      return null;
+    }
+
+    /** This series in a particular color, including its area, legend and crosshair. */
+    default Trace color(int argb) {
+      return new Colored(name(), samples(), argb);
+    }
+  }
+
+  private static int ink(Theme theme, Trace trace, int index) {
+    return trace.color() == null ? theme.chart().color(index) : trace.color();
+  }
+
+  private record Colored(String name, Samples samples, Integer color) implements Trace {}
+
   /**
-   * One line of a {@link LineChart}.
+   * One line of a {@link LineChart}. Use {@link #color(int)} to override the palette.
    *
    * @param name the series' name, in the legend, the crosshair's panel and its tree node; may be
    *     empty
    * @param samples its points, read anew on each build
    */
-  public record Series(String name, Samples samples) {
-
+  public record Series(String name, Samples samples) implements Trace {
     public Series {
       Objects.requireNonNull(name, "name");
       Objects.requireNonNull(samples, "samples");
     }
   }
 
-  /**
-   * Where the pointer is over a {@link LineChart}'s plot, for its {@link Options#crosshair}; the
-   * app keeps one in its state per chart.
-   */
+  /** An x coordinate shared by charts, regardless of their widths, windows and sampling rates. */
+  public static final class Crosshair {
+    private double x = Double.NaN;
+
+    /** The shared x coordinate, or NaN while hidden. */
+    public double x() {
+      return x;
+    }
+
+    /** Shows the crosshair at this x coordinate, or hides it for NaN. */
+    public void at(double x) {
+      this.x = x;
+    }
+  }
+
+  /** Pointer and plot width for one chart. Keep a separate state for each chart. */
   public static final class State {
+    private final Crosshair shared;
     private float pointer = Float.NaN;
     private float width;
 
-    private void point(float x, float y) {
-      pointer = x;
+    /** A local crosshair that snaps to samples. */
+    public State() {
+      shared = null;
+    }
+
+    /** A crosshair that follows a shared x, reading each line between its samples. */
+    public State(Crosshair shared) {
+      this.shared = Objects.requireNonNull(shared, "shared");
+    }
+
+    private void point(float pointer, float width, Charts.Scale x) {
+      this.pointer = pointer;
+      if (shared != null) {
+        shared.at(width > 0 ? x.along(Math.clamp(pointer / width, 0.0, 1.0)) : Double.NaN);
+      }
     }
 
     private void size(float width, float height) {
       this.width = width;
+    }
+  }
+
+  private record Guide(double at, String label, int color, boolean event) {
+    Guide {
+      Objects.requireNonNull(label, "label");
+      if (!Double.isFinite(at)) {
+        throw new IllegalArgumentException("guide position must be finite");
+      }
     }
   }
 
@@ -236,6 +353,11 @@ public final class LineChart {
     private DoubleFunction<String> formatX = LineChart::whole;
     private Ticks range;
     private boolean area;
+    private boolean gradient;
+    private boolean steps;
+    private float width;
+    private Ticks window;
+    private final List<Guide> guides = new ArrayList<>();
     private State state;
 
     private Options() {}
@@ -276,6 +398,45 @@ public final class LineChart {
       return this;
     }
 
+    /** Fills from each line to the baseline, fading to transparent there. */
+    public Options gradientArea() {
+      area = gradient = true;
+      return this;
+    }
+
+    /** Holds each value up to the next sample, with a vertical step there. */
+    public Options steps() {
+      steps = true;
+      return this;
+    }
+
+    /** A positive line width in logical pixels. */
+    public Options lineWidth(float pixels) {
+      if (!(pixels > 0 && Float.isFinite(pixels))) {
+        throw new IllegalArgumentException("line width must be positive and finite");
+      }
+      width = pixels;
+      return this;
+    }
+
+    /** Sets the visible x interval, inclusive. For a rolling window, move both ends each build. */
+    public Options window(double from, double to) {
+      window = Ticks.within(from, to);
+      return this;
+    }
+
+    /** Draws a labeled horizontal reference line within the value range. */
+    public Options reference(double value, String label, int color) {
+      guides.add(new Guide(value, label, color, false));
+      return this;
+    }
+
+    /** Marks an event within the visible x range. Hover over the marker for its label. */
+    public Options event(double x, String label, int color) {
+      guides.add(new Guide(x, label, color, true));
+      return this;
+    }
+
     /** Shows a crosshair where the pointer is over the plot, kept in {@code state}. */
     public Options crosshair(State state) {
       this.state = Objects.requireNonNull(state, "state");
@@ -289,7 +450,7 @@ public final class LineChart {
   }
 
   /** A line chart with default {@link #options()}. */
-  public static El lineChart(List<Series> series) {
+  public static El lineChart(List<? extends Trace> series) {
     return lineChart(series, options());
   }
 
@@ -299,28 +460,40 @@ public final class LineChart {
    * @param series the series, each drawn as a line; may be empty
    * @param options formats, range, area and crosshair
    */
-  public static El lineChart(List<Series> series, Options options) {
+  public static El lineChart(List<? extends Trace> series, Options options) {
     Objects.requireNonNull(series, "series");
     Objects.requireNonNull(options, "options");
-    for (Series s : series) {
+    for (Trace s : series) {
       Objects.requireNonNull(s, "series");
     }
+    List<? extends Trace> visible = options.window == null
+        ? series
+        : series.stream()
+            .map(s ->
+                new Colored(s.name(), s.samples().window(options.window, options.steps), s.color()))
+            .toList();
     Theme theme = Theme.CURRENT.get();
     Texts texts = Texts.CURRENT.get();
 
     El chart =
         col().role("figure").wFull().hFull().minSize(0, 0).gap(theme.space().s());
-    Extent extent = Extent.of(series.stream().map(Series::samples).toList());
+    Extent extent = Extent.of(visible.stream().map(Trace::samples).toList());
     if (Double.isNaN(extent.low)) {
       return chart.child(el().grow(1).center().child(Charts.label(theme, texts.noData())));
     }
     if (series.size() > 1) {
-      chart.child(Charts.legend(theme, series.stream().map(Series::name).toList()));
+      chart.child(Charts.legend(
+          theme,
+          series.stream().map(Trace::name).toList(),
+          index -> ink(theme, series.get(index), index)));
     }
 
     Ticks ys = options.range != null ? options.range : Ticks.nice(extent.low, extent.high);
-    Ticks xs =
-        extent.first < extent.last ? Ticks.within(extent.first, extent.last) : around(extent.first);
+    Ticks xs = options.window != null
+        ? options.window
+        : extent.first < extent.last
+            ? Ticks.within(extent.first, extent.last)
+            : around(extent.first);
     Charts.Scale y = new Charts.Scale(ys.min(), ys.max());
     Charts.Scale x = new Charts.Scale(xs.min(), xs.max());
     double zero = y.at(Math.clamp(0, ys.min(), ys.max()));
@@ -336,29 +509,47 @@ public final class LineChart {
     }
     List<Band> bands = new ArrayList<>();
     for (int i = 0; i < series.size(); i++) {
-      Series s = series.get(i);
-      int color = theme.chart().color(i);
-      Line line = Line.of(s.samples, x, y);
+      Trace s = visible.get(i);
+      int color = ink(theme, s, i);
+      Line line = Line.of(s.samples(), x, y);
       if (options.area) {
         line.area(
             bands,
             (float) (SPACE * (1 - zero)),
-            Colors.alpha(color, theme.chart().area()));
+            Colors.alpha(color, theme.chart().area()),
+            options.steps);
       }
-      El mark = cover(el().key("series-" + i).label(s.name))
+      El mark = cover(el().key("series-" + i).label(s.name()))
           .segmentSpace(SPACE, SPACE)
-          .segments(line.segments(theme.size().indicator(), color));
-      double last = s.samples.last();
+          .segments(line.segments(
+              options.width > 0 ? options.width : theme.size().indicator(), color, options.steps));
+      double last = s.samples().last();
       if (!Double.isNaN(last)) {
         mark.value(options.format.apply(last));
       }
       plot.child(mark);
     }
-    plot.bands(bands);
+    plot.bands(bands).fadeBands(options.gradient);
+    for (int i = 0; i < options.guides.size(); i++) {
+      Guide guide = options.guides.get(i);
+      Charts.Scale scale = guide.event ? x : y;
+      if (guide.at < scale.min() || guide.at > scale.max()) {
+        continue;
+      }
+      double at = scale.at(guide.at);
+      El mark = Charts.line(theme, at, guide.event, guide.color)
+          .key((guide.event ? "event-" : "reference-") + i)
+          .label(guide.label);
+      float side = theme.space().m();
+      El dot = el().size(side, side).radius(side / 2).fill(guide.color);
+      float offset = (theme.size().stroke() - side) / 2;
+      mark.child(guide.event ? dot.absolute(offset, 0) : dot.absolute(0, offset));
+      plot.child(Tooltip.tooltip(mark, guide.label));
+    }
     if (options.state != null) {
       State state = options.state;
-      plot.onPointerMove(state::point).onResize(state::size);
-      crosshair(theme, plot, series, options, x, y);
+      plot.onPointerMove((px, py) -> state.point(px, plot.width(), x)).onResize(state::size);
+      crosshair(theme, plot, visible, options, x, y);
     }
 
     Charts.Axis values = Charts.Axis.of(theme, "values", ys, y, options.format, true);
@@ -378,6 +569,41 @@ public final class LineChart {
     return chart.child(body).child(below);
   }
 
+  /** The scale, color and fill of a small line. */
+  public static final class SparkOptions {
+    private Charts.Scale range;
+    private Integer color;
+    private boolean area = true;
+
+    private SparkOptions() {}
+
+    /** Fixes the vertical range. Values outside it are drawn at its edges. */
+    public SparkOptions range(double min, double max) {
+      if (!(Double.isFinite(min) && Double.isFinite(max) && min < max)) {
+        throw new IllegalArgumentException("range must be finite and min < max");
+      }
+      range = new Charts.Scale(min, max);
+      return this;
+    }
+
+    /** Sets the ARGB line and area color. */
+    public SparkOptions color(int argb) {
+      color = argb;
+      return this;
+    }
+
+    /** Whether to fill the area below the line, on by default. */
+    public SparkOptions area(boolean fill) {
+      area = fill;
+      return this;
+    }
+  }
+
+  /** A sparkline's defaults: automatic range, chart color zero, filled. */
+  public static SparkOptions sparkOptions() {
+    return new SparkOptions();
+  }
+
   /**
    * A small line of {@code samples} without axes: in {@link Theme.Chart#color(int) chart color 0},
    * over its area. As wide as its parent and {@link Theme.Sizes#controlSmall} high unless the view
@@ -386,6 +612,12 @@ public final class LineChart {
    * set) and its last finite value, written plainly, as {@code value}.
    */
   public static El sparkline(Samples samples) {
+    return sparkline(samples, sparkOptions());
+  }
+
+  /** A sparkline with its own scale, color and fill. */
+  public static El sparkline(Samples samples, SparkOptions options) {
+    Objects.requireNonNull(options, "options");
     Objects.requireNonNull(samples, "samples");
     Theme theme = Theme.CURRENT.get();
     El line = col().role("img").wFull().h(theme.size().controlSmall()).minSize(0, 0);
@@ -395,37 +627,49 @@ public final class LineChart {
     }
     line.value(Ticks.plain(samples.last()));
     Charts.Scale x = span(extent.first, extent.last);
-    Charts.Scale y = span(extent.low, extent.high);
-    int color = theme.chart().color(0);
+    Charts.Scale y = options.range != null ? options.range : span(extent.low, extent.high);
+    int color = options.color == null ? theme.chart().color(0) : options.color;
     Line points = Line.of(samples, x, y);
     List<Band> bands = new ArrayList<>();
-    points.area(bands, SPACE, Colors.alpha(color, theme.chart().area()));
+    if (options.area) {
+      points.area(bands, SPACE, Colors.alpha(color, theme.chart().area()), false);
+    }
     float width = theme.size().indicator();
     // inset by half the line, so the highest and lowest points stay inside the box
     return line.padding(width / 2, width / 2)
         .child(el().grow(1)
             .segmentSpace(SPACE, SPACE)
             .bands(bands)
-            .segments(points.segments(width, color)));
+            .segments(points.segments(width, color, false)));
   }
 
   /** The crosshair at the sample nearest the pointer, while the pointer is over the plot. */
   private static void crosshair(
-      Theme theme, El plot, List<Series> series, Options options, Charts.Scale x, Charts.Scale y) {
+      Theme theme,
+      El plot,
+      List<? extends Trace> series,
+      Options options,
+      Charts.Scale x,
+      Charts.Scale y) {
     State state = options.state;
-    if (Float.isNaN(state.pointer) || state.width <= 0) {
+    if (state.width <= 0) {
       return;
     }
-    double share = Math.clamp(state.pointer / state.width, 0.0, 1.0);
-    double target = x.along(share);
-    double at = Double.NaN;
-    for (Series s : series) {
-      if (s.samples.size() > 0) {
-        double near = s.samples.x(s.samples.nearest(target));
-        if (Double.isNaN(at) || Math.abs(near - target) < Math.abs(at - target)) {
-          at = near;
+    boolean synced = state.shared != null;
+    double at = synced ? state.shared.x() : Double.NaN;
+    if (!synced && !Float.isNaN(state.pointer)) {
+      double target = x.along(Math.clamp(state.pointer / state.width, 0.0, 1.0));
+      for (Trace s : series) {
+        if (s.samples().size() > 0) {
+          double near = s.samples().x(s.samples().nearest(target));
+          if (Double.isNaN(at) || Math.abs(near - target) < Math.abs(at - target)) {
+            at = near;
+          }
         }
       }
+    }
+    if (!(at >= x.min() && at <= x.max())) {
+      return;
     }
     float across = (float) x.at(at);
     plot.child(Charts.line(theme, across, true, theme.border().strong()).key("crosshair"));
@@ -436,28 +680,15 @@ public final class LineChart {
     float names = 0;
     float values = 0;
     for (int i = 0; i < series.size(); i++) {
-      Samples samples = series.get(i).samples;
-      if (samples.size() == 0) {
-        continue;
-      }
-      int index = samples.nearest(at);
-      // of several samples at this x, the last finite one, where the line arrives
-      while (index + 1 < samples.size() && samples.x(index + 1) == samples.x(index)) {
-        index++;
-      }
-      while (index > 0
-          && !Double.isFinite(samples.y(index))
-          && samples.x(index - 1) == samples.x(index)) {
-        index--;
-      }
-      double value = samples.y(index);
-      if (samples.x(index) != at || !Double.isFinite(value)) {
+      Samples samples = series.get(i).samples();
+      double value = samples.valueAt(at, synced, options.steps);
+      if (!Double.isFinite(value)) {
         continue;
       }
       El mark = el().key("crosshair-" + i)
           .size(dot, dot)
           .radius(dot / 2)
-          .fill(theme.chart().color(i))
+          .fill(ink(theme, series.get(i), i))
           .border(theme.size().stroke(), theme.surface().panel());
       Style place = mark.style();
       place.position = Style.Position.ABSOLUTE;
@@ -466,7 +697,7 @@ public final class LineChart {
       place.marginLeft = Len.px(-dot / 2);
       place.marginTop = Len.px(-dot / 2);
       plot.child(mark);
-      El name = Charts.label(theme, series.get(i).name).grow(1);
+      El name = Charts.label(theme, series.get(i).name()).grow(1);
       El written = El.text(options.format.apply(value))
           .font(small.font().get())
           .fontSize(small.size())
@@ -477,7 +708,7 @@ public final class LineChart {
       rows.child(row()
           .align(Style.Align.CENTER)
           .gap(theme.space().s())
-          .child(Charts.swatch(theme, i))
+          .child(Charts.swatch(theme, ink(theme, series.get(i), i)))
           .child(name)
           .child(written));
     }
@@ -505,6 +736,10 @@ public final class LineChart {
         .shadow(theme.elevation().card())
         .child(title)
         .child(rows);
+    if (width > state.width) {
+      panel.w(state.width).clip();
+      title.ellipsis().minSize(0, 0);
+    }
     Style place = panel.style();
     place.position = Style.Position.ABSOLUTE;
     place.top = Len.px(theme.space().s());
@@ -673,7 +908,7 @@ public final class LineChart {
     }
 
     /** The lines between neighboring points, and a dot for a point between two gaps. */
-    List<Segment> segments(float width, int color) {
+    List<Segment> segments(float width, int color, boolean steps) {
       List<Segment> segments = new ArrayList<>();
       for (int i = 0; i < size; i++) {
         if (Float.isNaN(ys[i])) {
@@ -681,7 +916,11 @@ public final class LineChart {
         }
         boolean next = i + 1 < size && !Float.isNaN(ys[i + 1]);
         if (next) {
-          segments.add(new Segment(xs[i], ys[i], xs[i + 1], ys[i + 1], width, color));
+          float end = steps ? ys[i] : ys[i + 1];
+          segments.add(new Segment(xs[i], ys[i], xs[i + 1], end, width, color));
+          if (end != ys[i + 1]) {
+            segments.add(new Segment(xs[i + 1], end, xs[i + 1], ys[i + 1], width, color));
+          }
         } else if (i == 0 || Float.isNaN(ys[i - 1])) {
           segments.add(new Segment(xs[i], ys[i], xs[i], ys[i], width, color));
         }
@@ -690,10 +929,11 @@ public final class LineChart {
     }
 
     /** Adds the bands between each line and {@code base}, in the segment space. */
-    void area(List<Band> bands, float base, int color) {
+    void area(List<Band> bands, float base, int color, boolean steps) {
       for (int i = 0; i + 1 < size; i++) {
         if (!Float.isNaN(ys[i]) && !Float.isNaN(ys[i + 1]) && xs[i + 1] > xs[i]) {
-          bands.add(new Band(xs[i], ys[i], base, xs[i + 1], ys[i + 1], base, color));
+          bands.add(
+              new Band(xs[i], ys[i], base, xs[i + 1], steps ? ys[i] : ys[i + 1], base, color));
         }
       }
     }

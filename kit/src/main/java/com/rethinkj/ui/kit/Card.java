@@ -11,6 +11,7 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Style;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * A surface set off from what it lies on, which holds what belongs together: a header with a title,
@@ -181,6 +182,37 @@ public final class Card {
       bar.child(action == SPACER ? el().grow(1) : action.shrink(0));
     }
     return bar;
+  }
+
+  /**
+   * An adaptive {@link Toolbar} with an optional title and secondary text. The heading uses up
+   * to a third of the row, leaving the remaining width for controls and actions. Use
+   * {@link Toolbar.Item#priority} to keep important actions visible.
+   */
+  public static El toolbar(
+      String title, String secondary, Toolbar.State state, List<Toolbar.Item> items) {
+    Theme theme = Theme.CURRENT.get();
+    El heading =
+        row().align(Style.Align.CENTER).gap(theme.space().s()).minSize(0, 0).clip();
+    if (title != null) {
+      heading.child(label(Label.Variant.HEADING, title)
+          .role("heading")
+          .level(3)
+          .ellipsis()
+          .minSize(0, 0));
+    }
+    if (secondary != null) {
+      heading.child(label(Label.Variant.MUTED, secondary).ellipsis().minSize(0, 0));
+    }
+    heading.style().maxWidth = Len.percent(1f / 3);
+    return row()
+        .padding(theme.space().m(), theme.space().xl())
+        .gap(theme.space().m())
+        .align(Style.Align.CENTER)
+        .clip()
+        .children(
+            heading.children().isEmpty() ? null : heading,
+            Toolbar.toolbar(state, title, items).basis(0));
   }
 
   /**

@@ -44,6 +44,28 @@ Line breaks and tabs inside cells display as `⏎` and `⇥`. Overflowing text, 
 
 <Shot src="kit/grid-icons-{theme}-2x-top" alt="A grid with types in the headers, a key, links, checks, NULL markers and status marks" />
 
+## Figures and numeric backgrounds
+
+<Shot src="examples/docs/grid-figures/view-{theme}" alt="Worker pools with a utilization figure and sparkline over a heatmap, and signed change bars" />
+
+```java snippet="grid-figures"
+```
+
+`header(column, figure)` places an app-supplied value above the title. Use the column's `icon` for the title. The sparkline drops out before the figure is shortened. The extra row disappears when the last figure is hidden. Header figures and fills use the original column index through reordering, freezing, and hiding.
+
+[`GridFill`](/api/com/rethinkj/ui/kit/GridFill.html) reads numbers for built, loaded cells with values. The cell's regular text still drives copying, find, and tooltips. The app supplies the range. Nonfinite numbers leave a cell plain. Values outside the range are clamped for drawing.
+
+- `heatmap` varies opacity and `bars` varies length from zero or the nearest end of the range. The two signs use different chart colors by default.
+- `scale` takes `LINEAR`, `SQRT`, or `LOG`. Each side of zero scales separately.
+- `gradient(from, to)` interpolates colors across the range. Use `color(argb)` for one color or add `threshold(value, argb)` overrides. The highest threshold the value reaches wins.
+- `intensity` sets the maximum opacity from 0 to 1. Selection and text contrast can reduce it. Edit and error tints take precedence.
+
+## Grouping rows
+
+Use `rowStyle` to return `CATEGORY`, `GROUP`, `DIVIDER`, or `null` for each row. Group headings remain regular rows with their own keys and cells. Put per-column totals in those cells or use `detail` for a count. `indent` sets the first column's nesting depth. [Tree rows](/docs/components/data-grid/tree-rows) supply their own depth and controls.
+
+With a selection, `stickyGroup` reserves a strip above the rows for the group of the first row fully in view. Return a `DataGrid.Group` with its label and optional statistic. The app looks up the group directly, without scanning backward. The strip updates on the grid's rows-in-view notification.
+
 ## Details
 
 `column.detail(row -> text)` adds short muted metadata beside a cell's value (such as units, counts, or byte sizes). Left-aligned columns show the detail after the value; right-aligned columns show it before the value so numbers stay aligned. Copying and editing use only the main value.

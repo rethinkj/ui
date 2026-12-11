@@ -104,7 +104,7 @@ final class GridColumns {
       // Under the header cell it was opened from, or the one in its place once that is hidden:
       // kept mounted so the chooser enters and leaves with its fade and slide.
       El anchor = el().key("chooser-anchor")
-          .absolute(sel.columns.chooserX, b.g.rowHeight())
+          .absolute(sel.columns.chooserX, b.headerHeight)
           .size(sel.columns.chooserWidth, 0);
       if (sel.columns.chooserFixed) {
         anchor.fixedX();
@@ -123,7 +123,7 @@ final class GridColumns {
       float line = b.theme.size().indicator();
       header.child(el().key("marker")
           .absolute(b.xs[sel.columns.dropAt] - line / 2, 0)
-          .size(line, b.g.rowHeight())
+          .size(line, b.headerHeight)
           .fill(b.theme.accent().edge()));
     }
   }

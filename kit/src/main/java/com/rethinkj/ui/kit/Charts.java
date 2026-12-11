@@ -115,25 +115,26 @@ final class Charts {
 
   /** The series' names beside their colors. */
   static El legend(Theme theme, List<String> names) {
+    return legend(theme, names, theme.chart()::color);
+  }
+
+  static El legend(Theme theme, List<String> names, java.util.function.IntUnaryOperator colors) {
     El legend = row().key("legend").wrap().gap(theme.space().l()).shrink(0);
     legend.style().marginBottom = Len.px(theme.space().s());
     for (int i = 0; i < names.size(); i++) {
       legend.child(row()
           .align(Style.Align.CENTER)
           .gap(theme.space().s())
-          .child(swatch(theme, i))
+          .child(swatch(theme, colors.applyAsInt(i)))
           .child(label(theme, names.get(i))));
     }
     return legend;
   }
 
-  /** The square of series {@code index}'s color, as in the legend. */
-  static El swatch(Theme theme, int index) {
+  /** The square of a series' color, as in the legend. */
+  static El swatch(Theme theme, int color) {
     float side = theme.space().m();
-    return el().size(side, side)
-        .shrink(0)
-        .radius(theme.space().xs())
-        .fill(theme.chart().color(index));
+    return el().size(side, side).shrink(0).radius(theme.space().xs()).fill(color);
   }
 
   /** A label of a chart: small, muted, with tabular figures. */

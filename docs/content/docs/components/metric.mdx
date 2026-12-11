@@ -1,0 +1,27 @@
+---
+title: Metric
+description: A labeled figure with tabular digits, an optional trend, a secondary value, and a sparkline.
+---
+
+Use `Metric.metric(label, value)` for a number that changes over time. The app supplies formatted strings, including units, signs, and separators. The digits use the font's tabular figures, so an update from 111 to 888 keeps the same width.
+
+<Shot src="examples/docs/metric/view-{theme}" alt="Utilization with a trend and sparkline in a tile, worker count and capacity, queued jobs, and an inline rate" />
+
+```java snippet="metric"
+```
+
+| Option | Effect |
+| --- | --- |
+| `variant(COMPACT)` | Label above a small figure, the default |
+| `variant(INLINE)` | Label and figure on one line |
+| `variant(TILE)` | Padded card with a larger value |
+| `variant(LARGE)` | Large figure without a card |
+| `color(argb)` | Sets the main value's color |
+| `secondary(text)` | Adds a muted comparison or capacity |
+| `trend(text, argb)` | Adds a change in its own color. Include a sign so direction is clear without color |
+| `sparkline(samples, options)` | Adds a [sparkline](/docs/components/line-chart#sparklines) beside the value |
+| `animate()` | Cross-fades changed values with the theme's feedback spring |
+
+The metric takes no focus. In a narrow row the inline label and secondary value give way first. The tree node has `role=group`, the full `label` and the current `value`, even where the text ends in an ellipsis.
+
+Javadoc for [Metric](/api/com/rethinkj/ui/kit/Metric.html) and [Metric.Options](/api/com/rethinkj/ui/kit/Metric.Options.html).

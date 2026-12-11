@@ -1,0 +1,5 @@
+size 540 384
+frame
+move #plot in #usage at right-130,top+44
+frame
+snap view

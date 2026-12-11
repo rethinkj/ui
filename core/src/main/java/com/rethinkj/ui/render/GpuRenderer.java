@@ -105,7 +105,7 @@ public final class GpuRenderer implements AutoCloseable {
 
       // The layouts of Scene's Javadoc: 96 bytes per instance, 64 per clip. An instance is a
       // rounded rectangle, a glyph, a shadow, an image, a line (whose ends are in rect and width
-      // in shape.x), a band (x1, top1, x2, top2 in rect, bottom1 and bottom2 in shape), a
+      // in shape.x), a band (x1, top1, x2, top2 in rect, bottom1 and bottom2 in shape, fade in more.x), a
       // squiggle (x, mid y, width, amplitude in rect, wavelength and stroke in
       // shape, phase in more.x), a color glyph (a glyph whose page lies in color_atlas and whose
       // fill holds its opacity), a rectangle with a gradient, or that gradient's stops (the ends
@@ -668,6 +668,9 @@ public final class GpuRenderer implements AutoCloseable {
           let b = select(bottoms.y + (bottoms.x - bottoms.y) * t,
               bottoms.x + (bottoms.y - bottoms.x) * t, near);
           var band_cover = coverage(point.y - max(a, b)) - coverage(point.y - min(a, b));
+          if instance.more.x != 0u && a != b {
+            band_cover *= clamp((b - point.y) / (b - a), 0.0, 1.0);
+          }
           if instance.clip != 0u {
             band_cover *= clip_coverage(instance.clip, point);
           }

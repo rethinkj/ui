@@ -1,0 +1,136 @@
+el 0,0 284x245
+  el 12,12 260x221
+    el 13,13 258x40
+      el 29,25 57x17
+        text role=heading "Workers" 29,25 57x17 level=3
+      el role=toolbar label="Workers" 94,21 161x24
+        el 94,33 13x0
+        el #tool-2 role=button label="Pin group" 109,21 24x24 checked
+          text label="pin" "\u{F600}" 113,25 16x16
+        el #tool-3 role=button label="Refresh" 135,21 94x24
+          text label="arrow_clockwise" "\u{E0AA}" 148,25 16x16
+          text "Refresh" 168,25 48x16
+        el #more role=button label="More" 231,21 24x24
+          text label="more_horizontal" "\u{E823}" 235,25 16x16
+    el role=grid 13,53 258x179 thumb-x 15,224 165.9x6
+      el #content 13,53 395x179
+        el #header 13,53 395x49
+          el #column-1 role=columnheader label="Utilization" 141,53 121x48 pos=2/3 value="43%"
+            el #figure 145,53 113x24
+              el role=img 145,55 79x20 value="38.8059055138"
+                el 146,56 77x18
+              text "43%" 228,57 30x16
+            text label="number_symbol" "\u{F57C}" 177,81 16x16
+            text "Utilization" 197,81 61x16
+          el 262,53 1x48
+          el #column-2 role=columnheader label="Change" 263,53 134x48 pos=3/3
+            text label="number_symbol" "\u{F57C}" 325,81 16x16
+            text "Change" 345,81 48x16
+          el 397,53 1x48
+          el #column-0 role=columnheader label="Worker" 13,53 127x48 pos=1/3
+            text label="server" "\u{F1DC}" 17,81 16x16
+            text "Worker" 37,81 45x16
+          el 140,53 1x48
+        el 13,102 395x24
+        el #rows 13,126 395x106 rows 0-7/12 thumb-y 263,128 6x32.72
+          el #row-0 role=row 13,126 395x24 pos=1/12
+            el #cell-0-1 role=gridcell 141,126 121x23 pos=2/3
+              el #heat 141,126 121x23
+              text "42%" 236,130 22x16
+            el 262,126 1x23
+            el #cell-0-2 role=gridcell 263,126 134x23 pos=3/3
+              el #bar 330,128 23x19
+              text "6 pp" 364,130 29x16
+            el 397,126 1x23
+            el #cell-0-0 role=gridcell 13,126 127x23 pos=1/3
+              text "Compute" 17,130 56x16
+            el 140,126 1x23
+            el 13,126 2x23
+          el #row-1 role=row 13,150 395x24 pos=2/12
+            el #cell-1-1 role=gridcell 141,150 121x23 pos=2/3
+              el #heat 141,150 121x23
+              text "16%" 236,154 22x16
+            el 262,150 1x23
+            el #cell-1-2 role=gridcell 263,150 134x23 pos=3/3
+              el #bar 297,152 33x19
+              text "-12 pp" 350,154 43x16
+            el 397,150 1x23
+            el #cell-1-0 role=gridcell 13,150 127x23 pos=1/3
+              text "Worker 1" 29,154 53x16
+            el 140,150 1x23
+          el #row-2 role=row 13,174 395x24 pos=3/12
+            el #cell-2-1 role=gridcell 141,174 121x23 pos=2/3
+              el #heat 141,174 121x23
+              text "86%" 236,178 22x16
+            el 262,174 1x23
+            el #cell-2-2 role=gridcell 263,174 134x23 pos=3/3
+              el #bar 330,176 46x19
+              text "24 pp" 357,178 36x16
+            el 397,174 1x23
+            el #cell-2-0 role=gridcell 13,174 127x23 pos=1/3
+              text "Worker 2" 29,178 55x16
+            el 140,174 1x23
+          el #row-3 role=row 13,198 395x24 pos=4/12
+            el #cell-3-1 role=gridcell 141,198 121x23 pos=2/3
+              el #heat 141,198 121x23
+              text "24%" 236,202 22x16
+            el 262,198 1x23
+            el #cell-3-2 role=gridcell 263,198 134x23 pos=3/3
+              el #bar 330,200 23x19
+              text "6 pp" 364,202 29x16
+            el 397,198 1x23
+            el #cell-3-0 role=gridcell 13,198 127x23 pos=1/3
+              text "Worker 3" 29,202 55x16
+            el 140,198 1x23
+          el #row-4 role=row 13,222 395x24 pos=5/12
+            el #cell-4-1 role=gridcell 141,222 121x23 pos=2/3
+              el #heat 141,222 121x23
+              text "66%" 236,226 22x16
+            el 262,222 1x23
+            el #cell-4-2 role=gridcell 263,222 134x23 pos=3/3
+              el #bar 303,224 27x19
+              text "-8 pp" 357,226 36x16
+            el 397,222 1x23
+            el #cell-4-0 role=gridcell 13,222 127x23 pos=1/3
+              text "Storage" 17,226 48x16
+            el 140,222 1x23
+            el 13,222 2x23
+          el #row-5 role=row 13,246 395x24 pos=6/12
+            el #cell-5-1 role=gridcell 141,246 121x23 pos=2/3
+              el #heat 141,246 121x23
+              text "94%" 236,250 22x16
+            el 262,246 1x23
+            el #cell-5-2 role=gridcell 263,246 134x23 pos=3/3
+              el #bar 330,248 27x19
+              text "8 pp" 364,250 29x16
+            el 397,246 1x23
+            el #cell-5-0 role=gridcell 13,246 127x23 pos=1/3
+              text "Worker 4" 29,250 56x16
+            el 140,246 1x23
+          el #row-6 role=row 13,270 395x24 pos=7/12
+            el #cell-6-1 role=gridcell 141,270 121x23 pos=2/3
+              el #heat 141,270 121x23
+              text "38%" 236,274 22x16
+            el 262,270 1x23
+            el #cell-6-2 role=gridcell 263,270 134x23 pos=3/3
+              el #bar 295,272 35x19
+              text "-14 pp" 350,274 43x16
+            el 397,270 1x23
+            el #cell-6-0 role=gridcell 13,270 127x23 pos=1/3
+              text "Worker 5" 29,274 55x16
+            el 140,270 1x23
+          el #row-7 role=row 13,294 395x24 pos=8/12
+            el #cell-7-1 role=gridcell 141,294 121x23 pos=2/3
+              el #heat 141,294 121x23
+              text "31%" 236,298 22x16
+            el 262,294 1x23
+            el #cell-7-2 role=gridcell 263,294 134x23 pos=3/3
+              el #bar 290,296 40x19
+              text "-18 pp" 350,298 43x16
+            el 397,294 1x23
+            el #cell-7-0 role=gridcell 13,294 127x23 pos=1/3
+              text "Worker 6" 29,298 55x16
+            el 140,294 1x23
+      el #group role=heading label="Pool · Compute" 13,102 258x24 value="3 workers"
+        text "Pool · Compute" 17,106 186x16
+        text "3 workers" 211,106 56x15

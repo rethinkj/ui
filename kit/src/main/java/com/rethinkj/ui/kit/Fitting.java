@@ -15,6 +15,10 @@ final class Fitting {
 
   /** Fills the width but stays a control high, also in a column with room to spare. */
   El row(Theme theme) {
+    return row(theme, null);
+  }
+
+  El row(Theme theme, Runnable resized) {
     return El.row()
         .h(theme.size().control())
         .grow(1)
@@ -23,7 +27,12 @@ final class Fitting {
         .gap(theme.space().xs())
         .align(Style.Align.CENTER)
         .clip()
-        .onResize((w, h) -> width = w);
+        .onResize((w, h) -> {
+          width = w;
+          if (resized != null) {
+            resized.run();
+          }
+        });
   }
 
   /** Caches the width layout gives an item for later builds. */

@@ -183,6 +183,61 @@ public final class DataGrid {
     RIGHT
   }
 
+  /** Where the cursor goes when its row disappears from a keyed grid. */
+  public enum MissingRow {
+    /** Follow the nearest remembered row, preferring selected rows and then the next row on ties. */
+    NEAREST,
+    /** Drop the cursor and missing ranges. Never select a replacement. */
+    CLEAR,
+    /** Prefer the next surviving row in the previous order, then the previous one. */
+    NEXT,
+    /** Prefer the previous surviving row in the previous order, then the next one. */
+    PREVIOUS
+  }
+
+  /** A figure above a column title. The column's icon, sort and filter stay with the title. */
+  public record Header(
+      String value, Integer color, LineChart.Samples samples, LineChart.SparkOptions spark) {
+    public Header {
+      Objects.requireNonNull(value, "value");
+      if (samples != null) {
+        Objects.requireNonNull(spark, "spark");
+      }
+    }
+
+    /** A value in the primary text color. */
+    public Header(String value) {
+      this(value, null, null, null);
+    }
+
+    /** This header with the figure in the given ARGB color. */
+    public Header color(int argb) {
+      return new Header(value, argb, samples, spark);
+    }
+
+    /** Adds a small line beside the figure when both fit. */
+    public Header sparkline(LineChart.Samples history, LineChart.SparkOptions options) {
+      return new Header(value, color, Objects.requireNonNull(history, "history"), options);
+    }
+  }
+
+  /** Emphasis for an ordinary data row. It keeps its cells, key and selection behavior. */
+  public enum RowStyle {
+    /** A heading with the grid header's tint and an accent at the leading edge. */
+    CATEGORY,
+    /** A group heading with a quiet tint and a rule below it. */
+    GROUP,
+    /** A stronger rule below an otherwise ordinary row. */
+    DIVIDER
+  }
+
+  /** A pinned heading for the group in view, with an optional formatted statistic. */
+  public record Group(String label, String statistic) {
+    public Group {
+      Objects.requireNonNull(label, "label");
+    }
+  }
+
   /** What a press and the keys select. */
   public enum Mode {
     /** Whole rows, as a list of results is read. */
@@ -1469,8 +1524,8 @@ public final class DataGrid {
     /**
      * The most selected rows that follow their rows by key when the app sorts, filters, inserts
      * or removes rows of a grid with {@link Options#rowKey} or {@link Options#changes}; a
-     * selection of more rows collapses to the cursor then, so that a million selected rows stay one
-     * range and cost nothing.
+     * larger selection collapses to the cursor on detected movement, or clears with
+     * {@link MissingRow#CLEAR}, so that a million selected rows stay one range.
      */
     public static final int FOLLOWED_ROWS = 10_000;
 
@@ -1869,7 +1924,8 @@ public final class DataGrid {
         java.util.function.LongToIntFunction place,
         int count,
         int rows,
-        float rowHeight) {
+        float rowHeight,
+        MissingRow missing) {
       if (key == null) {
         keptAt = null;
         builtKeys.clear();
@@ -1891,7 +1947,17 @@ public final class DataGrid {
         return false;
       }
       boolean gone = row >= 0 && to[0] < 0;
-      if (gone) { // to the nearest of the rows kept that is left
+      if (gone && missing == MissingRow.CLEAR) {
+        column = -1;
+        pressedCell = false;
+      } else if (gone && missing != MissingRow.NEAREST) {
+        int step = missing == MissingRow.NEXT ? 1 : -1;
+        int target = neighbor(to, step, key, place, count, rows);
+        if (target < 0) {
+          target = neighbor(to, -step, key, place, count, rows);
+        }
+        to[0] = target >= 0 ? target : Math.clamp(row + Math.min(step, 0), 0, rows - 1);
+      } else if (gone) { // to the nearest of the rows kept that is left
         int nearest = -1;
         long best = Long.MAX_VALUE;
         for (int i = 1; i < n; i++) {
@@ -1931,7 +1997,9 @@ public final class DataGrid {
       }
       ranges.clear();
       ranges.addAll(carried);
-      if (selected && carried.isEmpty() && row >= 0) {
+      if (missing == MissingRow.CLEAR && selected && carried.isEmpty()) {
+        clear(); // even a deselected cursor must not become the implicit delete target
+      } else if (selected && carried.isEmpty() && row >= 0) {
         select(row, column, whole); // its rows are gone, or too many to follow
       }
       if (row >= 0 && row != before) {
@@ -2043,6 +2111,48 @@ public final class DataGrid {
         to[i] = p >= 0 && p < rows ? p : -1;
       }
       return to;
+    }
+
+    /** The closest known survivor in one direction, including rows built around the cursor. */
+    private int neighbor(
+        int[] to,
+        int step,
+        IntToLongFunction key,
+        java.util.function.LongToIntFunction place,
+        int count,
+        int rows) {
+      int best = -1;
+      int distance = Integer.MAX_VALUE;
+      for (int i = 1; i < to.length; i++) {
+        int delta = (keptRows[i] - row) * step;
+        if (to[i] >= 0 && delta > 0 && delta < distance) {
+          distance = delta;
+          best = to[i];
+        }
+      }
+      if (distance == 1) {
+        return best;
+      }
+      var nearby = step > 0
+          ? builtKeys.tailMap(row, false)
+          : builtKeys.headMap(row, false).descendingMap();
+      java.util.Map<Long, Integer> found = new java.util.HashMap<>();
+      for (var entry : nearby.entrySet()) {
+        if (Math.abs(entry.getKey() - row) >= distance) {
+          break;
+        }
+        if (entry.getValue() != APPEND) {
+          found.put(entry.getValue(), -1);
+        }
+      }
+      locate(found, key, place, count);
+      for (long k : nearby.values()) {
+        int at = found.getOrDefault(k, -1);
+        if (at >= 0 && at < rows) {
+          return at;
+        }
+      }
+      return best;
     }
 
     /**
@@ -2379,6 +2489,9 @@ public final class DataGrid {
     Consumer<List<Range>> onDeleteRows;
     boolean appendRow;
     IntFunction<Status> rowStatus;
+    IntFunction<RowStyle> rowStyle;
+    java.util.function.IntUnaryOperator indent;
+    IntFunction<Group> stickyGroup;
     CellStatus cellStatus;
     CellMessage cellError;
     Runnable onUndo;
@@ -2390,6 +2503,8 @@ public final class DataGrid {
     IntConsumer onFreeze;
     Fit fit;
     IntFunction<Total> totals;
+    final java.util.Map<Integer, Header> headers = new java.util.HashMap<>();
+    final java.util.Map<Integer, GridFill> fills = new java.util.HashMap<>();
     El empty;
     Tree.Rows<?> tree;
     RowToggle onToggle;
@@ -2399,6 +2514,7 @@ public final class DataGrid {
     // With rowKey or changes: the key of the row shown at a place, the place of a key, -1 for
     // none, and the number of rows there are now, which a handler may have changed since the build.
     IntToLongFunction rowKey;
+    MissingRow missingRow = MissingRow.NEAREST;
     java.util.function.LongToIntFunction rowPlace;
     java.util.function.IntSupplier rowsNow;
     int[] full; // with a layout: the index among all columns of each shown one
@@ -2487,6 +2603,56 @@ public final class DataGrid {
       this.rowKey = key;
       this.rowPlace = null;
       this.rowsNow = null;
+      return this;
+    }
+
+    /**
+     * Where selection goes when a row disappears with {@link #rowKey} or {@link #changes}.
+     * Defaults to {@link MissingRow#NEAREST}. Directions use the old order of known rows
+     * (neighbors, built rows and the selection), falling back to the old position at the edge.
+     * With {@link MissingRow#CLEAR}, only surviving selected ranges remain, without a cursor
+     * if its row disappeared. A selection too large to follow clears on detected movement.
+     */
+    public Options missingRow(MissingRow policy) {
+      this.missingRow = Objects.requireNonNull(policy, "policy");
+      return this;
+    }
+
+    /** Adds a figure to the header of an app column, before hiding or reordering columns. */
+    public Options header(int column, Header header) {
+      headers.put(column, Objects.requireNonNull(header, "header"));
+      return this;
+    }
+
+    /**
+     * Adds a numeric background to an app column, before hiding or reordering columns.
+     * Only built, loaded cells with a value request a number. The column still supplies the
+     * text for display, copying, search and tooltips.
+     */
+    public Options fill(int column, GridFill fill) {
+      fills.put(column, Objects.requireNonNull(fill, "fill"));
+      return this;
+    }
+
+    /** Emphasizes category and group rows. Return null for an ordinary row. */
+    public Options rowStyle(IntFunction<RowStyle> style) {
+      this.rowStyle = style;
+      return this;
+    }
+
+    /** Indents the first shown column by depth, starting at zero. Tree rows use their own depth. */
+    public Options indent(java.util.function.IntUnaryOperator depth) {
+      this.indent = depth;
+      return this;
+    }
+
+    /**
+     * Reserves a fixed heading above the rows for the group of the first row wholly in view.
+     * The app looks it up by row index without a scan. Needs {@link #select} for the scroll
+     * position. Return null to leave the strip blank.
+     */
+    public Options stickyGroup(IntFunction<Group> group) {
+      this.stickyGroup = group;
       return this;
     }
 
@@ -3049,6 +3215,7 @@ public final class DataGrid {
     // After the last column, the strip of the rows' bar, which lies over the right end of the rows
     // in view: scrolled to the end, the last column is clear of it.
     final float room;
+    final float headerHeight; // excluding its border
     final boolean[] focused = {false}; // the grid has the focus, as its focus look found
     El grid;
     El body;
@@ -3069,14 +3236,21 @@ public final class DataGrid {
       this.frozen = Math.min(o.frozen, columns.size());
       this.numbers = o.rowNumbers ? numbersWidth(theme, rowCount) : 0;
       this.xs = new float[columns.size() + 1];
+      boolean figures = false;
       float x = numbers;
       for (int c = 0; c < columns.size(); c++) {
+        figures |= o.headers.containsKey(full(this, c));
         xs[c] = x;
         x += columns.get(c).width();
       }
+      headerHeight = figures ? 2 * g.rowHeight() : g.rowHeight();
       xs[columns.size()] = x;
       Scrollbars bars = theme.scrollbars();
       this.room = bars.strip();
+    }
+
+    float groupHeight() {
+      return o.stickyGroup != null && sel != null && rowCount > 0 ? g.rowHeight() : 0;
     }
 
     float fixedWidth() {
@@ -3151,8 +3325,8 @@ public final class DataGrid {
       int rows = rowCount + (options.appendRow ? 1 : 0);
       float rowHeight = theme.grid().rowHeight();
       List<Object> before = options.selection.snapshot();
-      boolean gone =
-          options.selection.follow(options.rowKey, options.rowPlace, rowCount, rows, rowHeight);
+      boolean gone = options.selection.follow(
+          options.rowKey, options.rowPlace, rowCount, rows, rowHeight, options.missingRow);
       if (gone || !before.equals(options.selection.snapshot())) {
         options.selection.followed = options.onSelect != null;
         options.selection.follows++;
@@ -3238,6 +3412,8 @@ public final class DataGrid {
     }
     if (options.onRowsInView != null) {
       body.onRowsInView(options.onRowsInView);
+    } else if (b.groupHeight() > 0) {
+      body.onRowsInView((first, last) -> {}); // rebuild the pinned heading when scrolling
     }
     if (sel != null) {
       body.onPointerDown((clicks, modifiers) -> sel.pressedCell = false); // beside the cells
@@ -3252,6 +3428,9 @@ public final class DataGrid {
     float findStrip = GridFind.strip(b);
     if (findStrip > 0) { // the find bar's room below the header: it covers no row
       content.child(el().key("find-room").h(findStrip).shrink(0));
+    }
+    if (b.groupHeight() > 0) {
+      content.child(el().h(b.groupHeight()).shrink(0));
     }
     content.child(body);
     if (options.totals != null) {
@@ -3282,6 +3461,36 @@ public final class DataGrid {
         .scrollbars(theme.scrollbars())
         .fill(g.row())
         .child(content);
+    if (b.groupHeight() > 0) {
+      int first = Math.clamp(sel.firstRowInView(), 0, b.rowCount - 1);
+      Group group = options.stickyGroup.apply(first);
+      float y = b.headerHeight + theme.size().stroke() + findStrip;
+      El strip = row()
+          .key("group")
+          .absolute(0, y)
+          .fixedX()
+          .h(b.groupHeight())
+          .align(Style.Align.CENTER)
+          .gap(theme.space().m())
+          .padding(0, theme.space().s())
+          .fill(g.header())
+          .border(0, 0, theme.size().stroke(), 0, theme.border().divider())
+          .clip();
+      strip.style().right = Len.ZERO;
+      if (group != null) {
+        strip
+            .role("heading")
+            .label(group.label())
+            .child(title(theme, group.label()).ellipsis().minSize(0, 0).grow(1));
+        if (group.statistic() != null) {
+          strip
+              .value(group.statistic())
+              .child(Metric.figure(
+                  theme, Label.Variant.SMALL, group.statistic(), theme.text().muted()));
+        }
+      }
+      grid.child(strip);
+    }
     if (b.rows == 0 && options.empty != null) {
       // Over the empty body and pinned sideways to the visible grid, so wider columns do not
       // push the view off-center while the header still scrolls above it. It scrolls where it is
@@ -3294,7 +3503,7 @@ public final class DataGrid {
       s.position = Style.Position.ABSOLUTE;
       s.left = Len.px(0);
       s.right = Len.px(0);
-      s.top = Len.px(g.rowHeight() + theme.size().stroke());
+      s.top = Len.px(b.headerHeight + theme.size().stroke());
       s.bottom = Len.px(options.totals == null ? 0 : footerHeight(b));
       grid.child(empty);
     }
@@ -3387,9 +3596,10 @@ public final class DataGrid {
     Theme theme = b.theme;
     Theme.Grid g = b.g;
     float stroke = theme.size().stroke();
+    float height = borderTop ? g.rowHeight() : b.headerHeight;
     El band = row()
         .key(key)
-        .h(g.rowHeight() + stroke)
+        .h(height + stroke)
         .shrink(0)
         .fill(g.header())
         .border(
@@ -3421,6 +3631,9 @@ public final class DataGrid {
       } else {
         band.children(cell, after);
       }
+    }
+    for (El fixed : pinned) {
+      fixed.h(height);
     }
     return band;
   }
@@ -3501,6 +3714,31 @@ public final class DataGrid {
         .label(column.title())
         .gap(theme.space().xs())
         .position(index + 1, b.columns.size());
+    Header figure = b.o.headers.get(full(b, index));
+    if (b.headerHeight > b.g.rowHeight()) {
+      float pad = theme.space().s();
+      cell.padding(b.g.rowHeight(), pad, 0, pad);
+      if (figure != null) {
+        float room = Math.max(0, column.width() - theme.size().stroke() - 2 * pad);
+        El value = Metric.figure(theme, Label.Variant.STRONG, figure.value(), figure.color());
+        El top = row()
+            .key("figure")
+            .absolute(pad, 0)
+            .size(room, b.g.rowHeight())
+            .align(Style.Align.CENTER)
+            .gap(pad)
+            .clip()
+            .justify(column.align() == Align.RIGHT ? Style.Content.END : Style.Content.START);
+        if (figure.samples() != null
+            && room >= natural(value) + pad + theme.size().control()) {
+          top.child(LineChart.sparkline(figure.samples(), figure.spark())
+              .basis(0)
+              .grow(1)
+              .h(b.g.rowHeight() - 2 * theme.space().xs()));
+        }
+        cell.value(figure.value()).child(top.child(value));
+      }
+    }
     // Apart from the title by the gap of an icon in a cell, as the cell's gap is the mark's.
     El icon = column.icon() == null
         ? null
@@ -3562,14 +3800,18 @@ public final class DataGrid {
                       - theme.size().stroke()
                       - inset
                       - theme.size().icon(),
-              (b.g.rowHeight() - theme.size().icon()) / 2)
+              b.headerHeight - (b.g.rowHeight() + theme.size().icon()) / 2)
           .fill(b.g.header()));
     }
     // The whole title and type where the type gave way, else where layout cuts a text short.
     String whole =
         column.typeName() == null ? column.title() : column.title() + " " + column.typeName();
+    if (figure != null) {
+      whole += " " + figure.value();
+    }
     if (typeGaveWay) {
-      Tooltip.whenHovered(theme, cell, () -> whole);
+      String tooltip = whole;
+      Tooltip.whenHovered(theme, cell, () -> tooltip);
     } else {
       Tooltip.whenShortened(cell, whole);
     }
@@ -3628,7 +3870,7 @@ public final class DataGrid {
         .role("separator")
         .label(b.texts.resize(column.title()))
         .absolute(b.xs[c + 1] - g.handle() / 2, 0)
-        .size(g.handle(), g.rowHeight())
+        .size(g.handle(), b.headerHeight)
         .cursor(Cursor.EW_RESIZE)
         .whenHovered(e -> line.fill(theme.border().strong()))
         .whenPressed(e -> line.fill(theme.accent().color()))
@@ -3770,6 +4012,15 @@ public final class DataGrid {
     Theme theme = b.theme;
     Column column = b.columns.get(c);
     float widest = headerWidth(b, c, shaping);
+    Header figure = b.o.headers.get(full(b, c));
+    if (figure != null) {
+      float line =
+          figure.samples() == null ? 0 : theme.space().s() + theme.size().control();
+      widest = Math.max(
+          widest,
+          natural(Metric.figure(theme, Label.Variant.STRONG, figure.value(), figure.color()))
+              + line);
+    }
     Theme.TextStyle style = column.mono() ? theme.type().mono() : theme.type().body();
     java.util.Set<String> seen = new java.util.HashSet<>(); // cells repeat: shape each once
     // Once the rounded width reaches maxColumn, no row can widen the column.
@@ -3924,7 +4175,14 @@ public final class DataGrid {
     boolean showActions = sel != null && (rowSelected || b.cells && sel.hasSelectedRow(i));
     Status status =
         append || pending || b.o.rowStatus == null ? Status.UNCHANGED : b.o.rowStatus.apply(i);
+    RowStyle style =
+        !loaded || append || pending || b.o.rowStyle == null ? null : b.o.rowStyle.apply(i);
     int fill = rowSelected ? b.selectionFill() : i % 2 == 0 ? g.row() : g.stripe();
+    if (!rowSelected && style == RowStyle.CATEGORY) {
+      fill = g.header();
+    } else if (!rowSelected && style == RowStyle.GROUP) {
+      fill = over(fill, theme.surface().hover());
+    }
     if (!rowSelected && (status == Status.NEW || status == Status.DELETED)) {
       fill = over(fill, status == Status.NEW ? g.added() : g.deleted()); // the selection wins
     }
@@ -3936,7 +4194,12 @@ public final class DataGrid {
         .fill(fill)
         .selected(rowSelected)
         .current(sel != null && !b.cells && sel.row() == i)
-        .border(0, 0, stroke, 0, theme.border().subtle());
+        .border(
+            0,
+            0,
+            stroke,
+            0,
+            style == null ? theme.border().subtle() : theme.border().strong());
     if (b.o.tree != null && !append) {
       Tree.Rows<?> tree = b.o.tree;
       r.level(tree.depth(i) + 1);
@@ -3969,7 +4232,7 @@ public final class DataGrid {
         new ArrayList<>(); // actions of an unselected row, shown on hover/focus
     for (int c = first; c <= last; c++) {
       r.children(
-          cell(b, i, c, loaded, fill, status, showActions, pinned, hiddenActions),
+          cell(b, i, c, loaded, fill, status, style, showActions, pinned, hiddenActions),
           line(theme, b.o.columnLines));
     }
     // The editor lies over the cells, and the frozen ones over it unless it is one of them; it is
@@ -4007,7 +4270,7 @@ public final class DataGrid {
       r.children(pinRow(b, number, 0), pinRow(b, after, b.numbers - stroke));
     }
     for (int c = 0; c < b.frozen; c++) {
-      El cell = cell(b, i, c, loaded, fill, status, showActions, pinned, hiddenActions);
+      El cell = cell(b, i, c, loaded, fill, status, style, showActions, pinned, hiddenActions);
       if (cell.fill() == 0) {
         cell.fill(fill);
         pinned.add(cell);
@@ -4026,6 +4289,10 @@ public final class DataGrid {
     if (status != Status.UNCHANGED) { // the mark at the start, over the numbers or first cell
       r.child(pinRow(
           b, el().key("mark").w(theme.size().indicator()).fill(markColor(theme, status)), 0));
+    }
+    if (style == RowStyle.CATEGORY && status == Status.UNCHANGED) {
+      r.child(
+          pinRow(b, el().w(theme.size().indicator()).fill(theme.accent().edge()).inert(), 0));
     }
     if (rowSelected) {
       return r;
@@ -4054,6 +4321,7 @@ public final class DataGrid {
       boolean loaded,
       int rowFill,
       Status row,
+      RowStyle style,
       boolean showActions,
       List<El> pinned,
       List<El> hiddenActions) {
@@ -4122,8 +4390,28 @@ public final class DataGrid {
           .overlay(GridEdit.alert(theme, sel.edit.refused)
               .side(Side.BOTTOM, Style.Align.START, theme.space().xs()));
     }
+    if (value != null
+        && !b.o.fills.isEmpty()
+        && status == Status.UNCHANGED
+        && row == Status.UNCHANGED) {
+      GridFill fill = b.o.fills.get(full(b, c));
+      if (fill != null) {
+        fill.draw(
+            theme,
+            box,
+            i,
+            selected ? b.selectionFill() : rowFill,
+            selected || !b.cells && sel != null && sel.isRowSelected(i));
+      }
+    }
     float pad = theme.space().s();
     float treeBefore = 0;
+    if (!treeCell && c == 0 && b.o.indent != null && loaded && !append && !pending) {
+      int depth = Math.clamp(b.o.indent.applyAsInt(i), 0, Tree.deepest(theme, column.width()));
+      treeBefore = depth * theme.space().l();
+      float edge = Math.max(pad - border, 0);
+      box.padding(0, edge, 0, edge + treeBefore).justify(Style.Content.START);
+    }
     if (treeCell) {
       Tree.Rows<?> tree = b.o.tree;
       float rowHeight = b.g.rowHeight() - theme.size().stroke();
@@ -4261,6 +4549,10 @@ public final class DataGrid {
                 value == null || row == Status.DELETED
                     ? theme.text().muted()
                     : theme.text().primary());
+            if (c == 0 && (style == RowStyle.CATEGORY || style == RowStyle.GROUP)) {
+              text.font(theme.type().strong().font().get())
+                  .fontSize(theme.type().strong().size());
+            }
             if (findMatches != null) {
               GridFind.mark(text, findMatches, findTint(theme, currentMatch), currentMatch);
             }
@@ -4499,6 +4791,11 @@ public final class DataGrid {
       sel.start = false;
       sel.followed = false; // told now, with what follow moved
       if (b.o.onSelect != null) {
+        if (b.o.missingRow != MissingRow.NEAREST && b.o.rowKey != null && sel.row >= 0) {
+          // The handler may filter the row out before the next build can remember its key.
+          int count = b.o.rowsNow.getAsInt();
+          sel.keep(b.o.rowKey, count, count + (b.o.appendRow ? 1 : 0), b.g.rowHeight());
+        }
         b.o.onSelect.run();
       }
     }
