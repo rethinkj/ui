@@ -5,7 +5,7 @@ description: Line chart of values over time or any number, with gaps, an area, n
 
 `LineChart.lineChart` shows values over time or along any other number, such as connections or queries per second over the last minute: one line per series, with a value axis down the left and an x axis along the bottom. `LineChart.sparkline` draws one series small and without axes, beside a figure or in a row of a `DataGrid`. The lines lie in a segment space, so neither needs a size of its own: the chart fills its parent unless the view gives it a size, so give it a height where the parent has none. Neither takes focus.
 
-Javadoc: [`LineChart`](/api/com/rethinkj/ui/kit/LineChart.html), [`LineChart.Samples`](/api/com/rethinkj/ui/kit/LineChart.Samples.html), [`LineChart.Series`](/api/com/rethinkj/ui/kit/LineChart.Series.html), [`LineChart.Options`](/api/com/rethinkj/ui/kit/LineChart.Options.html), [`LineChart.State`](/api/com/rethinkj/ui/kit/LineChart.State.html), [`Theme.Chart`](/api/com/rethinkj/ui/kit/Theme.Chart.html).
+Javadoc: [`LineChart`](/api/com/rethinkj/ui/kit/LineChart.html), [`LineChart.Samples`](/api/com/rethinkj/ui/kit/LineChart.Samples.html), [`LineChart.Series`](/api/com/rethinkj/ui/kit/LineChart.Series.html), [`LineChart.Trace`](/api/com/rethinkj/ui/kit/LineChart.Trace.html), [`LineChart.Options`](/api/com/rethinkj/ui/kit/LineChart.Options.html), [`LineChart.State`](/api/com/rethinkj/ui/kit/LineChart.State.html), [`Theme.Chart`](/api/com/rethinkj/ui/kit/Theme.Chart.html).
 
 <Shot src="examples/docs/line-chart/view-{theme}" alt="A card titled Primary database with a connection count of 128 beside a sparkline, and a line chart of reads and writes per second over the last 60 seconds with filled areas" />
 
@@ -14,7 +14,7 @@ Javadoc: [`LineChart`](/api/com/rethinkj/ui/kit/LineChart.html), [`LineChart.Sam
 ```java snippet="line-chart"
 ```
 
-A series' `LineChart.Samples` hold points of `x` and `y` as `double`: plain numbers, or a time as epoch milliseconds. Keep them in your state and call `samples.add(x, y)` as values arrive; it takes constant time, and a full buffer drops its oldest point. Each `x` must be finite and at least the one before, or `add` throws and leaves the buffer as it was. `LineChart.Samples.of(xs, ys)` holds a fixed list of points. A `y` that is not finite, such as `Double.NaN`, leaves a gap in the line; a point between two gaps shows as a dot. Series `i` takes color `i` of `Theme.chart()`.
+A series' `LineChart.Samples` hold points of `x` and `y` as `double`: plain numbers, or a time as epoch milliseconds. Keep them in your state and call `samples.add(x, y)` as values arrive; it takes constant time, and a full buffer drops its oldest point. Each `x` must be finite and at least the one before, or `add` throws and leaves the buffer as it was. `LineChart.Samples.of(xs, ys)` holds a fixed list of points. A `y` that is not finite, such as `Double.NaN`, leaves a gap in the line; a point between two gaps shows as a dot. Series `i` takes color `i` of `Theme.chart()` by default. Use `series.color(argb)` to carry one color through the line, area, legend, and crosshair. A `List<LineChart.Trace>` can hold both plain and colored series.
 
 | Option | Description |
 | --- | --- |
@@ -22,11 +22,32 @@ A series' `LineChart.Samples` hold points of `x` and `y` as `double`: plain numb
 | `formatX(x -> …)` | Writes the `x` of the samples, such as a time of day from epoch milliseconds; plain numbers by default |
 | `range(min, max)` | Fixes the value axis instead of a range around the values; points beyond it are drawn at its edge |
 | `area()` | Fills the region between each line and the zero line, at the opacity `Theme.Chart.area()` |
+| `gradientArea()` | Fades each area from the line to transparent at the baseline |
+| `steps()` | Holds the preceding value until the next sample |
+| `lineWidth(pixels)` | Sets a positive width in logical pixels |
+| `reference(value, label, color)` | Draws a horizontal threshold in the visible value range |
+| `event(x, label, color)` | Draws a vertical event marker in the visible x range. Hover over either kind of guide for its label |
+| `window(from, to)` | Fixes the x range, including both ends |
 | `crosshair(state)` | Shows a hairline, a dot on each line and a panel with the values where the pointer is over the plot |
 
-The axes, gridlines and legend look like the [bar chart's](/docs/components/bar-chart). The value axis steps by 1, 2 or 5 times a power of ten; the x axis spans the first to the last sample. Where a series has more than 2,000 points, the line keeps the first, lowest, highest and last point of each of 1,000 sections of the x range, so a one-sample spike still shows. With no value to draw, the chart shows `Texts.noData()`.
+The axes, gridlines and legend look like the [bar chart's](/docs/components/bar-chart). The value axis steps by 1, 2 or 5 times a power of ten; the x axis spans the first to the last sample by default. Where a series has more than 2,000 points, the line keeps the first, lowest, highest and last point of each of 1,000 sections of the x range, so a one-sample spike still shows. With no value to draw, the chart shows `Texts.noData()`.
 
 For the crosshair, keep a `LineChart.State` in your state, one per chart, and pass it with `crosshair(state)`. The panel lies on the side of the hairline with more room.
+
+## Time windows and linked charts
+
+For a rolling time window, pass the start and end in the same units as your samples, such as epoch milliseconds. The plot clips segments at the edges and scales the value axis to the visible data. A gap stays open. Set a value range as well for a stable vertical scale.
+
+A local crosshair snaps to a sample. To link plots, give each its own state with the same `LineChart.Crosshair`. The pointer sets a shared x coordinate. Each plot reads its own lines at that x, interpolating between finite neighbors or holding the previous value for steps. Dots disappear in gaps and beyond a series' ends. A plot outside the shared x shows no crosshair. You can also read `cursor.x()` or set `cursor.at(x)` from a handler. NaN hides it.
+
+<Shot src="examples/docs/linked-charts/view-{theme}" alt="Two plots with a shared crosshair, a load threshold and a worker event marker above, and a stepped queue with a gap below" />
+
+```java snippet="linked-charts"
+```
+
+## Sparklines
+
+`LineChart.sparkline(samples)` uses the samples' own range, chart color zero, and an area below the line. Pass `LineChart.sparkOptions().range(0, 100)` as the second argument to compare percentages across rows. Constant zero then stays at the bottom. Set `color(argb)` and `area(false)` independently. See [Metric](/docs/components/metric) for an example.
 
 ## In a tree dump
 

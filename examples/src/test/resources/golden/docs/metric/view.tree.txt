@@ -1,0 +1,22 @@
+el 0,0 520x112
+  el 12,12 496x75
+    el role=group label="Utilization" 12,12 284x75 value="42%"
+      el 29,29 250x41
+        text "Utilization" 29,29 250x15
+        el 29,46 250x24
+          text #value-42% "42%" 29,46 45x24
+          text "−3%" 78,51 27x15
+          el role=img 109,48 170x20 value="38.8059055138"
+            el 110,49 168x18
+    el role=group label="Workers" 312,24 62x51 value="18"
+      text "Workers" 312,24 62x15
+      el 312,41 62x34
+        text "18" 312,41 35x34
+        text "/ 24" 351,51 23x15
+    el role=group label="Queued" 390,32 44x36 value="4"
+      text "Queued" 390,32 44x15
+      el 390,49 44x19
+        text "4" 390,49 10x19
+    el role=group label="Rate" 450,42 58x16 value="12/s"
+      text "Rate" 450,42 25x15
+      text "12/s" 479,42 29x16

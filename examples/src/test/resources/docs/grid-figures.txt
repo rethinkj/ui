@@ -1,0 +1,10 @@
+size 424 307
+frame
+frame
+snap view
+size 284 245
+frame
+frame
+advance 0.3
+frame
+snap narrow

@@ -69,6 +69,7 @@
     "image",
     "progress",
     "skeleton",
+    "metric",
     "meter",
     "bar-chart",
     "line-chart",

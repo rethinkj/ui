@@ -167,6 +167,12 @@ class GpuRendererTest {
     cases.add(text("backdrop-blur", Examples.backdropBlur(), 300, 160, 1.5f));
     cases.add(view("lines", Examples.lines(), 240, 120, s));
     cases.add(view("bands", Examples.bands(), 240, 100, s));
+    cases.add(view(
+        "fading-band",
+        el().size(100, 40).fadeBands(true).bands(new Band(0, 0, 20, 100, 40, 20, 0xC060A5FA)),
+        100,
+        40,
+        s));
     // Bands with an end a billion pixels out, and one whose left edge is a column's center.
     cases.add(view(
         "bands-far",

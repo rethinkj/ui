@@ -1,0 +1,1 @@
+- `LineChart` supports fixed time windows, linked crosshairs, series colors, reference lines, events, steps, line widths, and fading areas. Sparklines can use a fixed range, color, and optional fill. Custom plots can fade bands with `El.fadeBands(true)`.

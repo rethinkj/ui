@@ -161,6 +161,7 @@ public final class Button {
   /** What a button is beyond its variant, text and handler; {@link #options()} is a plain one. */
   public static final class Options {
     private Icon icon;
+    boolean iconOnly; // an adaptive toolbar dropped the label
     private El mark;
     private String subtitle;
     private Subtitle subtitleLayout = Subtitle.INLINE;
@@ -337,6 +338,7 @@ public final class Button {
     Options copy() {
       Options copy = new Options();
       copy.icon = icon;
+      copy.iconOnly = iconOnly;
       copy.mark = mark;
       copy.subtitle = subtitle;
       copy.subtitleLayout = subtitleLayout;
@@ -353,6 +355,10 @@ public final class Button {
       copy.confirm = confirm;
       copy.confirmText = confirmText;
       return copy;
+    }
+
+    boolean canCompact() {
+      return mark == null && !hasSubtitle();
     }
 
     /** Whether the options carry a non-empty subtitle. */
@@ -415,6 +421,9 @@ public final class Button {
    *     confirmation
    */
   public static El button(Variant variant, String text, Runnable onPress, Options options) {
+    if (options.iconOnly) {
+      return icon(variant, options.icon, text, onPress, options.copy().icon(null));
+    }
     Theme theme = Theme.CURRENT.get();
     State state = state(options, onPress);
     boolean stacked = options.isStacked();
@@ -1097,7 +1106,7 @@ public final class Button {
     // for the button's own icon.
     Tone chevron = options.tone == Tone.DANGER ? Tone.DANGER : Tone.NEUTRAL;
     El button = button(variant, text, toggle, options)
-        .child(icon(theme, variant, chevron, shown, look, Select.OPENS));
+        .child(options.iconOnly ? null : icon(theme, variant, chevron, shown, look, Select.OPENS));
     if (shown != State.READY) {
       state.close();
       return button;

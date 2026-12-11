@@ -507,7 +507,7 @@ final class GridFind {
             .key("close"));
     El panel = Find.panel(theme).child(findRow);
     // Float below the header at the top right, clear of the vertical scrollbar.
-    float topInset = b.g.rowHeight()
+    float topInset = b.headerHeight
         + theme.size().stroke()
         + Find.barHeight(theme, 1)
         + theme.space().xs();

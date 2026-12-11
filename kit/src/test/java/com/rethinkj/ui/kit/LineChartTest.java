@@ -44,6 +44,105 @@ class LineChartTest {
   }
 
   @Test
+  void fixedSparklinesComparePercentagesAndKeepZeroAtTheBottom() {
+    var zero = LineChart.Samples.of(new double[] {1, 2}, new double[] {0, 0});
+    var color = Theme.DARK.status().success();
+    var options = LineChart.sparkOptions().range(0, 100).area(false).color(color);
+    var line = LineChart.sparkline(zero, options).children().getFirst();
+    assertTrue(line.bands().isEmpty());
+    assertEquals(color, line.segments().getFirst().color());
+    assertEquals(line.segmentSpaceHeight(), line.segments().getFirst().y1());
+    var low = LineChart.Samples.of(new double[] {1, 2}, new double[] {3, 7});
+    var high = LineChart.Samples.of(new double[] {1, 2}, new double[] {60, 96});
+    assertTrue(LineChart.sparkline(low, options)
+            .children()
+            .getFirst()
+            .segments()
+            .getFirst()
+            .y2()
+        > LineChart.sparkline(high, options)
+            .children()
+            .getFirst()
+            .segments()
+            .getFirst()
+            .y1());
+    assertThrows(IllegalArgumentException.class, () -> options.range(1, 1));
+  }
+
+  @Test
+  void linkedPlotsFollowXAcrossDifferentWindowsAndLeaveGapsEmpty() throws IOException {
+    var shared = new LineChart.Crosshair();
+    var first = new LineChart.State(shared);
+    var second = new LineChart.State(shared);
+    var fine = LineChart.Samples.of(new double[] {0, 5, 10}, new double[] {0, 10, 0});
+    var coarse =
+        LineChart.Samples.of(new double[] {0, 4, 6, 8, 10}, new double[] {2, 4, 6, Double.NaN, 10});
+    int color = Theme.DARK.status().warning();
+    var series = new LineChart.Series("Fine", fine).color(color);
+    var other = new LineChart.Series("Coarse", coarse);
+    App<Object> app = new App<>(
+        new Object(),
+        ignored -> col()
+            .wFull()
+            .hFull()
+            .children(
+                LineChart.lineChart(
+                        List.of(series, other),
+                        LineChart.options()
+                            .window(2, 8)
+                            .range(0, 10)
+                            .crosshair(first)
+                            .gradientArea()
+                            .lineWidth(3)
+                            .reference(5, "Limit", color)
+                            .event(9, "Outside", color))
+                    .key("first")
+                    .h(160),
+                LineChart.lineChart(
+                        List.of(other),
+                        LineChart.options()
+                            .window(0, 10)
+                            .crosshair(second)
+                            .steps()
+                            .area())
+                    .key("second")
+                    .w(260)
+                    .h(130)));
+    Script.run("size 480 300\nframe\nmove #plot in #first\nframe", app, out);
+    assertEquals(5, shared.x(), 0.02);
+    String tree = app.tree().dump();
+    assertEquals(2, tree.lines().filter(line -> line.contains("#crosshair-0 ")).count(), tree);
+    assertTrue(tree.contains("Limit"));
+    assertFalse(tree.contains("Outside"));
+    var plot = Workbench.find(app, "plot");
+    assertTrue(plot.fadesBands());
+    assertEquals(color, Workbench.find(app, "crosshair-0").fill());
+    assertEquals(
+        color,
+        Workbench.find(app, "legend")
+            .children()
+            .getFirst()
+            .children()
+            .getFirst()
+            .fill());
+    var start = Workbench.find(app, "series-0").segments().getFirst();
+    assertEquals(3, start.width());
+    assertEquals(color, start.color());
+    assertEquals(600, start.y1(), 0.01, "window starts on the interpolated line");
+    assertEquals(4, coarse.valueAt(5, true, true));
+    assertEquals(5, coarse.valueAt(5, true, false));
+    shared.at(7);
+    app.invalidate();
+    app.frame();
+    tree = app.tree().dump();
+    assertEquals(2, tree.lines().filter(line -> line.contains("#crosshair ")).count());
+    assertEquals(1, tree.lines().filter(line -> line.contains("#crosshair-0 ")).count(), tree);
+    assertFalse(tree.contains("#crosshair-1 "), "no marker across the gap");
+    Script.run("leave\nframe", app, out);
+    assertFalse(app.tree().dump().contains("#crosshair"));
+  }
+
+  @Test
   void drawsLinesAreaSparklinesAndCrosshair() throws IOException {
     Theme theme = Theme.DARK;
     LineChart.Samples connections = new LineChart.Samples(60);

@@ -1,0 +1,84 @@
+el 0,0 540x384
+  el 12,12 516x354
+    el #usage role=figure 29,29 482x164
+      el #legend 29,29 470x15
+        el 29,29 40x15
+          el 29,33 8x8
+          text "Load" 41,29 28x15
+        el 81,29 48x15
+          el 81,33 8x8
+          text "Target" 93,29 36x15
+      el 29,52 470x120
+        el #values 29,60 35x112
+          text "0%" 45,165 19x15
+          text "20%" 37,142 27x15
+          text "40%" 37,120 27x15
+          text "60%" 37,97 27x15
+          text "80%" 37,75 27x15
+          text "100%" 29,52 35x15
+        el #plot 72,60 427x112
+          el #grid-0 72,172 427x1
+          el #grid-1 72,149 427x1
+          el #grid-2 72,127 427x1
+          el #grid-3 72,104 427x1
+          el #grid-4 72,82 427x1
+          el #grid-5 72,59 427x1
+          el #zero 72,172 427x1
+          el #series-0 label="Load" 72,60 427x112 value="39%"
+          el #series-1 label="Target" 72,60 427x112 value="44%"
+          el #reference-0 label="High load" 72,82 427x1
+            el 72,78 8x8
+          el #event-1 label="Worker added" 242,60 1x112
+            el 239,60 8x8
+          el #crosshair 368,60 1x112
+          el #crosshair-0 365,77 8x8
+          el #crosshair-1 365,118 8x8
+          el #crosshair-panel role=tooltip label="42 s" 268,64 97x61
+            text "42 s" 277,69 79x15
+            el 277,88 79x32
+              el 277,88 79x15
+                el 277,91 8x8
+                text "Load" 289,88 36x15
+                text "81%" 329,88 27x15
+              el 277,105 79x15
+                el 277,108 8x8
+                text "Target" 289,105 36x15
+                text "44%" 329,105 27x15
+      el 29,178 470x15
+        el 29,178 43x15
+        el #x-values 72,178 427x15
+          text "0 s" 63,178 18x15
+          text "20 s" 202,178 25x15
+          text "40 s" 344,178 25x15
+          text "60 s" 486,178 25x15
+    text "Queued jobs" 29,205 482x16
+    el role=figure 29,233 482x116
+      el 29,233 470x95
+        el #values 29,241 16x87
+          text "0" 37,321 8x15
+          text "5" 37,291 8x15
+          text "10" 29,262 16x15
+          text "15" 29,233 16x15
+        el #plot 53,241 446x87
+          el #grid-0 53,328 446x1
+          el #grid-1 53,298 446x1
+          el #grid-2 53,269 446x1
+          el #grid-3 53,240 446x1
+          el #zero 53,328 446x1
+          el #series-0 label="Queued" 53,241 446x87 value="4"
+          el #crosshair 362,241 1x87
+          el #crosshair-0 359,237 8x8
+          el #crosshair-panel role=tooltip label="42 s" 265,245 94x44
+            text "42 s" 274,250 76x15
+            el 274,269 76x15
+              el 274,269 76x15
+                el 274,272 8x8
+                text "Queued" 286,269 44x15
+                text "15" 334,269 16x15
+      el 29,334 470x15
+        el 29,334 24x15
+        el #x-values 53,334 446x15
+          text "0 s" 44,334 17x15
+          text "20 s" 189,334 25x15
+          text "40 s" 337,334 25x15
+          text "60 s" 486,334 25x15

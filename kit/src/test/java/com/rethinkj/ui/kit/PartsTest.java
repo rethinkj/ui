@@ -98,6 +98,72 @@ class PartsTest {
   }
 
   @Test
+  void prioritiesKeepTheLastActionReachableAndControlsKeepTheirKeys() throws IOException {
+    Toolbar.State tools = new Toolbar.State();
+    List<String> log = new ArrayList<>();
+    App<Object> app = new App<>(
+        new Object(),
+        ignored -> col()
+            .wFull()
+            .hFull()
+            .child(Toolbar.toolbar(
+                tools,
+                "Tools",
+                List.of(
+                    Toolbar.control(
+                        TextField.searchField("", "Search", log::add).w(120),
+                        Menu.item("Find", () -> log.add("find"))),
+                    Toolbar.text(Symbol.PIN, "Keep selection", () -> log.add("keep")),
+                    Toolbar.text(Symbol.PLAY, "Run now", () -> log.add("run")).priority(3)))));
+    Script.run("size 500 80\nframe\nframe\nkey Tab\nkey ArrowRight\nframe", app, out);
+    assertTrue(app.focused().isEditable(), app.tree().dump());
+    Script.run("key Tab\nkey ArrowRight\nframe", app, out);
+    assertEquals("Run now", app.focused().label());
+    Script.run("size 178 80\nframe\nframe\nadvance 0.3\nframe", app, out);
+    assertEquals(
+        Theme.DARK.size().control(),
+        Workbench.labeled(app, "Run now").width(),
+        app.tree().dump());
+    assertEquals("Run now", app.focused().label());
+    assertFalse(app.tree().dump().contains("#more "));
+    Script.run("size 56 80\nframe\nframe\nadvance 0.3\nframe\nkey Enter\nframe", app, out);
+    assertEquals(List.of("run"), log);
+    assertFalse(app.tree().dump().contains("Keep selection"));
+    Script.run(
+        "key ArrowRight\nframe\nkey Enter\nframe\nadvance 0.3\nframe\npress role=menuitem label=\"Find\"\nframe",
+        app,
+        out);
+    assertEquals(List.of("run", "find"), log);
+    Script.run("size 500 80\nframe\nframe\nadvance 0.3\nframe", app, out);
+    assertTrue(Workbench.labeled(app, "Run now").width() > Theme.DARK.size().control());
+  }
+
+  @Test
+  void changedMetricsFadeAndKeepDigitsAligned() throws IOException {
+    String[] value = {"111"};
+    App<Object> app = new App<>(
+        new Object(),
+        ignored -> col()
+            .wFull()
+            .hFull()
+            .align(Style.Align.START)
+            .child(Metric.metric(
+                "Items",
+                value[0],
+                Metric.options().secondary("of 10,000 available").animate())));
+    Script.run("size 120 64\nframe", app, out);
+    float width = Workbench.find(app, "value-111").width();
+    value[0] = "888";
+    app.invalidate();
+    app.frame();
+    assertTrue(Workbench.find(app, "value-111").isExiting());
+    Script.run("advance 1\nframe", app, out);
+    assertFalse(app.tree().dump().contains("111"));
+    assertEquals(width, Workbench.find(app, "value-888").width());
+    assertFalse(Workbench.find(app, "value-888").text().shortened());
+  }
+
+  @Test
   void aNarrowToolbarMovesItsEndIntoAMenu() throws IOException {
     App<Parts> app = run(720, "");
     String wide = app.tree().dump();

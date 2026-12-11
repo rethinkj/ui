@@ -1358,9 +1358,10 @@ final class GridEdit {
       float height = b.g.rowHeight() - stroke;
       overlay = sel.edit.mode.overlay(b, c, height);
       if (overlay != null) {
-        double top = b.g.rowHeight()
+        double top = b.headerHeight
             + stroke
             + GridFind.strip(b)
+            + b.groupHeight()
             + (double) sel.edit.row * b.g.rowHeight()
             - sel.rowsScroll.y();
         sel.edit.anchorX = b.xs[sel.edit.column];

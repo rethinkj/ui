@@ -1,0 +1,1 @@
+- Keyed `DataGrid` selections can clear or prefer the next or previous row when a key disappears. Grids can also show header figures, heatmaps, signed bars, and grouped rows with a pinned heading. Use `Metric` for a labeled figure and `Toolbar.Item.priority` to keep important actions visible in a toolbar or card.

@@ -387,7 +387,8 @@ import java.util.Map;
  * 24  clip         u32   as for a rectangle
  * 28  kind         u32   11, BAND
  * 32  color       f32 x 4   r, g, b, a
- * 48  unused       f32 x 12  0
+ * 48  fade         f32   1 to fade to transparent at the bottom, else 0
+ * 52  unused       f32 x 11  0
  * </pre>
  *
  * <p>As WGSL it is read as an {@code Instance}, {@code x1, top1, x2, top2} in {@code rect} and
@@ -407,6 +408,7 @@ import java.util.Map;
  * a        = top2 + (top1 - top2) t
  * b        = bottom2 + (bottom1 - bottom2) t
  * coverage = (coverage(p.y - max(a, b)) - coverage(p.y - min(a, b))) * clip coverage
+ * if fading and a != b, multiply coverage by clamp((b - p.y) / (b - a), 0, 1)
  * output   = color * coverage, blended as a rectangle's fill
  * </pre>
  *
@@ -738,6 +740,7 @@ public final class Scene {
   // The slots of a band that differ from a line segment's: the other line's ends.
   public static final int BOTTOM1 = 16;
   public static final int BOTTOM2 = 20;
+  public static final int BAND_FADE = 48;
 
   // The slots of an image that differ from a rectangle's.
   public static final int IMAGE_SIZE = 16;
@@ -1549,7 +1552,8 @@ public final class Scene {
     data.set(ValueLayout.JAVA_INT, offset + CLIP, clip);
     data.set(ValueLayout.JAVA_INT, offset + KIND, BAND);
     color(offset + COLOR, band.color(), opacity);
-    for (int slot = COLOR + 16; slot < STRIDE; slot += 4) {
+    put(offset + BAND_FADE, el.fadesBands() ? 1 : 0);
+    for (int slot = BAND_FADE + 4; slot < STRIDE; slot += 4) {
       put(offset + slot, 0);
     }
     count++;

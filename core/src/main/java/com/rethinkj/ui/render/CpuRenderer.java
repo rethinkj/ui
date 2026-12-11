@@ -861,6 +861,7 @@ public final class CpuRenderer {
     double top2 = scene.get(i, Scene.Y2);
     double bottom1 = scene.get(i, Scene.BOTTOM1);
     double bottom2 = scene.get(i, Scene.BOTTOM2);
+    boolean fade = scene.get(i, Scene.BAND_FADE) != 0;
     if (x2 <= x1) {
       return;
     }
@@ -901,6 +902,9 @@ public final class CpuRenderer {
         double a = near ? top1 + (top2 - top1) * t : top2 + (top1 - top2) * t;
         double b = near ? bottom1 + (bottom2 - bottom1) * t : bottom2 + (bottom1 - bottom2) * t;
         double cover = coverage(y - Math.max(a, b), scale) - coverage(y - Math.min(a, b), scale);
+        if (fade && a != b) {
+          cover *= Math.clamp((b - y) / (b - a), 0, 1);
+        }
         if (clip != null) {
           cover *= bounds.clipWhole ? 1 : clip.coverage(x, y, scale);
         }

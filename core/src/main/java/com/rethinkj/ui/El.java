@@ -76,6 +76,7 @@ public final class El {
   private Background background;
   private List<Segment> segments = List.of();
   private List<Band> bands = List.of();
+  private boolean fadeBands;
   private float segmentSpaceWidth;
   private float segmentSpaceHeight;
   private Measure measure;
@@ -1384,6 +1385,17 @@ public final class El {
   public El bands(List<Band> bands) {
     this.bands = List.copyOf(bands);
     return this;
+  }
+
+  /** Fades each band from its top line to transparent at its bottom line, even where they cross. */
+  public El fadeBands(boolean fade) {
+    fadeBands = fade;
+    return this;
+  }
+
+  /** Whether the bands fade toward their bottom lines. */
+  public boolean fadesBands() {
+    return fadeBands;
   }
 
   /** The regions this element fills ({@link #bands(Band...)}); empty without any. */

@@ -69,6 +69,9 @@ class DocsExamplesTest {
       Map.entry("tab-groups-split", List.of("drop-zone", "split")),
       Map.entry("status", List.of("view")),
       Map.entry("skeleton", List.of("view")),
+      Map.entry("metric", List.of("view")),
+      Map.entry("grid-figures", List.of("view", "narrow")),
+      Map.entry("linked-charts", List.of("view")),
       Map.entry("meter", List.of("view")),
       Map.entry("bar-chart", List.of("view")),
       Map.entry("line-chart", List.of("view")),
@@ -253,6 +256,12 @@ class DocsExamplesTest {
     layouts(all, "tabs-features", Layouts::tabsFeatures, 520, 140);
     layouts(all, "status", Layouts::status, 460, 420);
     layouts(all, "skeleton", state -> Layouts.skeleton(), 346, 242);
+    all.put("metric", new Example(t -> new App<>(new Monitoring(), Monitoring::metrics), 520, 112));
+    all.put(
+        "grid-figures", new Example(t -> new App<>(new Monitoring(), Monitoring::grid), 424, 307));
+    all.put(
+        "linked-charts",
+        new Example(t -> new App<>(new Monitoring(), Monitoring::charts), 540, 384));
     layouts(all, "meter", state -> Layouts.meter(), 520, 56);
     layouts(all, "bar-chart", state -> Layouts.barChart(), 560, 308);
     layouts(all, "line-chart", state -> Layouts.lineChart(), 560, 360);

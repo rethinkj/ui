@@ -65,6 +65,209 @@ class GridCellsTest {
   }
 
   @Test
+  void figuresAndNumericBackgroundsStayWithTheirColumnsAndOnlyReadBuiltCells() throws IOException {
+    class State {
+      final Selection selection = new Selection(Mode.CELLS);
+      final DataGrid.Layout layout = new DataGrid.Layout(List.of("Delta", "Load", "Name"));
+      final DataGrid.Find find = new DataGrid.Find();
+      int highest;
+      int sorted = -1;
+      float width = 120;
+      App<State> app;
+
+      double value(int index) {
+        highest = Math.max(highest, index);
+        return index == 0 ? -25 : index == 4 ? 40 : 25;
+      }
+
+      El view() {
+        return DataGrid.dataGrid(
+                List.of(
+                    new DataGrid.Column(
+                            "Delta",
+                            width,
+                            DataGrid.DataType.INTEGER,
+                            row -> row == 0 ? "-25 ms" : row == 4 ? "40 ms" : "25 ms")
+                        .cellTooltip(row -> "Duration"),
+                    new DataGrid.Column("Load", 120, DataGrid.DataType.INTEGER, row -> "30%"),
+                    new DataGrid.Column("Name", 500, DataGrid.DataType.TEXT, row -> "Item " + row)),
+                1000,
+                DataGrid.options()
+                    .select(selection)
+                    .columns(layout)
+                    .frozen(1)
+                    .find(app, find)
+                    .copy(app.clipboard())
+                    .sort(List.of(), keys -> sorted = keys.getFirst().column())
+                    .onResize((column, size) -> width = size)
+                    .header(
+                        0,
+                        new DataGrid.Header("12 ms")
+                            .sparkline(
+                                LineChart.Samples.of(new double[] {1, 2}, new double[] {0, 1}),
+                                LineChart.sparkOptions()))
+                    .fill(0, GridFill.bars(this::value, -100, 100).scale(GridFill.Scale.LOG))
+                    .fill(
+                        1,
+                        GridFill.heatmap(this::value, 0, 100)
+                            .threshold(20, T.status().danger()))
+                    .rowStyle(
+                        row -> row % 4 == 0 ? DataGrid.RowStyle.GROUP : DataGrid.RowStyle.DIVIDER)
+                    .stickyGroup(row -> new DataGrid.Group("Batch " + row / 4, "4 items")))
+            .wFull()
+            .hFull()
+            .key("grid");
+      }
+    }
+    State state = new State();
+    App<State> app = state.app = new App<>(state, State::view);
+    run(app, "frame\nframe\npress #figure\nframe");
+    assertEquals(0, state.sorted);
+    assertTrue(state.highest < 20);
+    assertEquals(find(app, "column-0").height(), find(app, "resize-0").height());
+    El negative = find(app, "cell-0-0").children().getFirst();
+    El positive = find(app, "cell-1-0").children().getFirst();
+    assertEquals("bar", negative.key());
+    assertEquals(negative.x() + negative.width(), positive.x(), 1);
+    assertTrue(negative.width() > 30, "log scale expands small values");
+    run(
+        app,
+        "press #cell-0-0\nkey C control\nframe\nmove #cell-1-0\nframe\nmove #cell-0-0\nframe\nadvance 1\nframe");
+    assertEquals("-25 ms", app.clipboard().read());
+    assertTrue(app.tree().dump().contains("Duration"), app.tree().dump());
+    run(app, "key F control\nframe\ntype \"40 ms\"\nframe");
+    assertEquals(4, state.selection.row());
+    assertEquals(0, state.selection.column());
+    run(app, "key Escape\nframe\nwheel #rows 100 200\nframe\nframe");
+    assertTrue(find(app, "grid").scrollX() > 0);
+    assertEquals(0, x(app, "column-0"));
+    assertEquals(
+        "Batch " + state.selection.firstRowInView() / 4, find(app, "group").label());
+    state.layout.moveBefore(1, 0);
+    state.width = 40;
+    app.invalidate();
+    run(app, "wheel #rows -1000 0\nframe");
+    assertTrue(line(app, "column-1").contains("12 ms"));
+    assertFalse(app.tree().dump().contains("role=img"), "sparkline gives way first");
+    run(app, "press #column-1\nframe");
+    assertEquals(0, state.sorted);
+    state.layout.hide(0);
+    app.invalidate();
+    app.frame();
+    assertEquals(T.grid().rowHeight(), find(app, "column-0").height());
+    assertFalse(app.tree().dump().contains("#bar "));
+  }
+
+  @Test
+  void clearingAMissingKeyLeavesNoImplicitTargetAfterSortingOrFiltering() throws IOException {
+    for (Mode mode : Mode.values()) {
+      Selection selection = new Selection(mode);
+      List<Long> keys = new ArrayList<>(List.of(11L, 22L, 33L));
+      List<Integer> selected = new ArrayList<>();
+      List<Range> deleted = new ArrayList<>();
+      Menu.State menu = new Menu.State();
+      List<Integer> opened = new ArrayList<>();
+      App<List<Long>> app = new App<>(
+          keys,
+          rows -> DataGrid.dataGrid(
+                  List.of(new DataGrid.Column(
+                          "id", 100, DataGrid.DataType.TEXT, r -> rows.get(r).toString())
+                      .editable()),
+                  rows.size(),
+                  DataGrid.options()
+                      .select(selection)
+                      .rowKey(rows::get)
+                      .missingRow(DataGrid.MissingRow.CLEAR)
+                      .onSelect(() -> selected.add(selection.row()))
+                      .onPaste(cells -> {
+                        throw new AssertionError(cells);
+                      })
+                      .onDeleteRows(deleted::addAll)
+                      .contextMenu(menu, (row, column) -> {
+                        opened.add(row);
+                        return List.of(Menu.item("Open", () -> {}));
+                      }))
+              .key("grid")
+              .wFull()
+              .hFull());
+      run(app, "frame\npress #cell-1-0\nframe");
+      java.util.Collections.rotate(keys, -1);
+      app.invalidate();
+      run(app, "frame\npress #cell-0-0 right\nframe");
+      assertTrue(menu.isOpen());
+      keys.removeFirst();
+      app.invalidate();
+      run(app, "frame\nfocus #grid\nkey Delete\nkey Delete control\nframe");
+      assertFalse(menu.isOpen());
+      assertEquals(List.of(1, 0, -1), selected);
+      assertTrue(selection.isEmpty());
+      assertEquals(-1, selection.column());
+      assertTrue(deleted.isEmpty());
+      run(app, "key F10 shift\nframe");
+      assertEquals(-1, opened.getLast());
+      run(app, "key Escape\npress #cell-1-0\npress #cell-0-0 control\nframe");
+      keys.removeFirst();
+      app.invalidate();
+      run(app, "frame\nkey Delete control\nframe");
+      assertEquals(-1, selection.row());
+      assertEquals(List.of(new Range(0, 0, 0, ALL)), deleted, "only the surviving selection");
+    }
+  }
+
+  @Test
+  void aFilterAppliedByOnSelectDoesNotRetargetTheNextKey() throws IOException {
+    Selection selection = new Selection(Mode.ROWS);
+    List<Long> keys = new ArrayList<>(List.of(11L, 22L, 33L));
+    List<Integer> selected = new ArrayList<>();
+    App<List<Long>> app = new App<>(
+        keys,
+        rows -> DataGrid.dataGrid(
+                List.of(new DataGrid.Column(
+                    "id", 100, DataGrid.DataType.INTEGER, r -> rows.get(r).toString())),
+                rows.size(),
+                DataGrid.options()
+                    .select(selection)
+                    .rowKey(rows::get)
+                    .missingRow(DataGrid.MissingRow.CLEAR)
+                    .onSelect(() -> {
+                      selected.add(selection.row());
+                      rows.remove(22L);
+                    })
+                    .onDeleteRows(ranges -> {
+                      throw new AssertionError(ranges);
+                    }))
+            .wFull()
+            .hFull());
+    run(app, "frame\npress #cell-1-0\nkey Delete control\nframe");
+    assertEquals(List.of(1, -1), selected);
+    assertTrue(selection.isEmpty());
+  }
+
+  @Test
+  void missingKeysPreferTheRequestedDirectionBeforeReordering() {
+    for (DataGrid.MissingRow policy : DataGrid.MissingRow.values()) {
+      Selection selection = new Selection(Mode.ROWS);
+      selection.select(1, 0);
+      List<Long> keys = new ArrayList<>(List.of(11L, 22L, 33L));
+      Runnable build = () -> DataGrid.dataGrid(
+          List.of(),
+          keys.size(),
+          DataGrid.options().select(selection).rowKey(keys::get).missingRow(policy));
+      build.run();
+      keys.remove(1);
+      java.util.Collections.reverse(keys);
+      build.run();
+      assertEquals(
+          switch (policy) {
+            case NEXT, NEAREST -> 0;
+            case PREVIOUS -> 1;
+            case CLEAR -> -1;
+          },
+          selection.row());
+    }
+  }
+
+  @Test
   void aCellShowsItsLineBreaksAndTabsOnOneLineAndCopiesThemAsTheyAre() throws IOException {
     String note = "say \"hi\"\tthen\r\nbreak\nhere";
     Selection selection = new Selection(Mode.CELLS);
