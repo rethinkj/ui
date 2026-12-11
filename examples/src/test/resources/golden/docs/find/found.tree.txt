@@ -1,26 +1,26 @@
 el 0,0 440x220
-  text #notes role=textbox label="Notes" "Ship by Friday.\nCall the north warehouse on Monday." 12,12 360x106 lines 1-2/2 underline 21-24 scroll 0,-13
-overlay top end gap -32 on #notes role=textbox label="Notes" 12,12 360x106
-  el #find role=search label="Find" 12,14 392x30
-    el 12,14 392x30
-      el 15,17 386x24
-        el #toggle-replace role=button label="Toggle replace" 15,17 24x24
-          text label="chevron_right" "\u{F2AF}" 19,21 16x16
-        el 41,17 200x24
-          text #find-field role=textbox label="Find" "the" 41,17 200x24 focused caret 3
-          el 179,19 60x20
-            el #match-case role=button label="Match case" 179,19 20x20 checked=false
-              text label="text_case_title" "\u{ECEC}" 181,21 16x16
-            el #whole-word role=button label="Whole word" 199,19 20x20 checked=false
-              text label="text_whole_word" "\u{F03A4}" 201,21 16x16
-            el #regex role=button label="Regular expression" 219,19 20x20 checked=false
-              text label="text_period_asterisk" "\u{ED4A}" 221,21 16x16
-        text #count "1 of 1" 249,22 48x15
-        el #in-selection role=button label="Find in selection" 299,17 24x24 disabled checked=false
-          text label="select_all_on" "\u{F04B9}" 303,21 16x16
-        el #previous role=button label="Previous match" 325,17 24x24
-          text label="arrow_up" "\u{F1B4}" 329,21 16x16
-        el #next role=button label="Next match" 351,17 24x24
-          text label="arrow_down" "\u{F147}" 355,21 16x16
-        el #close role=button label="Close" 377,17 24x24
-          text label="dismiss" "\u{F368}" 381,21 16x16
+  text #notes role=textbox label="Notes" "Ship by Friday.\nCall the north warehouse on Monday." 12,12 360x106 lines 1-2/2 underline 21-24 scroll 0,-17
+overlay top end gap -36 on #notes role=textbox label="Notes" 12,12 360x106
+  el #find role=search label="Find" 0,14 420x34
+    el 0,14 420x34
+      el 3,17 414x28
+        el #toggle-replace role=button label="Toggle replace" 3,17 28x28
+          text label="chevron_right" "\u{F2AF}" 9,23 16x16
+        el 33,17 200x28
+          text #find-field role=textbox label="Find" "the" 33,17 200x28 focused caret 3
+          el 159,19 72x24
+            el #match-case role=button label="Match case" 159,19 24x24 checked=false
+              text label="text_case_title" "\u{ECEC}" 163,23 16x16
+            el #whole-word role=button label="Whole word" 183,19 24x24 checked=false
+              text label="text_whole_word" "\u{F03A4}" 187,23 16x16
+            el #regex role=button label="Regular expression" 207,19 24x24 checked=false
+              text label="text_period_asterisk" "\u{ED4A}" 211,23 16x16
+        text #count "1 of 1" 241,24 56x15
+        el #in-selection role=button label="Find in selection" 299,17 28x28 disabled checked=false
+          text label="select_all_on" "\u{F04B9}" 305,23 16x16
+        el #previous role=button label="Previous match" 329,17 28x28
+          text label="arrow_up" "\u{F1B4}" 335,23 16x16
+        el #next role=button label="Next match" 359,17 28x28
+          text label="arrow_down" "\u{F147}" 365,23 16x16
+        el #close role=button label="Close" 389,17 28x28
+          text label="dismiss" "\u{F368}" 395,23 16x16

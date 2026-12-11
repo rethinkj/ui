@@ -219,10 +219,8 @@ public final class Select {
         .gap(theme.space().s())
         .align(Style.Align.CENTER)
         .radius(theme.radius().medium())
-        .fill(look.fill())
-        .border(theme.size().stroke(), look.edge())
-        .shadow(look.rest())
         .motion(theme.motion().feedback());
+    look.paint(theme, box);
     if (lead != null) {
       box.child(ComboBox.leading(theme, lead));
     }

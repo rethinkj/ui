@@ -64,18 +64,18 @@ class TextFieldIconTest {
   void pressingTheIconFocusesTheFieldAtTheStartOfItsText() throws IOException {
     App<Filter> app = app("orders");
 
-    // The field is at 16,16 200x24 and the 16x16 icon sits centered in its 24x24 left square
-    // (20,20 16x16), so 28,28 is the center of the icon.
-    run(app, "move 28,28");
+    // The field is at 16,16 200x28 and the 16x16 icon sits centered in its 28x28 left square
+    // (22,22 16x16), so 30,30 is the center of the icon.
+    run(app, "move 30,30");
     assertTrue(
-        line(app, "label=\"search\"").contains("20,20 16x16"), line(app, "label=\"search\""));
-    assertTrue(line(app, "#q").endsWith("\"orders\" 16,16 200x24 hovered"), line(app, "#q"));
+        line(app, "label=\"search\"").contains("22,22 16x16"), line(app, "label=\"search\""));
+    assertTrue(line(app, "#q").endsWith("\"orders\" 16,16 200x28 hovered"), line(app, "#q"));
     assertEquals(Cursor.TEXT, app.cursor(), "hovering the icon shows the field's text cursor");
 
-    run(app, "press 28,28");
+    run(app, "press 30,30");
     assertEquals("q", app.focused().key(), "pressing the icon focuses the field");
     assertTrue(
-        line(app, "#q").endsWith("\"orders\" 16,16 200x24 hovered focused caret 0"),
+        line(app, "#q").endsWith("\"orders\" 16,16 200x28 hovered focused caret 0"),
         line(app, "#q"));
   }
 

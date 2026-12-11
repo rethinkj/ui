@@ -33,7 +33,7 @@ The view places a [NavList](/docs/components/nav-list) next to the active page i
 
 ### Building a settings page
 
-Each page is composed of a `page` containing `section`s and `group`s of rows. Each row has a title, optional description, and control — such as `switchRow` for a toggle or `linkRow` to navigate to another page:
+The General page uses one `Card.flush` around a scrollable `page`. Each `section` uses `Group.rows` to align the settings with its heading. Each row has a title, optional description, and control — such as `switchRow` for a toggle or `linkRow` to navigate to another page:
 
 ```java snippet="settings-general"
 ```

@@ -1,58 +1,58 @@
 el 0,0 420x170
-  el 12,12 195x24
-    el role=button label="Drop table" 12,12 90x24 focused
-      text "Drop table" 25,17 64x16
-    el role=button label="Discard" 106,12 73x24
-      text "Discard" 119,16 47x16
-    el role=button label="Delete row" 183,12 24x24
-      text label="delete" "\u{E47B}" 187,16 16x16
-  el 12,44 347x24
-    el role=button label="Save" 12,44 56x24 disabled
-      text "Save" 25,48 30x16
-    el role=button label="Refresh" 72,44 24x24 busy
-      el role=progressbar label="Loading" 76,48 16x16
-        el 76,48 16x16
-        el 76,48 16x16
-        el 76,48 16x16
-        el 76,48 16x16
-        el 76,48 16x16
-    el role=button label="Download update" 100,44 24x24 busy
-      el #progress role=progressbar 104,48 16x16 value="42%"
-        el 104,48 16x16
-        el #fill 104,48 16x16
-    el #split 128,44 93x24
-      el #main role=button label="Run" 128,44 70x24 busy
-        el role=progressbar label="Loading" 141,48 16x16
-          el 141,48 16x16
-          el 141,48 16x16
-          el 141,48 16x16
-          el 141,48 16x16
-          el 141,48 16x16
-        text "Run" 161,48 24x16
-      el 198,44 1x24
-      el #arrow role=button label="More Run" 199,44 22x24 expanded=false
-        text label="chevron_down" "\u{F2A2}" 202,48 16x16
-    el role=button label="Opus 5.5 High" 225,44 134x24
-      text label="flash" "\u{E617}" 238,48 16x16
-      el 258,48 88x16
-        text "Opus 5.5" 258,48 56x16
-        text "High" 318,48 28x16
-  el 12,76 378x32
-    el role=button label="Commit" 12,80 129x24 busy
-      el 25,84 103x16
-        el 25,84 103x16
-          el role=progressbar label="Loading" 25,84 16x16
-            el 25,84 16x16
-            el 25,84 16x16
-            el 25,84 16x16
-            el 25,84 16x16
-            el 25,84 16x16
-          text "Committing…" 45,84 83x16
-        el 25,100 103x0
-          text "Commit" 25,100 48x0
-    el role=button label="Export" 145,80 87x24 expanded=false
-      text "Export" 158,84 41x16
-      text label="chevron_down" "\u{F2A2}" 203,84 16x16
-    el role=button label="New connection" 236,76 154x32
-      text label="add" "\u{F108}" 253,84 16x16
-      text "New connection" 273,84 100x16
+  el 12,12 199x28
+    el role=button label="Drop table" 12,12 90x28 focused
+      text "Drop table" 25,19 64x16
+    el role=button label="Discard" 106,12 73x28
+      text "Discard" 119,18 47x16
+    el role=button label="Delete row" 183,12 28x28
+      text label="delete" "\u{E47B}" 189,18 16x16
+  el 12,48 359x28
+    el role=button label="Save" 12,48 56x28 disabled
+      text "Save" 25,54 30x16
+    el role=button label="Refresh" 72,48 28x28 busy
+      el role=progressbar label="Loading" 78,54 16x16
+        el 78,54 16x16
+        el 78,54 16x16
+        el 78,54 16x16
+        el 78,54 16x16
+        el 78,54 16x16
+    el role=button label="Download update" 104,48 28x28 busy
+      el #progress role=progressbar 110,54 16x16 value="42%"
+        el 110,54 16x16
+        el #fill 110,54 16x16
+    el #split 136,48 97x28
+      el #main role=button label="Run" 136,48 70x28 busy
+        el role=progressbar label="Loading" 149,54 16x16
+          el 149,54 16x16
+          el 149,54 16x16
+          el 149,54 16x16
+          el 149,54 16x16
+          el 149,54 16x16
+        text "Run" 169,54 24x16
+      el 206,48 1x28
+      el #arrow role=button label="More Run" 207,48 26x28 expanded=false
+        text label="chevron_down" "\u{F2A2}" 212,54 16x16
+    el role=button label="Opus 5.5 High" 237,48 134x28
+      text label="flash" "\u{E617}" 250,54 16x16
+      el 270,54 88x16
+        text "Opus 5.5" 270,54 56x16
+        text "High" 330,54 28x16
+  el 12,84 378x32
+    el role=button label="Commit" 12,86 129x28 busy
+      el 25,92 103x16
+        el 25,92 103x16
+          el role=progressbar label="Loading" 25,92 16x16
+            el 25,92 16x16
+            el 25,92 16x16
+            el 25,92 16x16
+            el 25,92 16x16
+            el 25,92 16x16
+          text "Committing…" 45,92 83x16
+        el 25,108 103x0
+          text "Commit" 25,108 48x0
+    el role=button label="Export" 145,86 87x28 expanded=false
+      text "Export" 158,92 41x16
+      text label="chevron_down" "\u{F2A2}" 203,92 16x16
+    el role=button label="New connection" 236,84 154x32
+      text label="add" "\u{F108}" 253,92 16x16
+      text "New connection" 273,92 100x16

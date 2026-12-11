@@ -1,14 +1,14 @@
 el 0,0 360x240
   el #titlebar window=drag 0,0 360x32
     text label="database" "\u{F0D7}" 8,8 16x16
-    el #menubar role=menubar 28,4 166x24
-      el #title-0 role=menuitem label="File" 28,4 37x24 expanded
+    el #menubar role=menubar 28,2 166x28
+      el #title-0 role=menuitem label="File" 28,2 37x28 expanded
         text "File" 36,8 21x16
-      el #title-1 role=menuitem label="Edit" 65,4 39x24 expanded=false
+      el #title-1 role=menuitem label="Edit" 65,2 39x28 expanded=false
         text "Edit" 73,8 23x16
-      el #title-2 role=menuitem label="View" 104,4 46x24 expanded=false
+      el #title-2 role=menuitem label="View" 104,2 46x28 expanded=false
         text "View" 112,8 30x16
-      el #title-3 role=menuitem label="Help" 150,4 44x24 expanded=false
+      el #title-3 role=menuitem label="Help" 150,2 44x28 expanded=false
         text "Help" 158,8 28x16
     el 198,16 74x0
     el #minimize role=button label="Minimize" window=minimize 276,0 40x32
@@ -16,72 +16,72 @@ el 0,0 360x240
     el #close role=button label="Close" window=close 320,0 40x32
       text label="dismiss" "\u{F368}" 332,8 16x16
   el 0,32 360x208
-    text #query role=textbox label="Query" "SELECT * FROM orders" 12,44 336x24
-    text #status "Ready · wrap" 12,76 336x16
-overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,4 37x24
-  el #menu role=menu 28,30 192x164 focused
-    el #item-0 role=menuitem label="New query" 33,35 182x24
-      el 33,35 182x24
-        el 41,39 16x16
-          text label="add" "\u{F108}" 41,39 16x16
-        text "New query" 65,39 67x16
-        el 140,35 67x24
-          el 140,35 0x24
-          el label="Ctrl+N" 152,38 55x18
-            el label="Ctrl" 152,38 32x18
-              text "Ctrl" 158,40 20x14
-            el label="N" 186,38 21x18
-              text "N" 192,40 9x14
-    el #item-1 role=menuitem label="Open…" 33,59 182x24
-      el 33,59 182x24
-        el 41,63 16x16
-          text label="folder_open" "\u{F42D}" 41,63 16x16
-        text "Open…" 65,63 66x16
-        el 139,59 68x24
-          el 139,59 0x24
-          el label="Ctrl+O" 151,62 56x18
-            el label="Ctrl" 151,62 33x18
-              text "Ctrl" 157,64 21x14
-            el label="O" 186,62 21x18
-              text "O" 192,64 9x14
-    el #item-2 role=menuitem label="Save" 33,83 182x24
-      el 33,83 182x24
-        el 41,87 16x16
-          text label="save" "\u{EA43}" 41,87 16x16
-        text "Save" 65,87 68x16
-        el 141,83 66x24
-          el 141,83 0x24
-          el label="Ctrl+S" 153,86 54x18
-            el label="Ctrl" 153,86 33x18
-              text "Ctrl" 159,88 21x14
-            el label="S" 188,86 19x18
-              text "S" 194,88 7x14
-    el 33,109 182x1
-    el #item-4 role=menuitem label="Export" 33,112 182x24 expanded=false
-      el 33,112 182x24
-        el 41,124 16x0
-        text "Export" 65,116 118x16
-        text label="chevron_right" "\u{F2AF}" 191,116 16x16
-    el 33,138 182x1
-    el #item-6 role=menuitem label="Close" 33,141 182x24 disabled
-      el 33,141 182x24
-        el 41,153 16x0
-        text "Close" 65,145 64x16
-        el 137,141 70x24
-          el 137,141 0x24
-          el label="Ctrl+W" 149,144 58x18
-            el label="Ctrl" 149,144 32x18
-              text "Ctrl" 155,146 20x14
-            el label="W" 183,144 24x18
-              text "W" 189,146 12x14
-    el #item-7 role=menuitem label="Quit" 33,165 182x24
-      el 33,165 182x24
-        el 41,177 16x0
-        text "Quit" 65,169 66x16
-        el 139,165 68x24
-          el 139,165 0x24
-          el label="Ctrl+Q" 151,168 56x18
-            el label="Ctrl" 151,168 33x18
-              text "Ctrl" 157,170 21x14
-            el label="Q" 186,168 21x18
-              text "Q" 192,170 9x14
+    text #query role=textbox label="Query" "SELECT * FROM orders" 12,44 336x28
+    text #status "Ready · wrap" 12,80 336x16
+overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,2 37x28
+  el #menu role=menu 28,32 192x188 focused
+    el #item-0 role=menuitem label="New query" 33,37 182x28
+      el 33,37 182x28
+        el 41,43 16x16
+          text label="add" "\u{F108}" 41,43 16x16
+        text "New query" 65,43 67x16
+        el 140,37 67x28
+          el 140,37 0x28
+          el label="Ctrl+N" 152,42 55x18
+            el label="Ctrl" 152,42 32x18
+              text "Ctrl" 158,44 20x14
+            el label="N" 186,42 21x18
+              text "N" 192,44 9x14
+    el #item-1 role=menuitem label="Open…" 33,65 182x28
+      el 33,65 182x28
+        el 41,71 16x16
+          text label="folder_open" "\u{F42D}" 41,71 16x16
+        text "Open…" 65,71 66x16
+        el 139,65 68x28
+          el 139,65 0x28
+          el label="Ctrl+O" 151,70 56x18
+            el label="Ctrl" 151,70 33x18
+              text "Ctrl" 157,72 21x14
+            el label="O" 186,70 21x18
+              text "O" 192,72 9x14
+    el #item-2 role=menuitem label="Save" 33,93 182x28
+      el 33,93 182x28
+        el 41,99 16x16
+          text label="save" "\u{EA43}" 41,99 16x16
+        text "Save" 65,99 68x16
+        el 141,93 66x28
+          el 141,93 0x28
+          el label="Ctrl+S" 153,98 54x18
+            el label="Ctrl" 153,98 33x18
+              text "Ctrl" 159,100 21x14
+            el label="S" 188,98 19x18
+              text "S" 194,100 7x14
+    el 33,123 182x1
+    el #item-4 role=menuitem label="Export" 33,126 182x28 expanded=false
+      el 33,126 182x28
+        el 41,140 16x0
+        text "Export" 65,132 118x16
+        text label="chevron_right" "\u{F2AF}" 191,132 16x16
+    el 33,156 182x1
+    el #item-6 role=menuitem label="Close" 33,159 182x28 disabled
+      el 33,159 182x28
+        el 41,173 16x0
+        text "Close" 65,165 64x16
+        el 137,159 70x28
+          el 137,159 0x28
+          el label="Ctrl+W" 149,164 58x18
+            el label="Ctrl" 149,164 32x18
+              text "Ctrl" 155,166 20x14
+            el label="W" 183,164 24x18
+              text "W" 189,166 12x14
+    el #item-7 role=menuitem label="Quit" 33,187 182x28
+      el 33,187 182x28
+        el 41,201 16x0
+        text "Quit" 65,193 66x16
+        el 139,187 68x28
+          el 139,187 0x28
+          el label="Ctrl+Q" 151,192 56x18
+            el label="Ctrl" 151,192 33x18
+              text "Ctrl" 157,194 21x14
+            el label="Q" 186,192 21x18
+              text "Q" 192,194 9x14

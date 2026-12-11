@@ -1,18 +1,18 @@
 el 0,0 1280x800
   el window=drag 0,0 1280x32
-    el 0,0 1052x32
+    el 0,0 1044x32
       el 8,8 16x16
         el 8,8 16x16
           el 9,9 14x14
             text "\u{F339}" 11,11 10x10
       text "Agent Chat" 32,8 69x16
-    el 1052,16 24x0
-    el 1076,0 66x32
-      el 1076,4 50x24
-        el role=button label="Toggle sessions" 1076,4 24x24 checked
-          text label="panel_left" "\u{E8AF}" 1080,8 16x16
-        el role=button label="Dark theme" 1102,4 24x24 checked
-          text label="weather_moon" "\u{EE44}" 1106,8 16x16
+    el 1044,16 24x0
+    el 1068,0 74x32
+      el 1068,2 58x28
+        el role=button label="Toggle sessions" 1068,2 28x28 checked
+          text label="panel_left" "\u{E8AF}" 1074,8 16x16
+        el role=button label="Dark theme" 1098,2 28x28 checked
+          text label="weather_moon" "\u{EE44}" 1104,8 16x16
       el 1126,16 16x0
     el role=button label="Minimize" window=minimize 1142,0 46x32
       text label="subtract" "\u{EBCE}" 1159,10 12x12
@@ -23,324 +23,324 @@ el 0,0 1280x800
   el 8,32 1264x760
     el #first 8,32 244x760
       el label="Sessions" 8,32 244x760
-        el 9,33 242x40
-          text role=heading "Sessions" 25,45 61x17 level=3
-          el 94,53 109x0
-          el role=button label="New session" 211,41 24x24
-            text label="add" "\u{F108}" 215,45 16x16
-        el role=separator 9,73 242x1
-        el 9,74 242x717
-          el role=listbox label="Sessions" 13,78 234x709
-            el 13,78 234x44
-              el #item-0 role=button label="storefront" 15,88 230x32 expanded
-                el role=img label="storefront" 22,94 20x20
-                  text "S" 29,99 6x10
-                text "storefront" 46,96 141x16
-                text "2" 191,97 7x14
-                text label="chevron_down" "\u{F2A1}" 226,98 12x12
-              el role=button label="New session in storefront" 202,94 20x20
-                text label="add" "\u{F108}" 204,96 16x16
-            el #session-orders role=option label="Slow orders query" 13,122 234x44 selected pos=2/6
-              el 13,124 234x40
-                el 15,136 2x16
-                el 37,124 178x40
-                  el 37,126 178x36
-                    el 37,126 178x16
-                      text "Slow orders query" 37,126 150x16
-                      text "now" 191,127 24x14
-                    el 37,144 178x18
-                      el 37,146 83x14
-                        el 37,146 83x14
-                          text label="server" "\u{F0360}" 37,147 12x12
-                          text "local" 51,146 27x14
-                      el 124,144 91x18
-                        el label="+2" 124,144 41x18
-                          text label="branch" "\u{F0A6}" 130,147 12x12
-                          text "+2" 144,146 15x14
-                        el label="9" 167,144 34x18
-                          text label="checkmark" "\u{F293}" 173,147 12x12
-                          text "9" 187,146 8x14
-                        text label="Northstar" "\u{F70D}" 203,147 12x12
-                el 219,134 20x20
-                  el role=button label="Unpin" 219,134 20x20 checked
-                    text label="pin" "\u{F600}" 221,136 16x16
-            el #session-webhooks role=option label="Retry failed webhooks" 13,166 234x44 pos=3/6
-              el 13,168 234x40
-                el 15,180 2x16
-                el 37,168 178x40
-                  el 37,170 178x36
-                    el 37,170 178x16
-                      text "Retry failed webhooks" 37,170 159x16
-                      text "7h" 200,171 15x14
-                    el 37,188 178x18
-                      el 37,190 81x14
-                        el 37,190 81x14
-                          text label="server" "\u{F0360}" 37,191 12x12
-                          text "dev-eu" 51,190 40x14
-                      el 122,188 93x18
-                        el label="+1" 122,188 39x18
-                          text label="branch" "\u{F0A6}" 128,191 12x12
-                          text "+1" 142,190 13x14
-                        el label="12" 163,188 38x18
-                          text label="checkmark" "\u{F293}" 169,191 12x12
-                          text "12" 183,190 12x14
-                        text label="Solstice" "\u{F4D5}" 203,191 12x12
-                el 219,178 20x20
-                  el role=button label="Pin" 219,178 20x20 checked=false
-                    text label="pin" "\u{F600}" 221,180 16x16
-            el 13,210 234x44
-              el #item-3 role=button label="analytics" 15,220 230x32 expanded
-                el role=img label="analytics" 22,226 20x20
-                  text "A" 29,231 6x10
-                text "analytics" 46,228 143x16
-                text "1" 193,229 5x14
-                text label="chevron_down" "\u{F2A1}" 226,230 12x12
-              el role=button label="New session in analytics" 202,226 20x20
-                text label="add" "\u{F108}" 204,228 16x16
-            el #session-rollup role=option label="Daily revenue rollup" 13,254 234x44 pos=5/6
-              el 13,256 234x40
-                el 15,268 2x16
-                el 37,256 178x40
-                  el 37,258 178x36
-                    el 37,258 178x16
-                      text "Daily revenue rollup" 37,258 159x16
-                      text "1d" 200,259 15x14
-                    el 37,276 178x18
-                      el 37,278 126x14
-                        el 37,278 126x14
-                          text label="server" "\u{F0360}" 37,279 12x12
-                          text "build-01" 51,278 46x14
-                      el 167,276 48x18
-                        el label="4" 167,276 34x18
-                          text label="checkmark" "\u{F293}" 173,279 12x12
-                          text "4" 187,278 8x14
-                        text label="Timber" "\u{E42E}" 203,279 12x12
-                el 219,266 20x20
-                  el role=button label="Pin" 219,266 20x20 checked=false
-                    text label="pin" "\u{F600}" 221,268 16x16
-            el 13,298 234x44
-              el #item-5 role=button label="infra" 15,308 230x32 expanded=false
-                el role=img label="infra" 22,314 20x20
-                  text "I" 31,319 2x10
-                text "infra" 46,316 141x16
-                text "2" 191,317 7x14
-                text label="chevron_right" "\u{F2AE}" 226,318 12x12
-              el role=button label="New session in infra" 202,314 20x20
-                text label="add" "\u{F108}" 204,316 16x16
+        el 9,33 242x44
+          text role=heading "Sessions" 25,45 69x20 level=3
+          el 102,55 97x0
+          el role=button label="New session" 207,41 28x28
+            text label="add" "\u{F108}" 213,47 16x16
+        el role=separator 9,77 242x1
+        el 9,78 242x713
+          el role=listbox label="Sessions" 13,82 234x705
+            el 13,82 234x48
+              el #item-0 role=button label="storefront" 15,96 230x32 expanded
+                el role=img label="storefront" 22,102 20x20
+                  text "S" 29,107 6x10
+                text "storefront" 46,104 141x16
+                text "2" 191,105 7x14
+                text label="chevron_down" "\u{F2A1}" 226,106 12x12
+              el role=button label="New session in storefront" 202,102 20x20
+                text label="add" "\u{F108}" 204,104 16x16
+            el #session-orders role=option label="Slow orders query" 13,130 234x48 selected pos=2/6
+              el 13,132 234x44
+                el 15,147 2x14
+                el 41,132 170x44
+                  el 41,136 170x36
+                    el 41,136 170x16
+                      text "Slow orders query" 41,136 142x16
+                      text "now" 187,137 24x14
+                    el 41,154 170x18
+                      el 41,156 75x14
+                        el 41,156 75x14
+                          text label="server" "\u{F0360}" 41,157 12x12
+                          text "local" 55,156 27x14
+                      el 120,154 91x18
+                        el label="+2" 120,154 41x18
+                          text label="branch" "\u{F0A6}" 126,157 12x12
+                          text "+2" 140,156 15x14
+                        el label="9" 163,154 34x18
+                          text label="checkmark" "\u{F293}" 169,157 12x12
+                          text "9" 183,156 8x14
+                        text label="Northstar" "\u{F70D}" 199,157 12x12
+                el 219,144 20x20
+                  el role=button label="Unpin" 219,144 20x20 checked
+                    text label="pin" "\u{F600}" 221,146 16x16
+            el #session-webhooks role=option label="Retry failed webhooks" 13,178 234x48 pos=3/6
+              el 13,180 234x44
+                el 15,195 2x14
+                el 41,180 170x44
+                  el 41,184 170x36
+                    el 41,184 170x16
+                      text "Retry failed webhooks" 41,184 151x16
+                      text "7h" 196,185 15x14
+                    el 41,202 170x18
+                      el 41,204 73x14
+                        el 41,204 73x14
+                          text label="server" "\u{F0360}" 41,205 12x12
+                          text "dev-eu" 55,204 40x14
+                      el 118,202 93x18
+                        el label="+1" 118,202 39x18
+                          text label="branch" "\u{F0A6}" 124,205 12x12
+                          text "+1" 138,204 13x14
+                        el label="12" 159,202 38x18
+                          text label="checkmark" "\u{F293}" 165,205 12x12
+                          text "12" 179,204 12x14
+                        text label="Solstice" "\u{F4D5}" 199,205 12x12
+                el 219,192 20x20
+                  el role=button label="Pin" 219,192 20x20 checked=false
+                    text label="pin" "\u{F600}" 221,194 16x16
+            el 13,226 234x48
+              el #item-3 role=button label="analytics" 15,240 230x32 expanded
+                el role=img label="analytics" 22,246 20x20
+                  text "A" 29,251 6x10
+                text "analytics" 46,248 143x16
+                text "1" 193,249 5x14
+                text label="chevron_down" "\u{F2A1}" 226,250 12x12
+              el role=button label="New session in analytics" 202,246 20x20
+                text label="add" "\u{F108}" 204,248 16x16
+            el #session-rollup role=option label="Daily revenue rollup" 13,274 234x48 pos=5/6
+              el 13,276 234x44
+                el 15,291 2x14
+                el 41,276 170x44
+                  el 41,280 170x36
+                    el 41,280 170x16
+                      text "Daily revenue rollup" 41,280 151x16
+                      text "1d" 196,281 15x14
+                    el 41,298 170x18
+                      el 41,300 118x14
+                        el 41,300 118x14
+                          text label="server" "\u{F0360}" 41,301 12x12
+                          text "build-01" 55,300 46x14
+                      el 163,298 48x18
+                        el label="4" 163,298 34x18
+                          text label="checkmark" "\u{F293}" 169,301 12x12
+                          text "4" 183,300 8x14
+                        text label="Timber" "\u{E42E}" 199,301 12x12
+                el 219,288 20x20
+                  el role=button label="Pin" 219,288 20x20 checked=false
+                    text label="pin" "\u{F600}" 221,290 16x16
+            el 13,322 234x48
+              el #item-5 role=button label="infra" 15,336 230x32 expanded=false
+                el role=img label="infra" 22,342 20x20
+                  text "I" 31,347 2x10
+                text "infra" 46,344 141x16
+                text "2" 191,345 7x14
+                text label="chevron_right" "\u{F2AE}" 226,346 12x12
+              el role=button label="New session in infra" 202,342 20x20
+                text label="add" "\u{F108}" 204,344 16x16
     el #rest 252,32 1020x760
       el #second 260,32 1012x760
         el 260,32 1012x760
           el #first 260,32 652x760
             el label="Chat" 260,32 652x760
-              el 261,33 650x40
-                text role=heading "Slow orders query" 277,45 122x17 level=3
-                text "perf/orders-index" 407,45 108x16
-                el 523,53 340x0
-                el role=button label="Toggle changes" 871,41 24x24 checked
-                  text label="panel_right" "\u{E8BC}" 875,45 16x16
-              el role=separator 261,73 650x1
-              el #transcript-orders 261,74 650x634
-                el #list role=log label="Transcript" 261,74 650x634 rows 0-3/4 scroll 0,84 thumb-y 903,149.7 6x556.3
-                  el 277,-2 618x77 pos=1/4
-                    el role=article label="User message" 277,6 618x61
-                      el 401,6 494x35
-                        text role=paragraph "Can you check why the open orders query is scanning the whole table?" 414,15 468x17 readonly lines 1-1/1
-                      el 833,43 62x24
-                        el #copy role=button label="Copy message" 833,43 24x24
-                          text label="copy" "\u{F32A}" 837,47 16x16
-                        text "14:29" 861,48 34x14
-                  el 277,75 618x116 pos=2/4
-                    el role=article label="Agent message" 277,83 618x100
-                      el 273,83 626x26
-                        el role=button label="Inspect schema for orders" 273,83 626x26 expanded=false value="Done"
-                          text label="database" "\u{F0D7}" 277,88 16x16
-                          text "Inspect schema for orders" 297,88 558x16
-                          text label="Done" "\u{F297}" 859,88 16x16
-                          text label="chevron_down" "\u{F2A2}" 879,88 16x16
-                      el 277,117 618x34 rows 0-0/1
-                        el 277,117 618x34 pos=1/1
-                          text role=paragraph "The orders table has indexes on id and customer_id, but nothing covering (status, created_at). Ask if you want me to inspect the repository query and draft a migration." 277,117 618x34 readonly lines 1-1/1
-                      el 277,159 62x24
-                        el #copy role=button label="Copy message" 277,159 24x24
-                          text label="copy" "\u{F32A}" 281,163 16x16
-                        text "14:31" 305,164 34x14
-                  el 277,191 618x77 pos=3/4
-                    el role=article label="User message" 277,199 618x61
-                      el 470,199 425x35
-                        text role=paragraph "Draft a concurrent index migration for the open orders query." 483,208 399x17 readonly lines 1-1/1
-                      el 833,236 62x24
-                        el #copy role=button label="Copy message" 833,236 24x24
-                          text label="copy" "\u{F32A}" 837,240 16x16
-                        text "14:35" 861,241 34x14
-                  el 277,268 618x432 pos=4/4
-                    el role=article label="Agent message" 277,276 618x416
-                      el 273,276 626x84
-                        el role=button label="Inspect EXPLAIN plan for open orders" 273,276 626x26 expanded value="Done"
-                          text label="search" "\u{EA7C}" 277,281 16x16
-                          text "Inspect EXPLAIN plan for open orders" 297,281 558x16
-                          text label="Done" "\u{F297}" 859,281 16x16
-                          text label="chevron_up" "\u{F2B5}" 879,281 16x16
-                        el 297,302 598x56
-                          text "Seq Scan on orders  (cost=0.00..48210.00 rows=1840 width=48)\n  Filter: (status = 'open')\n  Rows Removed by Filter: 1842910" 305,306 582x48
-                      el 273,360 626x26
-                        el role=button label="Draft migrations/0042_orders_status_created.sql" 273,360 626x26 expanded=false value="Done"
-                          text label="code" "\u{F339}" 277,365 16x16
-                          text "Draft migrations/0042_orders_status_created.sql" 297,365 558x16
-                          text label="Done" "\u{F297}" 859,365 16x16
-                          text label="chevron_down" "\u{F2A2}" 879,365 16x16
-                      el 277,394 618x266 rows 0-3/4
-                        el 277,394 618x42 pos=1/4
-                          text role=paragraph "PostgreSQL is doing a full sequential scan across 1.84M rows to return 1,840 open orders because no index starts with status." 277,394 618x34 readonly lines 1-1/1
-                        el 277,436 618x25 pos=2/4
-                          text role=paragraph "Recommended rollout:" 277,436 618x17 readonly lines 1-1/1
-                        el 277,461 618x80 pos=3/4
-                          el role=list 277,461 618x72
-                            el role=listitem 277,461 618x34 pos=1/3
-                              text "1." 277,461 13x34
-                              el 294,461 601x34
-                                text role=paragraph "Add a partial composite index on (status, created_at DESC) using CONCURRENTLY so writes stay unblocked." 294,461 601x34 readonly lines 1-1/1
-                            el role=listitem 277,497 618x17 pos=2/3
-                              text "2." 277,497 13x17
-                              el 294,497 601x17
-                                text role=paragraph "Run ANALYZE orders; immediately afterward so the planner adopts the index." 294,497 601x17 readonly lines 1-1/1
-                            el role=listitem 277,516 618x17 pos=3/3
-                              text "3." 277,516 13x17
-                              el 294,516 601x17
-                                text role=paragraph "Keep the partial predicate WHERE status = 'open' so the index stays under 2 MB." 294,516 601x17 readonly lines 1-1/1
-                        el 277,541 618x119 pos=4/4
-                          el role=group 277,541 618x119
-                            el 278,542 616x29
-                              el label="sql" 286,547 29x18
-                                text "sql" 292,549 17x14
-                              el 319,556 543x0
-                              el 866,546 20x20
-                                el #copy role=button label="Copy code" 866,546 20x20
-                                  text label="copy" "\u{F32A}" 868,548 16x16
-                            text role=code label="sql" "CREATE INDEX CONCURRENTLY IF NOT EXISTS orders_status_created_idx\n  ON orders (status, created_at DESC)\n  WHERE status = 'open';\n\nANALYZE orders;" 278,571 616x88 readonly lines 1-5/5
-                      el 277,668 62x24
-                        el #copy role=button label="Copy message" 277,668 24x24
-                          text label="copy" "\u{F32A}" 281,672 16x16
-                        text "14:35" 305,673 34x14
-              el 261,708 650x83
-                el 277,712 618x67
-                  text #field role=textbox label="Ask about storefront…" "" 286,721 600x21 lines 1-1/1 focused caret 0 (1:1)
-                  el #bar 286,746 600x24
-                    el #start 286,746 447x24
-                      el role=button label="Attach file" 286,746 24x24
-                        text label="add" "\u{F108}" 290,750 16x16
-                    el #end 737,746 121x24
-                      el #model-picker role=button label="Atlas 3 High" 737,746 121x24 expanded=false
-                        text label="star" "\u{F70E}" 750,750 16x16
-                        el 770,750 75x16
-                          text "Atlas 3" 770,750 43x16
-                          text "High" 817,750 28x16
-                    el #action role=button label="Send" 862,746 24x24 disabled
-                      text label="arrow_up" "\u{F1B4}" 866,750 16x16
+              el 261,33 650x44
+                text role=heading "Slow orders query" 277,45 138x20 level=3
+                text "perf/orders-index" 423,47 108x16
+                el 539,55 320x0
+                el role=button label="Toggle changes" 867,41 28x28 checked
+                  text label="panel_right" "\u{E8BC}" 873,47 16x16
+              el role=separator 261,77 650x1
+              el #transcript-orders 261,78 650x626
+                el #list role=log label="Transcript" 261,78 650x626 rows 0-3/4 scroll 0,120 thumb-y 903,180.05 6x521.95
+                  el 277,-34 618x81 pos=1/4
+                    el role=article label="User message" 277,-26 618x65
+                      el 401,-26 494x35
+                        text role=paragraph "Can you check why the open orders query is scanning the whole table?" 414,-17 468x17 readonly lines 1-1/1
+                      el 829,11 66x28
+                        el #copy role=button label="Copy message" 829,11 28x28
+                          text label="copy" "\u{F32A}" 835,17 16x16
+                        text "14:29" 861,18 34x14
+                  el 277,47 618x124 pos=2/4
+                    el role=article label="Agent message" 277,55 618x108
+                      el 273,55 626x30
+                        el role=button label="Inspect schema for orders" 273,55 626x30 expanded=false value="Done"
+                          text label="database" "\u{F0D7}" 277,62 16x16
+                          text "Inspect schema for orders" 297,62 558x16
+                          text label="Done" "\u{F297}" 859,62 16x16
+                          text label="chevron_down" "\u{F2A2}" 879,62 16x16
+                      el 277,93 618x34 rows 0-0/1
+                        el 277,93 618x34 pos=1/1
+                          text role=paragraph "The orders table has indexes on id and customer_id, but nothing covering (status, created_at). Ask if you want me to inspect the repository query and draft a migration." 277,93 618x34 readonly lines 1-1/1
+                      el 277,135 66x28
+                        el #copy role=button label="Copy message" 277,135 28x28
+                          text label="copy" "\u{F32A}" 283,141 16x16
+                        text "14:31" 309,142 34x14
+                  el 277,171 618x81 pos=3/4
+                    el role=article label="User message" 277,179 618x65
+                      el 470,179 425x35
+                        text role=paragraph "Draft a concurrent index migration for the open orders query." 483,188 399x17 readonly lines 1-1/1
+                      el 829,216 66x28
+                        el #copy role=button label="Copy message" 829,216 28x28
+                          text label="copy" "\u{F32A}" 835,222 16x16
+                        text "14:35" 861,223 34x14
+                  el 277,252 618x444 pos=4/4
+                    el role=article label="Agent message" 277,260 618x428
+                      el 273,260 626x88
+                        el role=button label="Inspect EXPLAIN plan for open orders" 273,260 626x30 expanded value="Done"
+                          text label="search" "\u{EA7C}" 277,267 16x16
+                          text "Inspect EXPLAIN plan for open orders" 297,267 558x16
+                          text label="Done" "\u{F297}" 859,267 16x16
+                          text label="chevron_up" "\u{F2B5}" 879,267 16x16
+                        el 297,290 598x56
+                          text "Seq Scan on orders  (cost=0.00..48210.00 rows=1840 width=48)\n  Filter: (status = 'open')\n  Rows Removed by Filter: 1842910" 305,294 582x48
+                      el 273,348 626x30
+                        el role=button label="Draft migrations/0042_orders_status_created.sql" 273,348 626x30 expanded=false value="Done"
+                          text label="code" "\u{F339}" 277,355 16x16
+                          text "Draft migrations/0042_orders_status_created.sql" 297,355 558x16
+                          text label="Done" "\u{F297}" 859,355 16x16
+                          text label="chevron_down" "\u{F2A2}" 879,355 16x16
+                      el 277,386 618x266 rows 0-3/4
+                        el 277,386 618x42 pos=1/4
+                          text role=paragraph "PostgreSQL is doing a full sequential scan across 1.84M rows to return 1,840 open orders because no index starts with status." 277,386 618x34 readonly lines 1-1/1
+                        el 277,428 618x25 pos=2/4
+                          text role=paragraph "Recommended rollout:" 277,428 618x17 readonly lines 1-1/1
+                        el 277,453 618x80 pos=3/4
+                          el role=list 277,453 618x72
+                            el role=listitem 277,453 618x34 pos=1/3
+                              text "1." 277,453 13x34
+                              el 294,453 601x34
+                                text role=paragraph "Add a partial composite index on (status, created_at DESC) using CONCURRENTLY so writes stay unblocked." 294,453 601x34 readonly lines 1-1/1
+                            el role=listitem 277,489 618x17 pos=2/3
+                              text "2." 277,489 13x17
+                              el 294,489 601x17
+                                text role=paragraph "Run ANALYZE orders; immediately afterward so the planner adopts the index." 294,489 601x17 readonly lines 1-1/1
+                            el role=listitem 277,508 618x17 pos=3/3
+                              text "3." 277,508 13x17
+                              el 294,508 601x17
+                                text role=paragraph "Keep the partial predicate WHERE status = 'open' so the index stays under 2 MB." 294,508 601x17 readonly lines 1-1/1
+                        el 277,533 618x119 pos=4/4
+                          el role=group 277,533 618x119
+                            el 278,534 616x29
+                              el label="sql" 286,539 29x18
+                                text "sql" 292,541 17x14
+                              el 319,548 543x0
+                              el 866,538 20x20
+                                el #copy role=button label="Copy code" 866,538 20x20
+                                  text label="copy" "\u{F32A}" 868,540 16x16
+                            text role=code label="sql" "CREATE INDEX CONCURRENTLY IF NOT EXISTS orders_status_created_idx\n  ON orders (status, created_at DESC)\n  WHERE status = 'open';\n\nANALYZE orders;" 278,563 616x88 readonly lines 1-5/5
+                      el 277,660 66x28
+                        el #copy role=button label="Copy message" 277,660 28x28
+                          text label="copy" "\u{F32A}" 283,666 16x16
+                        text "14:35" 309,667 34x14
+              el 261,704 650x87
+                el 277,708 618x71
+                  text #field role=textbox label="Ask about storefront…" "" 286,717 600x21 lines 1-1/1 focused caret 0 (1:1)
+                  el #bar 286,742 600x28
+                    el #start 286,742 443x28
+                      el role=button label="Attach file" 286,742 28x28
+                        text label="add" "\u{F108}" 292,748 16x16
+                    el #end 733,742 121x28
+                      el #model-picker role=button label="Atlas 3 High" 733,742 121x28 expanded=false
+                        text label="star" "\u{F70E}" 746,748 16x16
+                        el 766,748 75x16
+                          text "Atlas 3" 766,748 43x16
+                          text "High" 813,748 28x16
+                    el #action role=button label="Send" 858,742 28x28 disabled
+                      text label="arrow_up" "\u{F1B4}" 864,748 16x16
           el #rest 912,32 360x760
             el #second 920,32 352x760
               el label="Changes" 920,32 352x760
-                el 921,33 350x40
-                  text role=heading "Changes" 937,45 60x17 level=3
-                  text "2 files" 1005,45 37x16
-                  el 1050,53 173x0
-                  el role=button label="Close changes" 1231,41 24x24
-                    text label="dismiss" "\u{F368}" 1235,45 16x16
-                el role=separator 921,73 350x1
-                el 921,74 350x96
-                  el role=listbox label="Changed files" 925,78 342x88
-                    el #item-0 role=option label="0042_orders_status_created.sql" 925,78 342x44 selected pos=1/2
-                      el 925,80 342x40
-                        el 927,92 2x16
-                        text label="document" "\u{E4D7}" 933,92 16x16
-                        el 953,84 275x32
-                          text "0042_orders_status_created.sql" 953,84 275x16
-                          text "migrations" 953,102 275x14
-                        el 1232,91 27x18
-                          el label="+8" 1232,91 27x18
-                            text "+8" 1238,93 15x14
-                    el #item-1 role=option label="OrderRepository.java" 925,122 342x44 pos=2/2
-                      el 925,124 342x40
-                        el 927,136 2x16
-                        text label="document" "\u{E4D7}" 933,136 16x16
-                        el 953,128 248x32
-                          text "OrderRepository.java" 953,128 248x16
-                          text "src/main/java/com/storefront" 953,146 248x14
-                        el 1205,135 54x18
-                          el label="+3" 1205,135 27x18
-                            text "+3" 1211,137 15x14
-                          el label="-2" 1234,135 25x18
-                            text "-2" 1240,137 13x14
-                el role=separator 921,170 350x1
-                el 921,171 350x620
-                  text #diff-orders-migrations/0042_orders_status_created.sql role=textbox label="Modified" "-- Customer lookup index\nCREATE INDEX orders_customer_idx\n  ON orders (customer_id);\n\nCREATE INDEX C" … "ted_at DESC\n  )\n  WHERE status = 'open';" length 214 929,179 334x604 readonly lines 1-11/11
-                    el #rail 930,180 76x602
-                    el #gutter 930,184 75x586
-                      el #line-0 930,184 75x16
-                        el 936,192 12x0
-                        text "1" 952,184 8x16
-                        text "1" 964,184 15x16
-                        el 983,192 2x0
-                        el 989,192 12x0
-                      el #line-1 930,200 75x16
-                        el 936,208 12x0
-                        text "2" 952,200 8x16
-                        text "2" 964,200 15x16
-                        el 983,208 2x0
-                        el 989,208 12x0
-                      el #line-2 930,216 75x16
-                        el 936,224 12x0
-                        text "3" 952,216 8x16
-                        text "3" 964,216 15x16
-                        el 983,224 2x0
-                        el 989,224 12x0
-                      el #line-3 930,232 75x16
-                        el 936,240 12x0
-                        text "" 952,232 8x16
-                        text "4" 964,232 15x16
-                        el #change 983,232 2x16
-                        el 989,240 12x0
-                      el #line-4 930,248 75x16
-                        el 936,256 12x0
-                        text "" 952,248 8x16
-                        text "5" 964,248 15x16
-                        el #change 983,248 2x16
-                        el 989,256 12x0
-                      el #line-5 930,264 75x16
-                        el 936,272 12x0
-                        text "" 952,264 8x16
-                        text "6" 964,264 15x16
-                        el #change 983,264 2x16
-                        el 989,272 12x0
-                      el #line-6 930,280 75x16
-                        el 936,288 12x0
-                        text "" 952,280 8x16
-                        text "7" 964,280 15x16
-                        el #change 983,280 2x16
-                        el 989,288 12x0
-                      el #line-7 930,296 75x16
-                        el 936,304 12x0
-                        text "" 952,296 8x16
-                        text "8" 964,296 15x16
-                        el #change 983,296 2x16
-                        el 989,304 12x0
-                      el #line-8 930,312 75x16
-                        el 936,320 12x0
-                        text "" 952,312 8x16
-                        text "9" 964,312 15x16
-                        el #change 983,312 2x16
-                        el 989,320 12x0
-                      el #line-9 930,328 75x16
-                        el 936,336 12x0
-                        text "" 952,328 8x16
-                        text "10" 964,328 15x16
-                        el #change 983,328 2x16
-                        el 989,336 12x0
-                      el #line-10 930,344 75x16
-                        el 936,352 12x0
-                        text "" 952,344 8x16
-                        text "11" 964,344 15x16
-                        el #change 983,344 2x16
-                        el 989,352 12x0
+                el 921,33 350x44
+                  text role=heading "Changes" 937,45 68x20 level=3
+                  text "2 files" 1013,47 37x16
+                  el 1058,55 161x0
+                  el role=button label="Close changes" 1227,41 28x28
+                    text label="dismiss" "\u{F368}" 1233,47 16x16
+                el role=separator 921,77 350x1
+                el 921,78 350x104
+                  el role=listbox label="Changed files" 925,82 342x96
+                    el #item-0 role=option label="0042_orders_status_created.sql" 925,82 342x48 selected pos=1/2
+                      el 925,84 342x44
+                        el 927,99 2x14
+                        text label="document" "\u{E4D7}" 937,98 16x16
+                        el 961,90 263x32
+                          text "0042_orders_status_created.sql" 961,90 263x16
+                          text "migrations" 961,108 263x14
+                        el 1232,97 27x18
+                          el label="+8" 1232,97 27x18
+                            text "+8" 1238,99 15x14
+                    el #item-1 role=option label="OrderRepository.java" 925,130 342x48 pos=2/2
+                      el 925,132 342x44
+                        el 927,147 2x14
+                        text label="document" "\u{E4D7}" 937,146 16x16
+                        el 961,138 236x32
+                          text "OrderRepository.java" 961,138 236x16
+                          text "src/main/java/com/storefront" 961,156 236x14
+                        el 1205,145 54x18
+                          el label="+3" 1205,145 27x18
+                            text "+3" 1211,147 15x14
+                          el label="-2" 1234,145 25x18
+                            text "-2" 1240,147 13x14
+                el role=separator 921,182 350x1
+                el 921,183 350x608
+                  text #diff-orders-migrations/0042_orders_status_created.sql role=textbox label="Modified" "-- Customer lookup index\nCREATE INDEX orders_customer_idx\n  ON orders (customer_id);\n\nCREATE INDEX C" … "ted_at DESC\n  )\n  WHERE status = 'open';" length 214 929,191 334x592 readonly lines 1-11/11
+                    el #rail 930,192 76x590
+                    el #gutter 930,196 75x574
+                      el #line-0 930,196 75x16
+                        el 936,204 12x0
+                        text "1" 952,196 8x16
+                        text "1" 964,196 15x16
+                        el 983,204 2x0
+                        el 989,204 12x0
+                      el #line-1 930,212 75x16
+                        el 936,220 12x0
+                        text "2" 952,212 8x16
+                        text "2" 964,212 15x16
+                        el 983,220 2x0
+                        el 989,220 12x0
+                      el #line-2 930,228 75x16
+                        el 936,236 12x0
+                        text "3" 952,228 8x16
+                        text "3" 964,228 15x16
+                        el 983,236 2x0
+                        el 989,236 12x0
+                      el #line-3 930,244 75x16
+                        el 936,252 12x0
+                        text "" 952,244 8x16
+                        text "4" 964,244 15x16
+                        el #change 983,244 2x16
+                        el 989,252 12x0
+                      el #line-4 930,260 75x16
+                        el 936,268 12x0
+                        text "" 952,260 8x16
+                        text "5" 964,260 15x16
+                        el #change 983,260 2x16
+                        el 989,268 12x0
+                      el #line-5 930,276 75x16
+                        el 936,284 12x0
+                        text "" 952,276 8x16
+                        text "6" 964,276 15x16
+                        el #change 983,276 2x16
+                        el 989,284 12x0
+                      el #line-6 930,292 75x16
+                        el 936,300 12x0
+                        text "" 952,292 8x16
+                        text "7" 964,292 15x16
+                        el #change 983,292 2x16
+                        el 989,300 12x0
+                      el #line-7 930,308 75x16
+                        el 936,316 12x0
+                        text "" 952,308 8x16
+                        text "8" 964,308 15x16
+                        el #change 983,308 2x16
+                        el 989,316 12x0
+                      el #line-8 930,324 75x16
+                        el 936,332 12x0
+                        text "" 952,324 8x16
+                        text "9" 964,324 15x16
+                        el #change 983,324 2x16
+                        el 989,332 12x0
+                      el #line-9 930,340 75x16
+                        el 936,348 12x0
+                        text "" 952,340 8x16
+                        text "10" 964,340 15x16
+                        el #change 983,340 2x16
+                        el 989,348 12x0
+                      el #line-10 930,356 75x16
+                        el 936,364 12x0
+                        text "" 952,356 8x16
+                        text "11" 964,356 15x16
+                        el #change 983,356 2x16
+                        el 989,364 12x0
             el #divider role=separator label="Resize Chat" 912,32 8x760 value="second 352"
               el 912,32 8x760
                 el 916,32 1x760

@@ -1,89 +1,89 @@
-el 0,0 300x700
-  el 16,16 268x559
-    el 16,16 268x37
-      text role=heading "Editor" 16,16 268x19 level=2
-      text "How text looks and behaves while you type" 16,37 268x16
-    el 16,61 268x514
-      el role=switch label="Word wrap" 19,64 262x78 checked
-        text label="text_t" "\u{ECAE}" 29,95 16x16
-        el 57,70 174x66
-          text "Word wrap" 57,70 174x16
-          text "Wrap long lines at the edge of the editor instead of scrolling sideways" 57,88 174x48
-        el 243,95 28x16
-          el 257,97 12x12
-      el 17,144 266x1
-      el role=switch label="Line numbers" 19,147 262x36 checked=false
-        el 29,157 202x16
-          text "Line numbers" 29,157 202x16
-        el 243,157 28x16
-          el 245,159 12x12
-      el 17,185 266x1
-      el 19,188 262x36
-        el 29,198 70x16
-          text "Font" 29,198 70x16
-        el #font role=combobox label="JetBrains Mono" 111,194 160x24 expanded=false
-          text "JetBrains Mono" 120,198 122x16
-          text label="chevron_down" "\u{F2A2}" 246,198 16x16
-      el 17,226 266x1
-      el 19,229 262x62
-        el 29,235 130x50
-          text "Tab size" 29,235 130x16
-          text "Columns per tab stop" 29,253 130x32
-        el 171,248 100x24
-          text role=spinbutton label="Tab size" "4" 171,248 100x24
-          el 227,250 42x20
-            el role=button label="Decrease" 227,250 20x20
-              text label="subtract" "\u{EBCF}" 229,252 16x16
-            el role=button label="Increase" 249,250 20x20
-              text label="add" "\u{F108}" 251,252 16x16
-      el 17,293 266x1
-      el role=button label="Keymap" 19,296 262x36 value="Default"
-        text label="key" "\u{E740}" 29,306 16x16
-        el 57,306 130x16
-          text "Keymap" 57,306 130x16
-        text "Default" 199,306 44x16
-        text label="chevron_right" "\u{F2AF}" 255,306 16x16
-      el 17,334 266x1
-      el 19,337 262x184
-        el role=button label="Advanced" 19,337 262x46 expanded
-          el 29,343 214x34
-            text "Advanced" 29,343 214x16
-            text "Options most people never change" 29,361 214x16
-          text label="chevron_up" "\u{F2B5}" 255,352 16x16
-        el 17,385 266x1
-        el 19,388 262x133
-          el role=switch label="Insert spaces" 35,388 246x36 checked
-            el 45,398 186x16
-              text "Insert spaces" 45,398 186x16
-            el 243,398 28x16
-              el 257,400 12x12
-          el 33,426 250x1
-          el 35,429 246x92
-            text "Line endings" 45,435 226x16
-            el role=radiogroup label="Line endings" 41,457 107x60
-              el role=radio label="LF" 45,459 99x16 checked
-                el 45,459 16x16
-                  el 50,464 6x6
-                text "LF" 69,459 15x16
-              el role=radio label="CRLF" 45,479 99x16 checked=false
-                el 45,479 16x16
-                text "CRLF" 69,479 33x16
-              el role=radio label="As in the file" 45,499 99x16 checked=false
-                el 45,499 16x16
-                text "As in the file" 69,499 75x16
-      el 17,523 266x1
-      el role=switch label="Telemetry" 19,526 262x46 disabled checked=false
-        el 29,532 202x34
-          text "Telemetry" 29,532 202x16
-          text "Managed by your organization" 29,550 202x16
-        el 243,541 28x16
-          el 245,543 12x12
-  el role=separator 16,587 268x1
-  el role=separator label="or" 16,600 268x16
-    el 16,608 120x1
-    text "or" 144,600 12x16
-    el 164,608 120x1
-  el 16,628 268x24
-    text "Left" 16,632 23x16
-    el role=separator 47,628 1x24
-    text "Right" 56,632 32x16
+el 0,0 284x700
+  el 16,16 252x605
+    el 16,16 252x35
+      text role=heading "Editor" 16,16 252x18 level=2
+      text "How text looks and behaves while you type" 16,36 252x15
+    el 16,59 252x562
+      el role=switch label="Word wrap" 19,62 246x79 checked
+        text label="text_t" "\u{ECAE}" 33,94 16x16
+        el 61,70 146x63
+          text "Word wrap" 61,70 146x16
+          text "Wrap long lines at the edge of the editor instead of scrolling sideways" 61,88 146x45
+        el 219,93 32x18
+          el 235,95 14x14
+      el 33,143 218x1
+      el role=switch label="Line numbers" 19,146 246x40 checked=false
+        el 33,158 174x16
+          text "Line numbers" 33,158 174x16
+        el 219,157 32x18
+          el 221,159 14x14
+      el 33,188 218x1
+      el 19,191 246x44
+        el 33,205 46x16
+          text "Font" 33,205 46x16
+        el #font role=combobox label="JetBrains Mono" 91,199 160x28 expanded=false
+          text "JetBrains Mono" 100,205 122x16
+          text label="chevron_down" "\u{F2A2}" 226,205 16x16
+      el 33,237 218x1
+      el 19,240 246x64
+        el 33,248 106x48
+          text "Tab size" 33,248 106x16
+          text "Columns per tab stop" 33,266 106x30
+        el 151,258 100x28
+          text role=spinbutton label="Tab size" "4" 151,258 100x28
+          el 207,260 42x24
+            el role=button label="Decrease" 207,262 20x20
+              text label="subtract" "\u{EBCF}" 209,264 16x16
+            el role=button label="Increase" 229,262 20x20
+              text label="add" "\u{F108}" 231,264 16x16
+      el 33,306 218x1
+      el role=button label="Keymap" 19,309 246x40 value="Default"
+        text label="key" "\u{E740}" 33,321 16x16
+        el 61,321 106x16
+          text "Keymap" 61,321 106x16
+        text "Default" 179,321 44x16
+        text label="chevron_right" "\u{F2AF}" 235,321 16x16
+      el 33,351 218x1
+      el 19,354 246x210
+        el role=button label="Advanced" 19,354 246x64 expanded
+          el 33,362 190x48
+            text "Advanced" 33,362 190x16
+            text "Options most people never change" 33,380 190x30
+          text label="chevron_up" "\u{F2B5}" 235,378 16x16
+        el 33,420 218x1
+        el 19,423 246x141
+          el role=switch label="Insert spaces" 35,423 230x40 checked
+            el 49,435 158x16
+              text "Insert spaces" 49,435 158x16
+            el 219,434 32x18
+              el 235,436 14x14
+          el 49,465 202x1
+          el 35,468 230x96
+            text "Line endings" 49,476 202x16
+            el role=radiogroup label="Line endings" 45,498 107x60
+              el role=radio label="LF" 49,500 99x16 checked
+                el 49,500 16x16
+                  el 54,505 6x6
+                text "LF" 73,500 15x16
+              el role=radio label="CRLF" 49,520 99x16 checked=false
+                el 49,520 16x16
+                text "CRLF" 73,520 33x16
+              el role=radio label="As in the file" 49,540 99x16 checked=false
+                el 49,540 16x16
+                text "As in the file" 73,540 75x16
+      el 33,566 218x1
+      el role=switch label="Telemetry" 19,569 246x49 disabled checked=false
+        el 33,577 174x33
+          text "Telemetry" 33,577 174x16
+          text "Managed by your organization" 33,595 174x15
+        el 219,585 32x18
+          el 221,587 14x14
+  el role=separator 16,633 252x1
+  el role=separator label="or" 16,646 252x16
+    el 16,654 112x1
+    text "or" 136,646 12x16
+    el 156,654 112x1
+  el 16,674 252x16
+    text "Left" 16,674 23x16
+    el role=separator 47,674 1x16
+    text "Right" 56,674 32x16

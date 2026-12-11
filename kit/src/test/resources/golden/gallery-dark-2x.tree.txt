@@ -108,47 +108,47 @@ el 0,0 140x40
     el #fill 62,12 16x16
 # primary, rest
 el 0,0 140x40
-  el #c role=button label="Run query" 25,8 90x24
+  el #c role=button label="Run query" 25,6 90x28
     text "Run query" 38,12 64x16
 # primary, hover
 el 0,0 140x40
-  el #c role=button label="Run query" 25,8 90x24 hovered
+  el #c role=button label="Run query" 25,6 90x28 hovered
     text "Run query" 38,12 64x16
 # primary, pressed
 el 0,0 140x40
-  el #c role=button label="Run query" 25,8 90x24 hovered
+  el #c role=button label="Run query" 25,6 90x28 hovered
     text "Run query" 38,13 64x16
 # primary, focused
 el 0,0 140x40
-  el #c role=button label="Run query" 25,8 90x24 focused
+  el #c role=button label="Run query" 25,6 90x28 focused
     text "Run query" 38,12 64x16
 # primary, disabled
 el 0,0 140x40
-  el #c role=button label="Run query" 25,8 90x24 disabled
+  el #c role=button label="Run query" 25,6 90x28 disabled
     text "Run query" 38,12 64x16
 # secondary, rest
 el 0,0 140x40
-  el #c role=button label="Cancel" 36,8 69x24
+  el #c role=button label="Cancel" 36,6 69x28
     text "Cancel" 49,12 43x16
 # secondary, hover
 el 0,0 140x40
-  el #c role=button label="Cancel" 36,8 69x24 hovered
+  el #c role=button label="Cancel" 36,6 69x28 hovered
     text "Cancel" 49,12 43x16
 # secondary, pressed
 el 0,0 140x40
-  el #c role=button label="Cancel" 36,8 69x24 hovered
+  el #c role=button label="Cancel" 36,6 69x28 hovered
     text "Cancel" 49,13 43x16
 # secondary, focused
 el 0,0 140x40
-  el #c role=button label="Cancel" 36,8 69x24 focused
+  el #c role=button label="Cancel" 36,6 69x28 focused
     text "Cancel" 49,12 43x16
 # secondary, disabled
 el 0,0 140x40
-  el #c role=button label="Cancel" 36,8 69x24 disabled
+  el #c role=button label="Cancel" 36,6 69x28 disabled
     text "Cancel" 49,12 43x16
 # busy, rest
 el 0,0 140x40
-  el #c role=button label="Running" 32,8 76x24 busy
+  el #c role=button label="Running" 32,6 76x28 busy
     text "Running" 45,12 50x16
     el role=progressbar label="Loading" 62,12 16x16
       el 62,12 16x16
@@ -158,7 +158,7 @@ el 0,0 140x40
       el 62,12 16x16
 # busy, hover
 el 0,0 140x40
-  el #c role=button label="Running" 32,8 76x24 busy
+  el #c role=button label="Running" 32,6 76x28 busy
     text "Running" 45,12 50x16
     el role=progressbar label="Loading" 62,12 16x16
       el 62,12 16x16
@@ -168,7 +168,7 @@ el 0,0 140x40
       el 62,12 16x16
 # busy, pressed
 el 0,0 140x40
-  el #c role=button label="Running" 32,8 76x24 busy
+  el #c role=button label="Running" 32,6 76x28 busy
     text "Running" 45,12 50x16
     el role=progressbar label="Loading" 62,12 16x16
       el 62,12 16x16
@@ -178,7 +178,7 @@ el 0,0 140x40
       el 62,12 16x16
 # busy, focused
 el 0,0 140x40
-  el #c role=button label="Running" 32,8 76x24 busy focused
+  el #c role=button label="Running" 32,6 76x28 busy focused
     text "Running" 45,12 50x16
     el role=progressbar label="Loading" 62,12 16x16
       el 62,12 16x16
@@ -188,11 +188,11 @@ el 0,0 140x40
       el 62,12 16x16
 # busy, disabled
 el 0,0 140x40
-  el #c role=button label="Running" 32,8 76x24 disabled
+  el #c role=button label="Running" 32,6 76x28 disabled
     text "Running" 45,12 50x16
 # busy text, rest
 el 0,0 140x40
-  el #c role=button label="Save" 20,8 100x24 busy
+  el #c role=button label="Save" 20,6 100x28 busy
     el 33,12 74x16
       el 33,12 74x16
         el role=progressbar label="Loading" 33,12 16x16
@@ -206,7 +206,7 @@ el 0,0 140x40
         text "Save" 33,28 30x0
 # busy text, hover
 el 0,0 140x40
-  el #c role=button label="Save" 20,8 100x24 busy
+  el #c role=button label="Save" 20,6 100x28 busy
     el 33,12 74x16
       el 33,12 74x16
         el role=progressbar label="Loading" 33,12 16x16
@@ -220,7 +220,7 @@ el 0,0 140x40
         text "Save" 33,28 30x0
 # busy text, pressed
 el 0,0 140x40
-  el #c role=button label="Save" 20,8 100x24 busy
+  el #c role=button label="Save" 20,6 100x28 busy
     el 33,12 74x16
       el 33,12 74x16
         el role=progressbar label="Loading" 33,12 16x16
@@ -234,7 +234,7 @@ el 0,0 140x40
         text "Save" 33,28 30x0
 # busy text, focused
 el 0,0 140x40
-  el #c role=button label="Save" 20,8 100x24 busy focused
+  el #c role=button label="Save" 20,6 100x28 busy focused
     el 33,12 74x16
       el 33,12 74x16
         el role=progressbar label="Loading" 33,12 16x16
@@ -248,7 +248,7 @@ el 0,0 140x40
         text "Save" 33,28 30x0
 # busy text, disabled
 el 0,0 140x40
-  el #c role=button label="Save" 20,8 100x24 disabled
+  el #c role=button label="Save" 20,6 100x28 disabled
     el 33,12 74x16
       el 33,12 74x16
         text "Save" 55,12 30x16
@@ -257,139 +257,139 @@ el 0,0 140x40
         text "Saving…" 53,28 54x0
 # ghost, rest
 el 0,0 140x40
-  el #c role=button label="Format" 35,8 70x24
+  el #c role=button label="Format" 35,6 70x28
     text "Format" 48,12 44x16
 # ghost, hover
 el 0,0 140x40
-  el #c role=button label="Format" 35,8 70x24 hovered
+  el #c role=button label="Format" 35,6 70x28 hovered
     text "Format" 48,12 44x16
 # ghost, pressed
 el 0,0 140x40
-  el #c role=button label="Format" 35,8 70x24 hovered
+  el #c role=button label="Format" 35,6 70x28 hovered
     text "Format" 48,13 44x16
 # ghost, focused
 el 0,0 140x40
-  el #c role=button label="Format" 35,8 70x24 focused
+  el #c role=button label="Format" 35,6 70x28 focused
     text "Format" 48,12 44x16
 # ghost, disabled
 el 0,0 140x40
-  el #c role=button label="Format" 35,8 70x24 disabled
+  el #c role=button label="Format" 35,6 70x28 disabled
     text "Format" 48,12 44x16
 # danger, rest
 el 0,0 140x40
-  el #c role=button label="Drop table" 25,8 90x24
+  el #c role=button label="Drop table" 25,6 90x28
     text "Drop table" 38,12 64x16
 # danger, hover
 el 0,0 140x40
-  el #c role=button label="Drop table" 25,8 90x24 hovered
+  el #c role=button label="Drop table" 25,6 90x28 hovered
     text "Drop table" 38,12 64x16
 # danger, pressed
 el 0,0 140x40
-  el #c role=button label="Drop table" 25,8 90x24 hovered
+  el #c role=button label="Drop table" 25,6 90x28 hovered
     text "Drop table" 38,13 64x16
 # danger, focused
 el 0,0 140x40
-  el #c role=button label="Drop table" 25,8 90x24 focused
+  el #c role=button label="Drop table" 25,6 90x28 focused
     text "Drop table" 38,12 64x16
 # danger, disabled
 el 0,0 140x40
-  el #c role=button label="Drop table" 25,8 90x24 disabled
+  el #c role=button label="Drop table" 25,6 90x28 disabled
     text "Drop table" 38,12 64x16
 # danger secondary, rest
 el 0,0 140x40
-  el #c role=button label="Discard" 33,8 74x24
+  el #c role=button label="Discard" 33,6 74x28
     text "Discard" 46,12 48x16
 # danger secondary, hover
 el 0,0 140x40
-  el #c role=button label="Discard" 33,8 74x24 hovered
+  el #c role=button label="Discard" 33,6 74x28 hovered
     text "Discard" 46,12 48x16
 # danger secondary, pressed
 el 0,0 140x40
-  el #c role=button label="Discard" 33,8 74x24 hovered
+  el #c role=button label="Discard" 33,6 74x28 hovered
     text "Discard" 46,13 48x16
 # danger secondary, focused
 el 0,0 140x40
-  el #c role=button label="Discard" 33,8 74x24 focused
+  el #c role=button label="Discard" 33,6 74x28 focused
     text "Discard" 46,12 48x16
 # danger secondary, disabled
 el 0,0 140x40
-  el #c role=button label="Discard" 33,8 74x24 disabled
+  el #c role=button label="Discard" 33,6 74x28 disabled
     text "Discard" 46,12 48x16
 # danger ghost, rest
 el 0,0 140x40
-  el #c role=button label="Delete" 37,8 66x24
+  el #c role=button label="Delete" 37,6 66x28
     text "Delete" 50,12 40x16
 # danger ghost, hover
 el 0,0 140x40
-  el #c role=button label="Delete" 37,8 66x24 hovered
+  el #c role=button label="Delete" 37,6 66x28 hovered
     text "Delete" 50,12 40x16
 # danger ghost, pressed
 el 0,0 140x40
-  el #c role=button label="Delete" 37,8 66x24 hovered
+  el #c role=button label="Delete" 37,6 66x28 hovered
     text "Delete" 50,13 40x16
 # danger ghost, focused
 el 0,0 140x40
-  el #c role=button label="Delete" 37,8 66x24 focused
+  el #c role=button label="Delete" 37,6 66x28 focused
     text "Delete" 50,12 40x16
 # danger ghost, disabled
 el 0,0 140x40
-  el #c role=button label="Delete" 37,8 66x24 disabled
+  el #c role=button label="Delete" 37,6 66x28 disabled
     text "Delete" 50,12 40x16
 # success ghost, rest
 el 0,0 140x40
-  el #c role=button label="Apply" 58,8 24x24
+  el #c role=button label="Apply" 56,6 28x28
     text label="checkmark" "\u{E305}" 62,12 16x16
 # success ghost, hover
 el 0,0 140x40
-  el #c role=button label="Apply" 58,8 24x24 hovered
+  el #c role=button label="Apply" 56,6 28x28 hovered
     text label="checkmark" "\u{E305}" 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Apply" 58,8 24x24
-  el #tooltip role=tooltip label="Apply" 86,8 51x25
-    text "Apply" 95,13 33x15
+overlay bottom center gap 4 on #c role=button label="Apply" 56,6 28x28
+  el #tooltip role=tooltip label="Apply" 88,8 51x25
+    text "Apply" 97,13 33x15
 # success ghost, pressed
 el 0,0 140x40
-  el #c role=button label="Apply" 58,8 24x24 hovered
+  el #c role=button label="Apply" 56,6 28x28 hovered
     text label="checkmark" "\u{E305}" 62,13 16x16
 # success ghost, focused
 el 0,0 140x40
-  el #c role=button label="Apply" 58,8 24x24 focused
+  el #c role=button label="Apply" 56,6 28x28 focused
     text label="checkmark" "\u{E305}" 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Apply" 58,8 24x24
-  el #tooltip role=tooltip label="Apply" 86,8 51x25
-    text "Apply" 95,13 33x15
+overlay bottom center gap 4 on #c role=button label="Apply" 56,6 28x28
+  el #tooltip role=tooltip label="Apply" 88,8 51x25
+    text "Apply" 97,13 33x15
 # success ghost, disabled
 el 0,0 140x40
-  el #c role=button label="Apply" 58,8 24x24 disabled
+  el #c role=button label="Apply" 56,6 28x28 disabled
     text label="checkmark" "\u{E305}" 62,12 16x16
 # accent ghost, rest
 el 0,0 140x40
-  el #c role=button label="Undo" 58,8 24x24
+  el #c role=button label="Undo" 56,6 28x28
     text label="arrow_undo" "\u{E126}" 62,12 16x16
 # accent ghost, hover
 el 0,0 140x40
-  el #c role=button label="Undo" 58,8 24x24 hovered
+  el #c role=button label="Undo" 56,6 28x28 hovered
     text label="arrow_undo" "\u{E126}" 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Undo" 58,8 24x24
-  el #tooltip role=tooltip label="Undo" 86,8 49x25
-    text "Undo" 95,13 31x15
+overlay bottom center gap 4 on #c role=button label="Undo" 56,6 28x28
+  el #tooltip role=tooltip label="Undo" 88,8 49x25
+    text "Undo" 97,13 31x15
 # accent ghost, pressed
 el 0,0 140x40
-  el #c role=button label="Undo" 58,8 24x24 hovered
+  el #c role=button label="Undo" 56,6 28x28 hovered
     text label="arrow_undo" "\u{E126}" 62,13 16x16
 # accent ghost, focused
 el 0,0 140x40
-  el #c role=button label="Undo" 58,8 24x24 focused
+  el #c role=button label="Undo" 56,6 28x28 focused
     text label="arrow_undo" "\u{E126}" 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Undo" 58,8 24x24
-  el #tooltip role=tooltip label="Undo" 86,8 49x25
-    text "Undo" 95,13 31x15
+overlay bottom center gap 4 on #c role=button label="Undo" 56,6 28x28
+  el #tooltip role=tooltip label="Undo" 88,8 49x25
+    text "Undo" 97,13 31x15
 # accent ghost, disabled
 el 0,0 140x40
-  el #c role=button label="Undo" 58,8 24x24 disabled
+  el #c role=button label="Undo" 56,6 28x28 disabled
     text label="arrow_undo" "\u{E126}" 62,12 16x16
 # busy icon, rest
 el 0,0 140x40
-  el #c role=button label="Refresh" 58,8 24x24 busy
+  el #c role=button label="Refresh" 56,6 28x28 busy
     el role=progressbar label="Loading" 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
@@ -398,19 +398,19 @@ el 0,0 140x40
       el 62,12 16x16
 # busy icon, hover
 el 0,0 140x40
-  el #c role=button label="Refresh" 58,8 24x24 busy
+  el #c role=button label="Refresh" 56,6 28x28 busy
     el role=progressbar label="Loading" 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Refresh" 58,8 24x24
+overlay bottom center gap 4 on #c role=button label="Refresh" 56,6 28x28
   el #tooltip role=tooltip label="Refresh" 39,15 62x25
     text "Refresh" 48,20 44x15
 # busy icon, pressed
 el 0,0 140x40
-  el #c role=button label="Refresh" 58,8 24x24 busy
+  el #c role=button label="Refresh" 56,6 28x28 busy
     el role=progressbar label="Loading" 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
@@ -419,53 +419,53 @@ el 0,0 140x40
       el 62,12 16x16
 # busy icon, focused
 el 0,0 140x40
-  el #c role=button label="Refresh" 58,8 24x24 busy focused
+  el #c role=button label="Refresh" 56,6 28x28 busy focused
     el role=progressbar label="Loading" 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Refresh" 58,8 24x24
+overlay bottom center gap 4 on #c role=button label="Refresh" 56,6 28x28
   el #tooltip role=tooltip label="Refresh" 39,15 62x25
     text "Refresh" 48,20 44x15
 # busy icon, disabled
 el 0,0 140x40
-  el #c role=button label="Refresh" 58,8 24x24 disabled
+  el #c role=button label="Refresh" 56,6 28x28 disabled
     text label="arrow_clockwise" "\u{E0AA}" 62,12 16x16
 # progress icon, rest
 el 0,0 140x40
-  el #c role=button label="Download update" 58,8 24x24 busy
+  el #c role=button label="Download update" 56,6 28x28 busy
     el #progress role=progressbar 62,12 16x16 value="42%"
       el 62,12 16x16
       el #fill 62,12 16x16
 # progress icon, hover
 el 0,0 140x40
-  el #c role=button label="Download update" 58,8 24x24 busy
+  el #c role=button label="Download update" 56,6 28x28 busy
     el #progress role=progressbar 62,12 16x16 value="42%"
       el 62,12 16x16
       el #fill 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Download update" 58,8 24x24
+overlay bottom center gap 4 on #c role=button label="Download update" 56,6 28x28
   el #tooltip role=tooltip label="Download update" 11,15 118x25
     text "Download update" 20,20 100x15
 # progress icon, pressed
 el 0,0 140x40
-  el #c role=button label="Download update" 58,8 24x24 busy
+  el #c role=button label="Download update" 56,6 28x28 busy
     el #progress role=progressbar 62,12 16x16 value="42%"
       el 62,12 16x16
       el #fill 62,12 16x16
 # progress icon, focused
 el 0,0 140x40
-  el #c role=button label="Download update" 58,8 24x24 busy focused
+  el #c role=button label="Download update" 56,6 28x28 busy focused
     el #progress role=progressbar 62,12 16x16 value="42%"
       el 62,12 16x16
       el #fill 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Download update" 58,8 24x24
+overlay bottom center gap 4 on #c role=button label="Download update" 56,6 28x28
   el #tooltip role=tooltip label="Download update" 11,15 118x25
     text "Download update" 20,20 100x15
 # progress icon, disabled
 el 0,0 140x40
-  el #c role=button label="Download update" 58,8 24x24 disabled
+  el #c role=button label="Download update" 56,6 28x28 disabled
     text label="arrow_download" "\u{F14F}" 62,12 16x16
 # small, rest
 el 0,0 140x40
@@ -514,56 +514,56 @@ el 0,0 140x40
     text "Connect" 54,12 52x16
 # menu, rest
 el 0,0 140x40
-  el #c role=button label="Export" 27,8 86x24 expanded=false
+  el #c role=button label="Export" 27,6 86x28 expanded=false
     text "Export" 40,12 40x16
     text label="chevron_down" "\u{F2A2}" 84,12 16x16
 # menu, hover
 el 0,0 140x40
-  el #c role=button label="Export" 27,8 86x24 expanded=false hovered
+  el #c role=button label="Export" 27,6 86x28 expanded=false hovered
     text "Export" 40,12 40x16
     text label="chevron_down" "\u{F2A2}" 84,12 16x16
 # menu, pressed
 el 0,0 140x40
-  el #c role=button label="Export" 27,8 86x24 expanded=false hovered
+  el #c role=button label="Export" 27,6 86x28 expanded=false hovered
     text "Export" 40,13 40x16
     text label="chevron_down" "\u{F2A2}" 84,13 16x16
 # menu, focused
 el 0,0 140x40
-  el #c role=button label="Export" 27,8 86x24 expanded=false focused
+  el #c role=button label="Export" 27,6 86x28 expanded=false focused
     text "Export" 40,12 40x16
     text label="chevron_down" "\u{F2A2}" 84,12 16x16
 # menu, disabled
 el 0,0 140x40
-  el #c role=button label="Export" 27,8 86x24 disabled
+  el #c role=button label="Export" 27,6 86x28 disabled
     text "Export" 40,12 40x16
     text label="chevron_down" "\u{F2A2}" 84,12 16x16
 # subtitle, rest
 el 0,0 140x40
-  el #c role=button label="Opus 5.5 High" 13,8 114x24
+  el #c role=button label="Opus 5.5 High" 13,6 114x28
     el 26,12 88x16
       text "Opus 5.5" 26,12 55x16
       text "High" 85,12 29x16
 # subtitle, hover
 el 0,0 140x40
-  el #c role=button label="Opus 5.5 High" 13,8 114x24 hovered
+  el #c role=button label="Opus 5.5 High" 13,6 114x28 hovered
     el 26,12 88x16
       text "Opus 5.5" 26,12 55x16
       text "High" 85,12 29x16
 # subtitle, pressed
 el 0,0 140x40
-  el #c role=button label="Opus 5.5 High" 13,8 114x24 hovered
+  el #c role=button label="Opus 5.5 High" 13,6 114x28 hovered
     el 26,13 88x16
       text "Opus 5.5" 26,13 55x16
       text "High" 85,13 29x16
 # subtitle, focused
 el 0,0 140x40
-  el #c role=button label="Opus 5.5 High" 13,8 114x24 focused
+  el #c role=button label="Opus 5.5 High" 13,6 114x28 focused
     el 26,12 88x16
       text "Opus 5.5" 26,12 55x16
       text "High" 85,12 29x16
 # subtitle, disabled
 el 0,0 140x40
-  el #c role=button label="Opus 5.5 High" 13,8 114x24 disabled
+  el #c role=button label="Opus 5.5 High" 13,6 114x28 disabled
     el 26,12 88x16
       text "Opus 5.5" 26,12 55x16
       text "High" 85,12 29x16
@@ -604,64 +604,64 @@ el 0,0 140x56
       text "High" 53,30 55x14
 # toggle off, rest
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 checked=false
-    el 15,12 28x16
-      el 17,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 checked=false
+    el 13,11 32x18
+      el 15,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle off, hover
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 checked=false hovered
-    el 15,12 28x16
-      el 17,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 checked=false hovered
+    el 13,11 32x18
+      el 15,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle off, pressed
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 checked=false hovered
-    el 15,12 28x16
-      el 17,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 checked=false hovered
+    el 13,11 32x18
+      el 15,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle off, focused
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 checked=false focused
-    el 15,12 28x16
-      el 17,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 checked=false focused
+    el 13,11 32x18
+      el 15,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle off, disabled
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 disabled checked=false
-    el 15,12 28x16
-      el 17,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 disabled checked=false
+    el 13,11 32x18
+      el 15,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle on, rest
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 checked
-    el 15,12 28x16
-      el 29,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 checked
+    el 13,11 32x18
+      el 29,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle on, hover
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 checked hovered
-    el 15,12 28x16
-      el 29,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 checked hovered
+    el 13,11 32x18
+      el 29,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle on, pressed
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 checked hovered
-    el 15,12 28x16
-      el 29,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 checked hovered
+    el 13,11 32x18
+      el 29,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle on, focused
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 checked focused
-    el 15,12 28x16
-      el 29,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 checked focused
+    el 13,11 32x18
+      el 29,13 14x14
+    text "Autocommit" 53,12 74x16
 # toggle on, disabled
 el 0,0 140x40
-  el #c role=switch label="Autocommit" 11,10 118x20 disabled checked
-    el 15,12 28x16
-      el 29,14 12x12
-    text "Autocommit" 51,12 74x16
+  el #c role=switch label="Autocommit" 9,9 122x22 disabled checked
+    el 13,11 32x18
+      el 29,13 14x14
+    text "Autocommit" 53,12 74x16
 # checkbox off, rest
 el 0,0 140x40
   el #c role=checkbox label="Read only" 24,10 92x20 checked=false
@@ -719,167 +719,167 @@ el 0,0 140x40
     text "Read only" 52,12 60x16
 # field empty, rest
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "" 10,8 120x24
+  text #c role=textbox label="Search tables" "" 10,6 120x28
 # field empty, hover
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "" 10,8 120x24 hovered
+  text #c role=textbox label="Search tables" "" 10,6 120x28 hovered
 # field empty, pressed
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "" 10,8 120x24 hovered focused caret 0
+  text #c role=textbox label="Search tables" "" 10,6 120x28 hovered focused caret 0
 # field empty, focused
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "" 10,8 120x24 focused caret 0
+  text #c role=textbox label="Search tables" "" 10,6 120x28 focused caret 0
 # field empty, disabled
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "" 10,8 120x24 disabled
+  text #c role=textbox label="Search tables" "" 10,6 120x28 disabled
 # field filled, rest
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28
 # field filled, hover
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24 hovered
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28 hovered
 # field filled, pressed
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24 hovered focused caret 8
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28 hovered focused caret 8
 # field filled, focused
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24 focused caret 11
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28 focused caret 11
 # field filled, disabled
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24 disabled
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28 disabled
 # field selected, rest
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28
 # field selected, hover
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24 hovered
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28 hovered
 # field selected, pressed
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24 hovered focused caret 7 anchor 8
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28 hovered focused caret 7 anchor 8
 # field selected, focused
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24 focused caret 7 anchor 11
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28 focused caret 7 anchor 11
 # field selected, disabled
 el 0,0 140x40
-  text #c role=textbox label="Search tables" "orders 2024" 10,8 120x24 disabled
+  text #c role=textbox label="Search tables" "orders 2024" 10,6 120x28 disabled
 # search empty, rest
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "" 10,8 120x24
-    text label="search" "\u{EA7C}" 14,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "" 10,6 120x28
+    text label="search" "\u{EA7C}" 16,12 16x16
 # search empty, hover
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "" 10,8 120x24 hovered
-    text label="search" "\u{EA7C}" 14,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "" 10,6 120x28 hovered
+    text label="search" "\u{EA7C}" 16,12 16x16
 # search empty, pressed
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "" 10,8 120x24 hovered focused caret 0
-    text label="search" "\u{EA7C}" 14,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "" 10,6 120x28 hovered focused caret 0
+    text label="search" "\u{EA7C}" 16,12 16x16
 # search empty, focused
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "" 10,8 120x24 focused caret 0
-    text label="search" "\u{EA7C}" 14,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "" 10,6 120x28 focused caret 0
+    text label="search" "\u{EA7C}" 16,12 16x16
 # search empty, disabled
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "" 10,8 120x24 disabled
-    text label="search" "\u{EA7C}" 14,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "" 10,6 120x28 disabled
+    text label="search" "\u{EA7C}" 16,12 16x16
 # search filled, rest
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "orders" 10,8 120x24
-    text label="search" "\u{EA7C}" 14,12 16x16
-    el role=button label="Clear" 108,10 20x20
-      text label="dismiss" "\u{F368}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "orders" 10,6 120x28
+    text label="search" "\u{EA7C}" 16,12 16x16
+    el role=button label="Clear" 104,8 24x24
+      text label="dismiss" "\u{F368}" 108,12 16x16
 # search filled, hover
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "orders" 10,8 120x24 hovered
-    text label="search" "\u{EA7C}" 14,12 16x16
-    el role=button label="Clear" 108,10 20x20
-      text label="dismiss" "\u{F368}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "orders" 10,6 120x28 hovered
+    text label="search" "\u{EA7C}" 16,12 16x16
+    el role=button label="Clear" 104,8 24x24
+      text label="dismiss" "\u{F368}" 108,12 16x16
 # search filled, pressed
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "orders" 10,8 120x24 hovered focused caret 5
-    text label="search" "\u{EA7C}" 14,12 16x16
-    el role=button label="Clear" 108,10 20x20
-      text label="dismiss" "\u{F368}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "orders" 10,6 120x28 hovered focused caret 5
+    text label="search" "\u{EA7C}" 16,12 16x16
+    el role=button label="Clear" 104,8 24x24
+      text label="dismiss" "\u{F368}" 108,12 16x16
 # search filled, focused
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "orders" 10,8 120x24 focused caret 6
-    text label="search" "\u{EA7C}" 14,12 16x16
-    el role=button label="Clear" 108,10 20x20
-      text label="dismiss" "\u{F368}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "orders" 10,6 120x28 focused caret 6
+    text label="search" "\u{EA7C}" 16,12 16x16
+    el role=button label="Clear" 104,8 24x24
+      text label="dismiss" "\u{F368}" 108,12 16x16
 # search filled, disabled
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Search tables" "orders" 10,8 120x24 disabled
-    text label="search" "\u{EA7C}" 14,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Search tables" "orders" 10,6 120x28 disabled
+    text label="search" "\u{EA7C}" 16,12 16x16
 # password, rest
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 password
-    el role=button label="Show password" 108,10 20x20
-      text label="eye" "\u{E5F1}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 password
+    el role=button label="Show password" 104,8 24x24
+      text label="eye" "\u{E5F1}" 108,12 16x16
 # password, hover
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 password hovered
-    el role=button label="Show password" 108,10 20x20
-      text label="eye" "\u{E5F1}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 password hovered
+    el role=button label="Show password" 104,8 24x24
+      text label="eye" "\u{E5F1}" 108,12 16x16
 # password, pressed
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 password hovered focused caret 7
-    el role=button label="Show password" 108,10 20x20
-      text label="eye" "\u{E5F1}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 password hovered focused caret 7
+    el role=button label="Show password" 104,8 24x24
+      text label="eye" "\u{E5F1}" 108,12 16x16
 # password, focused
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 password focused caret 7
-    el role=button label="Show password" 108,10 20x20
-      text label="eye" "\u{E5F1}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 password focused caret 7
+    el role=button label="Show password" 104,8 24x24
+      text label="eye" "\u{E5F1}" 108,12 16x16
 # password, disabled
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 disabled password
-    el role=button label="Show password" 108,10 20x20 disabled
-      text label="eye" "\u{E5F1}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 disabled password
+    el role=button label="Show password" 104,8 24x24 disabled
+      text label="eye" "\u{E5F1}" 108,12 16x16
 # password shown, rest
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 password revealed
-    el role=button label="Hide password" 108,10 20x20
-      text label="eye_off" "\u{E5F4}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 password revealed
+    el role=button label="Hide password" 104,8 24x24
+      text label="eye_off" "\u{E5F4}" 108,12 16x16
 # password shown, hover
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 password revealed hovered
-    el role=button label="Hide password" 108,10 20x20
-      text label="eye_off" "\u{E5F4}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 password revealed hovered
+    el role=button label="Hide password" 104,8 24x24
+      text label="eye_off" "\u{E5F4}" 108,12 16x16
 # password shown, pressed
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 password revealed hovered focused caret 7
-    el role=button label="Hide password" 108,10 20x20
-      text label="eye_off" "\u{E5F4}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 password revealed hovered focused caret 7
+    el role=button label="Hide password" 104,8 24x24
+      text label="eye_off" "\u{E5F4}" 108,12 16x16
 # password shown, focused
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 password revealed focused caret 7
-    el role=button label="Hide password" 108,10 20x20
-      text label="eye_off" "\u{E5F4}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 password revealed focused caret 7
+    el role=button label="Hide password" 104,8 24x24
+      text label="eye_off" "\u{E5F4}" 108,12 16x16
 # password shown, disabled
 el 0,0 140x40
-  el #c 10,8 120x24
-    text role=textbox label="Password" "•••••••" 10,8 120x24 disabled password revealed
-    el role=button label="Hide password" 108,10 20x20 disabled
-      text label="eye_off" "\u{E5F4}" 110,12 16x16
+  el #c 10,6 120x28
+    text role=textbox label="Password" "•••••••" 10,6 120x28 disabled password revealed
+    el role=button label="Hide password" 104,8 24x24 disabled
+      text label="eye_off" "\u{E5F4}" 108,12 16x16
 # area, rest
 el 0,0 140x72
   text #c role=textbox label="Notes" "Ship by Friday,\nfrom the north\nwarehouse." 10,8 120x56 lines 1-3/3
@@ -927,104 +927,104 @@ el 0,0 140x72
   text #c role=textbox label="SQL" "SELECT id,\n\tname\nFROM t;" 10,3 120x66 disabled lines 1-3/3
 # switch row, rest
 el 0,0 140x40
-  el #c role=switch label="Wrap" 10,2 120x36 checked
-    el 20,12 60x16
-      text "Wrap" 20,12 60x16
-    el 92,12 28x16
-      el 106,14 12x12
+  el #c role=switch label="Wrap" 10,0 120x40 checked
+    el 24,12 48x16
+      text "Wrap" 24,12 48x16
+    el 84,11 32x18
+      el 100,13 14x14
 # switch row, hover
 el 0,0 140x40
-  el #c role=switch label="Wrap" 10,2 120x36 checked hovered
-    el 20,12 60x16
-      text "Wrap" 20,12 60x16
-    el 92,12 28x16
-      el 106,14 12x12
+  el #c role=switch label="Wrap" 10,0 120x40 checked hovered
+    el 24,12 48x16
+      text "Wrap" 24,12 48x16
+    el 84,11 32x18
+      el 100,13 14x14
 # switch row, pressed
 el 0,0 140x40
-  el #c role=switch label="Wrap" 10,2 120x36 checked hovered
-    el 20,12 60x16
-      text "Wrap" 20,12 60x16
-    el 92,12 28x16
-      el 106,14 12x12
+  el #c role=switch label="Wrap" 10,0 120x40 checked hovered
+    el 24,12 48x16
+      text "Wrap" 24,12 48x16
+    el 84,11 32x18
+      el 100,13 14x14
 # switch row, focused
 el 0,0 140x40
-  el #c role=switch label="Wrap" 10,2 120x36 checked focused
-    el 20,12 60x16
-      text "Wrap" 20,12 60x16
-    el 92,12 28x16
-      el 106,14 12x12
+  el #c role=switch label="Wrap" 10,0 120x40 checked focused
+    el 24,12 48x16
+      text "Wrap" 24,12 48x16
+    el 84,11 32x18
+      el 100,13 14x14
 # switch row, disabled
 el 0,0 140x40
-  el #c role=switch label="Wrap" 10,2 120x36 disabled checked
-    el 20,12 60x16
-      text "Wrap" 20,12 60x16
-    el 92,12 28x16
-      el 106,14 12x12
+  el #c role=switch label="Wrap" 10,0 120x40 disabled checked
+    el 24,12 48x16
+      text "Wrap" 24,12 48x16
+    el 84,11 32x18
+      el 100,13 14x14
 # link row, rest
 el 0,0 140x40
-  el #c role=button label="Keymap" 10,2 120x36
-    el 20,12 72x16
-      text "Keymap" 20,12 72x16
-    text label="chevron_right" "\u{F2AF}" 104,12 16x16
+  el #c role=button label="Keymap" 10,0 120x40
+    el 24,12 64x16
+      text "Keymap" 24,12 64x16
+    text label="chevron_right" "\u{F2AF}" 100,12 16x16
 # link row, hover
 el 0,0 140x40
-  el #c role=button label="Keymap" 10,2 120x36 hovered
-    el 20,12 72x16
-      text "Keymap" 20,12 72x16
-    text label="chevron_right" "\u{F2AF}" 104,12 16x16
+  el #c role=button label="Keymap" 10,0 120x40 hovered
+    el 24,12 64x16
+      text "Keymap" 24,12 64x16
+    text label="chevron_right" "\u{F2AF}" 100,12 16x16
 # link row, pressed
 el 0,0 140x40
-  el #c role=button label="Keymap" 10,2 120x36 hovered
-    el 20,12 72x16
-      text "Keymap" 20,12 72x16
-    text label="chevron_right" "\u{F2AF}" 104,12 16x16
+  el #c role=button label="Keymap" 10,0 120x40 hovered
+    el 24,12 64x16
+      text "Keymap" 24,12 64x16
+    text label="chevron_right" "\u{F2AF}" 100,12 16x16
 # link row, focused
 el 0,0 140x40
-  el #c role=button label="Keymap" 10,2 120x36 focused
-    el 20,12 72x16
-      text "Keymap" 20,12 72x16
-    text label="chevron_right" "\u{F2AF}" 104,12 16x16
+  el #c role=button label="Keymap" 10,0 120x40 focused
+    el 24,12 64x16
+      text "Keymap" 24,12 64x16
+    text label="chevron_right" "\u{F2AF}" 100,12 16x16
 # link row, disabled
 el 0,0 140x40
-  el #c role=button label="Keymap" 10,2 120x36 disabled
-    el 20,12 72x16
-      text "Keymap" 20,12 72x16
-    text label="chevron_right" "\u{F2AF}" 104,12 16x16
+  el #c role=button label="Keymap" 10,0 120x40 disabled
+    el 24,12 64x16
+      text "Keymap" 24,12 64x16
+    text label="chevron_right" "\u{F2AF}" 100,12 16x16
 # expander, rest
 el 0,0 140x40
-  el #c 10,2 120x36
-    el role=button label="More" 10,2 120x36 expanded=false
-      el 20,12 72x16
-        text "More" 20,12 72x16
-      text label="chevron_down" "\u{F2A2}" 104,12 16x16
+  el #c 10,0 120x40
+    el role=button label="More" 10,0 120x40 expanded=false
+      el 24,12 64x16
+        text "More" 24,12 64x16
+      text label="chevron_down" "\u{F2A2}" 100,12 16x16
 # expander, hover
 el 0,0 140x40
-  el #c 10,2 120x36
-    el role=button label="More" 10,2 120x36 expanded=false hovered
-      el 20,12 72x16
-        text "More" 20,12 72x16
-      text label="chevron_down" "\u{F2A2}" 104,12 16x16
+  el #c 10,0 120x40
+    el role=button label="More" 10,0 120x40 expanded=false hovered
+      el 24,12 64x16
+        text "More" 24,12 64x16
+      text label="chevron_down" "\u{F2A2}" 100,12 16x16
 # expander, pressed
 el 0,0 140x40
-  el #c 10,2 120x36
-    el role=button label="More" 10,2 120x36 expanded=false hovered
-      el 20,12 72x16
-        text "More" 20,12 72x16
-      text label="chevron_down" "\u{F2A2}" 104,12 16x16
+  el #c 10,0 120x40
+    el role=button label="More" 10,0 120x40 expanded=false hovered
+      el 24,12 64x16
+        text "More" 24,12 64x16
+      text label="chevron_down" "\u{F2A2}" 100,12 16x16
 # expander, focused
 el 0,0 140x40
-  el #c 10,2 120x36
-    el role=button label="More" 10,2 120x36 expanded=false focused
-      el 20,12 72x16
-        text "More" 20,12 72x16
-      text label="chevron_down" "\u{F2A2}" 104,12 16x16
+  el #c 10,0 120x40
+    el role=button label="More" 10,0 120x40 expanded=false focused
+      el 24,12 64x16
+        text "More" 24,12 64x16
+      text label="chevron_down" "\u{F2A2}" 100,12 16x16
 # expander, disabled
 el 0,0 140x40
-  el #c 10,2 120x36
-    el role=button label="More" 10,2 120x36 disabled expanded=false
-      el 20,12 72x16
-        text "More" 20,12 72x16
-      text label="chevron_down" "\u{F2A2}" 104,12 16x16
+  el #c 10,0 120x40
+    el role=button label="More" 10,0 120x40 disabled expanded=false
+      el 24,12 64x16
+        text "More" 24,12 64x16
+      text label="chevron_down" "\u{F2A2}" 100,12 16x16
 # radio, rest
 el 0,0 140x40
   el #c role=radiogroup 31,10 78x20
@@ -1062,268 +1062,268 @@ el 0,0 140x40
       text "Spaces" 59,12 46x16
 # segmented, rest
 el 0,0 140x40
-  el #c role=radiogroup label="Mode" 10,8 120x24
-    el #thumb 13,11 58x18
-    el #choice-0 role=radio label="Rows" 13,11 58x18 checked
+  el #c role=radiogroup label="Mode" 10,6 120x28
+    el #thumb 13,9 58x22
+    el #choice-0 role=radio label="Rows" 13,9 58x22 checked
       text "Rows" 25,12 34x16
-    el #choice-1 role=radio label="Cells" 73,11 54x18 checked=false
+    el #choice-1 role=radio label="Cells" 73,9 54x22 checked=false
       text "Cells" 85,12 30x16
 # segmented, hover
 el 0,0 140x40
-  el #c role=radiogroup label="Mode" 10,8 120x24
-    el #thumb 13,11 58x18
-    el #choice-0 role=radio label="Rows" 13,11 58x18 checked hovered
+  el #c role=radiogroup label="Mode" 10,6 120x28
+    el #thumb 13,9 58x22
+    el #choice-0 role=radio label="Rows" 13,9 58x22 checked hovered
       text "Rows" 25,12 34x16
-    el #choice-1 role=radio label="Cells" 73,11 54x18 checked=false
+    el #choice-1 role=radio label="Cells" 73,9 54x22 checked=false
       text "Cells" 85,12 30x16
 # segmented, pressed
 el 0,0 140x40
-  el #c role=radiogroup label="Mode" 10,8 120x24
-    el #thumb 13,11 58x18
-    el #choice-0 role=radio label="Rows" 13,11 58x18 checked hovered
+  el #c role=radiogroup label="Mode" 10,6 120x28
+    el #thumb 13,9 58x22
+    el #choice-0 role=radio label="Rows" 13,9 58x22 checked hovered
       text "Rows" 25,12 34x16
-    el #choice-1 role=radio label="Cells" 73,11 54x18 checked=false
+    el #choice-1 role=radio label="Cells" 73,9 54x22 checked=false
       text "Cells" 85,12 30x16
 # segmented, focused
 el 0,0 140x40
-  el #c role=radiogroup label="Mode" 10,8 120x24 focused
-    el #thumb 13,11 58x18
-    el #choice-0 role=radio label="Rows" 13,11 58x18 checked
+  el #c role=radiogroup label="Mode" 10,6 120x28 focused
+    el #thumb 13,9 58x22
+    el #choice-0 role=radio label="Rows" 13,9 58x22 checked
       text "Rows" 25,12 34x16
-    el #choice-1 role=radio label="Cells" 73,11 54x18 checked=false
+    el #choice-1 role=radio label="Cells" 73,9 54x22 checked=false
       text "Cells" 85,12 30x16
 # segmented, disabled
 el 0,0 140x40
-  el #c role=radiogroup label="Mode" 10,8 120x24 disabled
-    el #thumb 13,11 58x18
-    el #choice-0 role=radio label="Rows" 13,11 58x18 checked
+  el #c role=radiogroup label="Mode" 10,6 120x28 disabled
+    el #thumb 13,9 58x22
+    el #choice-0 role=radio label="Rows" 13,9 58x22 checked
       text "Rows" 25,12 34x16
-    el #choice-1 role=radio label="Cells" 73,11 54x18 checked=false
+    el #choice-1 role=radio label="Cells" 73,9 54x22 checked=false
       text "Cells" 85,12 30x16
 # select, rest
 el 0,0 140x40
-  el #c role=combobox label="Rows" 10,8 120x24 expanded=false
+  el #c role=combobox label="Rows" 10,6 120x28 expanded=false
     text "Rows" 19,12 82x16
     text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # select, hover
 el 0,0 140x40
-  el #c role=combobox label="Rows" 10,8 120x24 expanded=false hovered
+  el #c role=combobox label="Rows" 10,6 120x28 expanded=false hovered
     text "Rows" 19,12 82x16
     text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # select, pressed
 el 0,0 140x40
-  el #c role=combobox label="Rows" 10,8 120x24 expanded=false hovered
+  el #c role=combobox label="Rows" 10,6 120x28 expanded=false hovered
     text "Rows" 19,13 82x16
     text label="chevron_down" "\u{F2A2}" 105,13 16x16
 # select, focused
 el 0,0 140x40
-  el #c role=combobox label="Rows" 10,8 120x24 expanded=false focused
+  el #c role=combobox label="Rows" 10,6 120x28 expanded=false focused
     text "Rows" 19,12 82x16
     text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # select, disabled
 el 0,0 140x40
-  el #c role=combobox label="Rows" 10,8 120x24 disabled expanded=false
+  el #c role=combobox label="Rows" 10,6 120x28 disabled expanded=false
     text "Rows" 19,12 82x16
     text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo box, rest
 el 0,0 140x40
-  el #c role=combobox label="shop" 10,8 120x24 expanded=false
+  el #c role=combobox label="shop" 10,6 120x28 expanded=false
     text "shop" 19,12 82x16
     text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo box, hover
 el 0,0 140x40
-  el #c role=combobox label="shop" 10,8 120x24 expanded=false hovered
+  el #c role=combobox label="shop" 10,6 120x28 expanded=false hovered
     text "shop" 19,12 82x16
     text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo box, pressed
 el 0,0 140x40
-  el #c role=combobox label="shop" 10,8 120x24 expanded=false hovered focused
+  el #c role=combobox label="shop" 10,6 120x28 expanded=false hovered focused
     text "shop" 19,13 82x16
     text label="chevron_down" "\u{F2A2}" 105,13 16x16
 # combo box, focused
 el 0,0 140x40
-  el #c role=combobox label="shop" 10,8 120x24 expanded=false focused
+  el #c role=combobox label="shop" 10,6 120x28 expanded=false focused
     text "shop" 19,12 82x16
     text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo box, disabled
 el 0,0 140x40
-  el #c role=combobox label="shop" 10,8 120x24 disabled expanded=false
+  el #c role=combobox label="shop" 10,6 120x28 disabled expanded=false
     text "shop" 19,12 82x16
     text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo free, rest
 el 0,0 140x40
-  el #c role=combobox label="localhost" 10,8 120x24 expanded=false
-    text #field-0 role=textbox "localhost" 10,8 120x24
-    el role=button label="Open" 101,8 29x24
+  el #c role=combobox label="localhost" 10,6 120x28 expanded=false
+    text #field-0 role=textbox "localhost" 10,6 120x28
+    el role=button label="Open" 101,6 29x28
       text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo free, hover
 el 0,0 140x40
-  el #c role=combobox label="localhost" 10,8 120x24 expanded=false
-    text #field-0 role=textbox "localhost" 10,8 120x24 hovered
-    el role=button label="Open" 101,8 29x24
+  el #c role=combobox label="localhost" 10,6 120x28 expanded=false
+    text #field-0 role=textbox "localhost" 10,6 120x28 hovered
+    el role=button label="Open" 101,6 29x28
       text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo free, pressed
 el 0,0 140x40
-  el #c role=combobox label="localhost" 10,8 120x24 expanded=false
-    text #field-0 role=textbox "localhost" 10,8 120x24 hovered focused caret 8
-    el role=button label="Open" 101,8 29x24
+  el #c role=combobox label="localhost" 10,6 120x28 expanded=false
+    text #field-0 role=textbox "localhost" 10,6 120x28 hovered focused caret 8
+    el role=button label="Open" 101,6 29x28
       text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo free, focused
 el 0,0 140x40
-  el #c role=combobox label="localhost" 10,8 120x24 expanded=false
-    text #field-0 role=textbox "localhost" 10,8 120x24 focused caret 9
-    el role=button label="Open" 101,8 29x24
+  el #c role=combobox label="localhost" 10,6 120x28 expanded=false
+    text #field-0 role=textbox "localhost" 10,6 120x28 focused caret 9
+    el role=button label="Open" 101,6 29x28
       text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # combo free, disabled
 el 0,0 140x40
-  el #c role=combobox label="localhost" 10,8 120x24 disabled expanded=false
-    text #field-0 role=textbox "localhost" 10,8 120x24 disabled
-    el role=button label="Open" 101,8 29x24
+  el #c role=combobox label="localhost" 10,6 120x28 disabled expanded=false
+    text #field-0 role=textbox "localhost" 10,6 120x28 disabled
+    el role=button label="Open" 101,6 29x28
       text label="chevron_down" "\u{F2A2}" 105,12 16x16
 # number, rest
 el 0,0 140x40
-  el #c 20,8 100x24
-    text role=spinbutton "4" 20,8 100x24
-    el 76,10 42x20
+  el #c 20,6 100x28
+    text role=spinbutton "4" 20,6 100x28
+    el 76,8 42x24
       el role=button label="Decrease" 76,10 20x20
         text label="subtract" "\u{EBCF}" 78,12 16x16
       el role=button label="Increase" 98,10 20x20
         text label="add" "\u{F108}" 100,12 16x16
 # number, hover
 el 0,0 140x40
-  el #c 20,8 100x24
-    text role=spinbutton "4" 20,8 100x24 hovered
-    el 76,10 42x20
+  el #c 20,6 100x28
+    text role=spinbutton "4" 20,6 100x28 hovered
+    el 76,8 42x24
       el role=button label="Decrease" 76,10 20x20
         text label="subtract" "\u{EBCF}" 78,12 16x16
       el role=button label="Increase" 98,10 20x20
         text label="add" "\u{F108}" 100,12 16x16
 # number, pressed
 el 0,0 140x40
-  el #c 20,8 100x24
-    text role=spinbutton "4" 20,8 100x24 hovered focused caret 1
-    el 76,10 42x20
+  el #c 20,6 100x28
+    text role=spinbutton "4" 20,6 100x28 hovered focused caret 1
+    el 76,8 42x24
       el role=button label="Decrease" 76,10 20x20
         text label="subtract" "\u{EBCF}" 78,12 16x16
       el role=button label="Increase" 98,10 20x20
         text label="add" "\u{F108}" 100,12 16x16
 # number, focused
 el 0,0 140x40
-  el #c 20,8 100x24
-    text role=spinbutton "4" 20,8 100x24 focused caret 1
-    el 76,10 42x20
+  el #c 20,6 100x28
+    text role=spinbutton "4" 20,6 100x28 focused caret 1
+    el 76,8 42x24
       el role=button label="Decrease" 76,10 20x20
         text label="subtract" "\u{EBCF}" 78,12 16x16
       el role=button label="Increase" 98,10 20x20
         text label="add" "\u{F108}" 100,12 16x16
 # number, disabled
 el 0,0 140x40
-  el #c 20,8 100x24
-    text role=spinbutton "4" 20,8 100x24 disabled
-    el 76,10 42x20
+  el #c 20,6 100x28
+    text role=spinbutton "4" 20,6 100x28 disabled
+    el 76,8 42x24
       el role=button label="Decrease" 76,10 20x20 disabled
         text label="subtract" "\u{EBCF}" 78,12 16x16
       el role=button label="Increase" 98,10 20x20 disabled
         text label="add" "\u{F108}" 100,12 16x16
 # slider, rest
 el 0,0 140x40
-  el #c role=slider label="Size" 10,8 120x24 value="13"
+  el #c role=slider label="Size" 10,6 120x28 value="13"
     el 18,18 104x4
       el 18,18 42x4
       el 52,12 16x16
 # slider, hover
 el 0,0 140x40
-  el #c role=slider label="Size" 10,8 120x24 value="13" hovered
+  el #c role=slider label="Size" 10,6 120x28 value="13" hovered
     el 18,18 104x4
       el 18,18 42x4
       el 52,12 16x16
 # slider, pressed
 el 0,0 140x40
-  el #c role=slider label="Size" 10,8 120x24 value="13" hovered
+  el #c role=slider label="Size" 10,6 120x28 value="13" hovered
     el 18,18 104x4
       el 18,18 42x4
       el 52,12 16x16
 # slider, focused
 el 0,0 140x40
-  el #c role=slider label="Size" 10,8 120x24 value="13" focused
+  el #c role=slider label="Size" 10,6 120x28 value="13" focused
     el 18,18 104x4
       el 18,18 42x4
       el 52,12 16x16
 # slider, disabled
 el 0,0 140x40
-  el #c role=slider label="Size" 10,8 120x24 disabled value="13"
+  el #c role=slider label="Size" 10,6 120x28 disabled value="13"
     el 18,18 104x4
       el 18,18 42x4
       el 52,12 16x16
 # nav list, rest
 el 0,0 140x40
-  el #c role=listbox label="Tables" 10,6 120x28
-    el #item-0 role=option label="logs" 10,6 120x28 selected pos=1/1
-      el 10,8 120x24
-        el 12,12 2x16
-        text label="table" "\u{EBF4}" 18,12 16x16
-        el 38,8 56x24
-          el 38,12 56x16
-            text "logs" 38,12 26x16
-            text "2m" 68,13 18x14
+  el #c role=listbox label="Tables" 10,4 120x32
+    el #item-0 role=option label="logs" 10,4 120x32 selected pos=1/1
+      el 10,6 120x28
+        el 12,13 2x14
+        text label="table" "\u{EBF4}" 22,12 16x16
+        el 46,6 44x28
+          el 46,12 44x16
+            text "logs" 46,12 22x16
+            text "2m" 72,13 18x14
         el label="12" 98,11 24x18
           text "12" 104,13 12x14
 # nav list, hover
 el 0,0 140x40
-  el #c role=listbox label="Tables" 10,6 120x28
-    el #item-0 role=option label="logs" 10,6 120x28 selected pos=1/1 hovered
-      el 10,8 120x24
-        el 12,12 2x16
-        text label="table" "\u{EBF4}" 18,12 16x16
-        el 38,8 56x24
-          el 38,12 56x16
-            text "logs" 38,12 26x16
-            text "2m" 68,13 18x14
+  el #c role=listbox label="Tables" 10,4 120x32
+    el #item-0 role=option label="logs" 10,4 120x32 selected pos=1/1 hovered
+      el 10,6 120x28
+        el 12,13 2x14
+        text label="table" "\u{EBF4}" 22,12 16x16
+        el 46,6 44x28
+          el 46,12 44x16
+            text "logs" 46,12 22x16
+            text "2m" 72,13 18x14
         el label="12" 98,11 24x18
           text "12" 104,13 12x14
 # nav list, pressed
 el 0,0 140x40
-  el #c role=listbox label="Tables" 10,6 120x28 focused
-    el #item-0 role=option label="logs" 10,6 120x28 selected pos=1/1 hovered
-      el 10,8 120x24
-        el 12,12 2x16
-        text label="table" "\u{EBF4}" 18,12 16x16
-        el 38,8 56x24
-          el 38,12 56x16
-            text "logs" 38,12 26x16
-            text "2m" 68,13 18x14
+  el #c role=listbox label="Tables" 10,4 120x32 focused
+    el #item-0 role=option label="logs" 10,4 120x32 selected pos=1/1 hovered
+      el 10,6 120x28
+        el 12,13 2x14
+        text label="table" "\u{EBF4}" 22,12 16x16
+        el 46,6 44x28
+          el 46,12 44x16
+            text "logs" 46,12 22x16
+            text "2m" 72,13 18x14
         el label="12" 98,11 24x18
           text "12" 104,13 12x14
 # nav list, focused
 el 0,0 140x40
-  el #c role=listbox label="Tables" 10,6 120x28 focused
-    el #item-0 role=option label="logs" 10,6 120x28 selected pos=1/1
-      el 10,8 120x24
-        el 12,12 2x16
-        text label="table" "\u{EBF4}" 18,12 16x16
-        el 38,8 56x24
-          el 38,12 56x16
-            text "logs" 38,12 26x16
-            text "2m" 68,13 18x14
+  el #c role=listbox label="Tables" 10,4 120x32 focused
+    el #item-0 role=option label="logs" 10,4 120x32 selected pos=1/1
+      el 10,6 120x28
+        el 12,13 2x14
+        text label="table" "\u{EBF4}" 22,12 16x16
+        el 46,6 44x28
+          el 46,12 44x16
+            text "logs" 46,12 22x16
+            text "2m" 72,13 18x14
         el label="12" 98,11 24x18
           text "12" 104,13 12x14
 # nav list, disabled
 el 0,0 140x40
-  el #c role=listbox label="Tables" 10,6 120x28 disabled
-    el #item-0 role=option label="logs" 10,6 120x28 selected pos=1/1
-      el 10,8 120x24
-        el 12,12 2x16
-        text label="table" "\u{EBF4}" 18,12 16x16
-        el 38,8 68x24
-          el 38,12 68x16
-            text "logs" 38,12 26x16
-            text "2m" 68,13 18x14
+  el #c role=listbox label="Tables" 10,4 120x32 disabled
+    el #item-0 role=option label="logs" 10,4 120x32 selected pos=1/1
+      el 10,6 120x28
+        el 12,13 2x14
+        text label="table" "\u{EBF4}" 22,12 16x16
+        el 46,6 56x28
+          el 46,12 56x16
+            text "logs" 46,12 26x16
+            text "2m" 76,13 18x14
         text "12" 110,13 12x14
 # nav group, rest
 el 0,0 140x40
-  el #c role=listbox label="Projects" 10,6 120x28
-    el 10,6 120x28
-      el #item-0 role=button label="api" 12,8 116x24 expanded
+  el #c role=listbox label="Projects" 10,4 120x32
+    el 10,4 120x32
+      el #item-0 role=button label="api" 12,6 116x28 expanded
         el role=img label="api" 19,12 16x16
           text "A" 24,16 6x8
         text "api" 39,12 31x16
@@ -1333,9 +1333,9 @@ el 0,0 140x40
         text label="add" "\u{F108}" 87,12 16x16
 # nav group, hover
 el 0,0 140x40
-  el #c role=listbox label="Projects" 10,6 120x28
-    el 10,6 120x28
-      el #item-0 role=button label="api" 12,8 116x24 expanded hovered
+  el #c role=listbox label="Projects" 10,4 120x32
+    el 10,4 120x32
+      el #item-0 role=button label="api" 12,6 116x28 expanded hovered
         el role=img label="api" 19,12 16x16
           text "A" 24,16 6x8
         text "api" 39,12 31x16
@@ -1345,9 +1345,9 @@ el 0,0 140x40
         text label="add" "\u{F108}" 87,12 16x16
 # nav group, pressed
 el 0,0 140x40
-  el #c role=listbox label="Projects" 10,6 120x28
-    el 10,6 120x28
-      el #item-0 role=button label="api" 12,8 116x24 expanded hovered
+  el #c role=listbox label="Projects" 10,4 120x32
+    el 10,4 120x32
+      el #item-0 role=button label="api" 12,6 116x28 expanded hovered
         el role=img label="api" 19,12 16x16
           text "A" 24,16 6x8
         text "api" 39,12 31x16
@@ -1357,9 +1357,9 @@ el 0,0 140x40
         text label="add" "\u{F108}" 87,12 16x16
 # nav group, focused
 el 0,0 140x40
-  el #c role=listbox label="Projects" 10,6 120x28
-    el 10,6 120x28
-      el #item-0 role=button label="api" 12,8 116x24 expanded focused
+  el #c role=listbox label="Projects" 10,4 120x32
+    el 10,4 120x32
+      el #item-0 role=button label="api" 12,6 116x28 expanded focused
         el role=img label="api" 19,12 16x16
           text "A" 24,16 6x8
         text "api" 39,12 31x16
@@ -1369,9 +1369,9 @@ el 0,0 140x40
         text label="add" "\u{F108}" 87,12 16x16
 # nav group, disabled
 el 0,0 140x40
-  el #c role=listbox label="Projects" 10,6 120x28 disabled
-    el 10,6 120x28
-      el #item-0 role=button label="api" 12,8 116x24 disabled expanded
+  el #c role=listbox label="Projects" 10,4 120x32 disabled
+    el 10,4 120x32
+      el #item-0 role=button label="api" 12,6 116x28 disabled expanded
         el role=img label="api" 19,12 16x16
           text "A" 24,16 6x8
         text "api" 39,12 31x16
@@ -1381,35 +1381,35 @@ el 0,0 140x40
         text label="add" "\u{F108}" 87,12 16x16
 # status item, rest
 el 0,0 140x40
-  el #c role=button label="localhost" 30,8 80x24 value="ok"
+  el #c role=button label="localhost" 30,6 80x28 value="ok"
     el 34,12 16x16
       el 36,14 12x12
         el 38,16 8x8
     text "localhost" 54,13 52x14
 # status item, hover
 el 0,0 140x40
-  el #c role=button label="localhost" 30,8 80x24 value="ok" hovered
+  el #c role=button label="localhost" 30,6 80x28 value="ok" hovered
     el 34,12 16x16
       el 36,14 12x12
         el 38,16 8x8
     text "localhost" 54,13 52x14
 # status item, pressed
 el 0,0 140x40
-  el #c role=button label="localhost" 30,8 80x24 value="ok" hovered
+  el #c role=button label="localhost" 30,6 80x28 value="ok" hovered
     el 34,12 16x16
       el 36,14 12x12
         el 38,16 8x8
     text "localhost" 54,13 52x14
 # status item, focused
 el 0,0 140x40
-  el #c role=button label="localhost" 30,8 80x24 value="ok" focused
+  el #c role=button label="localhost" 30,6 80x28 value="ok" focused
     el 34,12 16x16
       el 36,14 12x12
         el 38,16 8x8
     text "localhost" 54,13 52x14
 # status item, disabled
 el 0,0 140x40
-  el #c label="localhost" 30,8 80x24 value="ok"
+  el #c label="localhost" 30,6 80x28 value="ok"
     el 34,12 16x16
       el 36,14 12x12
         el 38,16 8x8
@@ -1441,51 +1441,51 @@ el 0,0 140x40
     text "Add filter" 51,13 52x14
 # toggle button, rest
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 checked=false
+  el #c role=button label="Pin" 37,6 66x28 checked=false
     text label="pin" "\u{F600}" 50,12 16x16
     text "Pin" 70,12 20x16
 # toggle button, hover
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 checked=false hovered
+  el #c role=button label="Pin" 37,6 66x28 checked=false hovered
     text label="pin" "\u{F600}" 50,12 16x16
     text "Pin" 70,12 20x16
 # toggle button, pressed
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 checked=false hovered
+  el #c role=button label="Pin" 37,6 66x28 checked=false hovered
     text label="pin" "\u{F600}" 50,13 16x16
     text "Pin" 70,13 20x16
 # toggle button, focused
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 checked=false focused
+  el #c role=button label="Pin" 37,6 66x28 checked=false focused
     text label="pin" "\u{F600}" 50,12 16x16
     text "Pin" 70,12 20x16
 # toggle button, disabled
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 disabled checked=false
+  el #c role=button label="Pin" 37,6 66x28 disabled checked=false
     text label="pin" "\u{F600}" 50,12 16x16
     text "Pin" 70,12 20x16
 # toggle on, rest
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 checked
+  el #c role=button label="Pin" 37,6 66x28 checked
     text label="pin" "\u{F600}" 50,12 16x16
     text "Pin" 70,12 20x16
 # toggle on, hover
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 checked hovered
+  el #c role=button label="Pin" 37,6 66x28 checked hovered
     text label="pin" "\u{F600}" 50,12 16x16
     text "Pin" 70,12 20x16
 # toggle on, pressed
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 checked hovered
+  el #c role=button label="Pin" 37,6 66x28 checked hovered
     text label="pin" "\u{F600}" 50,13 16x16
     text "Pin" 70,13 20x16
 # toggle on, focused
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 checked focused
+  el #c role=button label="Pin" 37,6 66x28 checked focused
     text label="pin" "\u{F600}" 50,12 16x16
     text "Pin" 70,12 20x16
 # toggle on, disabled
 el 0,0 140x40
-  el #c role=button label="Pin" 37,8 66x24 disabled checked
+  el #c role=button label="Pin" 37,6 66x28 disabled checked
     text label="pin" "\u{F600}" 50,12 16x16
     text "Pin" 70,12 20x16

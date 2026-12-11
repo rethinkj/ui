@@ -21,8 +21,8 @@ el 0,0 560x260
           el 450,13 1x24
           el #numbers 13,13 37x24
           el 50,13 1x24
-        el #find-room 13,38 534x34
-        el #rows 13,72 534x175 rows 0-10/1000 scroll 0,17 thumb-y 539,74.1 6x24
+        el #find-room 13,38 534x38
+        el #rows 13,76 534x171 rows 0-10/1000 scroll 0,21 thumb-y 539,78.13 6x24
           el #row-0 role=row 13,55 534x24 pos=1/1000
             el #cell-0-0 role=gridcell 51,55 79x23 pos=1/4
               text "1000" 97,59 29x16
@@ -199,21 +199,21 @@ el 0,0 560x260
             el #number-10 role=rowheader 13,295 37x23
               text "11" 32,299 14x16
             el 50,295 1x23
-overlay top end gap -57 on #orders role=grid label="Orders" 13,13 534x234
-  el #find role=search label="Find" 196,40 341x30
-    el 196,40 341x30
-      el 199,43 335x24
-        el 199,43 200x24
-          text #find-field role=textbox label="Find" "Ada" 199,43 200x24 focused caret 3
-          el 357,45 40x20
-            el #match-case role=button label="Match case" 357,45 20x20 checked=false
-              text label="text_case_title" "\u{ECEC}" 359,47 16x16
-            el #regex role=button label="Regular expression" 377,45 20x20 checked=false
-              text label="text_period_asterisk" "\u{ED4A}" 379,47 16x16
-        text #count "2 of 143" 407,48 49x15
-        el #previous role=button label="Previous match" 458,43 24x24
-          text label="arrow_up" "\u{F1B4}" 462,47 16x16
-        el #next role=button label="Next match" 484,43 24x24
-          text label="arrow_down" "\u{F147}" 488,47 16x16
-        el #close role=button label="Close" 510,43 24x24
-          text label="dismiss" "\u{F368}" 514,47 16x16
+overlay top end gap -61 on #orders role=grid label="Orders" 13,13 534x234
+  el #find role=search label="Find" 177,40 360x34
+    el 177,40 360x34
+      el 180,43 354x28
+        el 180,43 200x28
+          text #find-field role=textbox label="Find" "Ada" 180,43 200x28 focused caret 3
+          el 330,45 48x24
+            el #match-case role=button label="Match case" 330,45 24x24 checked=false
+              text label="text_case_title" "\u{ECEC}" 334,49 16x16
+            el #regex role=button label="Regular expression" 354,45 24x24 checked=false
+              text label="text_period_asterisk" "\u{ED4A}" 358,49 16x16
+        text #count "2 of 143" 388,50 56x15
+        el #previous role=button label="Previous match" 446,43 28x28
+          text label="arrow_up" "\u{F1B4}" 452,49 16x16
+        el #next role=button label="Next match" 476,43 28x28
+          text label="arrow_down" "\u{F147}" 482,49 16x16
+        el #close role=button label="Close" 506,43 28x28
+          text label="dismiss" "\u{F368}" 512,49 16x16

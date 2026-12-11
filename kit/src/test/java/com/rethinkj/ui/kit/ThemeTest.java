@@ -78,14 +78,16 @@ class ThemeTest {
     check(failures, "accent icon", t.accent().edge(), iconOn, 3);
     check(failures, "text on accent", t.text().onAccent(), accents, 4.5);
     check(failures, "strong border", t.border().strong(), surfaces, 3);
-    // A field's bottom edge, which identifies it, also against its own fill at rest and hovered,
-    // where the whole frame takes the strong border.
-    check(
-        failures,
-        "field edge",
-        t.border().strong(),
-        Map.of("field", s.raised(), "field hovered", over(s.raised(), s.hover())),
-        3);
+    Map<String, Integer> inputs = Map.of("input", s.input(), "input hovered", s.inputHover());
+    check(failures, "input text", t.text().primary(), inputs, 4.5);
+    check(failures, "placeholder", t.text().muted(), inputs, 4.5);
+    check(failures, "field label", t.text().label(), surfaces, 4.5);
+    check(failures, "focused frame", t.accent().edge(), inputs, 3);
+    check(failures, "selected segment", t.text().primary(), Map.of("segment", s.segment()), 4.5);
+    check(failures, "other segments", t.text().muted(), Map.of("track", s.segmentTrack()), 4.5);
+    check(failures, "current page", t.text().primary(), Map.of("navigation", s.navigation()), 4.5);
+    Button.Look off = Button.look(t, Button.Variant.PRIMARY, Button.Tone.NEUTRAL, false);
+    check(failures, "disabled primary label", off.text(), Map.of("button", off.fill()), 2.5);
     check(failures, "accent edge", t.accent().edge(), surfaces, 3);
     // A primary button's ring lies a gap away from its accent, on the surfaces, as every ring.
     // What is on: a checked box, a switch.
@@ -147,15 +149,15 @@ class ThemeTest {
           check(failures, "spinner ring", ring, Map.of(on, fill), 1.3);
           check(failures, "spinner arc", arc, Map.of("its ring on " + on, ring), 3);
         });
-    // Code in an editor: on the field's raised surface, hovered and on the caret's line; the
+    // Code in an editor: on the input surface, hovered and on the caret's line; the
     // brackets at the caret on their background too, and every color 3:1 under the selection.
     Theme.Code code = t.code();
-    int line = over(s.raised(), code.line());
+    int line = over(s.input(), code.line());
     Map<String, Integer> field = Map.of(
-        "raised", s.raised(),
-        "raised hovered", over(s.raised(), s.hover()),
+        "input", s.input(),
+        "input hovered", s.inputHover(),
         "caret line", line,
-        "caret line hovered", over(over(s.raised(), s.hover()), code.line()));
+        "caret line hovered", over(s.inputHover(), code.line()));
     Map<String, Integer> codeColors = Map.of(
         "keyword",
         code.keyword(),
@@ -177,11 +179,11 @@ class ThemeTest {
           color,
           Map.of(
               "selection",
-              over(s.raised(), t.accent().selection()),
+              over(s.input(), t.accent().selection()),
               "selection on the caret line",
               over(line, t.accent().selection()),
               "selection on the caret line hovered",
-              over(over(over(s.raised(), s.hover()), code.line()), t.accent().selection())),
+              over(over(s.inputHover(), code.line()), t.accent().selection())),
           3);
     });
     check(failures, "bracket", code.operator(), Map.of("bracket", over(line, code.bracket())), 4.5);
@@ -191,11 +193,11 @@ class ThemeTest {
     Map<String, Integer> selectedMatch = new java.util.HashMap<>();
     Map.of(
             "",
-            s.raised(),
+            s.input(),
             " on the caret line",
             line,
             " on a noted line",
-            over(s.raised(), code.note()))
+            over(s.input(), code.note()))
         .forEach((where, under) -> {
           marked.put("match" + where, over(under, code.match()));
           marked.put("current match" + where, over(under, code.current()));
@@ -305,9 +307,8 @@ class ThemeTest {
         "selected text",
         t.text().primary(),
         Map.of(
-            "selection on raised", over(s.raised(), t.accent().selection()),
-            "selection on raised hovered",
-                over(over(s.raised(), s.hover()), t.accent().selection())),
+            "selection on input", over(s.input(), t.accent().selection()),
+            "selection on input hovered", over(s.inputHover(), t.accent().selection())),
         4.5);
     // The data grid: cells in primary text, NULL and the sort marker in muted text.
     Theme.Grid g = t.grid();
@@ -459,8 +460,7 @@ class ThemeTest {
             "close pressed",
             t.caption().closePressed()),
         4.5);
-    // An invalid field's edge, on the field's raised fill.
-    check(failures, "invalid edge", t.status().danger(), Map.of("raised", s.raised()), 3);
+    check(failures, "invalid edge", t.status().danger(), inputs, 3);
     // A group's rows are pressed on a raised card, and a description stays readable under the
     // pointer; a navigation list lays the overlays over the panel.
     // The details of a status bar lie on the window, which a part that takes a press hovers.

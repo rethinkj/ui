@@ -42,6 +42,6 @@ el 0,0 820x320
                 el 761,424 0x0
               text role=code label="sql" "CREATE INDEX CONCURRENTLY orders_status_created ON orders (status, created_at);" 51,439 718x24 readonly lines 1-1/1
             text role=paragraph "Run ANALYZE orders; after creating the index so the planner uses it." 50,472 720x17 readonly lines 1-1/1
-    el #jump-to-newest role=button label="Jump to newest" 338,284 144x24
-      text label="arrow_down" "\u{F147}" 351,288 16x16
-      text "Jump to newest" 371,288 98x16
+    el #jump-to-newest role=button label="Jump to newest" 338,280 144x28
+      text label="arrow_down" "\u{F147}" 351,286 16x16
+      text "Jump to newest" 371,286 98x16

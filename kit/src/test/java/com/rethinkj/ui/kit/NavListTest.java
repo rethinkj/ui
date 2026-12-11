@@ -297,7 +297,7 @@ class NavListTest {
     Script.run("size 240 200 scale 2\nframe\n", virtual, out.resolve("virtual"));
     String virtualDump = virtual.tree().dump();
     assertTrue(
-        StructureTest.line(virtualDump, "label=\"Session 1\"").contains("x44 "), virtualDump);
+        StructureTest.line(virtualDump, "label=\"Session 1\"").contains("x48 "), virtualDump);
   }
 
   @Test

@@ -4347,7 +4347,7 @@ public final class DataGrid {
             0,
             stroke,
             0,
-            style == null ? theme.border().subtle() : theme.border().strong());
+            style == null ? theme.border().row() : theme.border().strong());
     if (b.o.tree != null && !append) {
       Tree.Rows<?> tree = b.o.tree;
       r.level(tree.depth(i) + 1);

@@ -15,11 +15,11 @@ import java.util.function.IntConsumer;
 
 /**
  * Two to five short choices side by side in one rounded track, such as Light, Dark and System, of
- * which the chosen one lies on a raised pill that slides to the next choice. It is a {@link Radio}
+ * which the chosen one lies on a raised thumb that slides to the next choice. It is a {@link Radio}
  * group in another shape: a press on a choice chooses it, the group is one stop for Tab, the arrow
- * keys, Home and End choose, and Space chooses the first while none is. The track is the band's
- * surface with the subtle border, the pill the raised surface with the control's shadow; the
- * chosen text is primary, the others muted until the pointer is over them. Each choice is as wide
+ * keys, Home and End choose, and Space chooses the first while none is. The track has its own surface and
+ * the thumb has the control's shadow. The chosen text is strong, the others muted until the
+ * pointer is over them. Each choice is as wide
  * as its text and {@link Theme.Spacing#l} on both sides. In a tree dump it is {@code
  * role=radiogroup} and each choice {@code role=radio} with its text as the label and {@code
  * checked} or {@code checked=false}.
@@ -31,12 +31,12 @@ public final class Segmented {
   /** How high the control is; its text keeps its size. */
   public enum Size {
     /**
-     * {@link Theme.Sizes#control} high with the pill {@link Theme.Spacing#xs} inside the track, as
+     * {@link Theme.Sizes#control} high with the thumb {@link Theme.Spacing#xs} inside the track, as
      * a button or a text field beside it: the default, for toolbars and forms.
      */
     REGULAR,
     /**
-     * {@link Theme.Sizes#controlLarge} high with the pill {@link Theme.Spacing#s} inside the track,
+     * {@link Theme.Sizes#controlLarge} high with the thumb {@link Theme.Spacing#s} inside the track,
      * for a control that stands on its own, as on a page of settings.
      */
     LARGE
@@ -102,19 +102,19 @@ public final class Segmented {
         .h(height)
         .padding(inset)
         .gap(inset)
-        .radius(height / 2)
-        .fill(theme.surface().band())
+        .radius(theme.radius().medium() + inset)
+        .fill(theme.surface().segmentTrack())
         .border(theme.size().stroke(), theme.border().subtle());
     group.style().width = Len.FIT_CONTENT;
     if (selected >= 0 && selected < choices.size()) {
-      // One pill under the chosen choice, so that it slides to the next; the first child, so that
+      // One thumb under the chosen choice, so that it slides to the next; the first child, so that
       // the choices lie over it and take the presses.
       El thumb = el().key("thumb")
           .follow("choice-" + selected)
           .absolute(0, inset)
-          .radius(height / 2)
-          .fill(theme.surface().raised())
-          .border(theme.size().stroke(), theme.border().subtle())
+          .radius(theme.radius().medium())
+          .fill(theme.surface().segment())
+          .border(theme.size().stroke(), theme.border().segment())
           .motion(theme.motion().move());
       thumb.style().right = Len.px(0);
       thumb.style().bottom = Len.px(inset);
@@ -128,7 +128,8 @@ public final class Segmented {
       int text = !enabled
           ? theme.text().disabled()
           : on ? theme.text().primary() : theme.text().muted();
-      El label = label(choices.get(i)).color(text);
+      El label = label(on ? Label.Variant.STRONG : Label.Variant.NORMAL, choices.get(i))
+          .color(text);
       El choice = row()
           .key("choice-" + i)
           .role("radio")

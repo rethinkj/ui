@@ -2,24 +2,24 @@ el 0,0 360x300
 overlay center modal scrim on 0,0 360x300
   el #dialog role=dialog label="Columns" 63,16 234x268
     el 80,65 200x202
-      el #dialog-content 76,61 214x180 scroll 0,202 thumb-y 282,154.16 6x81.23
-        el 80,-137 200x376
-          text #f0 role=textbox label="Field 0" "" 80,-137 200x24
-          text #f1 role=textbox label="Field 1" "" 80,-105 200x24
-          text #f2 role=textbox label="Field 2" "" 80,-73 200x24
-          text #f3 role=textbox label="Field 3" "" 80,-41 200x24
-          text #f4 role=textbox label="Field 4" "" 80,-9 200x24
-          text #f5 role=textbox label="Field 5" "" 80,23 200x24
-          text #f6 role=textbox label="Field 6" "" 80,55 200x24
-          text #f7 role=textbox label="Field 7" "" 80,87 200x24
-          text #f8 role=textbox label="Field 8" "" 80,119 200x24
-          text #f9 role=textbox label="Field 9" "" 80,151 200x24
-          text #f10 role=textbox label="Field 10" "" 80,183 200x24
-          text #f11 role=textbox label="Field 11" "" 80,215 200x24 focused caret 0
-      el 80,243 200x24
-        el role=button label="Cancel" 158,243 69x24
-          text "Cancel" 171,247 43x16
-        el #ok role=button label="OK" 235,243 45x24
-          text "OK" 248,247 19x16
+      el #dialog-content 76,61 214x176 scroll 0,254 thumb-y 282,162.74 6x69.11
+        el 80,-189 200x424
+          text #f0 role=textbox label="Field 0" "" 80,-189 200x28
+          text #f1 role=textbox label="Field 1" "" 80,-153 200x28
+          text #f2 role=textbox label="Field 2" "" 80,-117 200x28
+          text #f3 role=textbox label="Field 3" "" 80,-81 200x28
+          text #f4 role=textbox label="Field 4" "" 80,-45 200x28
+          text #f5 role=textbox label="Field 5" "" 80,-9 200x28
+          text #f6 role=textbox label="Field 6" "" 80,27 200x28
+          text #f7 role=textbox label="Field 7" "" 80,63 200x28
+          text #f8 role=textbox label="Field 8" "" 80,99 200x28
+          text #f9 role=textbox label="Field 9" "" 80,135 200x28
+          text #f10 role=textbox label="Field 10" "" 80,171 200x28
+          text #f11 role=textbox label="Field 11" "" 80,207 200x28 focused caret 0
+      el 80,239 200x28
+        el role=button label="Cancel" 158,239 69x28
+          text "Cancel" 171,245 43x16
+        el #ok role=button label="OK" 235,239 45x28
+          text "OK" 248,245 19x16
     el 80,33 200x20
       text role=heading label="Columns" "Columns" 80,33 67x20 level=2

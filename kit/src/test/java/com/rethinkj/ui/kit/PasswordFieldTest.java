@@ -79,7 +79,7 @@ class PasswordFieldTest {
     assertEquals("hunter2", app.state().password);
     assertTrue(
         line(app, "#pw")
-            .contains("\"" + DOTS + "\" 16,16 200x24 password focused caret 6" + " anchor 7"),
+            .contains("\"" + DOTS + "\" 16,16 200x28 password focused caret 6" + " anchor 7"),
         line(app, "#pw"));
     assertFalse(app.tree().dump().contains("hunter2"));
 
@@ -90,7 +90,7 @@ class PasswordFieldTest {
     assertEquals("pw", app.focused().key(), "the press left the focus in the field");
     assertTrue(
         line(app, "#pw")
-            .endsWith("\"" + DOTS + "\" 16,16 200x24 password revealed focused caret 6 anchor 7"),
+            .endsWith("\"" + DOTS + "\" 16,16 200x28 password revealed focused caret 6 anchor 7"),
         line(app, "#pw"));
     assertFalse(app.tree().dump().contains("hunter2"), "shown, the dump still sees the mask");
     assertTrue(line(app, "role=button").contains("label=\"Hide password\""));
@@ -102,12 +102,12 @@ class PasswordFieldTest {
     assertEquals("Show password", app.focused().label(), "Tab reached the button, Space hid");
     run(app, "advance 1"); // past the frame's spring
     assertEquals(
-        T.accent().color(),
+        T.accent().edge(),
         find(app, "pw").borderColor(),
         "the field's frame keeps its focused look while its button has the focus");
     app.focus(null);
     run(app, "advance 1");
-    assertEquals(T.border().control(), find(app, "pw").borderColor(), "and loses it after");
+    assertEquals(T.border().input(), find(app, "pw").borderColor(), "and loses it after");
     assertFalse(app.state().revealed);
     assertTrue(line(app, "#pw").contains("password"), line(app, "#pw"));
   }
@@ -130,7 +130,7 @@ class PasswordFieldTest {
     run(readOnly, "press role=button");
     assertTrue(readOnly.state().revealed);
     assertTrue(
-        line(readOnly, "#pw").contains("\"" + DOTS + "\" 16,16 200x24 readonly password revealed"),
+        line(readOnly, "#pw").contains("\"" + DOTS + "\" 16,16 200x28 readonly password revealed"),
         line(readOnly, "#pw"));
 
     Login login = new Login();
@@ -229,7 +229,7 @@ class PasswordFieldTest {
         "toggling Caps Lock keeps caret and selection intact: " + line(app, "#pw"));
     String hintLine = line(app, "role=status");
     assertTrue(
-        hintLine.contains("label=\"Caps Lock is on\"") && hintLine.contains(" 176,20 16x16"),
+        hintLine.contains("label=\"Caps Lock is on\"") && hintLine.contains(" 172,22 16x16"),
         hintLine);
     assertTrue(
         find(app, "pw").padding(Side.RIGHT) > T.size().control(),
@@ -243,7 +243,7 @@ class PasswordFieldTest {
 
     // Down half toggles on; up half alone leaves it on.
     Script.run("key CapsLock down\nframe\nkey CapsLock up\nframe", app, out);
-    assertTrue(line(app, "role=status").contains(" 176,20 16x16"), line(app, "role=status"));
+    assertTrue(line(app, "role=status").contains(" 172,22 16x16"), line(app, "role=status"));
 
     // Focus elsewhere hides the hint while Caps Lock stays on.
     Script.run("focus #user\nframe", app, out);

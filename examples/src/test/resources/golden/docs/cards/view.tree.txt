@@ -1,22 +1,22 @@
 el 0,0 420x360
-  el 12,12 380x97
-    el 29,29 346x35
-      el 29,29 289x35
-        text role=heading "Connection" 29,29 289x17 level=3
-        text "Where the workbench connects at start." 29,48 289x16
-      el role=button label="Edit" 326,35 49x24
-        text "Edit" 339,39 23x16
-    text "postgres://localhost:5432/shop" 29,76 346x16
-  el 12,117 380x180
-    el 13,118 378x40
-      text role=heading "orders" 29,130 44x17 level=3
-      text "1 000 000 rows" 81,130 95x16
-      el 184,138 113x0
-      el role=button label="Run" 305,126 70x24
-        text label="play" "\u{E990}" 318,130 16x16
-        text "Run" 338,130 24x16
-    el 13,158 378x109
-      text "The grid goes here." 25,170 354x16
-    el 13,267 378x29
-      text "23 ms" 29,274 38x16
-      el 79,282 296x0
+  el 12,12 380x100
+    el 29,29 346x38
+      el 29,29 289x38
+        text role=heading "Connection" 29,29 289x19 level=3
+        text "Where the workbench connects at start." 29,52 289x15
+      el role=button label="Edit" 326,34 49x28
+        text "Edit" 339,40 23x16
+    text "postgres://localhost:5432/shop" 29,79 346x16
+  el 12,120 380x180
+    el 13,121 378x44
+      text role=heading "orders" 29,134 49x19 level=3
+      text "1 000 000 rows" 86,135 95x16
+      el 189,143 108x0
+      el role=button label="Run" 305,129 70x28
+        text label="play" "\u{E990}" 318,135 16x16
+        text "Run" 338,135 24x16
+    el 13,165 378x101
+      text "The grid goes here." 25,177 354x16
+    el 13,266 378x33
+      text "23 ms" 29,275 38x16
+      el 79,283 296x0

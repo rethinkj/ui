@@ -1,17 +1,17 @@
 el 0,0 400x160
-  el 12,12 244x74
-    el 12,12 244x24
-      el 12,12 36x24
-        text "Name" 12,16 36x16
-      el 56,12 200x24
-        text #name role=textbox label="Name" "orders_2026" 56,12 200x24
-    el 12,44 244x42
-      el 12,44 36x24
-        text "Tags" 12,48 30x16
-      el 56,44 200x42
-        el #tags role=group label="Tags" 56,44 200x24 invalid value="" error="Give it at least one tag"
-          text #draft role=textbox label="Add tag" "" 59,47 194x18
-        text "Give it at least one tag" 56,70 200x16
-  el 12,94 56x24
-    el role=button label="Save" 12,94 56x24 disabled
-      text "Save" 25,98 30x16
+  el 12,12 244x78
+    el 12,12 244x28
+      el 12,12 36x28
+        text "Name" 12,18 36x16
+      el 56,12 200x28
+        text #name role=textbox label="Name" "orders_2026" 56,12 200x28
+    el 12,48 244x42
+      el 12,48 36x28
+        text "Tags" 12,54 30x16
+      el 56,48 200x42
+        el #tags role=group label="Tags" 56,48 200x24 invalid value="" error="Give it at least one tag"
+          text #draft role=textbox label="Add tag" "" 59,51 194x18
+        text "Give it at least one tag" 56,74 200x16
+  el 12,98 56x28
+    el role=button label="Save" 12,98 56x28 disabled
+      text "Save" 25,104 30x16

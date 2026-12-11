@@ -1,188 +1,188 @@
 el 0,0 520x300
   el 12,12 496x276
-    el 13,13 494x40
-      text role=heading "orders" 29,25 44x17 level=3
-      el 81,33 236x0
-      el role=button label="Revert" 343,21 66x24
-        text "Revert" 356,25 40x16
-      el role=button label="Commit (1)" 417,21 74x24
-        text "Commit (1)" 430,25 66x16
-    el #orders role=grid label="Orders" 13,53 494x234 focused
-      el #content 13,53 494x234
-        el #edit-layer 13,53 494x234
-          el #edit-anchor 13,53 0x0
-        el #header 13,53 494x25
-          el #column-0 role=columnheader label="id" 13,53 79x24 pos=1/4
-            text label="number_symbol" "\u{F57C}" 57,57 16x16
-            text "id" 77,57 11x16
-          el 92,53 1x24
-          el #column-1 role=columnheader label="customer" 93,53 119x24 pos=2/4
-            text label="text_case_title" "\u{ECEC}" 97,57 16x16
-            text "customer" 117,57 58x16
-          el 212,53 1x24
-          el #column-2 role=columnheader label="amount" 213,53 99x24 pos=3/4
-            text label="calculator" "\u{F06B}" 242,57 16x16
-            text "amount" 262,57 46x16
-          el 312,53 1x24
-          el #column-3 role=columnheader label="status" 313,53 99x24 pos=4/4
-            text label="tag" "\u{EC70}" 317,57 16x16
-            text "status" 337,57 38x16
-          el 412,53 1x24
-        el #rows 13,78 494x209 rows 0-11/20 thumb-y 499,80 6x89.26
-          el #row-0 role=row 13,78 494x24 pos=1/20
-            el #cell-0-0 role=gridcell 13,78 79x23 pos=1/4
-              text "1000" 59,82 29x16
-            el 92,78 1x23
-            el #cell-0-1 role=gridcell 93,78 119x23 pos=2/4
-              text "Ada" 97,82 24x16
-            el 212,78 1x23
-            el #cell-0-2 role=gridcell 213,78 99x23 pos=3/4
-              text "0.00" 279,82 29x16
-            el 312,78 1x23
-            el #cell-0-3 role=gridcell 313,78 99x23 pos=4/4
-              text "paid" 317,82 26x16
-            el 412,78 1x23
-          el #row-1 role=row 13,102 494x24 pos=2/20 value="changed"
-            el #cell-1-0 role=gridcell 13,102 79x23 pos=1/4
-              text "1001" 59,106 29x16
-            el 92,102 1x23
-            el #cell-1-1 role=gridcell 93,102 119x23 pos=2/4 value="changed"
-              text "Zoe" 97,106 24x16
-            el 212,102 1x23
-            el #cell-1-2 role=gridcell 213,102 99x23 pos=3/4
-              text "37.13" 272,106 36x16
-            el 312,102 1x23
-            el #cell-1-3 role=gridcell 313,102 99x23 pos=4/4
-              text "pending" 317,106 50x16
-            el 412,102 1x23
-            el #mark 13,102 2x23
-          el #row-2 role=row 13,126 494x24 pos=3/20
-            el #cell-2-0 role=gridcell 13,126 79x23 pos=1/4
-              text "1002" 59,130 29x16
-            el 92,126 1x23
-            el #cell-2-1 role=gridcell 93,126 119x23 selected current pos=2/4
-              text "Chen" 97,130 33x16
-            el 212,126 1x23
-            el #cell-2-2 role=gridcell 213,126 99x23 pos=3/4
-              text "74.26" 272,130 36x16
-            el 312,126 1x23
-            el #cell-2-3 role=gridcell 313,126 99x23 pos=4/4
-              text "shipped" 317,130 49x16
-            el 412,126 1x23
-          el #row-3 role=row 13,150 494x24 pos=4/20
-            el #cell-3-0 role=gridcell 13,150 79x23 pos=1/4
-              text "1003" 59,154 29x16
-            el 92,150 1x23
-            el #cell-3-1 role=gridcell 93,150 119x23 pos=2/4
-              text "Dagny" 97,154 39x16
-            el 212,150 1x23
-            el #cell-3-2 role=gridcell 213,150 99x23 pos=3/4
-              text "111.39" 265,154 43x16
-            el 312,150 1x23
-            el #cell-3-3 role=gridcell 313,150 99x23 pos=4/4
-              text "refunded" 317,154 56x16
-            el 412,150 1x23
-          el #row-4 role=row 13,174 494x24 pos=5/20
-            el #cell-4-0 role=gridcell 13,174 79x23 pos=1/4
-              text "1004" 59,178 29x16
-            el 92,174 1x23
-            el #cell-4-1 role=gridcell 93,174 119x23 pos=2/4
-              text "Emeka" 97,178 41x16
-            el 212,174 1x23
-            el #cell-4-2 role=gridcell 213,174 99x23 pos=3/4
-              text "148.52" 265,178 43x16
-            el 312,174 1x23
-            el #cell-4-3 role=gridcell 313,174 99x23 pos=4/4
-              text "paid" 317,178 26x16
-            el 412,174 1x23
-          el #row-5 role=row 13,198 494x24 pos=6/20
-            el #cell-5-0 role=gridcell 13,198 79x23 pos=1/4
-              text "1005" 59,202 29x16
-            el 92,198 1x23
-            el #cell-5-1 role=gridcell 93,198 119x23 pos=2/4
-              text "Farah" 97,202 34x16
-            el 212,198 1x23
-            el #cell-5-2 role=gridcell 213,198 99x23 pos=3/4
-              text "185.65" 265,202 43x16
-            el 312,198 1x23
-            el #cell-5-3 role=gridcell 313,198 99x23 pos=4/4
-              text "pending" 317,202 50x16
-            el 412,198 1x23
-          el #row-6 role=row 13,222 494x24 pos=7/20
-            el #cell-6-0 role=gridcell 13,222 79x23 pos=1/4
-              text "1006" 59,226 29x16
-            el 92,222 1x23
-            el #cell-6-1 role=gridcell 93,222 119x23 pos=2/4
-              text "Gus" 97,226 24x16
-            el 212,222 1x23
-            el #cell-6-2 role=gridcell 213,222 99x23 pos=3/4
-              text "222.78" 265,226 43x16
-            el 312,222 1x23
-            el #cell-6-3 role=gridcell 313,222 99x23 pos=4/4
-              text "shipped" 317,226 49x16
-            el 412,222 1x23
-          el #row-7 role=row 13,246 494x24 pos=8/20
-            el #cell-7-0 role=gridcell 13,246 79x23 pos=1/4
-              text "1007" 59,250 29x16
-            el 92,246 1x23
-            el #cell-7-1 role=gridcell 93,246 119x23 pos=2/4
-              text "Ada" 97,250 24x16
-            el 212,246 1x23
-            el #cell-7-2 role=gridcell 213,246 99x23 pos=3/4
-              text "259.91" 265,250 43x16
-            el 312,246 1x23
-            el #cell-7-3 role=gridcell 313,246 99x23 pos=4/4
-              text "refunded" 317,250 56x16
-            el 412,246 1x23
-          el #row-8 role=row 13,270 494x24 pos=9/20
-            el #cell-8-0 role=gridcell 13,270 79x23 pos=1/4
-              text "1008" 59,274 29x16
-            el 92,270 1x23
-            el #cell-8-1 role=gridcell 93,270 119x23 pos=2/4
-              text "Brendan" 97,274 52x16
-            el 212,270 1x23
-            el #cell-8-2 role=gridcell 213,270 99x23 pos=3/4
-              text "296.04" 265,274 43x16
-            el 312,270 1x23
-            el #cell-8-3 role=gridcell 313,270 99x23 pos=4/4
-              text "paid" 317,274 26x16
-            el 412,270 1x23
-          el #row-9 role=row 13,294 494x24 pos=10/20
-            el #cell-9-0 role=gridcell 13,294 79x23 pos=1/4
-              text "1009" 59,298 29x16
-            el 92,294 1x23
-            el #cell-9-1 role=gridcell 93,294 119x23 pos=2/4
-              text "Chen" 97,298 33x16
-            el 212,294 1x23
-            el #cell-9-2 role=gridcell 213,294 99x23 pos=3/4
-              text "333.17" 265,298 43x16
-            el 312,294 1x23
-            el #cell-9-3 role=gridcell 313,294 99x23 pos=4/4
-              text "pending" 317,298 50x16
-            el 412,294 1x23
-          el #row-10 role=row 13,318 494x24 pos=11/20
-            el #cell-10-0 role=gridcell 13,318 79x23 pos=1/4
-              text "1010" 59,322 29x16
-            el 92,318 1x23
-            el #cell-10-1 role=gridcell 93,318 119x23 pos=2/4
-              text "Dagny" 97,322 39x16
-            el 212,318 1x23
-            el #cell-10-2 role=gridcell 213,318 99x23 pos=3/4
-              text "370.30" 265,322 43x16
-            el 312,318 1x23
-            el #cell-10-3 role=gridcell 313,318 99x23 pos=4/4
-              text "shipped" 317,322 49x16
-            el 412,318 1x23
-          el #row-11 role=row 13,342 494x24 pos=12/20
-            el #cell-11-0 role=gridcell 13,342 79x23 pos=1/4
-              text "1011" 59,346 29x16
-            el 92,342 1x23
-            el #cell-11-1 role=gridcell 93,342 119x23 pos=2/4
-              text "Emeka" 97,346 41x16
-            el 212,342 1x23
-            el #cell-11-2 role=gridcell 213,342 99x23 pos=3/4
-              text "407.43" 265,346 43x16
-            el 312,342 1x23
-            el #cell-11-3 role=gridcell 313,342 99x23 pos=4/4
-              text "refunded" 317,346 56x16
-            el 412,342 1x23
+    el 13,13 494x44
+      text role=heading "orders" 29,26 49x19 level=3
+      el 86,35 231x0
+      el role=button label="Revert" 343,21 66x28
+        text "Revert" 356,27 40x16
+      el role=button label="Commit (1)" 417,21 74x28
+        text "Commit (1)" 430,27 66x16
+    el #orders role=grid label="Orders" 13,57 494x230 focused
+      el #content 13,57 494x230
+        el #edit-layer 13,57 494x230
+          el #edit-anchor 13,57 0x0
+        el #header 13,57 494x25
+          el #column-0 role=columnheader label="id" 13,57 79x24 pos=1/4
+            text label="number_symbol" "\u{F57C}" 57,61 16x16
+            text "id" 77,61 11x16
+          el 92,57 1x24
+          el #column-1 role=columnheader label="customer" 93,57 119x24 pos=2/4
+            text label="text_case_title" "\u{ECEC}" 97,61 16x16
+            text "customer" 117,61 58x16
+          el 212,57 1x24
+          el #column-2 role=columnheader label="amount" 213,57 99x24 pos=3/4
+            text label="calculator" "\u{F06B}" 242,61 16x16
+            text "amount" 262,61 46x16
+          el 312,57 1x24
+          el #column-3 role=columnheader label="status" 313,57 99x24 pos=4/4
+            text label="tag" "\u{EC70}" 317,61 16x16
+            text "status" 337,61 38x16
+          el 412,57 1x24
+        el #rows 13,82 494x205 rows 0-11/20 thumb-y 499,84 6x85.84
+          el #row-0 role=row 13,82 494x24 pos=1/20
+            el #cell-0-0 role=gridcell 13,82 79x23 pos=1/4
+              text "1000" 59,86 29x16
+            el 92,82 1x23
+            el #cell-0-1 role=gridcell 93,82 119x23 pos=2/4
+              text "Ada" 97,86 24x16
+            el 212,82 1x23
+            el #cell-0-2 role=gridcell 213,82 99x23 pos=3/4
+              text "0.00" 279,86 29x16
+            el 312,82 1x23
+            el #cell-0-3 role=gridcell 313,82 99x23 pos=4/4
+              text "paid" 317,86 26x16
+            el 412,82 1x23
+          el #row-1 role=row 13,106 494x24 pos=2/20 value="changed"
+            el #cell-1-0 role=gridcell 13,106 79x23 pos=1/4
+              text "1001" 59,110 29x16
+            el 92,106 1x23
+            el #cell-1-1 role=gridcell 93,106 119x23 pos=2/4 value="changed"
+              text "Zoe" 97,110 24x16
+            el 212,106 1x23
+            el #cell-1-2 role=gridcell 213,106 99x23 pos=3/4
+              text "37.13" 272,110 36x16
+            el 312,106 1x23
+            el #cell-1-3 role=gridcell 313,106 99x23 pos=4/4
+              text "pending" 317,110 50x16
+            el 412,106 1x23
+            el #mark 13,106 2x23
+          el #row-2 role=row 13,130 494x24 pos=3/20
+            el #cell-2-0 role=gridcell 13,130 79x23 pos=1/4
+              text "1002" 59,134 29x16
+            el 92,130 1x23
+            el #cell-2-1 role=gridcell 93,130 119x23 selected current pos=2/4
+              text "Chen" 97,134 33x16
+            el 212,130 1x23
+            el #cell-2-2 role=gridcell 213,130 99x23 pos=3/4
+              text "74.26" 272,134 36x16
+            el 312,130 1x23
+            el #cell-2-3 role=gridcell 313,130 99x23 pos=4/4
+              text "shipped" 317,134 49x16
+            el 412,130 1x23
+          el #row-3 role=row 13,154 494x24 pos=4/20
+            el #cell-3-0 role=gridcell 13,154 79x23 pos=1/4
+              text "1003" 59,158 29x16
+            el 92,154 1x23
+            el #cell-3-1 role=gridcell 93,154 119x23 pos=2/4
+              text "Dagny" 97,158 39x16
+            el 212,154 1x23
+            el #cell-3-2 role=gridcell 213,154 99x23 pos=3/4
+              text "111.39" 265,158 43x16
+            el 312,154 1x23
+            el #cell-3-3 role=gridcell 313,154 99x23 pos=4/4
+              text "refunded" 317,158 56x16
+            el 412,154 1x23
+          el #row-4 role=row 13,178 494x24 pos=5/20
+            el #cell-4-0 role=gridcell 13,178 79x23 pos=1/4
+              text "1004" 59,182 29x16
+            el 92,178 1x23
+            el #cell-4-1 role=gridcell 93,178 119x23 pos=2/4
+              text "Emeka" 97,182 41x16
+            el 212,178 1x23
+            el #cell-4-2 role=gridcell 213,178 99x23 pos=3/4
+              text "148.52" 265,182 43x16
+            el 312,178 1x23
+            el #cell-4-3 role=gridcell 313,178 99x23 pos=4/4
+              text "paid" 317,182 26x16
+            el 412,178 1x23
+          el #row-5 role=row 13,202 494x24 pos=6/20
+            el #cell-5-0 role=gridcell 13,202 79x23 pos=1/4
+              text "1005" 59,206 29x16
+            el 92,202 1x23
+            el #cell-5-1 role=gridcell 93,202 119x23 pos=2/4
+              text "Farah" 97,206 34x16
+            el 212,202 1x23
+            el #cell-5-2 role=gridcell 213,202 99x23 pos=3/4
+              text "185.65" 265,206 43x16
+            el 312,202 1x23
+            el #cell-5-3 role=gridcell 313,202 99x23 pos=4/4
+              text "pending" 317,206 50x16
+            el 412,202 1x23
+          el #row-6 role=row 13,226 494x24 pos=7/20
+            el #cell-6-0 role=gridcell 13,226 79x23 pos=1/4
+              text "1006" 59,230 29x16
+            el 92,226 1x23
+            el #cell-6-1 role=gridcell 93,226 119x23 pos=2/4
+              text "Gus" 97,230 24x16
+            el 212,226 1x23
+            el #cell-6-2 role=gridcell 213,226 99x23 pos=3/4
+              text "222.78" 265,230 43x16
+            el 312,226 1x23
+            el #cell-6-3 role=gridcell 313,226 99x23 pos=4/4
+              text "shipped" 317,230 49x16
+            el 412,226 1x23
+          el #row-7 role=row 13,250 494x24 pos=8/20
+            el #cell-7-0 role=gridcell 13,250 79x23 pos=1/4
+              text "1007" 59,254 29x16
+            el 92,250 1x23
+            el #cell-7-1 role=gridcell 93,250 119x23 pos=2/4
+              text "Ada" 97,254 24x16
+            el 212,250 1x23
+            el #cell-7-2 role=gridcell 213,250 99x23 pos=3/4
+              text "259.91" 265,254 43x16
+            el 312,250 1x23
+            el #cell-7-3 role=gridcell 313,250 99x23 pos=4/4
+              text "refunded" 317,254 56x16
+            el 412,250 1x23
+          el #row-8 role=row 13,274 494x24 pos=9/20
+            el #cell-8-0 role=gridcell 13,274 79x23 pos=1/4
+              text "1008" 59,278 29x16
+            el 92,274 1x23
+            el #cell-8-1 role=gridcell 93,274 119x23 pos=2/4
+              text "Brendan" 97,278 52x16
+            el 212,274 1x23
+            el #cell-8-2 role=gridcell 213,274 99x23 pos=3/4
+              text "296.04" 265,278 43x16
+            el 312,274 1x23
+            el #cell-8-3 role=gridcell 313,274 99x23 pos=4/4
+              text "paid" 317,278 26x16
+            el 412,274 1x23
+          el #row-9 role=row 13,298 494x24 pos=10/20
+            el #cell-9-0 role=gridcell 13,298 79x23 pos=1/4
+              text "1009" 59,302 29x16
+            el 92,298 1x23
+            el #cell-9-1 role=gridcell 93,298 119x23 pos=2/4
+              text "Chen" 97,302 33x16
+            el 212,298 1x23
+            el #cell-9-2 role=gridcell 213,298 99x23 pos=3/4
+              text "333.17" 265,302 43x16
+            el 312,298 1x23
+            el #cell-9-3 role=gridcell 313,298 99x23 pos=4/4
+              text "pending" 317,302 50x16
+            el 412,298 1x23
+          el #row-10 role=row 13,322 494x24 pos=11/20
+            el #cell-10-0 role=gridcell 13,322 79x23 pos=1/4
+              text "1010" 59,326 29x16
+            el 92,322 1x23
+            el #cell-10-1 role=gridcell 93,322 119x23 pos=2/4
+              text "Dagny" 97,326 39x16
+            el 212,322 1x23
+            el #cell-10-2 role=gridcell 213,322 99x23 pos=3/4
+              text "370.30" 265,326 43x16
+            el 312,322 1x23
+            el #cell-10-3 role=gridcell 313,322 99x23 pos=4/4
+              text "shipped" 317,326 49x16
+            el 412,322 1x23
+          el #row-11 role=row 13,346 494x24 pos=12/20
+            el #cell-11-0 role=gridcell 13,346 79x23 pos=1/4
+              text "1011" 59,350 29x16
+            el 92,346 1x23
+            el #cell-11-1 role=gridcell 93,346 119x23 pos=2/4
+              text "Emeka" 97,350 41x16
+            el 212,346 1x23
+            el #cell-11-2 role=gridcell 213,346 99x23 pos=3/4
+              text "407.43" 265,350 43x16
+            el 312,346 1x23
+            el #cell-11-3 role=gridcell 313,346 99x23 pos=4/4
+              text "refunded" 317,350 56x16
+            el 412,346 1x23

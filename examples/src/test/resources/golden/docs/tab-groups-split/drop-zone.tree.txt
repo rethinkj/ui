@@ -1,34 +1,34 @@
 el 0,0 540x240
   el 8,8 524x224
-    el #bar 9,9 522x33
-      el 9,9 522x33
-      el #tablist role=tablist 13,13 296x29
-        el #tab-0 role=tab label="Groceries" 13,13 114x29 selected
-          text label="document" "\u{E4D7}" 22,20 16x16
-          text "Groceries" 42,20 60x16
-          el 102,14 24x28
-            el #close-0 role=button label="Close Groceries" 106,20 16x16
-              text label="dismiss" "\u{F367}" 108,22 12x12
-          el #indicator 19,13 102x2
-        el #tab-1 role=tab label="Ideas" 129,13 87x29 grabbed hovered
-          text label="document" "\u{E4D7}" 138,20 16x16
-          text "Ideas" 158,20 33x16
-          el 191,14 24x28
-            el #close-1 role=button label="Close Ideas" 195,20 16x16
-              text label="dismiss" "\u{F367}" 197,22 12x12
-        el #tab-2 role=tab label="Todos" 218,13 91x29
-          text label="document" "\u{E4D7}" 227,20 16x16
-          text "Todos" 247,20 37x16
-          el 284,14 24x28
-            el #close-2 role=button label="Close Todos" 288,20 16x16
-              text label="dismiss" "\u{F367}" 290,22 12x12
-      el 313,18 20x20
-        el #add role=button label="New tab" 313,18 20x20
-          text label="add" "\u{F108}" 315,20 16x16
-      el #room 333,28 24x0
-    el #panel role=tabpanel label="Groceries" 9,42 522x189
-      el #content-0 9,42 522x189
-        el 9,42 522x189
-          text "Milk, bread" 21,54 498x16
-      el #drop 9,42 522x189
-        el #zone 270,44 259x185 value="right"
+    el #bar 9,9 522x37
+      el 9,9 522x37
+      el #tablist role=tablist 13,13 296x33
+        el #tab-0 role=tab label="Groceries" 13,13 114x33 selected
+          text label="document" "\u{E4D7}" 22,22 16x16
+          text "Groceries" 42,22 60x16
+          el 102,14 24x32
+            el #close-0 role=button label="Close Groceries" 106,22 16x16
+              text label="dismiss" "\u{F367}" 108,24 12x12
+          el #indicator 20,13 100x2
+        el #tab-1 role=tab label="Ideas" 129,13 87x33 grabbed hovered
+          text label="document" "\u{E4D7}" 138,22 16x16
+          text "Ideas" 158,22 33x16
+          el 191,14 24x32
+            el #close-1 role=button label="Close Ideas" 195,22 16x16
+              text label="dismiss" "\u{F367}" 197,24 12x12
+        el #tab-2 role=tab label="Todos" 218,13 91x33
+          text label="document" "\u{E4D7}" 227,22 16x16
+          text "Todos" 247,22 37x16
+          el 284,14 24x32
+            el #close-2 role=button label="Close Todos" 288,22 16x16
+              text label="dismiss" "\u{F367}" 290,24 12x12
+      el 313,20 20x20
+        el #add role=button label="New tab" 313,20 20x20
+          text label="add" "\u{F108}" 315,22 16x16
+      el #room 333,30 24x0
+    el #panel role=tabpanel label="Groceries" 9,46 522x185
+      el #content-0 9,46 522x185
+        el 9,46 522x185
+          text "Milk, bread" 21,58 498x16
+      el #drop 9,46 522x185
+        el #zone 270,48 259x181 value="right"

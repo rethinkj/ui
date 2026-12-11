@@ -1,14 +1,14 @@
 el 0,0 420x220
   text "orders" 12,12 40x16
 overlay center modal scrim on 0,0 420x220
-  el #dialog role=dialog label="Drop table" 27,52 366x117
-    el 44,100 332x52
-      el #dialog-content 40,96 346x30
-        text "Drop \"orders\" and all its rows? This cannot be undone." 44,100 332x16
-      el 44,128 332x24
-        el #cancel role=button label="Cancel" 244,128 69x24 focused
+  el #dialog role=dialog label="Drop table" 27,50 366x121
+    el 44,98 332x56
+      el #dialog-content 40,94 346x30
+        text "Drop \"orders\" and all its rows? This cannot be undone." 44,98 332x16
+      el 44,126 332x28
+        el #cancel role=button label="Cancel" 244,126 69x28 focused
           text "Cancel" 257,132 43x16
-        el #ok role=button label="Drop" 321,128 55x24
+        el #ok role=button label="Drop" 321,126 55x28
           text "Drop" 334,132 29x16
-    el 44,69 332x19
-      text role=heading label="Drop table" "Drop table" 44,69 78x19 level=2
+    el 44,67 332x19
+      text role=heading label="Drop table" "Drop table" 44,67 78x19 level=2

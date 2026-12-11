@@ -1,37 +1,37 @@
 el 0,0 360x260
-  el 12,12 336x24
-    el #encoding role=combobox label="UTF-8" 12,12 140x24 expanded=false
-      text "UTF-8" 21,16 102x16
-      text label="chevron_down" "\u{F2A2}" 127,16 16x16
-    el #database role=combobox label="shop" 160,12 180x24 expanded
-      text role=textbox label="shop" "ot" 160,12 180x24 focused caret 2
-      el role=button label="Close" 311,12 29x24
-        text label="chevron_down" "\u{F2A2}" 315,16 16x16
-  el #host role=combobox label="" 12,44 240x24 expanded=false
-    text #field-0 role=textbox "" 12,44 240x24
-    el role=button label="Open" 223,44 29x24
-      text label="chevron_down" "\u{F2A2}" 227,48 16x16
-  text #status "shop on no host" 12,76 336x16
-overlay bottom stretch gap 4 on #database role=combobox label="shop" 160,12 180x24
-  el #choices 160,40 180x130
-    el #options role=listbox label="shop" 165,45 170x120 rows 0-4/5
-      el #option-0 role=option label="orders_total" 165,45 170x24 selected pos=1/5
-        el 165,45 170x24
-          el 173,57 16x0
-          text "orders_total" 197,49 130x16
-      el #option-1 role=option label="customer_notes" 165,69 170x24 pos=2/5
-        el 165,69 170x24
-          el 173,81 16x0
-          text "customer_notes" 197,73 130x16
-      el #option-2 role=option label="postgres" 165,93 170x24 pos=3/5
-        el 165,93 170x24
-          el 173,105 16x0
-          text "postgres" 197,97 130x16
-      el #option-3 role=option label="reporting" 165,117 170x24 pos=4/5
-        el 165,117 170x24
-          el 173,129 16x0
-          text "reporting" 197,121 130x16
-      el #option-4 role=option label="customer_events" 165,141 170x24 pos=5/5
-        el 165,141 170x24
-          el 173,153 16x0
-          text "customer_events" 197,145 130x16
+  el 12,12 336x28
+    el #encoding role=combobox label="UTF-8" 12,12 140x28 expanded=false
+      text "UTF-8" 21,18 102x16
+      text label="chevron_down" "\u{F2A2}" 127,18 16x16
+    el #database role=combobox label="shop" 160,12 180x28 expanded
+      text role=textbox label="shop" "ot" 160,12 180x28 focused caret 2
+      el role=button label="Close" 311,12 29x28
+        text label="chevron_down" "\u{F2A2}" 315,18 16x16
+  el #host role=combobox label="" 12,48 240x28 expanded=false
+    text #field-0 role=textbox "" 12,48 240x28
+    el role=button label="Open" 223,48 29x28
+      text label="chevron_down" "\u{F2A2}" 227,54 16x16
+  text #status "shop on no host" 12,84 336x16
+overlay bottom stretch gap 4 on #database role=combobox label="shop" 160,12 180x28
+  el #choices 160,44 180x150
+    el #options role=listbox label="shop" 165,49 170x140 rows 0-4/5
+      el #option-0 role=option label="orders_total" 165,49 170x28 selected pos=1/5
+        el 165,49 170x28
+          el 173,63 16x0
+          text "orders_total" 197,55 130x16
+      el #option-1 role=option label="customer_notes" 165,77 170x28 pos=2/5
+        el 165,77 170x28
+          el 173,91 16x0
+          text "customer_notes" 197,83 130x16
+      el #option-2 role=option label="postgres" 165,105 170x28 pos=3/5
+        el 165,105 170x28
+          el 173,119 16x0
+          text "postgres" 197,111 130x16
+      el #option-3 role=option label="reporting" 165,133 170x28 pos=4/5
+        el 165,133 170x28
+          el 173,147 16x0
+          text "reporting" 197,139 130x16
+      el #option-4 role=option label="customer_events" 165,161 170x28 pos=5/5
+        el 165,161 170x28
+          el 173,175 16x0
+          text "customer_events" 197,167 130x16

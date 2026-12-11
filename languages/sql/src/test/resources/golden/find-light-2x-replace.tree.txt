@@ -1,104 +1,104 @@
 el 0,0 560x260
-  text #query role=textbox "-- Orders of the north region\nSELECT o.id, c.\"name\", o.total * 1.19 AS gross\nFROM orders o\nJOIN cust" … "AS $$\n  SELECT n * 1.19\n$$ LANGUAGE sql;" length 424 12,12 536x194 lines 1-11/16 underline 161-163 thumb-y 539,46.43 6x110.86
+  text #query role=textbox "-- Orders of the north region\nSELECT o.id, c.\"name\", o.total * 1.19 AS gross\nFROM orders o\nJOIN cust" … "AS $$\n  SELECT n * 1.19\n$$ LANGUAGE sql;" length 424 12,12 536x194 lines 1-11/16 underline 161-163 scroll 0,-1 thumb-y 539,49.59 6x108.23
     el #rail 13,13 64x192
     el #gutter 13,17 63x176
-      el #line-0 13,17 63x16
-        el 19,25 12x0
-        text "1" 35,17 15x16
-        el 54,25 2x0
-        el 60,25 12x0
-      el #line-1 13,33 63x16
-        el 19,41 12x0
-        text "2" 35,33 15x16
-        el 54,41 2x0
-        el 60,41 12x0
-      el #line-2 13,49 63x16
-        el 19,57 12x0
-        text "3" 35,49 15x16
-        el 54,57 2x0
-        el 60,57 12x0
-      el #line-3 13,65 63x16
-        el 19,73 12x0
-        text "4" 35,65 15x16
-        el 54,73 2x0
-        el 60,73 12x0
-      el #line-4 13,81 63x16
-        el 19,89 12x0
-        text "5" 35,81 15x16
-        el 54,89 2x0
-        el 60,89 12x0
-      el #line-5 13,97 63x16
-        el 19,105 12x0
-        text "6" 35,97 15x16
-        el 54,105 2x0
-        el 60,105 12x0
-      el #line-6 13,113 63x16
-        el 19,121 12x0
-        text "7" 35,113 15x16
-        el 54,121 2x0
-        el 60,121 12x0
-      el #line-7 13,129 63x16
-        el 19,137 12x0
-        text "8" 35,129 15x16
-        el 54,137 2x0
-        el 60,137 12x0
-      el #line-8 13,145 63x16
-        el 19,153 12x0
-        text "9" 35,145 15x16
-        el 54,153 2x0
-        el 60,153 12x0
-      el #line-9 13,161 63x16
-        el 19,169 12x0
-        text "10" 35,161 15x16
-        el 54,169 2x0
-        el 60,169 12x0
-      el #line-10 13,177 63x16
-        el 19,185 12x0
-        text "11" 35,177 15x16
-        el 54,185 2x0
-        el 60,185 12x0
-      el #line-11 13,193 63x16
-        el 19,201 12x0
-        text "12" 35,193 15x16
-        el 54,201 2x0
-        el 60,201 12x0
-      el #line-12 13,209 63x16
-        el 19,217 12x0
-        text "13" 35,209 15x16
-        el 54,217 2x0
-        el 60,217 12x0
-      el #line-13 13,225 63x16
-        el 19,233 12x0
-        text "14" 35,225 15x16
-        el 54,233 2x0
-        el 60,233 12x0
-overlay top end gap -58 on #query role=textbox 12,12 536x194
-  el #find role=search label="Find" 127,14 411x56
-    el 127,14 411x56
-      el 130,17 405x24
-        el #toggle-replace role=button label="Toggle replace" 130,17 24x24
-          text label="chevron_down" "\u{F2A2}" 134,21 16x16
-        el 156,17 200x24
-          text #find-field role=textbox label="Find" "o." 156,17 200x24
-          el 294,19 60x20
-            el #match-case role=button label="Match case" 294,19 20x20 checked=false
-              text label="text_case_title" "\u{ECEC}" 296,21 16x16
-            el #whole-word role=button label="Whole word" 314,19 20x20 checked=false
-              text label="text_whole_word" "\u{F03A4}" 316,21 16x16
-            el #regex role=button label="Regular expression" 334,19 20x20 checked=false
-              text label="text_period_asterisk" "\u{ED4A}" 336,21 16x16
-        text #count "4 of 7" 364,22 48x14
-        el #in-selection role=button label="Find in selection" 414,17 24x24 disabled checked=false
-          text label="select_all_on" "\u{F04B9}" 418,21 16x16
-        el #previous role=button label="Previous match" 440,17 24x24
-          text label="arrow_up" "\u{F1B4}" 444,21 16x16
-        el #next role=button label="Next match" 466,17 24x24
-          text label="arrow_down" "\u{F147}" 470,21 16x16
-        el #close role=button label="Close" 492,17 24x24
-          text label="dismiss" "\u{F368}" 496,21 16x16
-      el 130,43 405x24
-        text #replace role=textbox label="Replace" "ord." 156,43 200x24 focused caret 4
-        el #replace-one role=button label="Replace" 364,43 76x24
-          text "Replace" 377,47 50x16
-        el #replace-all role=button label="Replace all" 442,43 93x24
-          text "Replace all" 455,47 67x16
+      el #line-0 13,18 63x16
+        el 19,26 12x0
+        text "1" 35,18 15x16
+        el 54,26 2x0
+        el 60,26 12x0
+      el #line-1 13,34 63x16
+        el 19,42 12x0
+        text "2" 35,34 15x16
+        el 54,42 2x0
+        el 60,42 12x0
+      el #line-2 13,50 63x16
+        el 19,58 12x0
+        text "3" 35,50 15x16
+        el 54,58 2x0
+        el 60,58 12x0
+      el #line-3 13,66 63x16
+        el 19,74 12x0
+        text "4" 35,66 15x16
+        el 54,74 2x0
+        el 60,74 12x0
+      el #line-4 13,82 63x16
+        el 19,90 12x0
+        text "5" 35,82 15x16
+        el 54,90 2x0
+        el 60,90 12x0
+      el #line-5 13,98 63x16
+        el 19,106 12x0
+        text "6" 35,98 15x16
+        el 54,106 2x0
+        el 60,106 12x0
+      el #line-6 13,114 63x16
+        el 19,122 12x0
+        text "7" 35,114 15x16
+        el 54,122 2x0
+        el 60,122 12x0
+      el #line-7 13,130 63x16
+        el 19,138 12x0
+        text "8" 35,130 15x16
+        el 54,138 2x0
+        el 60,138 12x0
+      el #line-8 13,146 63x16
+        el 19,154 12x0
+        text "9" 35,146 15x16
+        el 54,154 2x0
+        el 60,154 12x0
+      el #line-9 13,162 63x16
+        el 19,170 12x0
+        text "10" 35,162 15x16
+        el 54,170 2x0
+        el 60,170 12x0
+      el #line-10 13,178 63x16
+        el 19,186 12x0
+        text "11" 35,178 15x16
+        el 54,186 2x0
+        el 60,186 12x0
+      el #line-11 13,194 63x16
+        el 19,202 12x0
+        text "12" 35,194 15x16
+        el 54,202 2x0
+        el 60,202 12x0
+      el #line-12 13,210 63x16
+        el 19,218 12x0
+        text "13" 35,210 15x16
+        el 54,218 2x0
+        el 60,218 12x0
+      el #line-13 13,226 63x16
+        el 19,234 12x0
+        text "14" 35,226 15x16
+        el 54,234 2x0
+        el 60,234 12x0
+overlay top end gap -66 on #query role=textbox 12,12 536x194
+  el #find role=search label="Find" 118,14 420x64
+    el 118,14 420x64
+      el 121,17 414x28
+        el #toggle-replace role=button label="Toggle replace" 121,17 28x28
+          text label="chevron_down" "\u{F2A2}" 127,23 16x16
+        el 151,17 200x28
+          text #find-field role=textbox label="Find" "o." 151,17 200x28
+          el 277,19 72x24
+            el #match-case role=button label="Match case" 277,19 24x24 checked=false
+              text label="text_case_title" "\u{ECEC}" 281,23 16x16
+            el #whole-word role=button label="Whole word" 301,19 24x24 checked=false
+              text label="text_whole_word" "\u{F03A4}" 305,23 16x16
+            el #regex role=button label="Regular expression" 325,19 24x24 checked=false
+              text label="text_period_asterisk" "\u{ED4A}" 329,23 16x16
+        text #count "4 of 7" 359,24 56x14
+        el #in-selection role=button label="Find in selection" 417,17 28x28 disabled checked=false
+          text label="select_all_on" "\u{F04B9}" 423,23 16x16
+        el #previous role=button label="Previous match" 447,17 28x28
+          text label="arrow_up" "\u{F1B4}" 453,23 16x16
+        el #next role=button label="Next match" 477,17 28x28
+          text label="arrow_down" "\u{F147}" 483,23 16x16
+        el #close role=button label="Close" 507,17 28x28
+          text label="dismiss" "\u{F368}" 513,23 16x16
+      el 121,47 414x28
+        text #replace role=textbox label="Replace" "ord." 151,47 200x28 focused caret 4
+        el #replace-one role=button label="Replace" 359,47 76x28
+          text "Replace" 372,53 50x16
+        el #replace-all role=button label="Replace all" 437,47 93x28
+          text "Replace all" 450,53 67x16

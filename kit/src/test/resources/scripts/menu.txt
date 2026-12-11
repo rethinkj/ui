@@ -30,7 +30,7 @@ frame
 advance 0.25                    # past the theme's fade
 frame
 
-press 100,200                   # outside both, on the list: they close, and that is all
+press 300,207                   # outside both, on the list: they close, and that is all
 frame
 advance 0.25                    # past the theme's fade
 frame

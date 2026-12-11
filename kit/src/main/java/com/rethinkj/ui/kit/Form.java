@@ -59,10 +59,10 @@ import java.util.Objects;
  * <p>The label column is one for the whole form, as wide as the widest label in any group, so the
  * controls of all groups start at one x; forms in separate cards share one by {@link #labelWidth}.
  * A {@link Group} is {@code role=group} with its title as its label, its heading in {@link
- * Theme.Type#strong} at {@code level=4} with an optional muted description, {@link
+ * Theme.Type#group} at {@code level=4} with an optional muted description, {@link
  * Theme.Spacing#m} above its fields; a group with a null title has neither heading nor label, for
- * parts of a form that need no name. Groups lie two steps of spacing further apart than fields
- * ({@code xl} beside, {@code xxl} above), with a {@link Divider} in the middle where a group is
+ * parts of a form that need no name. Groups lie {@link Theme.Spacing#xxl} apart, with
+ * that much space on either side of a {@link Divider} where a group is
  * {@link Group#divided}. In a {@link Row} each field keeps its label, help, error and marker:
  * beside, the first label stands in the column and each further one before its control; above,
  * each above its control. Each field is as wide as its control, or takes the room left with
@@ -233,8 +233,7 @@ public final class Form {
     float column = (float) Math.ceil(Math.max(labelWidth, column(theme, present)));
     boolean beside = labels == Labels.BESIDE;
     float gap = beside ? theme.space().m() : theme.space().l();
-    // Groups lie two steps of spacing further apart than fields.
-    float apart = beside ? theme.space().xl() : theme.space().xxl();
+    float apart = theme.space().xxl();
     El form = col().gap(gap);
     Entry before = null;
     for (Entry entry : present) {
@@ -317,7 +316,19 @@ public final class Form {
   private static El group(Theme theme, Labels labels, float column, float gap, Group group) {
     El head = col().gap(theme.space().xs());
     if (group.title() != null) {
-      head.child(label(Label.Variant.STRONG, group.title()).role("heading").level(group.level()));
+      Theme.TextStyle style = theme.type().group();
+      El title = label(group.title())
+          .font(style.font().get())
+          .fontSize(style.size())
+          .role("heading")
+          .level(group.level())
+          .wrapText();
+      head.child(El.row()
+          .align(Style.Align.CENTER)
+          .gap(theme.space().m())
+          .children(
+              title,
+              El.el().h(theme.size().stroke()).grow(1).fill(theme.border().subtle())));
     }
     if (group.description() != null) {
       head.child(label(Label.Variant.MUTED, group.description()).wrapText());
@@ -497,8 +508,10 @@ public final class Form {
 
   /** The label of a field, with the marker of a required one. */
   private static El head(Theme theme, Field field) {
-    El head =
-        El.row().gap(theme.space().xs()).align(Style.Align.CENTER).child(label(field.label()));
+    El head = El.row()
+        .gap(theme.space().xs())
+        .align(Style.Align.CENTER)
+        .child(label(field.label()).color(theme.text().label()));
     if (field.isRequired()) {
       head.child(label("*").color(theme.status().danger()));
     }

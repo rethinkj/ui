@@ -310,7 +310,7 @@ public final class DatePicker {
     if (enabled) {
       box.whenFocusWithin(e -> {
         if (field.borderColor() != theme.status().danger()) {
-          TextField.edge(theme, field, theme.accent().color(), theme.accent().color());
+          TextField.edge(theme, field, theme.accent().edge());
         }
       });
     }

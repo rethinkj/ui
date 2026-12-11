@@ -49,6 +49,6 @@ el 0,0 680x340
           el role=article label="Agent message" 29,387 622x34
             el 29,387 622x34
               text role=paragraph "Yes — orders_status_created leads with status, so it serves equality lookups on status alone too." 29,387 622x34 readonly lines 1-1/1
-      el #jump-to-newest role=button label="Jump to newest" 268,291 144x24
-        text label="arrow_down" "\u{F147}" 281,295 16x16
-        text "Jump to newest" 301,295 98x16
+      el #jump-to-newest role=button label="Jump to newest" 268,287 144x28
+        text label="arrow_down" "\u{F147}" 281,293 16x16
+        text "Jump to newest" 301,293 98x16

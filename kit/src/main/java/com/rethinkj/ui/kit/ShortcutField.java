@@ -2,7 +2,6 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Label.label;
-import static com.rethinkj.ui.kit.Theme.over;
 
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
@@ -54,7 +53,7 @@ public final class ShortcutField {
     float xs = theme.space().xs();
     float s = theme.space().s();
     float m = theme.space().m();
-    int fill = theme.surface().raised();
+    int fill = theme.surface().input();
     El field = row()
         .role("textbox")
         .disabled(!enabled)
@@ -88,18 +87,16 @@ public final class ShortcutField {
           .minSize(0, 0));
     }
     if (!enabled) {
-      return TextField.edge(
-          theme, field, theme.border().subtle(), theme.border().subtle());
+      return TextField.edge(theme, field, theme.border().subtle());
     }
-    int hover = over(fill, theme.surface().hover());
+    int hover = theme.surface().inputHover();
     int hoverEdge = TextField.hoverBorder(theme);
-    return TextField.edge(theme, field, theme.border().control(), theme.border().control())
+    return TextField.edge(theme, field, theme.border().input())
         .focusable()
         .focusRing(theme.accent().edge())
         .cursor(Cursor.POINTER)
-        .whenHovered(e -> TextField.edge(theme, e.fill(hover), hoverEdge, hoverEdge))
-        .whenFocusWithin(
-            e -> TextField.edge(theme, e, theme.accent().color(), theme.accent().color()))
+        .whenHovered(e -> TextField.edge(theme, e.fill(hover), hoverEdge))
+        .whenFocusWithin(e -> TextField.edge(theme, e, theme.accent().edge()))
         .onKey(k -> key(field, k, value, onChange));
   }
 

@@ -2,7 +2,6 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
-import static com.rethinkj.ui.kit.Theme.over;
 
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
@@ -131,7 +130,7 @@ public final class MultiSelect {
       state.close();
     }
     float xs = theme.space().xs();
-    int fill = theme.surface().raised();
+    int fill = theme.surface().input();
     El box = row()
         .role("combobox")
         .expanded(state.open)
@@ -146,11 +145,11 @@ public final class MultiSelect {
         .fill(fill)
         .motion(theme.motion().feedback());
     if (!enabled) {
-      TextField.edge(theme, box, theme.border().subtle(), theme.border().subtle());
+      TextField.edge(theme, box, theme.border().subtle());
     } else {
-      int hover = over(fill, theme.surface().hover());
+      int hover = theme.surface().inputHover();
       int hoverEdge = TextField.hoverBorder(theme);
-      TextField.edge(theme, box, theme.border().control(), theme.border().control())
+      TextField.edge(theme, box, theme.border().input())
           .cursor(Cursor.TEXT)
           .keepFocus()
           .onPress(() -> {
@@ -163,12 +162,12 @@ public final class MultiSelect {
           .whenHovered(e -> {
             e.fill(hover);
             if (e.borderColor() != theme.status().danger()) {
-              TextField.edge(theme, e, hoverEdge, hoverEdge);
+              TextField.edge(theme, e, hoverEdge);
             }
           })
           .whenFocusWithin(e -> {
             if (e.borderColor() != theme.status().danger()) {
-              TextField.edge(theme, e, theme.accent().color(), theme.accent().color());
+              TextField.edge(theme, e, theme.accent().edge());
             }
           });
     }
@@ -264,7 +263,7 @@ public final class MultiSelect {
     Prop.shown(theme, box, selected);
     if (selected.shownError() != null) {
       int danger = theme.status().danger();
-      TextField.edge(theme, box, danger, danger).whenFocusWithin(null);
+      TextField.edge(theme, box, danger).whenFocusWithin(null);
     }
     return box;
   }

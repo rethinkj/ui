@@ -27,9 +27,8 @@ import java.util.function.Supplier;
  * knows what to type: a database among dozens, a font, a language. A select stays the control for
  * a few choices that one reads rather than types, such as a theme or an encoding.
  *
- * <p>It looks as a {@link Select} does, also while one types into it and in its free kind: raised
- * with the control's shadow and lifted under the pointer; the edge turns to the accent color while
- * its field has the focus.
+ * <p>The closed choice looks like a {@link Select}. While typing and in a free combo box,
+ * the editable field uses a {@link TextField}'s fill, border and focus ring.
  *
  * <p>It comes in two kinds:
  *
@@ -582,26 +581,17 @@ public final class ComboBox {
   }
 
   /**
-   * A field in a select's frame with the chevron, which opens and closes the list. The field, its
+   * An editable field with the chevron, which opens and closes the list. The field, its
    * text, what stands before it and the chevron lie where the closed box has them.
    */
   private static El frame(
       Theme theme, String value, El field, El lead, State state, boolean choice, boolean enabled) {
-    Button.Look look = Select.look(theme, enabled);
     float side = theme.size().control();
     float stroke = theme.size().stroke();
     float inset = stroke + theme.space().m();
     float chevron = theme.space().m() + theme.size().icon() + theme.space().s();
-    // A clear field in the box's frame: the box gives the fill and the shadow, the field the edge,
-    // the accent while one types, and the ring apart from it as a button's.
-    field
-        .wFull()
-        .hFull()
-        .fill(0)
-        .border(stroke, look.edge())
-        .whenHovered(null)
-        .whenFocused(e -> e.border(stroke, theme.accent().color()))
-        .focusRingGap(theme.size().ringGap());
+    // Include the chevron in the hover area. The field keeps its frame and focus ring.
+    field.wFull().hFull().fill(0).whenHovered(null);
     field.style().paddingRight = Len.px(chevron); // the text stops before the mark
     El before = null;
     if (lead != null) { // where the closed box has it, and the text starts after it
@@ -642,15 +632,14 @@ public final class ComboBox {
         .w(theme.size().field())
         .h(side)
         .radius(theme.radius().medium())
-        .fill(look.fill())
-        .shadow(look.rest())
+        .fill(theme.surface().input())
         .motion(theme.motion().feedback())
         .children(field, mark);
     if (before != null) {
       box.child(before);
     }
     if (enabled) {
-      box.whenHovered(e -> e.fill(look.hover()).shadow(look.lifted()));
+      box.whenHovered(e -> e.fill(theme.surface().inputHover()));
       field.onKey(k -> key(k, state, choice));
     }
     return box;

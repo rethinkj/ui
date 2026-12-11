@@ -319,7 +319,7 @@ class RailTest {
                         .indicator(true))
                 .key("rail")));
     List<Path> files = Script.run("""
-        size 56 136
+        size 56 152
         frame
         key Tab
         frame

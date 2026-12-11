@@ -1,29 +1,29 @@
 el 0,0 360x260
-  el #options role=button label="Options" 12,12 74x24
-    text "Options" 25,16 48x16
-  el #row role=listitem label="orders" 12,44 56x32
-    text "orders" 20,52 40x16
-overlay bottom start gap 2 on #options role=button label="Options" 12,12 74x24
-  el #menu role=menu 12,38 229x87 focused
-    el #item-0 role=menuitem label="Run selection" 17,43 219x24
-      el 17,43 219x24
-        el 25,55 16x0
-        text "Run selection" 49,47 82x16
-        el 139,43 89x24
-          el 139,43 0x24
-          el label="Ctrl+Enter" 151,46 77x18
-            el label="Ctrl" 151,46 33x18
-              text "Ctrl" 157,48 21x15
-            el label="Enter" 186,46 42x18
-              text "Enter" 192,48 30x15
-    el #item-1 role=menuitem label="Autocommit" 17,67 219x24 checked
-      el 17,67 219x24
-        el 25,71 16x16
-          text label="checkmark" "\u{E305}" 25,71 16x16
-        text "Autocommit" 49,71 179x16
-    el 17,93 219x1
-    el #item-3 role=menuitem label="Export" 17,96 219x24 expanded=false
-      el 17,96 219x24
-        el 25,108 16x0
-        text "Export" 49,100 155x16
-        text label="chevron_right" "\u{F2AF}" 212,100 16x16
+  el #options role=button label="Options" 12,12 74x28
+    text "Options" 25,18 48x16
+  el #row role=listitem label="orders" 12,48 56x32
+    text "orders" 20,56 40x16
+overlay bottom start gap 2 on #options role=button label="Options" 12,12 74x28
+  el #menu role=menu 12,42 229x99 focused
+    el #item-0 role=menuitem label="Run selection" 17,47 219x28
+      el 17,47 219x28
+        el 25,61 16x0
+        text "Run selection" 49,53 82x16
+        el 139,47 89x28
+          el 139,47 0x28
+          el label="Ctrl+Enter" 151,52 77x18
+            el label="Ctrl" 151,52 33x18
+              text "Ctrl" 157,54 21x15
+            el label="Enter" 186,52 42x18
+              text "Enter" 192,54 30x15
+    el #item-1 role=menuitem label="Autocommit" 17,75 219x28 checked
+      el 17,75 219x28
+        el 25,81 16x16
+          text label="checkmark" "\u{E305}" 25,81 16x16
+        text "Autocommit" 49,81 179x16
+    el 17,105 219x1
+    el #item-3 role=menuitem label="Export" 17,108 219x28 expanded=false
+      el 17,108 219x28
+        el 25,122 16x0
+        text "Export" 49,114 155x16
+        text label="chevron_right" "\u{F2AF}" 212,114 16x16

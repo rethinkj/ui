@@ -28,18 +28,33 @@ public final class Palette {
 
   // Gray
   public static final int GRAY_047 = 0xFF0F1013;
+  public static final int GRAY_059 = 0xFF111318;
+  public static final int GRAY_063 = 0xFF121419;
   public static final int GRAY_083 = 0xFF17181C;
   public static final int GRAY_084 = 0xFF141824;
   public static final int GRAY_099 = 0xFF1A1B20;
+  public static final int GRAY_107 = 0xFF1A1D23;
   public static final int GRAY_108 = 0xFF1B1D22;
+  public static final int GRAY_111 = 0xFF1A1E25;
+  public static final int GRAY_117 = 0xFF191F2C;
   public static final int GRAY_122 = 0xFF1E2025;
+  public static final int GRAY_151 = 0xFF22262F;
+  public static final int GRAY_156 = 0xFF232730;
   public static final int GRAY_157 = 0xFF25272D;
+  public static final int GRAY_198 = 0xFF2C3038;
   public static final int GRAY_208 = 0xFF2E323D;
   public static final int GRAY_226 = 0xFF33363D;
+  public static final int GRAY_240 = 0xFF343945;
+  public static final int GRAY_243 = 0xFF343A45;
+  public static final int GRAY_265 = 0xFF393F49;
+  public static final int GRAY_283 = 0xFF3D434F;
   public static final int GRAY_298 = 0xFF45464C;
   public static final int GRAY_311 = 0xFF464952;
   public static final int GRAY_314 = 0xFF464A54;
   public static final int GRAY_327 = 0xFF4A4D54;
+  public static final int GRAY_330 = 0xFF454E60;
+  public static final int GRAY_331 = 0xFF484E5C;
+  public static final int GRAY_365 = 0xFF505663;
   public static final int GRAY_375 = 0xFF555863;
   public static final int GRAY_386 = 0xFF575B63;
   public static final int GRAY_395 = 0xFF5A5D67;
@@ -47,30 +62,54 @@ public final class Palette {
   public static final int GRAY_414 = 0xFF626070;
   public static final int GRAY_423 = 0xFF60646E;
   public static final int GRAY_425 = 0xFF62646D;
+  public static final int GRAY_437 = 0xFF636774;
   public static final int GRAY_451 = 0xFF6B6978;
   public static final int GRAY_477 = 0xFF6E717B;
   public static final int GRAY_501 = 0xFF747780;
+  public static final int GRAY_524 = 0xFF757D90;
   public static final int GRAY_547 = 0xFF7F838C;
+  public static final int GRAY_552 = 0xFF7D8590;
   public static final int GRAY_568 = 0xFF858892;
   public static final int GRAY_602 = 0xFF8E9199;
+  public static final int GRAY_604 = 0xFF8C929C;
   public static final int GRAY_648 = 0xFF9A9DA9;
   public static final int GRAY_655 = 0xFF9C9FA8;
   public static final int GRAY_700 = 0xFFA9ABB2;
+  public static final int GRAY_702 = 0xFFA4ACBB;
   public static final int GRAY_747 = 0xFFB4B8C0;
   public static final int GRAY_759 = 0xFFB9BBC1;
   public static final int GRAY_773 = 0xFFBDBFC5;
+  public static final int GRAY_797 = 0xFFC0C6D1;
   public static final int GRAY_805 = 0xFFC4C8CF;
+  public static final int GRAY_811 = 0xFFC3CAD5;
+  public static final int GRAY_833 = 0xFFCBD0D9;
   public static final int GRAY_844 = 0xFFCFD3DA;
   public static final int GRAY_853 = 0xFFD3D5DB;
+  public static final int GRAY_869 = 0xFFD5DAE2;
+  public static final int GRAY_873 = 0xFFD6DBE4;
   public static final int GRAY_883 = 0xFFDADEE4;
   public static final int GRAY_912 = 0xFFE3E6EB;
+  public static final int GRAY_915 = 0xFFE3E7ED;
   public static final int GRAY_916 = 0xFFE6E7EA;
   public static final int GRAY_927 = 0xFFE8EAEF;
+  public static final int GRAY_948 = 0xFFEEF0F5;
+  public static final int GRAY_951 = 0xFFEEF1F6;
+  public static final int GRAY_954 = 0xFFEFF2F8;
+  public static final int GRAY_960 = 0xFFF0F4F9;
   public static final int GRAY_968 = 0xFFF4F6F8;
+  public static final int GRAY_972 = 0xFFF5F7FB;
+  public static final int GRAY_975 = 0xFFF6F8FB;
   public static final int GRAY_993 = 0xFFFDFDFE;
 
+  // Slate
+  public static final int SLATE_386 = 0xFF515C6A;
+  public static final int SLATE_797 = 0xFFBFC6D1;
+
   // Blue
+  public static final int BLUE_140 = 0xFF162439;
   public static final int BLUE_180 = 0xFF1C2B4D;
+  public static final int BLUE_190 = 0xFF222E46;
+  public static final int BLUE_202 = 0xFF1C3057;
   public static final int BLUE_335 = 0xFF2048A8;
   public static final int BLUE_366 = 0xFF1F4FB8;
   public static final int BLUE_391 = 0xFF2755C0;
@@ -82,8 +121,11 @@ public final class Palette {
   public static final int BLUE_496 = 0xFF3D6FE6;
   public static final int BLUE_619 = 0xFF6694F0;
   public static final int BLUE_694 = 0xFF86A8F8;
+  public static final int BLUE_743 = 0xFF91B7FF;
   public static final int BLUE_782 = 0xFFA9C1FA;
   public static final int BLUE_918 = 0xFFDFE8FB;
+  public static final int BLUE_926 = 0xFFDEEBFF;
+  public static final int BLUE_940 = 0xFFE6EEFF;
 
   // Violet
   public static final int VIOLET_362 = 0xFF6A28CF;

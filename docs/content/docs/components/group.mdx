@@ -5,7 +5,7 @@ description: "Settings card containing divided rows: switches, navigation links,
 
 `Group.group` renders an outlined card of settings rows separated by thin dividers. Each row has a title, optional icon and description, and a right-aligned control (such as a switch, link, expander, or dropdown).
 
-Use `Group` for settings pages. For labeled data-entry forms, use [Form](/docs/components/form).
+Use `Group.rows(...)` inside a [section](/docs/components/section) when the whole page already sits on a card. It keeps the inset dividers and aligns the row titles with the section heading. The [Settings example](/docs/examples/settings) uses this layout. For labeled data-entry forms, use [Form](/docs/components/form).
 
 Javadoc: [`Group`](/api/com/rethinkj/ui/kit/Group.html).
 

@@ -150,11 +150,31 @@ public final class Button {
       int fill,
       int hover,
       int pressed,
-      int edge,
+      Theme.Face face,
       int text,
       int ring,
       List<Shadow> rest,
-      List<Shadow> lifted) {}
+      List<Shadow> lifted) {
+    Look(
+        int fill,
+        int hover,
+        int pressed,
+        int edge,
+        int text,
+        int ring,
+        List<Shadow> rest,
+        List<Shadow> lifted) {
+      this(fill, hover, pressed, new Theme.Face(edge), text, ring, rest, lifted);
+    }
+
+    void paint(Theme theme, El box) {
+      box.fill(fill)
+          .border(theme.size().stroke(), face.side())
+          .borderColors(face.top(), face.side(), face.bottom(), face.side())
+          .background(face.shade())
+          .shadow(rest);
+    }
+  }
 
   private Button() {}
 
@@ -1047,8 +1067,7 @@ public final class Button {
         .radius(0, radius, radius, 0)
         .child(Icon.icon(Select.OPENS).color(look.text()));
     if (variant == Variant.SECONDARY) { // the main half's right edge lies between the two
-      more.border(
-          theme.size().stroke(), theme.size().stroke(), theme.size().stroke(), 0, look.edge());
+      more.style().borderLeft = Len.ZERO;
     }
     more = enable(theme, look, more, toggle);
     if (any) {
@@ -1203,10 +1222,8 @@ public final class Button {
         // Room for the content to move down while pressed, in the same box.
         .padding(theme.size().stroke(), 0)
         .radius(radius(theme, size))
-        .fill(look.fill())
-        .border(theme.size().stroke(), look.edge())
-        .shadow(look.rest())
         .motion(theme.motion().feedback());
+    look.paint(theme, box);
     if (stacked) {
       box.style().minHeight = Len.px(height(theme, size));
     } else {
@@ -1251,6 +1268,7 @@ public final class Button {
     button.style().paddingTop = Len.px(rest + stroke);
     button.style().paddingBottom = Len.px(Math.max(0, rest - stroke));
     return button
+        .background(null)
         .shadow()
         .radius(
             Math.min(corners[0], small),
@@ -1279,13 +1297,12 @@ public final class Button {
       return switch (variant) {
         // A pale tint of its fill, so that it still reads as the main action.
         case PRIMARY -> {
-          int fill =
-              tone == Tone.DANGER ? theme.danger().disabled() : theme.accent().selection();
-          yield new Look(fill, fill, fill, 0, text, 0, none, none);
+          int fill = tone == Tone.DANGER ? theme.danger().disabled() : theme.disabledAccent();
+          int label = tone == Tone.DANGER ? text : theme.text().onDisabledAccent();
+          yield new Look(fill, fill, fill, 0, label, 0, none, none);
         }
         case SECONDARY ->
-          new Look(
-              s.raised(), s.raised(), s.raised(), theme.border().control(), text, 0, none, none);
+          new Look(s.panel(), s.panel(), s.panel(), theme.border().control(), text, 0, none, none);
         case GHOST -> new Look(0, 0, 0, 0, text, 0, none, none);
       };
     }
@@ -1293,7 +1310,15 @@ public final class Button {
       Theme.Danger d = theme.danger();
       return switch (variant) {
         case PRIMARY ->
-          new Look(d.color(), d.hover(), d.pressed(), 0, d.onColor(), d.ring(), rest, lifted);
+          new Look(
+              d.color(),
+              d.hover(),
+              d.pressed(),
+              Theme.primaryFace(d.color()),
+              d.onColor(),
+              d.ring(),
+              rest,
+              lifted);
         case SECONDARY ->
           new Look(
               s.raised(),
@@ -1314,7 +1339,7 @@ public final class Button {
             theme.accent().color(),
             theme.accent().hover(),
             theme.accent().pressed(),
-            0,
+            Theme.primaryFace(theme.accent().color()),
             theme.text().onAccent(),
             ring,
             rest,
@@ -1324,7 +1349,7 @@ public final class Button {
             s.raised(),
             over(s.raised(), s.hover()),
             over(s.raised(), s.pressed()),
-            theme.border().control(),
+            theme.secondaryFace(),
             theme.text().primary(),
             ring,
             rest,

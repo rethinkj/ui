@@ -1,25 +1,25 @@
 el 0,0 360x240
-  el role=combobox label="Schema" 12,12 200x24 expanded
-    text role=textbox label="public" "sa" 12,12 200x24 focused caret 2
-    el role=button label="Close" 183,12 29x24
-      text label="chevron_down" "\u{F2A2}" 187,16 16x16
-  el role=combobox label="Host" 12,44 200x24 expanded=false
-    text #field-0 role=textbox "localhost" 12,44 200x24
-    el role=button label="Open" 183,44 29x24
-      text label="chevron_down" "\u{F2A2}" 187,48 16x16
-  el role=combobox label="Database" 12,76 200x24 expanded=false
-    el #lead 21,80 16x16
-      text label="database" "\u{F0D7}" 21,80 16x16
-    text "PostgreSQL" 41,80 142x16
-    text label="chevron_down" "\u{F2A2}" 187,80 16x16
-overlay bottom stretch gap 4 on role=combobox label="Schema" 12,12 200x24
-  el #choices 12,40 200x58
-    el #options role=listbox label="public" 17,45 190x48 rows 0-1/2
-      el #option-0 role=option label="sales" 17,45 190x24 selected pos=1/2
-        el 17,45 190x24
-          el 25,57 16x0
-          text "sales" 49,49 150x16
-      el #option-1 role=option label="staging" 17,69 190x24 pos=2/2
-        el 17,69 190x24
-          el 25,81 16x0
-          text "staging" 49,73 150x16
+  el role=combobox label="Schema" 12,12 200x28 expanded
+    text role=textbox label="public" "sa" 12,12 200x28 focused caret 2
+    el role=button label="Close" 183,12 29x28
+      text label="chevron_down" "\u{F2A2}" 187,18 16x16
+  el role=combobox label="Host" 12,48 200x28 expanded=false
+    text #field-0 role=textbox "localhost" 12,48 200x28
+    el role=button label="Open" 183,48 29x28
+      text label="chevron_down" "\u{F2A2}" 187,54 16x16
+  el role=combobox label="Database" 12,84 200x28 expanded=false
+    el #lead 21,90 16x16
+      text label="database" "\u{F0D7}" 21,90 16x16
+    text "PostgreSQL" 41,90 142x16
+    text label="chevron_down" "\u{F2A2}" 187,90 16x16
+overlay bottom stretch gap 4 on role=combobox label="Schema" 12,12 200x28
+  el #choices 12,44 200x66
+    el #options role=listbox label="public" 17,49 190x56 rows 0-1/2
+      el #option-0 role=option label="sales" 17,49 190x28 selected pos=1/2
+        el 17,49 190x28
+          el 25,63 16x0
+          text "sales" 49,55 150x16
+      el #option-1 role=option label="staging" 17,77 190x28 pos=2/2
+        el 17,77 190x28
+          el 25,91 16x0
+          text "staging" 49,83 150x16

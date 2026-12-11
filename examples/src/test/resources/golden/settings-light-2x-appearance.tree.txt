@@ -14,96 +14,96 @@ el 0,0 880x600
     el role=button label="Close" window=close 834,0 46x32
       text label="dismiss" "\u{F367}" 851,10 12x12
   el 0,32 880x568
-    el 8,32 200x560
-      el 9,33 198x558
-        el #pages role=listbox label="Settings" 13,37 190x550 focused
-          el #item-0 role=option label="General" 13,37 190x28 pos=1/7
-            el 13,39 190x24
-              el 15,43 2x16
-              text label="settings" "\u{F6A8}" 21,43 16x16
-              text "General" 41,43 154x16
-          el #item-1 role=option label="Appearance" 13,65 190x28 selected pos=2/7
-            el 13,67 190x24
-              el 15,71 2x16
-              text label="window" "\u{EE5D}" 21,71 16x16
-              text "Appearance" 41,71 154x16
-          el #item-2 role=option label="Editor" 13,93 190x28 pos=3/7
-            el 13,95 190x24
-              el 15,99 2x16
-              text label="code" "\u{F339}" 21,99 16x16
-              text "Editor" 41,99 154x16
-          el #item-3 role=option label="Connections" 13,121 190x28 pos=4/7
-            el 13,123 190x24
-              el 15,127 2x16
-              text label="database" "\u{F0D7}" 21,127 16x16
-              text "Connections" 41,127 154x16
-          el #item-4 role=option label="Keymap" 13,149 190x28 pos=5/7
-            el 13,151 190x24
-              el 15,155 2x16
-              text label="key_multiple" "\u{F0274}" 21,155 16x16
-              text "Keymap" 41,155 154x16
-          el #item-5 13,177 190x28
-            text "Help" 21,189 26x14
-          el #item-6 role=option label="About" 13,205 190x28 pos=7/7
-            el 13,207 190x24
-              el 15,211 2x16
-              text label="info" "\u{F4A2}" 21,211 16x16
-              text "About" 41,211 154x16
-    el 216,32 656x560
-      text role=heading "Appearance" 240,56 608x24 level=1
-      el 240,96 608x129
-        el 240,96 608x20
-          text role=heading "Colors" 240,96 608x20 level=2
-        el 240,124 608x101
-          el 243,127 602x45
-            el 253,133 376x33
-              text "Theme" 253,133 376x15
-              text "System follows the dark theme in this example" 253,150 376x16
-            el role=radiogroup label="Theme" 641,133 194x32
-              el #thumb 646,138 54x22
-              el #choice-0 role=radio label="Light" 646,138 54x22 checked
-                text "Light" 658,141 30x16
-              el #choice-1 role=radio label="Dark" 704,138 53x22 checked=false
-                text "Dark" 716,141 29x16
-              el #choice-2 role=radio label="System" 761,138 69x22 checked=false
-                text "System" 773,141 45x16
-          el 241,174 606x1
-          el 243,177 602x45
-            el 253,183 410x33
-              text "Accent color" 253,183 410x15
-              text "Buttons, switches and selections" 253,200 410x16
-            el role=combobox label="Blue" 675,187 160x24 expanded=false
-              text "Blue" 684,191 122x16
-              text label="chevron_down" "\u{F2A2}" 810,191 16x16
-      el 240,249 608x195
-        el 240,249 608x19
-          text role=heading "Text and spacing" 240,249 608x19 level=2
-        el 240,276 608x101
-          el 243,279 602x45
-            el 253,285 410x33
-              text "Interface font size" 253,285 410x16
-              text "16 pixels" 253,303 410x15
-            el role=slider label="Interface font size" 675,290 160x24 value="16"
-              el 683,300 144x4
-                el 683,300 144x4
-                el 819,294 16x16
-          el 241,326 606x1
-          el 243,329 602x45
-            el 253,335 377x33
-              text "Density" 253,335 377x16
-              text "Space between the rows of lists, trees and grids" 253,353 377x15
-            el role=radiogroup label="Density" 642,336 193x32
-              el #thumb 647,341 79x22
-              el #choice-0 role=radio label="Compact" 647,341 79x22 checked
-                text "Compact" 659,344 55x15
-              el #choice-1 role=radio label="Comfortable" 730,341 100x22 checked=false
-                text "Comfortable" 742,344 76x15
-        el role=note label="Restart to apply" 240,385 608x59
-          text label="warning" "\u{F868}" 257,398 16x16
-          el 285,398 546x33
-            el 285,398 479x33
-              text "Restart to apply" 285,398 479x16
-              text "The interface font size changes the next time the workbench starts." 285,416 479x15
-            el 772,403 59x24
-              el role=button label="Undo" 772,403 59x24
-                text "Undo" 785,407 33x15
+    el 8,32 176x560
+      el #pages role=listbox label="Settings" 12,40 168x544 focused
+        el #item-0 role=option label="General" 12,40 168x32 pos=1/7
+          el 12,42 168x28
+            el 14,49 2x14
+            text label="settings" "\u{F6A8}" 24,48 16x16
+            text "General" 48,48 124x16
+        el #item-1 role=option label="Appearance" 12,72 168x32 selected pos=2/7
+          el 12,74 168x28
+            el 14,81 2x14
+            text label="window" "\u{EE5D}" 24,80 16x16
+            text "Appearance" 48,80 124x16
+        el #item-2 role=option label="Editor" 12,104 168x32 pos=3/7
+          el 12,106 168x28
+            el 14,113 2x14
+            text label="code" "\u{F339}" 24,112 16x16
+            text "Editor" 48,112 124x16
+        el #item-3 role=option label="Connections" 12,136 168x32 pos=4/7
+          el 12,138 168x28
+            el 14,145 2x14
+            text label="database" "\u{F0D7}" 24,144 16x16
+            text "Connections" 48,144 124x16
+        el #item-4 role=option label="Keymap" 12,168 168x32 pos=5/7
+          el 12,170 168x28
+            el 14,177 2x14
+            text label="key_multiple" "\u{F0274}" 24,176 16x16
+            text "Keymap" 48,176 124x16
+        el #item-5 12,200 168x32
+          text "Help" 20,216 26x14
+        el #item-6 role=option label="About" 12,232 168x32 pos=7/7
+          el 12,234 168x28
+            el 14,241 2x14
+            text label="info" "\u{F4A2}" 24,240 16x16
+            text "About" 48,240 124x16
+    el 192,32 680x560
+      el 193,33 678x558
+        text role=heading "Appearance" 217,57 630x28 level=1
+        el 217,105 630x131
+          el 217,105 630x18
+            text role=heading "Colors" 217,105 630x18 level=2
+          el 201,131 662x105
+            el 203,133 658x48
+              el 217,141 423x32
+                text "Theme" 217,141 423x16
+                text "System follows the dark theme in this example" 217,159 423x14
+              el role=radiogroup label="Theme" 652,141 195x32
+                el #thumb 657,146 55x22
+                el #choice-0 role=radio label="Light" 657,146 55x22 checked
+                  text "Light" 669,149 31x16
+                el #choice-1 role=radio label="Dark" 716,146 53x22 checked=false
+                  text "Dark" 728,149 29x16
+                el #choice-2 role=radio label="System" 773,146 69x22 checked=false
+                  text "System" 785,149 45x16
+            el 217,183 630x1
+            el 203,186 658x48
+              el 217,194 458x32
+                text "Accent color" 217,194 458x16
+                text "Buttons, switches and selections" 217,212 458x14
+              el role=combobox label="Blue" 687,196 160x28 expanded=false
+                text "Blue" 696,202 122x16
+                text label="chevron_down" "\u{F2A2}" 822,202 16x16
+        el 217,260 630x198
+          el 217,260 630x18
+            text role=heading "Text and spacing" 217,260 630x18 level=2
+          el 201,286 662x105
+            el 203,288 658x48
+              el 217,296 458x32
+                text "Interface font size" 217,296 458x16
+                text "16 pixels" 217,314 458x14
+              el role=slider label="Interface font size" 687,298 160x28 value="16"
+                el 695,310 144x4
+                  el 695,310 144x4
+                  el 831,304 16x16
+            el 217,338 630x1
+            el 203,341 658x48
+              el 217,349 424x32
+                text "Density" 217,349 424x16
+                text "Space between the rows of lists, trees and grids" 217,367 424x14
+              el role=radiogroup label="Density" 653,349 194x32
+                el #thumb 658,354 80x22
+                el #choice-0 role=radio label="Compact" 658,354 80x22 checked
+                  text "Compact" 670,357 56x16
+                el #choice-1 role=radio label="Comfortable" 742,354 100x22 checked=false
+                  text "Comfortable" 754,357 76x16
+          el role=note label="Restart to apply" 217,399 630x59
+            text label="warning" "\u{F868}" 234,412 16x16
+            el 262,412 568x33
+              el 262,412 501x33
+                text "Restart to apply" 262,412 501x16
+                text "The interface font size changes the next time the workbench starts." 262,430 501x15
+              el 771,415 59x28
+                el role=button label="Undo" 771,415 59x28
+                  text "Undo" 784,421 33x15

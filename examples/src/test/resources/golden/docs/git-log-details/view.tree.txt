@@ -2,373 +2,373 @@ el 0,0 920x880
   el 12,12 896x856
     el #first 12,12 896x274
       el label="History" 12,12 896x274
-        el 13,13 894x40
-          text role=heading "History" 29,25 49x17 level=3
-          el label="18 commits" 86,22 81x22
-            text "18 commits" 94,26 65x15
-          el 175,33 508x0
-          el 691,21 200x24
-            el 691,21 200x24
-              text role=textbox label="Filter commits" "" 691,21 200x24
-              text label="search" "\u{EA7C}" 695,25 16x16
-        el #table 13,53 894x203
-          el #content 13,53 894x203
-            el #header role=row 13,53 894x28
-              el role=columnheader label="Graph" 13,60 96x15
-                text "Graph" 29,60 35x15
-              el role=columnheader label="Message" 109,60 434x15
-                text "Message" 117,60 52x15
-              el role=columnheader label="Author" 543,60 176x15
-                text "Author" 551,60 39x15
-              el role=columnheader label="Date" 719,60 100x15
-                text "Date" 727,60 27x15
-              el role=columnheader label="Commit" 819,60 88x15
-                text "Commit" 827,60 45x15
-            el #rows role=grid label="History" 13,81 894x175 rows 0-8/18 thumb-y 899,83 6x51.95 focused
-              el #row-0 role=row label="commit a41f9c2, Show query duration in the status bar, Mara Lindqvist, 38 min ago, HEAD → main" 13,81 894x32 pos=1/18
-                el 13,81 96x32
-                  el label="●" 13,81 96x32
-                    el 21,89 16x16
-                    el 23,91 12x12
-                el 109,81 434x32
-                  el 117,88 48x18
-                    el label="HEAD → main" 117,88 48x18
-                      el 123,95 4x4
-                      text "main" 131,90 28x15
-                  text "Show query duration in the status bar" 169,89 366x16
-                el 543,81 176x32
-                  el role=img label="Mara Lindqvist" 551,87 20x20
-                    text "ML" 555,92 12x10
-                  text "Mara Lindqvist" 579,89 132x16
-                el 719,81 100x32
-                  text "38 min ago" 727,90 64x15
-                el 819,81 88x32
-                  text "a41f9c2" 827,89 51x16
-              el #row-1 role=row label="commit 9d2e6b1, Export the diagram as SVG, Jonas Weber, 2 h ago, Branch feature/er-export, in sync with origin/feature/er-export" 13,113 894x32 pos=2/18
-                el 13,113 96x32
-                  el label="│ ●" 13,113 96x32
-                    el 39,123 12x12
-                el 109,113 434x32
-                  el 117,120 139x18
-                    el label="Branch feature/er-export, in sync with origin/feature/er-export" 117,120 139x18
-                      text label="branch" "\u{F0A6}" 123,123 12x12
-                      text "feature/er-export" 137,122 99x15
-                      text label="cloud" "\u{E382}" 238,123 12x12
-                  text "Export the diagram as SVG" 260,121 275x16
-                el 543,113 176x32
-                  el role=img label="Jonas Weber" 551,119 20x20
-                    text "JW" 555,124 13x10
-                  text "Jonas Weber" 579,121 132x16
-                el 719,113 100x32
-                  text "2 h ago" 727,122 43x15
-                el 819,113 88x32
-                  text "9d2e6b1" 827,121 51x16
-              el #row-2 role=row label="commit 7be3d10, Merge branch 'fix/null-timestamps', Priya Raman, 3 h ago, Remote branch origin/main" 13,145 894x32 pos=3/18
-                el 13,145 96x32
-                  el label="● │ ╮" 13,145 96x32
-                    el 21,153 16x16
-                    el 23,155 12x12
-                el 109,145 434x32
-                  el 117,152 93x18
-                    el label="Remote branch origin/main" 117,152 93x18
-                      text label="cloud" "\u{E382}" 124,155 12x12
-                      text "origin/main" 138,154 65x15
-                  text "Merge branch 'fix/null-timestamps'" 214,153 321x16
-                el 543,145 176x32
-                  el role=img label="Priya Raman" 551,151 20x20
-                    text "PR" 556,156 10x10
-                  text "Priya Raman" 579,153 132x16
-                el 719,145 100x32
-                  text "3 h ago" 727,154 43x15
-                el 819,145 88x32
-                  text "7be3d10" 827,153 51x16
-              el #row-3 role=row label="commit 6c0d5a8, Keep the last fifty statements per connection, Aiko Tanaka, 5 h ago, Branch feature/query-history" 13,177 894x32 selected current pos=4/18
-                el 13,177 96x32
-                  el label="│ │ │ ●" 13,177 96x32
-                    el 71,187 12x12
-                    el 67,183 20x20
-                el 109,177 434x32
-                  el 117,184 150x18
-                    el label="Branch feature/query-history" 117,184 150x18
-                      text label="branch" "\u{F0A6}" 123,187 12x12
-                      text "feature/query-history" 137,186 124x15
-                  text "Keep the last fifty statements per connection" 271,185 264x16
-                el 543,177 176x32
-                  el role=img label="Aiko Tanaka" 551,183 20x20
-                    text "AT" 556,188 10x10
-                  text "Aiko Tanaka" 579,185 132x16
-                el 719,177 100x32
-                  text "5 h ago" 727,186 43x15
-                el 819,177 88x32
-                  text "6c0d5a8" 827,185 51x16
-                el 13,181 3x24
-              el #row-4 role=row label="commit 2f9b8d4, Render NULL timestamps as an empty cell, Priya Raman, yesterday" 13,209 894x32 pos=5/18
-                el 13,209 96x32
-                  el label="│ │ ● │" 13,209 96x32
-                    el 55,219 12x12
-                el 109,209 434x32
-                  text "Render NULL timestamps as an empty cell" 117,217 418x16
-                el 543,209 176x32
-                  el role=img label="Priya Raman" 551,215 20x20
-                    text "PR" 556,220 10x10
-                  text "Priya Raman" 579,217 132x16
-                el 719,209 100x32
-                  text "yesterday" 727,218 55x15
-                el 819,209 88x32
-                  text "2f9b8d4" 827,217 51x16
-              el #row-5 role=row label="commit c3a8f40, Route edges around frames on export, Jonas Weber, yesterday" 13,241 894x32 pos=6/18
-                el 13,241 96x32
-                  el label="│ ● │ │" 13,241 96x32
-                    el 39,251 12x12
-                el 109,241 434x32
-                  text "Route edges around frames on export" 117,249 418x16
-                el 543,241 176x32
-                  el role=img label="Jonas Weber" 551,247 20x20
-                    text "JW" 555,252 13x10
-                  text "Jonas Weber" 579,249 132x16
-                el 719,241 100x32
-                  text "yesterday" 727,250 55x15
-                el 819,241 88x32
-                  text "c3a8f40" 827,249 51x16
-              el #row-6 role=row label="commit b81e2f3, Merge branch 'main' into feature/query-history, Aiko Tanaka, 2 days ago" 13,273 894x32 pos=7/18
-                el 13,273 96x32
-                  el label="├ │ │ ●" 13,273 96x32
-                    el 69,281 16x16
-                    el 71,283 12x12
-                el 109,273 434x32
-                  text "Merge branch 'main' into feature/query-history" 117,281 418x16
-                el 543,273 176x32
-                  el role=img label="Aiko Tanaka" 551,279 20x20
-                    text "AT" 556,284 10x10
-                  text "Aiko Tanaka" 579,281 132x16
-                el 719,273 100x32
-                  text "2 days ago" 727,282 62x15
-                el 819,273 88x32
-                  text "b81e2f3" 827,281 51x16
-              el #row-7 role=row label="commit e5c1a77, Merge branch 'release/0.9', Luis Ortega, 2 days ago" 13,305 894x32 pos=8/18
-                el 13,305 96x32
-                  el label="● │ │ │ ╮" 13,305 96x32
-                    el 21,313 16x16
-                    el 23,315 12x12
-                el 109,305 434x32
-                  text "Merge branch 'release/0.9'" 117,313 418x16
-                el 543,305 176x32
-                  el role=img label="Luis Ortega" 551,311 20x20
-                    text "LO" 556,316 10x10
-                  text "Luis Ortega" 579,313 132x16
-                el 719,305 100x32
-                  text "2 days ago" 727,314 62x15
-                el 819,305 88x32
-                  text "e5c1a77" 827,313 51x16
-              el #row-8 role=row label="commit d47a1c9, Add a failing test for NULL timestamps, Priya Raman, 3 days ago" 13,337 894x32 pos=9/18
-                el 13,337 96x32
-                  el label="│ │ ● │ │" 13,337 96x32
-                    el 55,347 12x12
-                el 109,337 434x32
-                  text "Add a failing test for NULL timestamps" 117,345 418x16
-                el 543,337 176x32
-                  el role=img label="Priya Raman" 551,343 20x20
-                    text "PR" 556,348 10x10
-                  text "Priya Raman" 579,345 132x16
-                el 719,337 100x32
-                  text "3 days ago" 727,346 63x15
-                el 819,337 88x32
-                  text "d47a1c9" 827,345 51x16
-        el 13,256 894x29
-          el 29,271 741x0
-          text "4 branches · 2 tags" 782,264 109x15
+        el 13,13 894x44
+          text role=heading "History" 29,26 55x19 level=3
+          el label="18 commits" 92,24 81x22
+            text "18 commits" 100,28 65x15
+          el 181,35 502x0
+          el 691,21 200x28
+            el 691,21 200x28
+              text role=textbox label="Filter commits" "" 691,21 200x28
+              text label="search" "\u{EA7C}" 697,27 16x16
+        el #table 13,57 894x195
+          el #content 13,57 894x195
+            el #header role=row 13,57 894x28
+              el role=columnheader label="Graph" 13,64 96x15
+                text "Graph" 29,64 35x15
+              el role=columnheader label="Message" 109,64 422x15
+                text "Message" 117,64 52x15
+              el role=columnheader label="Author" 531,64 176x15
+                text "Author" 539,64 39x15
+              el role=columnheader label="Date" 707,64 100x15
+                text "Date" 715,64 27x15
+              el role=columnheader label="Commit" 807,64 100x15
+                text "Commit" 815,64 45x15
+            el #rows role=grid label="History" 13,85 894x167 rows 0-8/18 thumb-y 899,87 6x47.26 focused
+              el #row-0 role=row label="commit a41f9c2, Show query duration in the status bar, Mara Lindqvist, 38 min ago, HEAD → main" 13,85 894x32 pos=1/18
+                el 13,85 96x32
+                  el label="●" 13,85 96x32
+                    el 21,93 16x16
+                    el 23,95 12x12
+                el 109,85 422x32
+                  el 117,92 48x18
+                    el label="HEAD → main" 117,92 48x18
+                      el 123,99 4x4
+                      text "main" 131,94 28x15
+                  text "Show query duration in the status bar" 169,93 354x16
+                el 531,85 176x32
+                  el role=img label="Mara Lindqvist" 539,91 20x20
+                    text "ML" 543,96 12x10
+                  text "Mara Lindqvist" 567,93 132x16
+                el 707,85 100x32
+                  text "38 min ago" 715,94 64x15
+                el 807,85 100x32
+                  text "a41f9c2" 815,93 51x16
+              el #row-1 role=row label="commit 9d2e6b1, Export the diagram as SVG, Jonas Weber, 2 h ago, Branch feature/er-export, in sync with origin/feature/er-export" 13,117 894x32 pos=2/18
+                el 13,117 96x32
+                  el label="│ ●" 13,117 96x32
+                    el 39,127 12x12
+                el 109,117 422x32
+                  el 117,124 139x18
+                    el label="Branch feature/er-export, in sync with origin/feature/er-export" 117,124 139x18
+                      text label="branch" "\u{F0A6}" 123,127 12x12
+                      text "feature/er-export" 137,126 99x15
+                      text label="cloud" "\u{E382}" 238,127 12x12
+                  text "Export the diagram as SVG" 260,125 263x16
+                el 531,117 176x32
+                  el role=img label="Jonas Weber" 539,123 20x20
+                    text "JW" 543,128 13x10
+                  text "Jonas Weber" 567,125 132x16
+                el 707,117 100x32
+                  text "2 h ago" 715,126 43x15
+                el 807,117 100x32
+                  text "9d2e6b1" 815,125 51x16
+              el #row-2 role=row label="commit 7be3d10, Merge branch 'fix/null-timestamps', Priya Raman, 3 h ago, Remote branch origin/main" 13,149 894x32 pos=3/18
+                el 13,149 96x32
+                  el label="● │ ╮" 13,149 96x32
+                    el 21,157 16x16
+                    el 23,159 12x12
+                el 109,149 422x32
+                  el 117,156 93x18
+                    el label="Remote branch origin/main" 117,156 93x18
+                      text label="cloud" "\u{E382}" 124,159 12x12
+                      text "origin/main" 138,158 65x15
+                  text "Merge branch 'fix/null-timestamps'" 214,157 309x16
+                el 531,149 176x32
+                  el role=img label="Priya Raman" 539,155 20x20
+                    text "PR" 544,160 10x10
+                  text "Priya Raman" 567,157 132x16
+                el 707,149 100x32
+                  text "3 h ago" 715,158 43x15
+                el 807,149 100x32
+                  text "7be3d10" 815,157 51x16
+              el #row-3 role=row label="commit 6c0d5a8, Keep the last fifty statements per connection, Aiko Tanaka, 5 h ago, Branch feature/query-history" 13,181 894x32 selected current pos=4/18
+                el 13,181 96x32
+                  el label="│ │ │ ●" 13,181 96x32
+                    el 71,191 12x12
+                    el 67,187 20x20
+                el 109,181 422x32
+                  el 117,188 150x18
+                    el label="Branch feature/query-history" 117,188 150x18
+                      text label="branch" "\u{F0A6}" 123,191 12x12
+                      text "feature/query-history" 137,190 124x15
+                  text "Keep the last fifty statements per connection" 271,189 252x16
+                el 531,181 176x32
+                  el role=img label="Aiko Tanaka" 539,187 20x20
+                    text "AT" 544,192 10x10
+                  text "Aiko Tanaka" 567,189 132x16
+                el 707,181 100x32
+                  text "5 h ago" 715,190 43x15
+                el 807,181 100x32
+                  text "6c0d5a8" 815,189 51x16
+                el 13,185 3x24
+              el #row-4 role=row label="commit 2f9b8d4, Render NULL timestamps as an empty cell, Priya Raman, yesterday" 13,213 894x32 pos=5/18
+                el 13,213 96x32
+                  el label="│ │ ● │" 13,213 96x32
+                    el 55,223 12x12
+                el 109,213 422x32
+                  text "Render NULL timestamps as an empty cell" 117,221 406x16
+                el 531,213 176x32
+                  el role=img label="Priya Raman" 539,219 20x20
+                    text "PR" 544,224 10x10
+                  text "Priya Raman" 567,221 132x16
+                el 707,213 100x32
+                  text "yesterday" 715,222 55x15
+                el 807,213 100x32
+                  text "2f9b8d4" 815,221 51x16
+              el #row-5 role=row label="commit c3a8f40, Route edges around frames on export, Jonas Weber, yesterday" 13,245 894x32 pos=6/18
+                el 13,245 96x32
+                  el label="│ ● │ │" 13,245 96x32
+                    el 39,255 12x12
+                el 109,245 422x32
+                  text "Route edges around frames on export" 117,253 406x16
+                el 531,245 176x32
+                  el role=img label="Jonas Weber" 539,251 20x20
+                    text "JW" 543,256 13x10
+                  text "Jonas Weber" 567,253 132x16
+                el 707,245 100x32
+                  text "yesterday" 715,254 55x15
+                el 807,245 100x32
+                  text "c3a8f40" 815,253 51x16
+              el #row-6 role=row label="commit b81e2f3, Merge branch 'main' into feature/query-history, Aiko Tanaka, 2 days ago" 13,277 894x32 pos=7/18
+                el 13,277 96x32
+                  el label="├ │ │ ●" 13,277 96x32
+                    el 69,285 16x16
+                    el 71,287 12x12
+                el 109,277 422x32
+                  text "Merge branch 'main' into feature/query-history" 117,285 406x16
+                el 531,277 176x32
+                  el role=img label="Aiko Tanaka" 539,283 20x20
+                    text "AT" 544,288 10x10
+                  text "Aiko Tanaka" 567,285 132x16
+                el 707,277 100x32
+                  text "2 days ago" 715,286 62x15
+                el 807,277 100x32
+                  text "b81e2f3" 815,285 51x16
+              el #row-7 role=row label="commit e5c1a77, Merge branch 'release/0.9', Luis Ortega, 2 days ago" 13,309 894x32 pos=8/18
+                el 13,309 96x32
+                  el label="● │ │ │ ╮" 13,309 96x32
+                    el 21,317 16x16
+                    el 23,319 12x12
+                el 109,309 422x32
+                  text "Merge branch 'release/0.9'" 117,317 406x16
+                el 531,309 176x32
+                  el role=img label="Luis Ortega" 539,315 20x20
+                    text "LO" 544,320 10x10
+                  text "Luis Ortega" 567,317 132x16
+                el 707,309 100x32
+                  text "2 days ago" 715,318 62x15
+                el 807,309 100x32
+                  text "e5c1a77" 815,317 51x16
+              el #row-8 role=row label="commit d47a1c9, Add a failing test for NULL timestamps, Priya Raman, 3 days ago" 13,341 894x32 pos=9/18
+                el 13,341 96x32
+                  el label="│ │ ● │ │" 13,341 96x32
+                    el 55,351 12x12
+                el 109,341 422x32
+                  text "Add a failing test for NULL timestamps" 117,349 406x16
+                el 531,341 176x32
+                  el role=img label="Priya Raman" 539,347 20x20
+                    text "PR" 544,352 10x10
+                  text "Priya Raman" 567,349 132x16
+                el 707,341 100x32
+                  text "3 days ago" 715,350 63x15
+                el 807,341 100x32
+                  text "d47a1c9" 815,349 51x16
+        el 13,252 894x33
+          el 29,269 741x0
+          text "4 branches · 2 tags" 782,262 109x15
     el #rest 12,286 896x582
       el #second 12,294 896x574
         el #details label="Commit" 12,294 896x574
-          el 13,295 894x40
-            text role=heading "Commit" 29,307 52x17 level=3
-            el #hash 89,304 69x22
-              text "6c0d5a8" 98,307 51x16
-            el 166,315 725x0
-          el role=separator 13,335 894x1
-          el #body-6c0d5a8 13,336 894x531
-            el 29,352 862x55
-              text "Keep the last fifty statements per connection" 29,352 862x19
-              text "Older statements fall off the end once a connection has fifty. The limit used to be global, so one busy connection pushed out the history of every other." 29,375 862x32
-            el #properties 29,419 862x106
-              el role=list 38,424 844x96
-                el role=listitem label="Author" 38,424 844x24 value="Aiko Tanaka"
-                  el 42,424 43x24
-                    text "Author" 42,428 43x16
-                  el 91,422 789x28
-                    el 93,426 102x20
-                      el role=img label="Aiko Tanaka" 93,426 20x20
-                        text "AT" 98,431 10x10
-                      text "Aiko Tanaka" 121,428 74x16
-                el role=listitem label="Date" 38,448 844x24 value="Nov 24, 2026, 09:30"
-                  el 42,448 43x24
-                    text "Date" 42,452 43x16
-                  el 91,446 789x28
-                    el 93,452 183x16
-                      text "Nov 24, 2026, 09:30" 93,452 126x16
-                      text "· 5 h ago" 223,452 53x16
-                el role=listitem label="Parent" 38,472 844x24 value="b81e2f3"
-                  el 42,472 43x24
-                    text "Parent" 42,476 43x16
-                  el 91,470 789x28
-                    el 93,474 81x20
-                      el #parent-b81e2f3 role=button label="commit b81e2f3" 93,474 81x20
-                        el 102,481 6x6
-                        text "b81e2f3" 114,476 51x16
-                el role=listitem label="Refs" 38,496 844x24 value="Branch feature/query-history"
-                  el 42,496 43x24
-                    text "Refs" 42,500 43x16
-                  el 91,494 789x28
-                    el 93,499 150x18
-                      el label="Branch feature/query-history" 93,499 150x18
-                        text label="branch" "\u{F0A6}" 99,502 12x12
-                        text "feature/query-history" 113,501 124x15
-            el 29,537 862x110
-              el 29,537 862x18
-                text role=heading "Changes" 29,538 55x16 level=4
-                el label="3 files" 92,537 47x18
-                  text "3 files" 98,539 35x15
-                el 147,546 692x0
-                text "+14" 847,538 22x16
-                text "−9" 877,538 14x16
-              el #files role=list label="Changes" 29,559 862x88
-                el #file-0 role=button label="modified console/src/main/java/com/example/history/QueryHistory.java, +4 −2" 29,559 862x28 selected
-                  el label="M" 37,564 18x18
-                    text "M" 41,566 11x15
-                  text "QueryHistory.java" 63,565 111x16
-                  text "console/…/example/history" 182,566 628x15
-                  el 818,565 65x16
-                    text "+4" 818,565 15x16
-                    text "−2" 837,565 14x16
-                    el 855,569 28x8
-                      el 855,569 4x8
-                      el 861,569 4x8
-                      el 867,569 4x8
-                      el 873,569 4x8
-                      el 879,569 4x8
-                el #file-1 role=button label="added console/src/test/java/com/example/history/QueryHistoryTest.java, +10 −0" 29,589 862x28
-                  el label="A" 37,594 18x18
-                    text "A" 42,596 8x15
-                  text "QueryHistoryTest.java" 63,595 138x16
-                  text "console/…/example/history" 209,596 594x15
-                  el 811,595 72x16
-                    text "+10" 811,595 22x16
-                    text "−0" 837,595 14x16
-                    el 855,599 28x8
-                      el 855,599 4x8
-                      el 861,599 4x8
-                      el 867,599 4x8
-                      el 873,599 4x8
-                      el 879,599 4x8
-                el #file-2 role=button label="deleted console/src/main/java/com/example/history/UnboundedLog.java, +0 −7" 29,619 862x28
-                  el label="D" 37,624 18x18
-                    text "D" 42,626 8x15
-                  text "UnboundedLog.java" 63,625 124x16
-                  text "console/…/example/history" 195,626 615x15
-                  el 818,625 65x16
-                    text "+0" 818,625 15x16
-                    text "−7" 837,625 14x16
-                    el 855,629 28x8
-                      el 855,629 4x8
-                      el 861,629 4x8
-                      el 867,629 4x8
-                      el 873,629 4x8
-                      el 879,629 4x8
-            text #diff-unified role=textbox label="Modified" "final class QueryHistory {\n  private static final int LIMIT = 50;\n  private final HistoryStore store" … "store.save(connection, statement);\n  }\n}" length 489 29,659 862x184 readonly lines 1-9/14 thumb-y 882,662 6x126.95
-              el #rail 30,660 83x182
-              el #gutter 30,664 82x166
-                el #line-0 30,664 82x16
-                  el 36,672 12x0
-                  text "1" 52,664 15x16
-                  text "1" 71,664 15x16
-                  el 90,672 2x0
-                  el 96,672 12x0
-                el #line-1 30,680 82x16
-                  el 36,688 12x0
-                  text "" 52,680 15x16
-                  text "2" 71,680 15x16
-                  el #change 90,680 2x16
-                  el 96,688 12x0
-                el #line-2 30,696 82x16
-                  el 36,704 12x0
-                  text "2" 52,696 15x16
-                  text "3" 71,696 15x16
-                  el 90,704 2x0
-                  el 96,704 12x0
-                el #line-3 30,728 82x16
-                  el 36,736 12x0
-                  text "" 52,728 15x16
-                  text "4" 71,728 15x16
-                  el #change 90,728 2x16
-                  el 96,736 12x0
-                el #line-4 30,744 82x16
-                  el 36,752 12x0
-                  text "4" 52,744 15x16
-                  text "5" 71,744 15x16
-                  el 90,752 2x0
-                  el 96,752 12x0
-                el #line-5 30,760 82x16
-                  el 36,768 12x0
-                  text "5" 52,760 15x16
-                  text "6" 71,760 15x16
-                  el 90,768 2x0
-                  el 96,768 12x0
-                el #line-6 30,776 82x16
-                  el 36,784 12x0
-                  text "" 52,776 15x16
-                  text "7" 71,776 15x16
-                  el #change 90,776 2x16
-                  el 96,784 12x0
-                el #line-7 30,792 82x16
-                  el 36,800 12x0
-                  text "6" 52,792 15x16
-                  text "8" 71,792 15x16
-                  el 90,800 2x0
-                  el 96,800 12x0
-                el #line-8 30,824 82x16
-                  el 36,832 12x0
-                  text "" 52,824 15x16
-                  text "9" 71,824 15x16
-                  el #change 90,824 2x16
-                  el 96,832 12x0
-                el #line-9 30,840 82x16
-                  el 36,848 12x0
-                  text "8" 52,840 15x16
-                  text "10" 71,840 15x16
-                  el 90,848 2x0
-                  el 96,848 12x0
-                el #line-10 30,856 82x16
-                  el 36,864 12x0
-                  text "9" 52,856 15x16
-                  text "11" 71,856 15x16
-                  el 90,864 2x0
-                  el 96,864 12x0
-                el #line-11 30,872 82x16
-                  el 36,880 12x0
-                  text "10" 52,872 15x16
-                  text "12" 71,872 15x16
-                  el 90,880 2x0
-                  el 96,880 12x0
-                el #deleted-gutter-2 30,712 82x16
-                  el #old-line-2 30,712 82x16
-                    el 36,720 12x0
-                    text "3" 52,712 15x16
-                    el 71,720 15x0
-                    el #change 90,712 2x16
-                    el 96,720 12x0
-                el #deleted-gutter-6 30,808 82x16
-                  el #old-line-6 30,808 82x16
-                    el 36,816 12x0
-                    text "7" 52,808 15x16
-                    el 71,816 15x0
-                    el #change 90,808 2x16
-                    el 96,816 12x0
-              el #deleted-2 121,712 761x16
-                el 121,712 761x16
-                  text "  private final Deque<Statement> statements = new ArrayDeque<>();" 121,712 471x16
-              el #deleted-6 121,808 761x16
-                el 121,808 761x16
-                  text "    if (statements.size() > 500) {" 121,808 247x16
+          el 13,295 894x44
+            text role=heading "Commit" 29,308 59x19 level=3
+            el #hash 96,306 69x22
+              text "6c0d5a8" 105,309 51x16
+            el 173,317 718x0
+          el role=separator 13,339 894x1
+          el #body-6c0d5a8 13,340 894x527 thumb-y 899,342 6x512.31
+            el 29,356 862x54
+              text "Keep the last fifty statements per connection" 29,356 862x18
+              text "Older statements fall off the end once a connection has fifty. The limit used to be global, so one busy connection pushed out the history of every other." 29,378 862x32
+            el #properties 29,422 862x122
+              el role=list 38,427 844x112
+                el role=listitem label="Author" 38,427 844x28 value="Aiko Tanaka"
+                  el 42,427 43x28
+                    text "Author" 42,433 43x16
+                  el 91,425 789x32
+                    el 93,431 102x20
+                      el role=img label="Aiko Tanaka" 93,431 20x20
+                        text "AT" 98,436 10x10
+                      text "Aiko Tanaka" 121,433 74x16
+                el role=listitem label="Date" 38,455 844x28 value="Nov 24, 2026, 09:30"
+                  el 42,455 43x28
+                    text "Date" 42,461 43x16
+                  el 91,453 789x32
+                    el 93,461 183x16
+                      text "Nov 24, 2026, 09:30" 93,461 126x16
+                      text "· 5 h ago" 223,461 53x16
+                el role=listitem label="Parent" 38,483 844x28 value="b81e2f3"
+                  el 42,483 43x28
+                    text "Parent" 42,489 43x16
+                  el 91,481 789x32
+                    el 93,487 81x20
+                      el #parent-b81e2f3 role=button label="commit b81e2f3" 93,487 81x20
+                        el 102,494 6x6
+                        text "b81e2f3" 114,489 51x16
+                el role=listitem label="Refs" 38,511 844x28 value="Branch feature/query-history"
+                  el 42,511 43x28
+                    text "Refs" 42,517 43x16
+                  el 91,509 789x32
+                    el 93,516 150x18
+                      el label="Branch feature/query-history" 93,516 150x18
+                        text label="branch" "\u{F0A6}" 99,519 12x12
+                        text "feature/query-history" 113,518 124x15
+            el 29,556 862x110
+              el 29,556 862x18
+                text role=heading "Changes" 29,557 55x16 level=4
+                el label="3 files" 92,556 47x18
+                  text "3 files" 98,558 35x15
+                el 147,565 692x0
+                text "+14" 847,557 22x16
+                text "−9" 877,557 14x16
+              el #files role=list label="Changes" 29,578 862x88
+                el #file-0 role=button label="modified console/src/main/java/com/example/history/QueryHistory.java, +4 −2" 29,578 862x28 selected
+                  el label="M" 37,583 18x18
+                    text "M" 41,585 11x15
+                  text "QueryHistory.java" 63,584 111x16
+                  text "console/…/example/history" 182,585 628x15
+                  el 818,584 65x16
+                    text "+4" 818,584 15x16
+                    text "−2" 837,584 14x16
+                    el 855,588 28x8
+                      el 855,588 4x8
+                      el 861,588 4x8
+                      el 867,588 4x8
+                      el 873,588 4x8
+                      el 879,588 4x8
+                el #file-1 role=button label="added console/src/test/java/com/example/history/QueryHistoryTest.java, +10 −0" 29,608 862x28
+                  el label="A" 37,613 18x18
+                    text "A" 42,615 8x15
+                  text "QueryHistoryTest.java" 63,614 138x16
+                  text "console/…/example/history" 209,615 594x15
+                  el 811,614 72x16
+                    text "+10" 811,614 22x16
+                    text "−0" 837,614 14x16
+                    el 855,618 28x8
+                      el 855,618 4x8
+                      el 861,618 4x8
+                      el 867,618 4x8
+                      el 873,618 4x8
+                      el 879,618 4x8
+                el #file-2 role=button label="deleted console/src/main/java/com/example/history/UnboundedLog.java, +0 −7" 29,638 862x28
+                  el label="D" 37,643 18x18
+                    text "D" 42,645 8x15
+                  text "UnboundedLog.java" 63,644 124x16
+                  text "console/…/example/history" 195,645 615x15
+                  el 818,644 65x16
+                    text "+0" 818,644 15x16
+                    text "−7" 837,644 14x16
+                    el 855,648 28x8
+                      el 855,648 4x8
+                      el 861,648 4x8
+                      el 867,648 4x8
+                      el 873,648 4x8
+                      el 879,648 4x8
+            text #diff-unified role=textbox label="Modified" "final class QueryHistory {\n  private static final int LIMIT = 50;\n  private final HistoryStore store" … "store.save(connection, statement);\n  }\n}" length 489 29,678 862x184 readonly lines 1-9/14 thumb-y 882,681 6x126.95
+              el #rail 30,679 83x182
+              el #gutter 30,683 82x166
+                el #line-0 30,683 82x16
+                  el 36,691 12x0
+                  text "1" 52,683 15x16
+                  text "1" 71,683 15x16
+                  el 90,691 2x0
+                  el 96,691 12x0
+                el #line-1 30,699 82x16
+                  el 36,707 12x0
+                  text "" 52,699 15x16
+                  text "2" 71,699 15x16
+                  el #change 90,699 2x16
+                  el 96,707 12x0
+                el #line-2 30,715 82x16
+                  el 36,723 12x0
+                  text "2" 52,715 15x16
+                  text "3" 71,715 15x16
+                  el 90,723 2x0
+                  el 96,723 12x0
+                el #line-3 30,747 82x16
+                  el 36,755 12x0
+                  text "" 52,747 15x16
+                  text "4" 71,747 15x16
+                  el #change 90,747 2x16
+                  el 96,755 12x0
+                el #line-4 30,763 82x16
+                  el 36,771 12x0
+                  text "4" 52,763 15x16
+                  text "5" 71,763 15x16
+                  el 90,771 2x0
+                  el 96,771 12x0
+                el #line-5 30,779 82x16
+                  el 36,787 12x0
+                  text "5" 52,779 15x16
+                  text "6" 71,779 15x16
+                  el 90,787 2x0
+                  el 96,787 12x0
+                el #line-6 30,795 82x16
+                  el 36,803 12x0
+                  text "" 52,795 15x16
+                  text "7" 71,795 15x16
+                  el #change 90,795 2x16
+                  el 96,803 12x0
+                el #line-7 30,811 82x16
+                  el 36,819 12x0
+                  text "6" 52,811 15x16
+                  text "8" 71,811 15x16
+                  el 90,819 2x0
+                  el 96,819 12x0
+                el #line-8 30,843 82x16
+                  el 36,851 12x0
+                  text "" 52,843 15x16
+                  text "9" 71,843 15x16
+                  el #change 90,843 2x16
+                  el 96,851 12x0
+                el #line-9 30,859 82x16
+                  el 36,867 12x0
+                  text "8" 52,859 15x16
+                  text "10" 71,859 15x16
+                  el 90,867 2x0
+                  el 96,867 12x0
+                el #line-10 30,875 82x16
+                  el 36,883 12x0
+                  text "9" 52,875 15x16
+                  text "11" 71,875 15x16
+                  el 90,883 2x0
+                  el 96,883 12x0
+                el #line-11 30,891 82x16
+                  el 36,899 12x0
+                  text "10" 52,891 15x16
+                  text "12" 71,891 15x16
+                  el 90,899 2x0
+                  el 96,899 12x0
+                el #deleted-gutter-2 30,731 82x16
+                  el #old-line-2 30,731 82x16
+                    el 36,739 12x0
+                    text "3" 52,731 15x16
+                    el 71,739 15x0
+                    el #change 90,731 2x16
+                    el 96,739 12x0
+                el #deleted-gutter-6 30,827 82x16
+                  el #old-line-6 30,827 82x16
+                    el 36,835 12x0
+                    text "7" 52,827 15x16
+                    el 71,835 15x0
+                    el #change 90,827 2x16
+                    el 96,835 12x0
+              el #deleted-2 121,731 761x16
+                el 121,731 761x16
+                  text "  private final Deque<Statement> statements = new ArrayDeque<>();" 121,731 471x16
+              el #deleted-6 121,827 761x16
+                el 121,827 761x16
+                  text "    if (statements.size() > 500) {" 121,827 247x16
       el #divider role=separator label="Resize History" 12,286 896x8 value="share 0.3231132"
         el 12,286 896x8
           el 12,290 896x1

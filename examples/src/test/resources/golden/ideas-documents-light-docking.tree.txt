@@ -1,16 +1,16 @@
 el 0,0 480x300
   el window=drag 0,0 480x32
-    el 0,0 278x32
+    el 0,0 274x32
       el 8,8 16x16
         el 8,8 16x16
           el 9,9 14x14
             text "\u{E4D7}" 11,11 10x10
       text "Documents" 32,8 70x16
-    el 278,16 24x0
-    el 302,0 40x32
-      el 302,4 24x24
-        el role=button label="Dark theme" 302,4 24x24 checked=false
-          text label="weather_moon" "\u{EE44}" 306,8 16x16
+    el 274,16 24x0
+    el 298,0 44x32
+      el 298,2 28x28
+        el role=button label="Dark theme" 298,2 28x28 checked=false
+          text label="weather_moon" "\u{EE44}" 304,8 16x16
       el 326,16 16x0
     el role=button label="Minimize" window=minimize 342,0 46x32
       text label="subtract" "\u{EBCE}" 359,10 12x12
@@ -20,19 +20,19 @@ el 0,0 480x300
       text label="dismiss" "\u{F367}" 451,10 12x12
   el #tabs 0,32 480x268
     el 8,32 464x260
-      el #bar 9,33 462x33
-        el 9,33 462x33
-        el #tablist role=tablist 13,37 87x29
-          el #tab-0 role=tab label="Ideas" 13,37 87x29 selected
-            text label="document" "\u{E4D7}" 22,44 16x16
-            text "Ideas" 42,44 33x16
-            el 75,38 24x28
-              el #close-0 role=button label="Close Ideas" 79,44 16x16
-                text label="dismiss" "\u{F367}" 81,46 12x12
-            el #indicator 19,37 75x2
-        el #room 100,52 24x0
-        el #marker 98,40 2x24
-      el #panel role=tabpanel label="Ideas" 9,66 462x225
-        el #content-2 9,66 462x225
-          el 9,66 462x225
-            text #text role=textbox label="Ideas" placeholder="Empty" "A window per group of tabs" 21,78 438x201 lines 1-1/1
+      el #bar 9,33 462x37
+        el 9,33 462x37
+        el #tablist role=tablist 13,37 87x33
+          el #tab-0 role=tab label="Ideas" 13,37 87x33 selected
+            text label="document" "\u{E4D7}" 22,46 16x16
+            text "Ideas" 42,46 33x16
+            el 75,38 24x32
+              el #close-0 role=button label="Close Ideas" 79,46 16x16
+                text label="dismiss" "\u{F367}" 81,48 12x12
+            el #indicator 20,37 73x2
+        el #room 100,54 24x0
+        el #marker 98,40 2x28
+      el #panel role=tabpanel label="Ideas" 9,70 462x221
+        el #content-2 9,70 462x221
+          el 9,70 462x221
+            text #text role=textbox label="Ideas" placeholder="Empty" "A window per group of tabs" 21,82 438x197 lines 1-1/1

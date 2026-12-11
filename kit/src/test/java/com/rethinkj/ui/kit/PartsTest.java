@@ -119,14 +119,14 @@ class PartsTest {
     assertTrue(app.focused().isEditable(), app.tree().dump());
     Script.run("key Tab\nkey ArrowRight\nframe", app, out);
     assertEquals("Run now", app.focused().label());
-    Script.run("size 178 80\nframe\nframe\nadvance 0.3\nframe", app, out);
+    Script.run("size 186 80\nframe\nframe\nadvance 0.3\nframe", app, out);
     assertEquals(
         Theme.DARK.size().control(),
         Workbench.labeled(app, "Run now").width(),
         app.tree().dump());
     assertEquals("Run now", app.focused().label());
     assertFalse(app.tree().dump().contains("#more "));
-    Script.run("size 56 80\nframe\nframe\nadvance 0.3\nframe\nkey Enter\nframe", app, out);
+    Script.run("size 64 80\nframe\nframe\nadvance 0.3\nframe\nkey Enter\nframe", app, out);
     assertEquals(List.of("run"), log);
     assertFalse(app.tree().dump().contains("Keep selection"));
     Script.run(

@@ -15,377 +15,377 @@ el 0,0 1040x720
       text label="dismiss" "\u{F367}" 1011,10 12x12
   el 8,32 1024x680
     el 9,33 1022x678
-      el 9,33 1022x32
-        el 17,37 200x24
-          text role=textbox label="Filter tables" "" 17,37 200x24
-          text label="search" "\u{EA7C}" 21,41 16x16
-        el role=radiogroup 221,37 272x24
-          el #thumb 224,40 94x18
-          el #choice-0 role=radio label="All columns" 224,40 94x18 checked
-            text "All columns" 236,41 70x16
-          el #choice-1 role=radio label="Keys only" 320,40 83x18 checked=false
-            text "Keys only" 332,41 59x16
-          el #choice-2 role=radio label="Collapsed" 405,40 85x18 checked=false
-            text "Collapsed" 417,41 61x16
-        el 497,49 304x0
-        el role=button label="Fit" 805,37 41x24
-          text "Fit" 818,41 15x16
-        el role=button label="Arrange" 850,37 76x24
-          text "Arrange" 863,41 50x16
-        el role=button label="Arrange all" 930,37 93x24
-          text "Arrange all" 943,41 67x16
-      el 9,65 1022x1
-      el role=graphics-document label="Entity relationship diagram" 9,66 1022x645 value="Zoom 73%"
-        el #public/ role=group label="public, 8 tables" 63,82 914x431
-          el 63,82 914x431
-            el 64,83 912x21
-              text label="database" "\u{F0D7}" 70,89 9x9
-              text "public · 8 tables" 80,88 71x11
-        el #billing/ role=group label="billing, 1 table" 63,528 211x167
-          el 63,528 211x167
-            el 64,529 209x21
-              text label="database" "\u{F0D7}" 70,535 9x9
-              text "billing · 1 table" 80,534 63x11
-        el #public.address/address_customer_fk/from-hover 303,165 12x9
-        el #public.address/address_customer_fk/to-hover 256,208 11x9
-        el #public.order/order_customer_fk/from-hover 537,213 12x9
-        el #public.order/order_customer_fk/to-hover 256,208 11x9
-        el #public.order/order_shipping_address_fk/from-hover 537,231 12x9
-        el #public.order/order_shipping_address_fk/to-hover 491,144 11x9
-        el #public.order/order_billing_address_fk/from-hover 537,248 12x9
-        el #public.order/order_billing_address_fk/to-hover 491,152 17x9
-        el #public.order_item/order_item_order_fk/from-hover 772,293 12x9
-        el #public.order_item/order_item_order_fk/to-hover 725,196 11x9
-        el #public.order_item/order_item_product_fk/from-hover 772,311 12x9
-        el #public.order_item/order_item_product_fk/to-hover 491,330 11x9
-        el #public.product/product_category_fk/from-hover 303,348 12x9
-        el #public.product/product_category_fk/to-hover 256,348 17x9
-        el #public.category/category_parent_fk/from-hover 68,365 12x9
-        el #public.category/category_parent_fk/to-hover 63,348 17x9
-        el #public.product_tag/product_tag_product_fk/from-hover 537,433 12x9
-        el #public.product_tag/product_tag_product_fk/to-hover 491,330 11x9
-        el #public.product_tag/product_tag_tag_fk/from-hover 537,451 12x9
-        el #public.product_tag/product_tag_tag_fk/to-hover 491,465 11x9
-        el #billing.invoice/invoice_order_fk/from-hover 256,611 11x9
-        el #billing.invoice/invoice_order_fk/to-hover 538,196 11x9
-        el #public.address/address_customer_fk role=graphics-symbol label="address_customer_fk" 287,166 28x8
-          el 289,169 26x1
-        el #public.address/address_customer_fk/run-1 282,171 8x40
-          el 285,173 1x37
-        el #public.address/address_customer_fk/run-2 256,209 28x8
-          el 256,212 27x1
-        el #public.address/address_customer_fk/bend-1 285,169 9x9
-        el #public.address/address_customer_fk/bend-2 277,204 9x9
-        el #public.order/order_customer_fk role=graphics-symbol label="order_customer_fk" 529,214 20x8
-          el 531,217 18x1
-        el #public.order/order_customer_fk/run-1 524,219 7x64
-          el 527,221 1x61
-        el #public.order/order_customer_fk/run-2 280,281 246x8
-          el 282,284 243x1
-        el #public.order/order_customer_fk/run-3 275,214 8x69
-          el 278,216 1x66
-        el #public.order/order_customer_fk/run-4 256,209 21x8
-          el 256,212 20x1
-        el #public.order/order_customer_fk/bend-1 527,217 9x9
-        el #public.order/order_customer_fk/bend-2 519,276 9x9
-        el #public.order/order_customer_fk/bend-3 278,276 9x9
-        el #public.order/order_customer_fk/bend-4 270,212 9x9
-        el #public.order/order_shipping_address_fk role=graphics-symbol label="order_shipping_address_fk" 522,232 27x8
-          el 524,235 25x1
-        el #public.order/order_shipping_address_fk/run-1 517,150 7x84
-          el 520,152 1x81
-        el #public.order/order_shipping_address_fk/run-2 491,145 28x8
-          el 491,148 27x1
-        el #public.order/order_shipping_address_fk/bend-1 520,227 9x9
-        el #public.order/order_shipping_address_fk/bend-2 512,148 9x9
-        el #public.order/order_billing_address_fk role=graphics-symbol label="order_billing_address_fk" 514,249 35x8
-          el 516,252 33x1
-        el #public.order/order_billing_address_fk/run-1 509,158 8x93
-          el 512,160 1x90
-        el #public.order/order_billing_address_fk/run-2 491,153 20x8
-          el 491,156 19x1
-        el #public.order/order_billing_address_fk/bend-1 512,244 9x9
-        el #public.order/order_billing_address_fk/bend-2 504,156 9x9
-        el 501,153 6x7
-        el #public.order_item/order_item_order_fk role=graphics-symbol label="order_item_order_fk" 756,294 28x8
-          el 758,297 26x1
-        el #public.order_item/order_item_order_fk/run-1 751,202 8x94
-          el 754,204 1x91
-        el #public.order_item/order_item_order_fk/run-2 725,197 28x8
-          el 725,200 27x1
-        el #public.order_item/order_item_order_fk/bend-1 754,289 9x9
-        el #public.order_item/order_item_order_fk/bend-2 746,200 9x9
-        el #public.order_item/order_item_product_fk role=graphics-symbol label="order_item_product_fk" 763,312 21x8
-          el 765,315 19x1
-        el #public.order_item/order_item_product_fk/run-1 758,317 8x36
-          el 761,319 1x33
-        el #public.order_item/order_item_product_fk/run-2 514,351 246x8
-          el 516,354 243x1
-        el #public.order_item/order_item_product_fk/run-3 509,336 8x17
-          el 512,338 1x14
-        el #public.order_item/order_item_product_fk/run-4 491,331 20x8
-          el 491,334 19x1
-        el #public.order_item/order_item_product_fk/bend-1 761,315 9x9
-        el #public.order_item/order_item_product_fk/bend-2 753,346 9x9
-        el #public.order_item/order_item_product_fk/bend-3 512,346 9x9
-        el #public.order_item/order_item_product_fk/bend-4 504,334 9x9
-        el #public.product/product_category_fk role=graphics-symbol label="product_category_fk" 256,349 59x8
-          el 256,352 59x1
-        el 266,349 6x7
-        el #public.category/category_parent_fk role=graphics-symbol label="category_parent_fk" 60,366 20x8
-          el 62,369 18x1
-        el #public.category/category_parent_fk/run-1 55,354 8x14
-          el 58,356 1x11
-        el #public.category/category_parent_fk/run-2 60,349 20x8
-          el 62,352 18x1
-        el #public.category/category_parent_fk/bend-1 58,361 9x9
-        el #public.category/category_parent_fk/bend-2 58,352 9x9
-        el 64,349 6x7
-        el #public.product_tag/product_tag_product_fk role=graphics-symbol label="product_tag_product_fk" 507,434 42x8
-          el 509,437 40x1
-        el #public.product_tag/product_tag_product_fk/run-1 502,336 7x100
-          el 505,338 1x97
-        el #public.product_tag/product_tag_product_fk/run-2 491,331 13x8
-          el 491,334 12x1
-        el #public.product_tag/product_tag_product_fk/bend-1 505,429 9x9
-        el #public.product_tag/product_tag_product_fk/bend-2 497,334 9x9
-        el #public.product_tag/product_tag_tag_fk role=graphics-symbol label="product_tag_tag_fk" 522,452 27x8
-          el 524,455 25x1
-        el #public.product_tag/product_tag_tag_fk/run-1 517,457 8x11
-          el 520,459 1x8
-        el #public.product_tag/product_tag_tag_fk/run-2 491,466 28x8
-          el 491,469 27x1
-        el #public.product_tag/product_tag_tag_fk/bend-1 520,455 9x9
-        el #public.product_tag/product_tag_tag_fk/bend-2 512,461 9x9
-        el #billing.invoice/invoice_order_fk role=graphics-symbol label="invoice_order_fk" 256,612 277x8
-          el 256,615 276x1
-        el #billing.invoice/invoice_order_fk/run-1 531,202 8x412
-          el 534,204 1x409
-        el #billing.invoice/invoice_order_fk/run-2 536,197 13x8
-          el 538,200 11x1
-        el #billing.invoice/invoice_order_fk/bend-1 526,607 9x9
-        el #billing.invoice/invoice_order_fk/bend-2 534,200 9x9
-        el #public.customer role=graphics-object label="customer, 4 columns, referenced by address, order" 80,180 176x112
-          el role=list 80,180 176x112
-            el 81,181 174x23
-              text label="table" "\u{EBF4}" 85,187 12x12
-              text "customer" 100,187 136x12
-              text role=button label="Keys only" "\u{F2A1}" 239,187 12x12
-            el role=listitem label="id, bigint, primary key" 81,204 174x18
-              text label="key" "\u{E740}" 84,207 12x12
-              text "id" 99,207 126x12
-              text "bigint" 228,208 24x11
-            el role=listitem label="email, text, unique" 81,222 174x18
-              el 84,225 12x12
-              text "email" 99,225 117x12
-              text "UQ" 219,225 14x11
-              text "text" 236,225 16x11
-            el role=listitem label="name, text" 81,240 174x17
-              el 84,243 12x11
-              text "name" 99,242 134x12
-              text "text" 236,243 16x11
-            el role=listitem label="created_at, timestamptz" 81,257 174x18
-              el 84,260 12x12
-              text "created_at" 99,260 98x12
-              text "timestamptz" 200,261 52x11
-            el role=listitem label="email_idx, lower(email), unique" 81,275 174x17
-              text label="flash" "\u{F0C40}" 84,278 12x12
-              text "email_idx" 99,278 81x12
-              text "UQ" 183,279 14x11
-              text "lower(email)" 200,279 52x11
-        el #public.address role=graphics-object label="address, 6 columns, references customer, referenced by order" 315,120 176x147
-          el role=list 315,120 176x147
-            el 316,121 174x23
-              text label="table" "\u{EBF4}" 320,127 12x12
-              text "address" 335,127 136x12
-              text role=button label="Keys only" "\u{F2A1}" 474,127 12x12
-            el role=listitem label="id, bigint, primary key" 316,144 174x18
-              text label="key" "\u{E740}" 319,147 12x12
-              text "id" 334,147 126x12
-              text "bigint" 463,148 24x11
-            el role=listitem label="customer_id, bigint, foreign key" 316,162 174x18
-              text label="link" "\u{E770}" 319,165 12x12
-              text "customer_id" 334,165 126x12
-              text "bigint" 463,165 24x11
-            el role=listitem label="line1, text" 316,180 174x17
-              el 319,183 12x11
-              text "line1" 334,182 134x12
-              text "text" 471,183 16x11
-            el role=listitem label="city, text" 316,197 174x18
-              el 319,200 12x12
-              text "city" 334,200 134x12
-              text "text" 471,201 16x11
-            el role=listitem label="postal_code, text, nullable" 316,215 174x17
-              el 319,218 12x11
-              text "postal_code" 334,218 129x12
-              text "text?" 466,218 21x11
-            el role=listitem label="country, char(2)" 316,232 174x18
-              el 319,235 12x12
-              text "country" 334,235 119x12
-              text "char(2)" 456,236 31x11
-            el role=listitem label="address_city_idx, city" 316,250 174x18
-              text label="flash" "\u{F0C40}" 319,253 12x12
-              text "address_city_idx" 334,253 134x12
-              text "city" 471,254 16x11
-        el #public.order role=graphics-object label="order, 6 columns, references customer, address, referenced by order_item, invoice" 549,168 176x164
-          el role=list 549,168 176x164
-            el 550,169 174x23
-              text label="table" "\u{EBF4}" 554,175 12x12
-              text "order" 569,175 136x12
-              text role=button label="Keys only" "\u{F2A1}" 708,175 12x12
-            el role=listitem label="id, bigint, primary key" 550,192 174x18
-              text label="key" "\u{E740}" 553,195 12x12
-              text "id" 568,195 126x12
-              text "bigint" 697,196 24x11
-            el role=listitem label="customer_id, bigint, foreign key" 550,210 174x18
-              text label="link" "\u{E770}" 553,213 12x12
-              text "customer_id" 568,213 126x12
-              text "bigint" 697,213 24x11
-            el role=listitem label="shipping_address_id, bigint, foreign key" 550,228 174x17
-              text label="link" "\u{E770}" 553,230 12x12
-              text "shipping_address_id" 568,230 126x12
-              text "bigint" 697,231 24x11
-            el role=listitem label="billing_address_id, bigint, foreign key, nullable" 550,245 174x18
-              text label="link" "\u{E770}" 553,248 12x12
-              text "billing_address_id" 568,248 122x12
-              text "bigint?" 693,249 28x11
-            el role=listitem label="status, order_status" 550,263 174x17
-              el 553,266 12x11
-              text "status" 568,266 97x12
-              text "order_status" 668,266 53x11
-            el role=listitem label="created_at, timestamptz" 550,280 174x18
-              el 553,283 12x12
-              text "created_at" 568,283 98x12
-              text "timestamptz" 669,284 52x11
-            el role=listitem label="order_customer_idx, customer_id" 550,298 174x18
-              text label="flash" "\u{F0C40}" 553,301 12x12
-              text "order_customer_idx" 568,301 98x12
-              text "customer_id" 669,302 52x11
-            el role=listitem label="order_status_idx, status, created_at" 550,316 174x17
-              text label="flash" "\u{F0C40}" 553,318 12x12
-              text "order_status_idx" 568,318 76x12
-              text "status, created_at" 647,319 74x11
-        el #public.order_item role=graphics-object label="order_item, 4 columns, references order, product" 784,266 176x93
-          el role=list 784,266 176x93
-            el 785,267 174x23
-              text label="table" "\u{EBF4}" 789,273 12x12
-              text "order_item" 804,273 136x12
-              text role=button label="Keys only" "\u{F2A1}" 943,273 12x12
-            el role=listitem label="order_id, bigint, primary key, foreign key" 785,290 174x18
-              text label="key" "\u{E740}" 788,293 12x12
-              text "order_id" 803,293 126x12
-              text "bigint" 932,294 24x11
-            el role=listitem label="product_id, bigint, primary key, foreign key" 785,308 174x18
-              text label="key" "\u{E740}" 788,311 12x12
-              text "product_id" 803,311 126x12
-              text "bigint" 932,311 24x11
-            el role=listitem label="quantity, integer" 785,326 174x17
-              el 788,329 12x11
-              text "quantity" 803,328 120x12
-              text "integer" 926,329 30x11
-            el role=listitem label="unit_price, numeric(10,2)" 785,343 174x18
-              el 788,346 12x12
-              text "unit_price" 803,346 92x12
-              text "numeric(10,2)" 898,347 58x11
-        el #public.product role=graphics-object label="product, 5 columns, references category, referenced by order_item, product_tag" 315,302 176x112
-          el role=list 315,302 176x112
-            el 316,303 174x23
-              text label="table" "\u{EBF4}" 320,309 12x12
-              text "product" 335,309 136x12
-              text role=button label="Keys only" "\u{F2A1}" 474,309 12x12
-            el role=listitem label="id, bigint, primary key" 316,326 174x18
-              text label="key" "\u{E740}" 319,329 12x12
-              text "id" 334,329 126x12
-              text "bigint" 463,330 24x11
-            el role=listitem label="category_id, bigint, foreign key, nullable" 316,344 174x18
-              text label="link" "\u{E770}" 319,347 12x12
-              text "category_id" 334,347 122x12
-              text "bigint?" 459,347 28x11
-            el role=listitem label="sku, text, unique" 316,362 174x17
-              el 319,365 12x11
-              text "sku" 334,364 117x12
-              text "UQ" 454,365 14x11
-              text "text" 471,365 16x11
-            el role=listitem label="name, text" 316,379 174x18
-              el 319,382 12x12
-              text "name" 334,382 134x12
-              text "text" 471,383 16x11
-            el role=listitem label="price, numeric(10,2)" 316,397 174x17
-              el 319,400 12x11
-              text "price" 334,400 92x12
-              text "numeric(10,2)" 429,400 58x11
-        el #public.category role=graphics-object label="category, 3 columns, references category, referenced by product, category" 80,320 176x76
-          el role=list 80,320 176x76
-            el 81,321 174x23
-              text label="table" "\u{EBF4}" 85,327 12x12
-              text "category" 100,327 136x12
-              text role=button label="Keys only" "\u{F2A1}" 239,327 12x12
-            el role=listitem label="id, bigint, primary key" 81,344 174x18
-              text label="key" "\u{E740}" 84,347 12x12
-              text "id" 99,347 126x12
-              text "bigint" 228,348 24x11
-            el role=listitem label="parent_id, bigint, foreign key, nullable" 81,362 174x18
-              text label="link" "\u{E770}" 84,365 12x12
-              text "parent_id" 99,365 122x12
-              text "bigint?" 224,365 28x11
-            el role=listitem label="name, text" 81,380 174x17
-              el 84,383 12x11
-              text "name" 99,382 134x12
-              text "text" 236,383 16x11
-        el #public.tag role=graphics-object label="tag, 2 columns, referenced by product_tag" 315,437 176x59
-          el role=list 315,437 176x59
-            el 316,438 174x23
-              text label="table" "\u{EBF4}" 320,444 12x12
-              text "tag" 335,444 136x12
-              text role=button label="Keys only" "\u{F2A1}" 474,444 12x12
-            el role=listitem label="id, bigint, primary key" 316,461 174x18
-              text label="key" "\u{E740}" 319,464 12x12
-              text "id" 334,464 126x12
-              text "bigint" 463,465 24x11
-            el role=listitem label="name, text, unique" 316,479 174x18
-              el 319,482 12x12
-              text "name" 334,482 117x12
-              text "UQ" 454,482 14x11
-              text "text" 471,482 16x11
-        el #public.product_tag role=graphics-object label="product_tag, 2 columns, references product, tag" 549,406 176x58
-          el role=list 549,406 176x58
-            el 550,407 174x23
-              text label="table" "\u{EBF4}" 554,413 12x12
-              text "product_tag" 569,413 136x12
-              text role=button label="Collapse" "\u{F2A1}" 708,413 12x12
-            el role=listitem label="product_id, bigint, primary key, foreign key" 550,430 174x18
-              text label="key" "\u{E740}" 553,433 12x12
-              text "product_id" 568,433 126x12
-              text "bigint" 697,434 24x11
-            el role=listitem label="tag_id, bigint, primary key, foreign key" 550,448 174x18
-              text label="key" "\u{E740}" 553,451 12x12
-              text "tag_id" 568,451 126x12
-              text "bigint" 697,451 24x11
-        el #billing.invoice role=graphics-object label="invoice, 5 columns, references order" 80,566 176x111
-          el role=list 80,566 176x111
-            el 81,567 174x23
-              text label="table" "\u{EBF4}" 85,573 12x12
-              text "invoice" 100,573 136x12
-              text role=button label="Keys only" "\u{F2A1}" 239,573 12x12
-            el role=listitem label="id, bigint, primary key" 81,590 174x18
-              text label="key" "\u{E740}" 84,593 12x12
-              text "id" 99,593 126x12
-              text "bigint" 228,594 24x11
-            el role=listitem label="order_id, bigint, foreign key, unique" 81,608 174x18
-              text label="link" "\u{E770}" 84,611 12x12
-              text "order_id" 99,611 110x12
-              text "UQ" 212,611 13x11
-              text "bigint" 228,611 24x11
-            el role=listitem label="number, text, unique" 81,626 174x17
-              el 84,629 12x11
-              text "number" 99,628 117x12
-              text "UQ" 219,629 14x11
-              text "text" 236,629 16x11
-            el role=listitem label="issued_at, date" 81,643 174x18
-              el 84,646 12x12
-              text "issued_at" 99,646 131x12
-              text "date" 233,647 19x11
-            el role=listitem label="total, numeric(12,2)" 81,661 174x17
-              el 84,664 12x11
-              text "total" 99,664 92x12
-              text "numeric(12,2)" 194,664 58x11
+      el 9,33 1022x36
+        el 17,37 200x28
+          text role=textbox label="Filter tables" "" 17,37 200x28
+          text label="search" "\u{EA7C}" 23,43 16x16
+        el role=radiogroup 221,37 274x28
+          el #thumb 224,40 96x22
+          el #choice-0 role=radio label="All columns" 224,40 96x22 checked
+            text "All columns" 236,43 72x16
+          el #choice-1 role=radio label="Keys only" 322,40 83x22 checked=false
+            text "Keys only" 334,43 59x16
+          el #choice-2 role=radio label="Collapsed" 407,40 85x22 checked=false
+            text "Collapsed" 419,43 61x16
+        el 499,51 302x0
+        el role=button label="Fit" 805,37 41x28
+          text "Fit" 818,43 15x16
+        el role=button label="Arrange" 850,37 76x28
+          text "Arrange" 863,43 50x16
+        el role=button label="Arrange all" 930,37 93x28
+          text "Arrange all" 943,43 67x16
+      el 9,69 1022x1
+      el role=graphics-document label="Entity relationship diagram" 9,70 1022x641 value="Zoom 73%"
+        el #public/ role=group label="public, 8 tables" 66,86 908x428
+          el 66,86 908x428
+            el 67,87 906x20
+              text label="database" "\u{F0D7}" 73,93 9x9
+              text "public · 8 tables" 83,92 71x11
+        el #billing/ role=group label="billing, 1 table" 66,529 209x166
+          el 66,529 209x166
+            el 67,530 207x20
+              text label="database" "\u{F0D7}" 73,536 9x9
+              text "billing · 1 table" 83,535 63x11
+        el #public.address/address_customer_fk/from-hover 304,169 12x9
+        el #public.address/address_customer_fk/to-hover 258,211 11x9
+        el #public.order/order_customer_fk/from-hover 537,216 12x9
+        el #public.order/order_customer_fk/to-hover 258,211 11x9
+        el #public.order/order_shipping_address_fk/from-hover 537,234 12x9
+        el #public.order/order_shipping_address_fk/to-hover 491,148 11x9
+        el #public.order/order_billing_address_fk/from-hover 537,251 12x9
+        el #public.order/order_billing_address_fk/to-hover 491,155 17x9
+        el #public.order_item/order_item_order_fk/from-hover 770,296 12x9
+        el #public.order_item/order_item_order_fk/to-hover 724,199 11x9
+        el #public.order_item/order_item_product_fk/from-hover 770,313 12x9
+        el #public.order_item/order_item_product_fk/to-hover 491,332 11x9
+        el #public.product/product_category_fk/from-hover 304,350 12x9
+        el #public.product/product_category_fk/to-hover 258,350 17x9
+        el #public.category/category_parent_fk/from-hover 71,367 12x9
+        el #public.category/category_parent_fk/to-hover 66,350 17x9
+        el #public.product_tag/product_tag_product_fk/from-hover 537,435 12x9
+        el #public.product_tag/product_tag_product_fk/to-hover 491,332 11x9
+        el #public.product_tag/product_tag_tag_fk/from-hover 537,452 12x9
+        el #public.product_tag/product_tag_tag_fk/to-hover 491,466 11x9
+        el #billing.invoice/invoice_order_fk/from-hover 258,612 11x9
+        el #billing.invoice/invoice_order_fk/to-hover 538,199 11x9
+        el #public.address/address_customer_fk role=graphics-symbol label="address_customer_fk" 289,170 27x8
+          el 291,173 25x1
+        el #public.address/address_customer_fk/run-1 284,175 8x39
+          el 287,177 1x36
+        el #public.address/address_customer_fk/run-2 258,212 28x8
+          el 258,215 27x1
+        el #public.address/address_customer_fk/bend-1 287,173 9x9
+        el #public.address/address_customer_fk/bend-2 279,207 9x9
+        el #public.order/order_customer_fk role=graphics-symbol label="order_customer_fk" 529,217 20x8
+          el 531,220 18x1
+        el #public.order/order_customer_fk/run-1 524,222 7x64
+          el 527,224 1x61
+        el #public.order/order_customer_fk/run-2 281,284 245x8
+          el 283,287 242x1
+        el #public.order/order_customer_fk/run-3 276,217 8x69
+          el 279,219 1x66
+        el #public.order/order_customer_fk/run-4 258,212 20x8
+          el 258,215 19x1
+        el #public.order/order_customer_fk/bend-1 527,220 9x9
+        el #public.order/order_customer_fk/bend-2 519,279 9x9
+        el #public.order/order_customer_fk/bend-3 279,279 9x9
+        el #public.order/order_customer_fk/bend-4 271,215 9x9
+        el #public.order/order_shipping_address_fk role=graphics-symbol label="order_shipping_address_fk" 522,235 27x8
+          el 524,238 25x1
+        el #public.order/order_shipping_address_fk/run-1 517,154 7x83
+          el 520,156 1x80
+        el #public.order/order_shipping_address_fk/run-2 491,149 28x7
+          el 491,152 27x1
+        el #public.order/order_shipping_address_fk/bend-1 520,230 9x9
+        el #public.order/order_shipping_address_fk/bend-2 512,152 9x9
+        el #public.order/order_billing_address_fk role=graphics-symbol label="order_billing_address_fk" 514,252 35x8
+          el 516,255 33x1
+        el #public.order/order_billing_address_fk/run-1 509,161 8x93
+          el 512,163 1x90
+        el #public.order/order_billing_address_fk/run-2 491,156 20x8
+          el 491,159 19x1
+        el #public.order/order_billing_address_fk/bend-1 512,247 9x9
+        el #public.order/order_billing_address_fk/bend-2 504,159 9x9
+        el 501,156 6x7
+        el #public.order_item/order_item_order_fk role=graphics-symbol label="order_item_order_fk" 754,297 28x8
+          el 756,300 26x1
+        el #public.order_item/order_item_order_fk/run-1 749,205 8x94
+          el 752,207 1x91
+        el #public.order_item/order_item_order_fk/run-2 724,200 27x8
+          el 724,203 26x1
+        el #public.order_item/order_item_order_fk/bend-1 752,292 9x9
+        el #public.order_item/order_item_order_fk/bend-2 744,203 9x9
+        el #public.order_item/order_item_product_fk role=graphics-symbol label="order_item_product_fk" 762,314 20x8
+          el 764,317 18x1
+        el #public.order_item/order_item_product_fk/run-1 757,319 8x36
+          el 760,321 1x33
+        el #public.order_item/order_item_product_fk/run-2 514,353 245x8
+          el 516,356 242x1
+        el #public.order_item/order_item_product_fk/run-3 509,338 8x17
+          el 512,340 1x14
+        el #public.order_item/order_item_product_fk/run-4 491,333 20x8
+          el 491,336 19x1
+        el #public.order_item/order_item_product_fk/bend-1 760,317 9x9
+        el #public.order_item/order_item_product_fk/bend-2 752,348 9x9
+        el #public.order_item/order_item_product_fk/bend-3 512,348 9x9
+        el #public.order_item/order_item_product_fk/bend-4 504,336 9x9
+        el #public.product/product_category_fk role=graphics-symbol label="product_category_fk" 258,351 58x8
+          el 258,354 58x1
+        el 268,351 6x7
+        el #public.category/category_parent_fk role=graphics-symbol label="category_parent_fk" 63,368 20x8
+          el 65,371 18x1
+        el #public.category/category_parent_fk/run-1 58,356 8x14
+          el 61,358 1x11
+        el #public.category/category_parent_fk/run-2 63,351 20x8
+          el 65,354 18x1
+        el #public.category/category_parent_fk/bend-1 61,363 9x9
+        el #public.category/category_parent_fk/bend-2 61,354 9x9
+        el 67,351 6x7
+        el #public.product_tag/product_tag_product_fk role=graphics-symbol label="product_tag_product_fk" 507,436 42x8
+          el 509,439 40x1
+        el #public.product_tag/product_tag_product_fk/run-1 502,338 7x100
+          el 505,340 1x97
+        el #public.product_tag/product_tag_product_fk/run-2 491,333 13x8
+          el 491,336 12x1
+        el #public.product_tag/product_tag_product_fk/bend-1 505,431 9x9
+        el #public.product_tag/product_tag_product_fk/bend-2 497,336 9x9
+        el #public.product_tag/product_tag_tag_fk role=graphics-symbol label="product_tag_tag_fk" 522,453 27x8
+          el 524,456 25x1
+        el #public.product_tag/product_tag_tag_fk/run-1 517,458 8x11
+          el 520,460 1x8
+        el #public.product_tag/product_tag_tag_fk/run-2 491,467 28x8
+          el 491,470 27x1
+        el #public.product_tag/product_tag_tag_fk/bend-1 520,456 9x9
+        el #public.product_tag/product_tag_tag_fk/bend-2 512,462 9x9
+        el #billing.invoice/invoice_order_fk role=graphics-symbol label="invoice_order_fk" 258,613 275x8
+          el 258,616 274x1
+        el #billing.invoice/invoice_order_fk/run-1 531,205 8x410
+          el 534,207 1x407
+        el #billing.invoice/invoice_order_fk/run-2 536,200 13x8
+          el 538,203 11x1
+        el #billing.invoice/invoice_order_fk/bend-1 526,608 9x9
+        el #billing.invoice/invoice_order_fk/bend-2 534,203 9x9
+        el #public.customer role=graphics-object label="customer, 4 columns, referenced by address, order" 83,184 175x110
+          el role=list 83,184 175x110
+            el 84,185 173x23
+              text label="table" "\u{EBF4}" 88,191 12x12
+              text "customer" 103,191 135x12
+              text role=button label="Keys only" "\u{F2A1}" 241,191 12x12
+            el role=listitem label="id, bigint, primary key" 84,208 173x18
+              text label="key" "\u{E740}" 87,211 12x12
+              text "id" 102,212 125x11
+              text "bigint" 230,212 24x11
+            el role=listitem label="email, text, unique" 84,226 173x17
+              el 87,229 12x11
+              text "email" 101,229 118x11
+              text "UQ" 222,229 13x11
+              text "text" 238,229 16x11
+            el role=listitem label="name, text" 84,243 173x18
+              el 87,246 12x12
+              text "name" 101,246 134x11
+              text "text" 238,246 16x11
+            el role=listitem label="created_at, timestamptz" 84,261 173x17
+              el 87,264 12x11
+              text "created_at" 101,264 98x11
+              text "timestamptz" 202,264 52x11
+            el role=listitem label="email_idx, lower(email), unique" 84,278 173x18
+              text label="flash" "\u{F0C40}" 87,281 12x12
+              text "email_idx" 102,282 80x11
+              text "UQ" 185,282 14x11
+              text "lower(email)" 202,282 52x11
+        el #public.address role=graphics-object label="address, 6 columns, references customer, referenced by order" 316,124 175x145
+          el role=list 316,124 175x145
+            el 317,125 173x23
+              text label="table" "\u{EBF4}" 321,131 12x12
+              text "address" 336,131 135x12
+              text role=button label="Keys only" "\u{F2A1}" 474,131 12x12
+            el role=listitem label="id, bigint, primary key" 317,148 173x18
+              text label="key" "\u{E740}" 320,151 12x12
+              text "id" 335,152 125x11
+              text "bigint" 463,152 24x11
+            el role=listitem label="customer_id, bigint, foreign key" 317,166 173x17
+              text label="link" "\u{E770}" 320,169 12x12
+              text "customer_id" 335,169 125x11
+              text "bigint" 463,169 24x11
+            el role=listitem label="line1, text" 317,183 173x18
+              el 320,186 12x12
+              text "line1" 334,186 134x11
+              text "text" 471,186 16x11
+            el role=listitem label="city, text" 317,201 173x17
+              el 320,204 12x11
+              text "city" 334,204 134x11
+              text "text" 471,204 16x11
+            el role=listitem label="postal_code, text, nullable" 317,218 173x18
+              el 320,221 12x12
+              text "postal_code" 334,221 130x11
+              text "text?" 467,221 20x11
+            el role=listitem label="country, char(2)" 317,236 173x17
+              el 320,239 12x11
+              text "country" 334,239 119x11
+              text "char(2)" 456,239 31x11
+            el role=listitem label="address_city_idx, city" 317,253 173x18
+              text label="flash" "\u{F0C40}" 320,256 12x12
+              text "address_city_idx" 335,257 133x11
+              text "city" 471,257 16x11
+        el #public.order role=graphics-object label="order, 6 columns, references customer, address, referenced by order_item, invoice" 549,171 175x163
+          el role=list 549,171 175x163
+            el 550,172 173x23
+              text label="table" "\u{EBF4}" 554,178 12x12
+              text "order" 569,178 135x12
+              text role=button label="Keys only" "\u{F2A1}" 707,178 12x12
+            el role=listitem label="id, bigint, primary key" 550,195 173x18
+              text label="key" "\u{E740}" 553,198 12x12
+              text "id" 568,199 125x11
+              text "bigint" 696,199 24x11
+            el role=listitem label="customer_id, bigint, foreign key" 550,213 173x17
+              text label="link" "\u{E770}" 553,216 12x12
+              text "customer_id" 568,216 125x11
+              text "bigint" 696,216 24x11
+            el role=listitem label="shipping_address_id, bigint, foreign key" 550,230 173x18
+              text label="link" "\u{E770}" 553,233 12x12
+              text "shipping_address_id" 568,233 125x11
+              text "bigint" 696,233 24x11
+            el role=listitem label="billing_address_id, bigint, foreign key, nullable" 550,248 173x17
+              text label="link" "\u{E770}" 553,250 12x12
+              text "billing_address_id" 568,251 121x11
+              text "bigint?" 692,251 28x11
+            el role=listitem label="status, order_status" 550,265 173x18
+              el 553,268 12x12
+              text "status" 567,268 97x11
+              text "order_status" 667,268 53x11
+            el role=listitem label="created_at, timestamptz" 550,283 173x17
+              el 553,286 12x11
+              text "created_at" 567,286 98x11
+              text "timestamptz" 668,286 52x11
+            el role=listitem label="order_customer_idx, customer_id" 550,300 173x18
+              text label="flash" "\u{F0C40}" 553,303 12x12
+              text "order_customer_idx" 568,304 97x11
+              text "customer_id" 668,304 52x11
+            el role=listitem label="order_status_idx, status, created_at" 550,318 173x17
+              text label="flash" "\u{F0C40}" 553,320 12x12
+              text "order_status_idx" 568,321 75x11
+              text "status, created_at" 646,321 74x11
+        el #public.order_item role=graphics-object label="order_item, 4 columns, references order, product" 782,268 175x94
+          el role=list 782,268 175x94
+            el 783,269 173x23
+              text label="table" "\u{EBF4}" 787,275 12x12
+              text "order_item" 802,275 135x12
+              text role=button label="Keys only" "\u{F2A1}" 940,275 12x12
+            el role=listitem label="order_id, bigint, primary key, foreign key" 783,292 173x18
+              text label="key" "\u{E740}" 786,295 12x12
+              text "order_id" 801,296 125x11
+              text "bigint" 929,296 24x11
+            el role=listitem label="product_id, bigint, primary key, foreign key" 783,310 173x17
+              text label="key" "\u{E740}" 786,313 12x12
+              text "product_id" 801,313 125x11
+              text "bigint" 929,313 24x11
+            el role=listitem label="quantity, integer" 783,327 173x18
+              el 786,330 12x12
+              text "quantity" 800,330 120x11
+              text "integer" 923,330 30x11
+            el role=listitem label="unit_price, numeric(10,2)" 783,345 173x17
+              el 786,348 12x11
+              text "unit_price" 800,348 92x11
+              text "numeric(10,2)" 895,348 58x11
+        el #public.product role=graphics-object label="product, 5 columns, references category, referenced by order_item, product_tag" 316,305 175x110
+          el role=list 316,305 175x110
+            el 317,306 173x23
+              text label="table" "\u{EBF4}" 321,312 12x12
+              text "product" 336,312 135x12
+              text role=button label="Keys only" "\u{F2A1}" 474,312 12x12
+            el role=listitem label="id, bigint, primary key" 317,329 173x18
+              text label="key" "\u{E740}" 320,332 12x12
+              text "id" 335,333 125x11
+              text "bigint" 463,333 24x11
+            el role=listitem label="category_id, bigint, foreign key, nullable" 317,347 173x17
+              text label="link" "\u{E770}" 320,350 12x12
+              text "category_id" 335,350 121x11
+              text "bigint?" 459,350 28x11
+            el role=listitem label="sku, text, unique" 317,364 173x18
+              el 320,367 12x12
+              text "sku" 334,367 118x11
+              text "UQ" 455,367 13x11
+              text "text" 471,367 16x11
+            el role=listitem label="name, text" 317,382 173x17
+              el 320,385 12x11
+              text "name" 334,385 134x11
+              text "text" 471,385 16x11
+            el role=listitem label="price, numeric(10,2)" 317,399 173x18
+              el 320,402 12x12
+              text "price" 334,402 92x11
+              text "numeric(10,2)" 429,402 58x11
+        el #public.category role=graphics-object label="category, 3 columns, references category, referenced by product, category" 83,322 175x76
+          el role=list 83,322 175x76
+            el 84,323 173x23
+              text label="table" "\u{EBF4}" 88,329 12x12
+              text "category" 103,329 135x12
+              text role=button label="Keys only" "\u{F2A1}" 241,329 12x12
+            el role=listitem label="id, bigint, primary key" 84,346 173x18
+              text label="key" "\u{E740}" 87,349 12x12
+              text "id" 102,350 125x11
+              text "bigint" 230,350 24x11
+            el role=listitem label="parent_id, bigint, foreign key, nullable" 84,364 173x17
+              text label="link" "\u{E770}" 87,367 12x12
+              text "parent_id" 102,367 121x11
+              text "bigint?" 226,367 28x11
+            el role=listitem label="name, text" 84,381 173x18
+              el 87,384 12x12
+              text "name" 101,384 134x11
+              text "text" 238,384 16x11
+        el #public.tag role=graphics-object label="tag, 2 columns, referenced by product_tag" 316,439 175x58
+          el role=list 316,439 175x58
+            el 317,440 173x23
+              text label="table" "\u{EBF4}" 321,446 12x12
+              text "tag" 336,446 135x12
+              text role=button label="Keys only" "\u{F2A1}" 474,446 12x12
+            el role=listitem label="id, bigint, primary key" 317,463 173x18
+              text label="key" "\u{E740}" 320,466 12x12
+              text "id" 335,467 125x11
+              text "bigint" 463,467 24x11
+            el role=listitem label="name, text, unique" 317,481 173x17
+              el 320,484 12x11
+              text "name" 334,484 118x11
+              text "UQ" 455,484 13x11
+              text "text" 471,484 16x11
+        el #public.product_tag role=graphics-object label="product_tag, 2 columns, references product, tag" 549,407 175x59
+          el role=list 549,407 175x59
+            el 550,408 173x23
+              text label="table" "\u{EBF4}" 554,414 12x12
+              text "product_tag" 569,414 135x12
+              text role=button label="Collapse" "\u{F2A1}" 707,414 12x12
+            el role=listitem label="product_id, bigint, primary key, foreign key" 550,431 173x18
+              text label="key" "\u{E740}" 553,434 12x12
+              text "product_id" 568,435 125x11
+              text "bigint" 696,435 24x11
+            el role=listitem label="tag_id, bigint, primary key, foreign key" 550,449 173x17
+              text label="key" "\u{E740}" 553,452 12x12
+              text "tag_id" 568,452 125x11
+              text "bigint" 696,452 24x11
+        el #billing.invoice role=graphics-object label="invoice, 5 columns, references order" 83,567 175x111
+          el role=list 83,567 175x111
+            el 84,568 173x23
+              text label="table" "\u{EBF4}" 88,574 12x12
+              text "invoice" 103,574 135x12
+              text role=button label="Keys only" "\u{F2A1}" 241,574 12x12
+            el role=listitem label="id, bigint, primary key" 84,591 173x18
+              text label="key" "\u{E740}" 87,594 12x12
+              text "id" 102,595 125x11
+              text "bigint" 230,595 24x11
+            el role=listitem label="order_id, bigint, foreign key, unique" 84,609 173x17
+              text label="link" "\u{E770}" 87,612 12x12
+              text "order_id" 102,612 109x11
+              text "UQ" 214,612 13x11
+              text "bigint" 230,612 24x11
+            el role=listitem label="number, text, unique" 84,626 173x18
+              el 87,629 12x12
+              text "number" 101,629 118x11
+              text "UQ" 222,629 13x11
+              text "text" 238,629 16x11
+            el role=listitem label="issued_at, date" 84,644 173x17
+              el 87,647 12x11
+              text "issued_at" 101,647 131x11
+              text "date" 235,647 19x11
+            el role=listitem label="total, numeric(12,2)" 84,661 173x18
+              el 87,664 12x12
+              text "total" 101,664 92x11
+              text "numeric(12,2)" 196,664 58x11

@@ -30,7 +30,7 @@ import com.rethinkj.ui.render.Scene;
  * }</pre>
  *
  * <p>The rows share one height rule, so that a column of them lines up: the text starts {@link
- * Theme.Spacing#l} in from the card's edge, a row is at least as high as a control and {@link
+ * Theme.Spacing#xl} in from the card's edge, a row is at least as high as a control and {@link
  * Theme.Spacing#m} above and below it, and a description that wraps makes it higher. The control
  * keeps its width when the group narrows; the title and the description wrap instead. A row's
  * hover and pressed looks and its focus ring lie inside the card, the ring in a band of {@link
@@ -52,9 +52,20 @@ public final class Group {
    * rows are left out, so that a view can write {@code advanced ? row(...) : null}.
    */
   public static El group(El... rows) {
-    Theme theme = Theme.CURRENT.get();
-    El group = Card.card().padding(Scene.RING).gap(0);
-    lines(theme, group, Section.present(rows));
+    return rows(Card.card().padding(Scene.RING).gap(0), rows);
+  }
+
+  /**
+   * Rows on a page that already has a surface. The text lines up with the section heading,
+   * and the hit areas extend into the page's padding.
+   */
+  public static El rows(El... rows) {
+    float inset = Theme.CURRENT.get().space().xl();
+    return rows(El.col().padding(Scene.RING).margin(0, -inset, 0, -inset), rows);
+  }
+
+  private static El rows(El group, El[] rows) {
+    lines(Theme.CURRENT.get(), group, Section.present(rows));
     return group;
   }
 
@@ -197,7 +208,7 @@ public final class Group {
   public static El box(El... content) {
     Theme theme = Theme.CURRENT.get();
     return col()
-        .padding(theme.space().m() - Scene.RING, theme.space().l() - Scene.RING)
+        .padding(theme.space().m(), theme.space().xl() - Scene.RING)
         .gap(theme.space().m())
         .children(content);
   }
@@ -208,17 +219,17 @@ public final class Group {
     El text = col()
         .grow(1)
         .gap(theme.space().xs())
-        .child(label(title)
+        .child(label(Label.Variant.STRONG, title)
             .color(enabled ? theme.text().primary() : theme.text().disabled())
             .wrapText());
     text.style().minWidth = Len.ZERO;
     if (description != null) {
-      text.child(label(Label.Variant.MUTED, description)
+      text.child(label(Label.Variant.SMALL, description)
           .color(enabled ? theme.text().muted() : theme.text().disabled())
           .wrapText());
     }
     El row = El.row()
-        .padding(theme.space().m() - Scene.RING, theme.space().l() - Scene.RING)
+        .padding(theme.space().m(), theme.space().xl() - Scene.RING)
         .gap(theme.space().l())
         .align(Style.Align.CENTER)
         // Concentric with the card's corner, so that the ring follows it in the first row.
@@ -256,13 +267,16 @@ public final class Group {
   }
 
   /**
-   * A hairline across the whole card, past the band that its parent leaves for the rows' rings,
-   * with such a band above and below it.
+   * An inset hairline lined up with the row content, with room for a focus ring on either side.
    */
   private static El line(Theme theme) {
     return el().h(theme.size().stroke())
         .shrink(0)
-        .fill(theme.border().divider())
-        .margin(Scene.RING, -Scene.RING, Scene.RING, -Scene.RING);
+        .fill(theme.border().subtle())
+        .margin(
+            Scene.RING,
+            theme.space().xl() - Scene.RING,
+            Scene.RING,
+            theme.space().xl() - Scene.RING);
   }
 }

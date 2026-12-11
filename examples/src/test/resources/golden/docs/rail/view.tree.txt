@@ -21,19 +21,19 @@ el 0,0 560x260
   el 41,0 519x260
     el #first 49,8 180x244
       el 49,8 180x244
-        el 50,9 178x40
-          text role=heading "Explorer" 66,21 56x17 level=3
-          el 130,29 82x0
-        el 50,49 178x202
-          text "Explorer content" 62,61 154x16
+        el 50,9 178x44
+          text role=heading "Explorer" 66,22 63x19 level=3
+          el 137,31 75x0
+        el 50,53 178x198
+          text "Explorer content" 62,65 154x16
     el #rest 229,8 323x244
       el #second 237,8 315x244
         el 237,8 315x244
-          el 238,9 313x40
-            text role=heading "orders.sql" 254,21 68x17 level=3
-            el 330,29 205x0
-          el 238,49 313x202
-            text "select * from orders where total > 100" 250,61 289x16
+          el 238,9 313x44
+            text role=heading "orders.sql" 254,22 76x19 level=3
+            el 338,31 197x0
+          el 238,53 313x198
+            text "select * from orders where total > 100" 250,65 289x16
       el #divider role=separator label="Resize" 229,8 8x244 value="first 180"
         el 229,8 8x244
           el 233,8 1x244

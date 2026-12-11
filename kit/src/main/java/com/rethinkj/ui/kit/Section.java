@@ -21,7 +21,7 @@ import java.util.Objects;
  * <p>The headings come in three levels of {@link Theme.Type}: a page's title, a section's
  * heading, and a card's title ({@link Card#header}); a page's and a section's wrap when they are
  * longer than the width. The spacing follows them: a page has {@link Theme.Spacing#xxl} of
- * padding, its first section is {@link Theme.Spacing#xl} below its title and its sections are
+ * padding, its first section is {@code xxl - s} below its title and its sections are
  * {@code xxl} apart, a section's content is {@link Theme.Spacing#m} below its heading and
  * description and {@code m} apart, and a description is {@link Theme.Spacing#xs} below its
  * heading. In a tree dump the headings are
@@ -43,7 +43,7 @@ public final class Section {
         .gap(theme.space().xs())
         .child(label(Label.Variant.SECTION, title).wrapText().role("heading").level(2));
     if (description != null) {
-      head.child(label(Label.Variant.MUTED, description).wrapText());
+      head.child(label(Label.Variant.SMALL, description).wrapText());
     }
     return col().gap(theme.space().m()).child(head).children(present(content));
   }
@@ -58,8 +58,8 @@ public final class Section {
     El heading = label(Label.Variant.TITLE, title).wrapText().role("heading").level(1);
     El[] present = present(sections);
     if (present.length > 0) {
-      // The sections stay children of the page, xxl apart, and the first comes up to xl below it.
-      heading.margin(0, 0, theme.space().xl() - theme.space().xxl(), 0);
+      // The sections stay children of the page, xxl apart, and the first sits closer to the title.
+      heading.margin(0, 0, -theme.space().s(), 0);
     }
     return col()
         .scroll()

@@ -2,8 +2,8 @@ package com.rethinkj.ui.examples;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
+import static com.rethinkj.ui.kit.Button.Variant.GHOST;
 import static com.rethinkj.ui.kit.Button.Variant.PRIMARY;
-import static com.rethinkj.ui.kit.Button.Variant.SECONDARY;
 import static com.rethinkj.ui.kit.Button.button;
 import static com.rethinkj.ui.kit.Checkbox.checkbox;
 import static com.rethinkj.ui.kit.Form.field;
@@ -20,6 +20,7 @@ import static com.rethinkj.ui.kit.ValueField.valueField;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.AppIcon;
 import com.rethinkj.ui.kit.Card;
 import com.rethinkj.ui.kit.ComboBox;
@@ -27,6 +28,7 @@ import com.rethinkj.ui.kit.Dialog;
 import com.rethinkj.ui.kit.Editing;
 import com.rethinkj.ui.kit.Form;
 import com.rethinkj.ui.kit.Format;
+import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Part;
 import com.rethinkj.ui.kit.Prop;
 import com.rethinkj.ui.kit.Symbol;
@@ -182,9 +184,29 @@ public final class ConnectionDialog {
     Editing<Profile> editing = state.editing;
     // A null handler disables the button.
     // docs:start connection-dialog-form
-    El connect = button(PRIMARY, "Connect", state.ready() ? state::connect : null);
-    El form = Card.card()
-        .child(Card.header("Connect to PostgreSQL", "The server and the account to log in with."))
+    El connect =
+        button(PRIMARY, Symbol.PLUG_CONNECTED, "Connect", state.ready() ? state::connect : null);
+    El header = El.row()
+        .gap(theme.space().l())
+        .align(Style.Align.CENTER)
+        .child(el().size(40, 40)
+            .center()
+            .radius(theme.radius().large())
+            .fill(theme.grid().selected())
+            .child(Icon.icon(Symbol.DATABASE, Icon.Variant.ACCENT, 24)))
+        .child(Card.header("Connect to PostgreSQL", "The server and the account to log in with.")
+            .grow(1));
+    El body = col()
+        .grow(1)
+        .scroll()
+        .scrollbars(theme.scrollbars())
+        .padding(
+            theme.space().xl(),
+            theme.space().xl(),
+            theme.space().m(),
+            theme.space().xl())
+        .gap(theme.space().m())
+        .child(header)
         .child(form(
                 Form.Labels.BESIDE,
                 Form.group(
@@ -195,7 +217,7 @@ public final class ConnectionDialog {
                                 "Host",
                                 textField(editing.at(Profile.HOST), "Name or address")
                                     .key("host")
-                                    .w(160))
+                                    .w(144))
                             .required()
                             .grow(),
                         field(
@@ -228,12 +250,21 @@ public final class ConnectionDialog {
                                 state.revealed,
                                 state::toggleRevealed)
                             .wFull())))
-            .margin(theme.space().s(), 0, theme.space().s(), 0))
-        .child(checkbox(editing.at(Profile.SSL), "Require SSL"))
-        .child(toggle(Prop.of(() -> state.dark, dark -> state.dark = dark), "Dark theme"))
-        .child(el().grow(1))
-        .child(label(MUTED, state.status))
-        .child(Form.buttons(button(SECONDARY, "Reset", state::reset), connect));
+            .margin(theme.space().m(), 0, theme.space().s(), 0))
+        .child(El.row()
+            .align(Style.Align.CENTER)
+            .child(checkbox(editing.at(Profile.SSL), "Require SSL"))
+            .child(el().grow(1))
+            .child(toggle(Prop.of(() -> state.dark, dark -> state.dark = dark), "Dark theme")))
+        .child(col()
+            .grow(1)
+            .justify(Style.Content.END)
+            .child(state.status.isEmpty() ? null : label(MUTED, state.status).ellipsis()));
+    El actions = Form.buttons(button(GHOST, "Reset", state::reset), connect)
+        .fill(theme.surface().band())
+        .padding(theme.space().l(), theme.space().xl())
+        .border(theme.size().stroke(), 0, 0, 0, theme.border().subtle());
+    El form = Card.flush(body, actions);
     // docs:end connection-dialog-form
     // docs:start connection-dialog-enter
     return col()
@@ -246,6 +277,7 @@ public final class ConnectionDialog {
             titleBar(AppIcon.appIcon(16, Identity.GREEN, Symbol.PLUG_CONNECTED), "New connection"))
         .child(col()
             .grow(1)
+            .minSize(0, 0)
             .padding(0, theme.space().m(), theme.space().m(), theme.space().m())
             .child(form.grow(1)));
     // docs:end connection-dialog-enter

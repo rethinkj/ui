@@ -320,8 +320,8 @@ class TabGroupsTest {
         frame
         up screen 120,117
         frame""", d.app, out);
-    // As high as with tabs, which are 32 high from y 1, and its hairline.
-    assertEquals("el #bar 1,1 398x33", line(tree("empty"), "#bar "), tree("empty"));
+    // As high as with tabs, which are 36 high from y 1, and its hairline.
+    assertEquals("el #bar 1,1 398x37", line(tree("empty"), "#bar "), tree("empty"));
     assertEquals(List.of(List.of("d")), order(d));
   }
 
@@ -1671,11 +1671,11 @@ class TabGroupsTest {
         frame
         up screen 600,250
         frame""", state.app, out);
-    // Group's own tab sits below the 40px header (y=41, height=32, center=57), not at y=0.
-    // Dragging its vertical center to screen y=250 places the window at 250 - 57 = 193.
+    // Group's own tab sits below the 40px header (y=41, height=36, center=59), not at y=0.
+    // Dragging its vertical center to screen y=250 places the window at 250 - 59 = 191.
     Windows.Handle w = detached.window();
     assertEquals(
-        193,
+        191,
         w.y(),
         2,
         "window positioned by TabGroups' own tab bar below the 40px header, y=" + w.y());

@@ -1,17 +1,17 @@
 el role=graphics-document label="Diagram" 0,0 560x280 value="Zoom 83%"
   el #customers role=graphics-object label="customers" 16,53 132x59
     el 16,53 132x59
-      text "customers" 24,61 116x14
-      text "id, name, created_at" 24,76 116x12
+      text "customers" 24,61 116x16
+      text "id, name, created_at" 24,78 116x12
   el #orders role=graphics-object label="orders" 214,86 132x59
     el 214,86 132x59
-      text "orders" 222,94 116x14
-      text "id, name, created_at" 222,109 116x12
+      text "orders" 222,94 116x16
+      text "id, name, created_at" 222,111 116x12
   el #products role=graphics-object label="products" 412,53 132x59
     el 412,53 132x59
-      text "products" 420,61 116x14
-      text "id, name, created_at" 420,76 116x12
+      text "products" 420,61 116x16
+      text "id, name, created_at" 420,78 116x12
   el #items role=graphics-object label="order_items" 412,168 132x59 value="Pinned"
     el 412,168 132x59
-      text "order_items" 420,176 116x14
-      text "id, name, created_at" 420,191 116x12
+      text "order_items" 420,176 116x16
+      text "id, name, created_at" 420,193 116x12

@@ -1,23 +1,23 @@
 el 0,0 880x200
   el window=drag 0,0 880x40
-    el 0,0 678x40
-      el #menubar role=button label="Main menu" 8,8 24x24 expanded
-        text label="navigation" "\u{E85F}" 12,13 16x16
-      el role=button label="hooricode" 36,8 129x24 expanded=false
-        el role=img label="hooricode" 49,12 16x16
-          text "H" 54,16 6x8
-        text "hooricode" 69,12 63x16
-        text label="chevron_down" "\u{F2A2}" 136,12 16x16
-      el role=button label="feat/compact-header" 169,8 198x24 expanded=false
-        text label="branch" "\u{F0A6}" 182,12 16x16
-        text "feat/compact-header" 202,12 132x16
-        text label="chevron_down" "\u{F2A2}" 338,12 16x16
-      el 367,0 311x40
-        el role=button label="Search commands" 381,8 283x24
+    el 0,0 674x40
+      el #menubar role=button label="Main menu" 8,6 28x28 expanded
+        text label="navigation" "\u{E85F}" 14,13 16x16
+      el role=button label="hooricode" 40,6 129x28 expanded=false
+        el role=img label="hooricode" 53,12 16x16
+          text "H" 58,16 6x8
+        text "hooricode" 73,12 63x16
+        text label="chevron_down" "\u{F2A2}" 140,12 16x16
+      el role=button label="feat/compact-header" 173,6 198x28 expanded=false
+        text label="branch" "\u{F0A6}" 186,12 16x16
+        text "feat/compact-header" 206,12 132x16
+        text label="chevron_down" "\u{F2A2}" 342,12 16x16
+      el 371,0 303x40
+        el role=button label="Search commands" 381,6 283x28
           text label="search" "\u{EA7C}" 390,12 16x16
           text "Search commands" 414,12 114x16
-          el 536,8 119x24
-            el 536,8 0x24
+          el 536,6 119x28
+            el 536,6 0x28
             el label="Ctrl+Shift+P" 560,11 95x18
               el label="Ctrl" 560,11 33x18
                 text "Ctrl" 566,13 21x14
@@ -25,11 +25,11 @@ el 0,0 880x200
                 text "Shift" 601,13 26x14
               el label="P" 635,11 20x18
                 text "P" 641,13 8x14
-    el 678,20 24x0
-    el 702,0 40x40
-      el 702,8 24x24
-        el role=button label="Dark theme" 702,8 24x24 checked
-          text label="weather_moon" "\u{EE44}" 706,12 16x16
+    el 674,20 24x0
+    el 698,0 44x40
+      el 698,6 28x28
+        el role=button label="Dark theme" 698,6 28x28 checked
+          text label="weather_moon" "\u{EE44}" 704,12 16x16
       el 726,20 16x0
     el role=button label="Minimize" window=minimize 742,0 46x40
       text label="subtract" "\u{EBCE}" 759,14 12x12
@@ -48,21 +48,21 @@ el 0,0 880x200
       el #divider role=separator label="Resize" 168,40 8x152 value="first 160"
         el 168,40 8x152
           el 172,40 1x152
-overlay bottom start gap 2 on #menubar role=button label="Main menu" 8,8 24x24
-  el #menu role=menu 8,34 97x58
-    el #item-0 role=menuitem label="File" 13,39 87x24 current expanded
-      el 13,39 87x24
-        el 21,51 16x0
-        text "File" 45,43 23x16
-        text label="chevron_right" "\u{F2AF}" 76,43 16x16
-    el #item-1 role=menuitem label="Edit" 13,63 87x24 expanded=false
-      el 13,63 87x24
-        el 21,75 16x0
-        text "Edit" 45,67 23x16
-        text label="chevron_right" "\u{F2AF}" 76,67 16x16
-overlay right start gap 5 on #item-0 role=menuitem label="File" 13,39 87x24
-  el #submenu role=menu 105,39 100x34 focused
-    el #subitem-0 role=menuitem label="New file" 110,44 90x24 current
-      el 110,44 90x24
-        el 118,56 16x0
-        text "New file" 142,48 50x16
+overlay bottom start gap 2 on #menubar role=button label="Main menu" 8,6 28x28
+  el #menu role=menu 8,36 97x66
+    el #item-0 role=menuitem label="File" 13,41 87x28 current expanded
+      el 13,41 87x28
+        el 21,55 16x0
+        text "File" 45,47 23x16
+        text label="chevron_right" "\u{F2AF}" 76,47 16x16
+    el #item-1 role=menuitem label="Edit" 13,69 87x28 expanded=false
+      el 13,69 87x28
+        el 21,83 16x0
+        text "Edit" 45,75 23x16
+        text label="chevron_right" "\u{F2AF}" 76,75 16x16
+overlay right start gap 5 on #item-0 role=menuitem label="File" 13,41 87x28
+  el #submenu role=menu 105,41 100x38 focused
+    el #subitem-0 role=menuitem label="New file" 110,46 90x28 current
+      el 110,46 90x28
+        el 118,60 16x0
+        text "New file" 142,52 50x16

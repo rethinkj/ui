@@ -1,142 +1,142 @@
 el 0,0 264x396
-  el 12,12 200x96
-    el 12,12 200x42
+  el 12,12 200x104
+    el 12,12 200x46
       el 12,12 200x16
         text "Release date" 12,12 78x16
-      el 12,30 200x24
-        el 12,30 200x24
-          text role=textbox label="Release date" "2026-11-28" 12,30 200x24
-          el role=button label="Choose date" 190,32 20x20 expanded=false
-            text label="calendar_ltr" "\u{E24D}" 192,34 16x16
-    el 12,66 200x42
-      el 12,66 200x16
-        text "Next backup" 12,66 78x16
-      el 12,84 200x24
-        el 12,84 200x24
-          text role=textbox label="Next backup" "2026-11-28 14:30" 12,84 200x24
-          el role=button label="Choose date" 190,86 20x20 expanded
-            text label="calendar_clock" "\u{E243}" 192,88 16x16
-overlay bottom start gap 2 on 12,84 200x24
-  el #calendar role=dialog label="Choose date" 12,110 218x256
-    el 25,123 192x230
-      el 25,123 192x20
-        text #month role=heading "November 2026" 25,125 148x16 level=3
-        el #previous-month role=button label="Previous month" 175,123 20x20
-          text label="chevron_left" "\u{F2A9}" 177,125 16x16
-        el #next-month role=button label="Next month" 197,123 20x20
-          text label="chevron_right" "\u{F2AF}" 199,125 16x16
-      el 25,147 192x15
-        el role=columnheader label="Sunday" 25,147 24x15
-          text "Su" 30,147 14x15
-        el role=columnheader label="Monday" 53,147 24x15
-          text "Mo" 56,147 18x15
-        el role=columnheader label="Tuesday" 81,147 24x15
-          text "Tu" 86,147 14x15
-        el role=columnheader label="Wednesday" 109,147 24x15
-          text "We" 112,147 18x15
-        el role=columnheader label="Thursday" 137,147 24x15
-          text "Th" 142,147 14x15
-        el role=columnheader label="Friday" 165,147 24x15
-          text "Fr" 171,147 12x15
-        el role=columnheader label="Saturday" 193,147 24x15
-          text "Sa" 198,147 14x15
-      el #days role=grid label="November 2026" 25,166 192x154 focused
-        el 25,166 192x24
-          el role=gridcell label="2026-11-01" 25,166 24x24
-            text "1" 34,170 6x16
-          el role=gridcell label="2026-11-02" 53,166 24x24
-            text "2" 61,170 8x16
-          el role=gridcell label="2026-11-03" 81,166 24x24
-            text "3" 89,170 8x16
-          el role=gridcell label="2026-11-04" 109,166 24x24
-            text "4" 117,170 8x16
-          el role=gridcell label="2026-11-05" 137,166 24x24
-            text "5" 145,170 8x16
-          el role=gridcell label="2026-11-06" 165,166 24x24
-            text "6" 173,170 8x16
-          el role=gridcell label="2026-11-07" 193,166 24x24
-            text "7" 201,170 8x16
-        el 25,192 192x24
-          el role=gridcell label="2026-11-08" 25,192 24x24
-            text "8" 33,196 8x16
-          el role=gridcell label="2026-11-09" 53,192 24x24
-            text "9" 61,196 8x16
-          el role=gridcell label="2026-11-10" 81,192 24x24
-            text "10" 86,196 14x16
-          el role=gridcell label="2026-11-11" 109,192 24x24
-            text "11" 116,196 10x16
-          el role=gridcell label="2026-11-12" 137,192 24x24
-            text "12" 142,196 14x16
-          el role=gridcell label="2026-11-13" 165,192 24x24
-            text "13" 170,196 14x16
-          el role=gridcell label="2026-11-14" 193,192 24x24
-            text "14" 198,196 14x16
-        el 25,218 192x24
-          el role=gridcell label="2026-11-15" 25,218 24x24
-            text "15" 31,222 13x16
-          el role=gridcell label="2026-11-16" 53,218 24x24
-            text "16" 58,222 14x16
-          el role=gridcell label="2026-11-17" 81,218 24x24
-            text "17" 87,222 12x16
-          el role=gridcell label="2026-11-18" 109,218 24x24
-            text "18" 114,222 14x16
-          el role=gridcell label="2026-11-19" 137,218 24x24
-            text "19" 142,222 14x16
-          el role=gridcell label="2026-11-20" 165,218 24x24
-            text "20" 169,222 16x16
-          el role=gridcell label="2026-11-21" 193,218 24x24
-            text "21" 198,222 14x16
-        el 25,244 192x24
-          el role=gridcell label="2026-11-22" 25,244 24x24 current
-            text "22" 29,248 16x16
-            el 35,263 4x4
-          el role=gridcell label="2026-11-23" 53,244 24x24
-            text "23" 57,248 16x16
-          el role=gridcell label="2026-11-24" 81,244 24x24
-            text "24" 85,248 16x16
-          el role=gridcell label="2026-11-25" 109,244 24x24
-            text "25" 113,248 16x16
-          el role=gridcell label="2026-11-26" 137,244 24x24
-            text "26" 141,248 16x16
-          el role=gridcell label="2026-11-27" 165,244 24x24
-            text "27" 169,248 16x16
-          el role=gridcell label="2026-11-28" 193,244 24x24 selected
-            text "28" 197,248 16x16
-            el 190,241 30x30
-        el 25,270 192x24
-          el role=gridcell label="2026-11-29" 25,270 24x24
-            text "29" 29,274 16x16
-          el role=gridcell label="2026-11-30" 53,270 24x24
-            text "30" 57,274 16x16
-          el role=gridcell label="2026-12-01" 81,270 24x24
-            text "1" 90,274 6x16
-          el role=gridcell label="2026-12-02" 109,270 24x24
-            text "2" 117,274 8x16
-          el role=gridcell label="2026-12-03" 137,270 24x24
-            text "3" 145,274 8x16
-          el role=gridcell label="2026-12-04" 165,270 24x24
-            text "4" 173,274 8x16
-          el role=gridcell label="2026-12-05" 193,270 24x24
-            text "5" 201,274 8x16
-        el 25,296 192x24
-          el role=gridcell label="2026-12-06" 25,296 24x24
-            text "6" 33,300 8x16
-          el role=gridcell label="2026-12-07" 53,296 24x24
-            text "7" 61,300 8x16
-          el role=gridcell label="2026-12-08" 81,296 24x24
-            text "8" 89,300 8x16
-          el role=gridcell label="2026-12-09" 109,296 24x24
-            text "9" 117,300 8x16
-          el role=gridcell label="2026-12-10" 137,296 24x24
-            text "10" 142,300 14x16
-          el role=gridcell label="2026-12-11" 165,296 24x24
-            text "11" 172,300 10x16
-          el role=gridcell label="2026-12-12" 193,296 24x24
-            text "12" 198,300 14x16
-      el role=separator 25,324 192x1
-      el 25,329 192x24
-        text #time role=textbox label="Time" placeholder="00:00" "14:30" 25,329 80x24
-        el 109,341 48x0
-        el 161,331 56x20
-          el #today role=button label="Today" 161,331 56x20
-            text "Today" 170,333 38x16
+      el 12,30 200x28
+        el 12,30 200x28
+          text role=textbox label="Release date" "2026-11-28" 12,30 200x28
+          el role=button label="Choose date" 186,32 24x24 expanded=false
+            text label="calendar_ltr" "\u{E24D}" 190,36 16x16
+    el 12,70 200x46
+      el 12,70 200x16
+        text "Next backup" 12,70 78x16
+      el 12,88 200x28
+        el 12,88 200x28
+          text role=textbox label="Next backup" "2026-11-28 14:30" 12,88 200x28
+          el role=button label="Choose date" 186,90 24x24 expanded
+            text label="calendar_clock" "\u{E243}" 190,94 16x16
+overlay bottom start gap 2 on 12,88 200x28
+  el #calendar role=dialog label="Choose date" 12,112 246x284
+    el 25,125 220x258
+      el 25,125 220x20
+        text #month role=heading "November 2026" 25,127 176x16 level=3
+        el #previous-month role=button label="Previous month" 203,125 20x20
+          text label="chevron_left" "\u{F2A9}" 205,127 16x16
+        el #next-month role=button label="Next month" 225,125 20x20
+          text label="chevron_right" "\u{F2AF}" 227,127 16x16
+      el 25,149 220x15
+        el role=columnheader label="Sunday" 25,149 28x15
+          text "Su" 32,149 14x15
+        el role=columnheader label="Monday" 57,149 28x15
+          text "Mo" 62,149 18x15
+        el role=columnheader label="Tuesday" 89,149 28x15
+          text "Tu" 96,149 14x15
+        el role=columnheader label="Wednesday" 121,149 28x15
+          text "We" 126,149 18x15
+        el role=columnheader label="Thursday" 153,149 28x15
+          text "Th" 160,149 14x15
+        el role=columnheader label="Friday" 185,149 28x15
+          text "Fr" 193,149 12x15
+        el role=columnheader label="Saturday" 217,149 28x15
+          text "Sa" 224,149 14x15
+      el #days role=grid label="November 2026" 25,168 220x178 focused
+        el 25,168 220x28
+          el role=gridcell label="2026-11-01" 25,168 28x28
+            text "1" 36,174 6x16
+          el role=gridcell label="2026-11-02" 57,168 28x28
+            text "2" 67,174 8x16
+          el role=gridcell label="2026-11-03" 89,168 28x28
+            text "3" 99,174 8x16
+          el role=gridcell label="2026-11-04" 121,168 28x28
+            text "4" 131,174 8x16
+          el role=gridcell label="2026-11-05" 153,168 28x28
+            text "5" 163,174 8x16
+          el role=gridcell label="2026-11-06" 185,168 28x28
+            text "6" 195,174 8x16
+          el role=gridcell label="2026-11-07" 217,168 28x28
+            text "7" 227,174 8x16
+        el 25,198 220x28
+          el role=gridcell label="2026-11-08" 25,198 28x28
+            text "8" 35,204 8x16
+          el role=gridcell label="2026-11-09" 57,198 28x28
+            text "9" 67,204 8x16
+          el role=gridcell label="2026-11-10" 89,198 28x28
+            text "10" 96,204 14x16
+          el role=gridcell label="2026-11-11" 121,198 28x28
+            text "11" 130,204 10x16
+          el role=gridcell label="2026-11-12" 153,198 28x28
+            text "12" 160,204 14x16
+          el role=gridcell label="2026-11-13" 185,198 28x28
+            text "13" 192,204 14x16
+          el role=gridcell label="2026-11-14" 217,198 28x28
+            text "14" 224,204 14x16
+        el 25,228 220x28
+          el role=gridcell label="2026-11-15" 25,228 28x28
+            text "15" 33,234 13x16
+          el role=gridcell label="2026-11-16" 57,228 28x28
+            text "16" 64,234 14x16
+          el role=gridcell label="2026-11-17" 89,228 28x28
+            text "17" 97,234 12x16
+          el role=gridcell label="2026-11-18" 121,228 28x28
+            text "18" 128,234 14x16
+          el role=gridcell label="2026-11-19" 153,228 28x28
+            text "19" 160,234 14x16
+          el role=gridcell label="2026-11-20" 185,228 28x28
+            text "20" 191,234 16x16
+          el role=gridcell label="2026-11-21" 217,228 28x28
+            text "21" 224,234 14x16
+        el 25,258 220x28
+          el role=gridcell label="2026-11-22" 25,258 28x28 current
+            text "22" 31,264 16x16
+            el 37,281 4x4
+          el role=gridcell label="2026-11-23" 57,258 28x28
+            text "23" 63,264 16x16
+          el role=gridcell label="2026-11-24" 89,258 28x28
+            text "24" 95,264 16x16
+          el role=gridcell label="2026-11-25" 121,258 28x28
+            text "25" 127,264 16x16
+          el role=gridcell label="2026-11-26" 153,258 28x28
+            text "26" 159,264 16x16
+          el role=gridcell label="2026-11-27" 185,258 28x28
+            text "27" 191,264 16x16
+          el role=gridcell label="2026-11-28" 217,258 28x28 selected
+            text "28" 223,264 16x16
+            el 214,255 34x34
+        el 25,288 220x28
+          el role=gridcell label="2026-11-29" 25,288 28x28
+            text "29" 31,294 16x16
+          el role=gridcell label="2026-11-30" 57,288 28x28
+            text "30" 63,294 16x16
+          el role=gridcell label="2026-12-01" 89,288 28x28
+            text "1" 100,294 6x16
+          el role=gridcell label="2026-12-02" 121,288 28x28
+            text "2" 131,294 8x16
+          el role=gridcell label="2026-12-03" 153,288 28x28
+            text "3" 163,294 8x16
+          el role=gridcell label="2026-12-04" 185,288 28x28
+            text "4" 195,294 8x16
+          el role=gridcell label="2026-12-05" 217,288 28x28
+            text "5" 227,294 8x16
+        el 25,318 220x28
+          el role=gridcell label="2026-12-06" 25,318 28x28
+            text "6" 35,324 8x16
+          el role=gridcell label="2026-12-07" 57,318 28x28
+            text "7" 67,324 8x16
+          el role=gridcell label="2026-12-08" 89,318 28x28
+            text "8" 99,324 8x16
+          el role=gridcell label="2026-12-09" 121,318 28x28
+            text "9" 131,324 8x16
+          el role=gridcell label="2026-12-10" 153,318 28x28
+            text "10" 160,324 14x16
+          el role=gridcell label="2026-12-11" 185,318 28x28
+            text "11" 194,324 10x16
+          el role=gridcell label="2026-12-12" 217,318 28x28
+            text "12" 224,324 14x16
+      el role=separator 25,350 220x1
+      el 25,355 220x28
+        text #time role=textbox label="Time" placeholder="00:00" "14:30" 25,355 92x28
+        el 121,369 64x0
+        el 189,359 56x20
+          el #today role=button label="Today" 189,359 56x20
+            text "Today" 198,361 38x16

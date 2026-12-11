@@ -11,25 +11,25 @@ el 0,0 320x260
     text #input role=textbox "ing" 132,15 97x18 focused caret 3
   text #status "public · sales" 12,44 296x16
 overlay bottom stretch gap 4 on #schemas role=combobox label="Schemas" 12,12 220x24
-  el #choices 12,40 220x130
-    el #options role=listbox 17,45 210x120 rows 0-4/5
-      el #option-0 role=option label="billing" 17,45 210x24 selected pos=1/5
-        el 17,45 210x24
-          el 25,57 16x0
-          text "billing" 49,49 170x16
-      el #option-1 role=option label="staging" 17,69 210x24 pos=2/5
-        el 17,69 210x24
-          el 25,81 16x0
-          text "staging" 49,73 170x16
-      el #option-2 role=option label="marketing" 17,93 210x24 pos=3/5
-        el 17,93 210x24
-          el 25,105 16x0
-          text "marketing" 49,97 170x16
-      el #option-3 role=option label="reporting" 17,117 210x24 pos=4/5
-        el 17,117 210x24
-          el 25,129 16x0
-          text "reporting" 49,121 170x16
-      el #option-4 role=option label="accounting" 17,141 210x24 pos=5/5
-        el 17,141 210x24
-          el 25,153 16x0
-          text "accounting" 49,145 170x16
+  el #choices 12,40 220x150
+    el #options role=listbox 17,45 210x140 rows 0-4/5
+      el #option-0 role=option label="billing" 17,45 210x28 selected pos=1/5
+        el 17,45 210x28
+          el 25,59 16x0
+          text "billing" 49,51 170x16
+      el #option-1 role=option label="staging" 17,73 210x28 pos=2/5
+        el 17,73 210x28
+          el 25,87 16x0
+          text "staging" 49,79 170x16
+      el #option-2 role=option label="marketing" 17,101 210x28 pos=3/5
+        el 17,101 210x28
+          el 25,115 16x0
+          text "marketing" 49,107 170x16
+      el #option-3 role=option label="reporting" 17,129 210x28 pos=4/5
+        el 17,129 210x28
+          el 25,143 16x0
+          text "reporting" 49,135 170x16
+      el #option-4 role=option label="accounting" 17,157 210x28 pos=5/5
+        el 17,157 210x28
+          el 25,171 16x0
+          text "accounting" 49,163 170x16

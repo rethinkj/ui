@@ -1,16 +1,16 @@
 el 0,0 640x360
   text "prod-eu" 12,12 50x16
-  el role=button label="Edit connection…" 12,36 134x24
-    text "Edit connection…" 25,40 108x16
+  el role=button label="Edit connection…" 12,36 134x28
+    text "Edit connection…" 25,42 108x16
 overlay edge right stretch modal scrim on 0,0 640x360
   el #drawer role=dialog label="Edit connection" 280,0 360x360
-    el #drawer-content 293,48 341x306
-      el 297,52 327x56
-        text role=textbox label="Name" "prod-eu" 297,52 200x24 focused caret 7
-        el role=button label="Save" 297,84 56x24
-          text "Save" 310,88 30x16
-    el 297,16 327x24
-      text role=heading label="Edit connection" "Edit connection" 297,19 117x19 level=2
-      el 422,28 170x0
-      el #close role=button label="Close" 600,16 24x24
-        text label="dismiss" "\u{F368}" 604,20 16x16
+    el #drawer-content 293,52 341x302
+      el 297,56 327x64
+        text role=textbox label="Name" "prod-eu" 297,56 200x28 focused caret 7
+        el role=button label="Save" 297,92 56x28
+          text "Save" 310,98 30x16
+    el 297,16 327x28
+      text role=heading label="Edit connection" "Edit connection" 297,21 117x19 level=2
+      el 422,30 166x0
+      el #close role=button label="Close" 596,16 28x28
+        text label="dismiss" "\u{F368}" 602,22 16x16

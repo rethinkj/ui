@@ -69,9 +69,9 @@ class FormGroupsTest {
     float[] database = rect(dump, "#beside-database");
     float[] divider = rect(dump, "role=separator");
     float[] login = rect(dump, "role=group label=\"Login\"");
-    // Two steps further apart than fields, on each side of the divider.
-    assertEquals(16, divider[1] - (database[1] + database[3]), 1, dump);
-    assertEquals(16, login[1] - (divider[1] + divider[3]), 1, dump);
+    // A full group gap on each side of the divider.
+    assertEquals(24, divider[1] - (database[1] + database[3]), 1, dump);
+    assertEquals(24, login[1] - (divider[1] + divider[3]), 1, dump);
     float[] user = rect(dump, "#beside-user");
     float[] password = rect(dump, "#beside-password");
     assertEquals(8, password[1] - (user[1] + user[3]), 1, "fields are m apart: " + dump);

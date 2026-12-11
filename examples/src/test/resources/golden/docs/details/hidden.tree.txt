@@ -1,48 +1,48 @@
 el 0,0 260x280
-  el role=navigation label="Breadcrumb" 12,12 236x24
-    el #crumb-0 12,12 101x24
-      el role=link label="localhost" 12,12 83x24
-        text label="server" "\u{F1DC}" 16,16 16x16
-        text "localhost" 36,16 55x16
-      el 97,12 16x24
-        text label="chevron_right" "\u{F2AE}" 99,18 12x12
-    el #more 115,12 42x24
-      el role=button label="Hidden parts" 115,12 24x24 expanded
-        text label="more_horizontal" "\u{E823}" 119,16 16x16
-      el 141,12 16x24
-        text label="chevron_right" "\u{F2AE}" 143,18 12x12
-    el #crumb-3 159,12 68x24
-      el role=link label="orders" 159,12 68x24 current
-        text label="table" "\u{EBF4}" 163,16 16x16
-        text "orders" 183,16 40x16
-  el role=list 8,44 320x72
-    el role=listitem label="Name" 8,44 320x24 value="orders"
-      el 12,44 37x24
-        text "Name" 12,48 37x16
-      text role=textbox "orders" 57,44 235x24 readonly
-      el #copy role=button label="Copy Name" 300,44 24x24
-        text label="copy" "\u{F32A}" 304,48 16x16
-    el role=listitem label="Rows" 8,68 320x24 value="1 000 000"
-      el 12,68 37x24
-        text "Rows" 12,72 37x16
-      text role=textbox "1 000 000" 57,68 235x24 readonly
-      el #copy role=button label="Copy Rows" 300,68 24x24
-        text label="copy" "\u{F32A}" 304,72 16x16
-    el role=listitem label="OID" 8,92 320x24 value="16384"
-      el 12,92 37x24
-        text "OID" 12,96 37x16
-      text role=textbox "16384" 57,92 235x24 readonly
-      el #copy role=button label="Copy OID" 300,92 24x24
-        text label="copy" "\u{F32A}" 304,96 16x16
-overlay bottom start gap 2 on role=button label="Hidden parts" 115,12 24x24
-  el #menu role=menu 115,38 87x58 focused
-    el #item-0 role=menuitem label="shop" 120,43 77x24
-      el 120,43 77x24
-        el 128,47 16x16
-          text label="database" "\u{F0D7}" 128,47 16x16
-        text "shop" 152,47 37x16
-    el #item-1 role=menuitem label="public" 120,67 77x24
-      el 120,67 77x24
-        el 128,71 16x16
-          text label="folder" "\u{E643}" 128,71 16x16
-        text "public" 152,71 37x16
+  el role=navigation label="Breadcrumb" 12,12 236x28
+    el #crumb-0 12,12 101x28
+      el role=link label="localhost" 12,12 83x28
+        text label="server" "\u{F1DC}" 16,18 16x16
+        text "localhost" 36,18 55x16
+      el 97,12 16x28
+        text label="chevron_right" "\u{F2AE}" 99,20 12x12
+    el #more 115,12 46x28
+      el role=button label="Hidden parts" 115,12 28x28 expanded
+        text label="more_horizontal" "\u{E823}" 121,18 16x16
+      el 145,12 16x28
+        text label="chevron_right" "\u{F2AE}" 147,20 12x12
+    el #crumb-3 163,12 68x28
+      el role=link label="orders" 163,12 68x28 current
+        text label="table" "\u{EBF4}" 167,18 16x16
+        text "orders" 187,18 40x16
+  el role=list 8,48 320x84
+    el role=listitem label="Name" 8,48 320x28 value="orders"
+      el 12,48 37x28
+        text "Name" 12,54 37x16
+      text role=textbox "orders" 57,48 231x28 readonly
+      el #copy role=button label="Copy Name" 296,48 28x28
+        text label="copy" "\u{F32A}" 302,54 16x16
+    el role=listitem label="Rows" 8,76 320x28 value="1 000 000"
+      el 12,76 37x28
+        text "Rows" 12,82 37x16
+      text role=textbox "1 000 000" 57,76 231x28 readonly
+      el #copy role=button label="Copy Rows" 296,76 28x28
+        text label="copy" "\u{F32A}" 302,82 16x16
+    el role=listitem label="OID" 8,104 320x28 value="16384"
+      el 12,104 37x28
+        text "OID" 12,110 37x16
+      text role=textbox "16384" 57,104 231x28 readonly
+      el #copy role=button label="Copy OID" 296,104 28x28
+        text label="copy" "\u{F32A}" 302,110 16x16
+overlay bottom start gap 2 on role=button label="Hidden parts" 115,12 28x28
+  el #menu role=menu 115,42 87x66 focused
+    el #item-0 role=menuitem label="shop" 120,47 77x28
+      el 120,47 77x28
+        el 128,53 16x16
+          text label="database" "\u{F0D7}" 128,53 16x16
+        text "shop" 152,53 37x16
+    el #item-1 role=menuitem label="public" 120,75 77x28
+      el 120,75 77x28
+        el 128,81 16x16
+          text label="folder" "\u{E643}" 128,81 16x16
+        text "public" 152,81 37x16

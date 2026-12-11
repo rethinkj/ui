@@ -1,36 +1,40 @@
 el 0,0 480x300
-  el 12,12 440x213
-    el 29,29 406x179
-      el role=group label="Server" 29,29 406x66
-        el 29,29 406x34
-          text role=heading "Server" 29,29 406x16 level=4
-          text "Where the database runs." 29,47 406x16
-        el 29,71 406x24
-          el 29,71 406x24
-            el 29,71 60x24
-              text "Host" 29,75 28x16
-              text "*" 59,75 7x16
-            el 97,71 338x24
-              el 97,71 338x24
-                el 97,71 225x24
-                  text role=textbox label="Host" placeholder="localhost" "localhost" 97,71 225x24
-                el 330,71 105x24
-                  el 330,71 25x24
-                    text "Port" 330,75 25x16
-                  el 363,71 72x24
-                    text role=textbox label="Port" placeholder="5432" "5432" 363,71 72x24
-      el role=separator 29,111 406x1
-      el role=group label="Login" 29,128 406x80
-        el 29,128 406x16
-          text role=heading "Login" 29,128 406x16 level=4
-        el 29,152 406x56
-          el 29,152 406x24
-            el 29,152 60x24
-              text "User" 29,156 29x16
-            el 97,152 338x24
-              text role=textbox label="User" placeholder="Role" "" 97,152 200x24
-          el 29,184 406x24
-            el 29,184 60x24
-              text "Password" 29,188 60x16
-            el 97,184 338x24
-              text role=textbox label="Password" "" 97,184 200x24 password
+  el 12,12 440x243
+    el 29,29 406x209
+      el role=group label="Server" 29,29 406x71
+        el 29,29 406x35
+          el 29,29 406x17
+            text role=heading "Server" 29,29 45x17 level=4
+            el 82,37 353x1
+          text "Where the database runs." 29,48 406x16
+        el 29,72 406x28
+          el 29,72 406x28
+            el 29,72 60x28
+              text "Host" 29,78 28x16
+              text "*" 59,78 7x16
+            el 97,72 338x28
+              el 97,72 338x28
+                el 97,72 225x28
+                  text role=textbox label="Host" placeholder="localhost" "localhost" 97,72 225x28
+                el 330,72 105x28
+                  el 330,72 25x28
+                    text "Port" 330,78 25x16
+                  el 363,72 72x28
+                    text role=textbox label="Port" placeholder="5432" "5432" 363,72 72x28
+      el role=separator 29,124 406x1
+      el role=group label="Login" 29,149 406x89
+        el 29,149 406x17
+          el 29,149 406x17
+            text role=heading "Login" 29,149 37x17 level=4
+            el 74,157 361x1
+        el 29,174 406x64
+          el 29,174 406x28
+            el 29,174 60x28
+              text "User" 29,180 29x16
+            el 97,174 338x28
+              text role=textbox label="User" placeholder="Role" "" 97,174 200x28
+          el 29,210 406x28
+            el 29,210 60x28
+              text "Password" 29,216 60x16
+            el 97,210 338x28
+              text role=textbox label="Password" "" 97,210 200x28 password

@@ -1,24 +1,24 @@
 el 0,0 560x300
-  el role=button label="Arrange" 4,4 76x24
-    text "Arrange" 17,8 50x16
-  el role=graphics-document label="Diagram" 4,32 552x264 value="Zoom 81%"
-    el #customers role=graphics-object label="customers" 20,92 130x59
-      el 20,92 130x59
-        text "customers" 28,100 115x14
-        text "id, name, created_at" 28,115 115x12
-    el #orders role=graphics-object label="orders" 215,92 130x59
-      el 215,92 130x59
-        text "orders" 223,100 115x14
-        text "id, name, created_at" 223,115 115x12
-    el #items role=graphics-object label="order_items" 410,135 130x58
-      el 410,135 130x58
-        text "order_items" 418,143 115x14
-        text "id, name, created_at" 418,158 115x12
-    el #products role=graphics-object label="products" 215,177 130x59
-      el 215,177 130x59
-        text "products" 223,185 115x14
-        text "id, name, created_at" 223,200 115x12
-    el #suppliers role=graphics-object label="suppliers" 20,177 130x59
-      el 20,177 130x59
-        text "suppliers" 28,185 115x14
-        text "id, name, created_at" 28,200 115x12
+  el role=button label="Arrange" 4,4 76x28
+    text "Arrange" 17,10 50x16
+  el role=graphics-document label="Diagram" 4,36 552x260 value="Zoom 81%"
+    el #customers role=graphics-object label="customers" 20,95 130x58
+      el 20,95 130x58
+        text "customers" 28,103 115x16
+        text "id, name, created_at" 28,120 115x12
+    el #orders role=graphics-object label="orders" 215,95 130x58
+      el 215,95 130x58
+        text "orders" 223,103 115x16
+        text "id, name, created_at" 223,120 115x12
+    el #items role=graphics-object label="order_items" 410,137 130x58
+      el 410,137 130x58
+        text "order_items" 418,145 115x16
+        text "id, name, created_at" 418,162 115x12
+    el #products role=graphics-object label="products" 215,179 130x59
+      el 215,179 130x59
+        text "products" 223,187 115x16
+        text "id, name, created_at" 223,204 115x12
+    el #suppliers role=graphics-object label="suppliers" 20,179 130x59
+      el 20,179 130x59
+        text "suppliers" 28,187 115x16
+        text "id, name, created_at" 28,204 115x12

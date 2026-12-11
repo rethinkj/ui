@@ -1,28 +1,28 @@
 el 0,0 360x150
-  el role=list 8,12 320x96
-    el role=listitem label="Name" 8,12 320x24 value="orders"
-      el 12,12 42x24
-        text "Name" 12,16 42x16
-      text role=textbox "orders" 62,12 230x24 readonly
-      el #copy role=button label="Copy Name" 300,12 24x24
-        text label="copy" "\u{F32A}" 304,16 16x16
-    el role=listitem label="Key" 8,36 320x24
-      el 12,36 42x24
-        text "Key" 12,40 42x16
-      el 60,34 266x28
-        el label="Primary key" 62,39 80x18
-          text "Primary key" 68,41 68x15
-    el role=listitem label="Owner" 8,60 320x24 value="shop_admin"
-      el 12,60 42x24
-        text "Owner" 12,64 42x16
-      el 60,58 234x28
-        text role=link "shop_admin" 62,64 74x16
-      el #copy role=button label="Copy Owner" 300,60 24x24
-        text label="copy" "\u{F32A}" 304,64 16x16
-    el role=listitem label="Status" 8,84 320x24
-      el 12,84 42x24
-        text "Status" 12,88 42x16
-      el 60,82 266x28
-        el 62,88 79x16
-          el 62,92 8x8
-          text "Connected" 74,88 67x16
+  el role=list 8,12 320x112
+    el role=listitem label="Name" 8,12 320x28 value="orders"
+      el 12,12 42x28
+        text "Name" 12,18 42x16
+      text role=textbox "orders" 62,12 226x28 readonly
+      el #copy role=button label="Copy Name" 296,12 28x28
+        text label="copy" "\u{F32A}" 302,18 16x16
+    el role=listitem label="Key" 8,40 320x28
+      el 12,40 42x28
+        text "Key" 12,46 42x16
+      el 60,38 266x32
+        el label="Primary key" 62,45 80x18
+          text "Primary key" 68,47 68x15
+    el role=listitem label="Owner" 8,68 320x28 value="shop_admin"
+      el 12,68 42x28
+        text "Owner" 12,74 42x16
+      el 60,66 230x32
+        text role=link "shop_admin" 62,74 74x16
+      el #copy role=button label="Copy Owner" 296,68 28x28
+        text label="copy" "\u{F32A}" 302,74 16x16
+    el role=listitem label="Status" 8,96 320x28
+      el 12,96 42x28
+        text "Status" 12,102 42x16
+      el 60,94 266x32
+        el 62,102 79x16
+          el 62,106 8x8
+          text "Connected" 74,102 67x16

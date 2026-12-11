@@ -418,21 +418,21 @@ el 0,0 640x260
             text "13" 69,325 14x16
           el 87,321 1x23
 overlay bottom stretch on #edit-anchor 452,57 99x23
-  el #menu role=menu 452,80 106x106 focused
-    el #item-0 role=menuitem label="paid" 457,85 96x24
-      el 457,85 96x24
-        el 465,97 16x0
-        text "paid" 489,89 56x16
-    el #item-1 role=menuitem label="pending" 457,109 96x24
-      el 457,109 96x24
-        el 465,121 16x0
-        text "pending" 489,113 56x16
-    el #item-2 role=menuitem label="shipped" 457,133 96x24
-      el 457,133 96x24
-        el 465,145 16x0
-        text "shipped" 489,137 56x16
-    el #item-3 role=menuitem label="refunded" 457,157 96x24 current checked
-      el 457,157 96x24
-        el 465,161 16x16
-          text label="checkmark" "\u{E305}" 465,161 16x16
-        text "refunded" 489,161 56x16
+  el #menu role=menu 452,80 106x122 focused
+    el #item-0 role=menuitem label="paid" 457,85 96x28
+      el 457,85 96x28
+        el 465,99 16x0
+        text "paid" 489,91 56x16
+    el #item-1 role=menuitem label="pending" 457,113 96x28
+      el 457,113 96x28
+        el 465,127 16x0
+        text "pending" 489,119 56x16
+    el #item-2 role=menuitem label="shipped" 457,141 96x28
+      el 457,141 96x28
+        el 465,155 16x0
+        text "shipped" 489,147 56x16
+    el #item-3 role=menuitem label="refunded" 457,169 96x28 current checked
+      el 457,169 96x28
+        el 465,175 16x16
+          text label="checkmark" "\u{E305}" 465,175 16x16
+        text "refunded" 489,175 56x16

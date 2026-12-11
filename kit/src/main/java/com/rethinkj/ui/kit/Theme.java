@@ -6,8 +6,10 @@ import static com.rethinkj.ui.Colors.alpha;
 import static com.rethinkj.ui.Colors.mix;
 import static com.rethinkj.ui.kit.Palette.*;
 
+import com.rethinkj.ui.Background;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.Context;
+import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Scrollbars;
 import com.rethinkj.ui.Shadow;
 import com.rethinkj.ui.motion.Spring;
@@ -31,9 +33,10 @@ import java.util.function.Supplier;
  *
  * <p>The look is made of layers: the window's background ({@link Surfaces#window}), cards on it
  * ({@link Surfaces#panel}) lifted by {@link Elevation#card}, quiet bands inside a card such as a
- * tab bar, a grid's header and a footer ({@link Surfaces#band}), controls ({@link
- * Surfaces#raised}) and popups ({@link Surfaces#popup}). Hairlines of low contrast ({@link Borders#subtle}) edge them, and dividers
- * ({@link Borders#divider}) separate content on them. Radii go by
+ * tab bar, a grid's header and a footer ({@link Surfaces#band}), recessed fields ({@link
+ * Surfaces#input}), raised buttons ({@link Surfaces#raised}) and popups ({@link Surfaces#popup}).
+ * Hairlines ({@link Borders#subtle}) edge cards and dividers ({@link Borders#divider}) separate
+ * content. Radii go by
  * rank: cards {@link Radii#large}, controls {@link Radii#medium}, small parts {@link Radii#small}.
  * The full accent fills primary buttons and what is on; its lighter {@link Accent#edge} draws
  * outlines, the focus ring and the active tab's line.
@@ -48,8 +51,8 @@ import java.util.function.Supplier;
  * {@code col().scroll().scrollbars(theme.scrollbars())}. Their thumbs stand out 3:1 from the
  * surfaces and the grid's rows they lie on.
  *
- * <p>Menus, a select's list, tooltips and dialogs lie above the rest with the shadows of {@link
- * #elevation} and keep the subtle border around them. Opt into translucent, blurred floating
+ * <p>Menus, a select's list, tooltips and dialogs use the shadows of {@link #elevation}
+ * and the control border. Opt into translucent, blurred floating
  * surfaces with {@link #withMaterial(Material)}; {@code material == null}, the default, keeps the
  * opaque look of {@link Surfaces#popup} and {@link Borders#control}.
  *
@@ -1297,8 +1300,8 @@ public record Theme(
    * background while the pointer is over it or it is pressed.
    *
    * @param window behind everything: the page the cards lie on, and the title bar
-   * @param panel a card, a sidebar or a dialog on the window
-   * @param raised a control on a card or a band
+   * @param panel a card or a sidebar on the window
+   * @param raised buttons on a card or a band, and the surface of a dialog
    * @param band a quiet band inside a card: a tab bar, a footer, the header of a grid
    * @param hover translucent, over a control's background while the pointer is over it
    * @param pressed translucent, over a control's background while it is pressed
@@ -1307,6 +1310,11 @@ public record Theme(
    *     toast, above everything else
    * @param highlight opaque, the item of a popup's list under the pointer or the keys: a neutral
    *     tone apart from the accent's tint, which marks a selection
+   * @param input the recessed surface of an editable field
+   * @param inputHover that surface under the pointer
+   * @param segmentTrack the track behind the options of a segmented control
+   * @param segment the chosen option
+   * @param navigation the current page in a navigation list without keyboard focus
    */
   public record Surfaces(
       int window,
@@ -1317,7 +1325,40 @@ public record Theme(
       int pressed,
       int scrim,
       int popup,
-      int highlight) {
+      int highlight,
+      int input,
+      int inputHover,
+      int segmentTrack,
+      int segment,
+      int navigation) {
+
+    /** Surfaces with raised inputs and segments, and a neutral current page. */
+    public Surfaces(
+        int window,
+        int panel,
+        int raised,
+        int band,
+        int hover,
+        int pressed,
+        int scrim,
+        int popup,
+        int highlight) {
+      this(
+          window,
+          panel,
+          raised,
+          band,
+          hover,
+          pressed,
+          scrim,
+          popup,
+          highlight,
+          raised,
+          over(raised, hover),
+          band,
+          raised,
+          over(panel, pressed));
+    }
 
     /** Surfaces whose popups are raised and highlight an item with the pressed overlay. */
     public Surfaces(
@@ -1331,30 +1372,66 @@ public record Theme(
    * @param muted secondary text: hints, captions, values beside their names
    * @param disabled the text of a control that cannot be used now
    * @param onAccent text and marks on the accent color
+   * @param label a field's label, a step back from its value
+   * @param onDisabledAccent the text of a disabled primary button
    */
-  public record TextColors(int primary, int muted, int disabled, int onAccent) {}
+  public record TextColors(
+      int primary, int muted, int disabled, int onAccent, int label, int onDisabledAccent) {
+    /** Text colors with primary field labels and one disabled text color. */
+    public TextColors(int primary, int muted, int disabled, int onAccent) {
+      this(primary, muted, disabled, onAccent, primary, disabled);
+    }
+  }
 
   /**
-   * @param subtle the edges of cards and of a surface's parts, the lines of a data grid, and the
-   *     edges of a disabled control
-   * @param strong the edges a control is recognized by, such as the line along a text field's
-   *     bottom or a checkbox's box, which stand out 3:1 from the surfaces and from a field's fill,
-   *     also under the pointer
+   * @param subtle the edges of cards, disabled fields, and the lines between a group's rows
+   * @param strong the edge of a checkbox and the track of a switch that is off
    * @param control opaque, the edge of a button and of other controls that their text names,
-   *     quieter than {@code strong}, of a field's top and sides, and of popups and dialogs; also
+   *     quieter than {@code strong}, and of popups and dialogs; also
    *     the fill of a {@link Meter}'s track and of a round {@link Progress} bar's track, on which
    *     colors are laid
    * @param track translucent, a faint line that keeps one contrast on every surface, band and
    *     selection it lies on: a {@link Progress#spinner}'s ring
    * @param divider a hairline that separates content on a surface: a {@link Divider}, a menu's
-   *     separators, the lines between a {@link Group}'s rows, under a tab bar, above a card's
+   *     separators, under a tab bar, above a card's
    *     footer and between a split's parts; 1.2:1 or more on every
    *     surface, stronger than {@code subtle}, which a raised surface would almost hide
    * @param trackOnAccent translucent, a spinner's ring on a primary button's fill, the accent's or
    *     a dangerous one's, from which the arc in the button's text color stands out 3:1
+   * @param input the frame of an editable field at rest
+   * @param segment the edge of a selected segment
+   * @param row the line between data rows
+   * @param top the upper edge of a secondary button
+   * @param bottom its lower edge
    */
   public record Borders(
-      int subtle, int strong, int control, int track, int divider, int trackOnAccent) {
+      int subtle,
+      int strong,
+      int control,
+      int track,
+      int divider,
+      int trackOnAccent,
+      int input,
+      int segment,
+      int row,
+      int top,
+      int bottom) {
+
+    /** Borders with uniform button and field frames, and subtle segment edges and row lines. */
+    public Borders(int subtle, int strong, int control, int track, int divider, int trackOnAccent) {
+      this(
+          subtle,
+          strong,
+          control,
+          track,
+          divider,
+          trackOnAccent,
+          control,
+          subtle,
+          subtle,
+          control,
+          control);
+    }
 
     /** Borders whose track on the accent is white at 12 %, for white text on the accent. */
     public Borders(int subtle, int strong, int control, int track, int divider) {
@@ -1500,7 +1577,7 @@ public record Theme(
    * @param ring the focus ring of such a button, 3:1 on the surfaces; a primary one draws it
    *     {@link Sizes#ringGap} away, as with the accent
    * @param disabled the fill of a primary one that is off: a pale tint of {@code color}, so that it
-   *     still reads as the main action, as the accent's selection does for a neutral one
+   *     still reads as the main action
    */
   public record Danger(
       int color, int hover, int pressed, int onColor, int text, int edge, int ring, int disabled) {
@@ -1561,15 +1638,16 @@ public record Theme(
    * @param title the title of a page, such as a page of settings
    * @param strong the body's size in a heavier weight: the titles of a grid's columns and the text
    *     of buttons
-   * @param dialog the title of a dialog, between {@code heading} and {@code title}
+   * @param dialog the title of a dialog
    * @param small secondary text that stands beside what it is about and gives way to it: the
    *     details of a status bar, the kind of a completion, the count of a find bar; the regular
    *     weight, so that it recedes, where a badge's text is medium to hold on its fill
-   * @param section the heading of a section of a page, between {@code heading} and {@code title}
+   * @param section the heading of a section of a page
    * @param stat a large figure that leads a stat or quota card
    * @param icons the font of an {@link Icon}'s {@link Symbol}s, sized to {@link Sizes#icon} or the
    *     size the view gives
    * @param count the font of the count an {@link AppIcon#count} draws, sized to the image
+   * @param group the heading over a group of form fields
    */
   public record Type(
       TextStyle body,
@@ -1582,7 +1660,24 @@ public record Theme(
       TextStyle section,
       TextStyle stat,
       Supplier<Font> icons,
-      Supplier<Font> count) {}
+      Supplier<Font> count,
+      TextStyle group) {
+    /** A type scale whose form groups use strong text. */
+    public Type(
+        TextStyle body,
+        TextStyle mono,
+        TextStyle heading,
+        TextStyle title,
+        TextStyle strong,
+        TextStyle dialog,
+        TextStyle small,
+        TextStyle section,
+        TextStyle stat,
+        Supplier<Font> icons,
+        Supplier<Font> count) {
+      this(body, mono, heading, title, strong, dialog, small, section, stat, icons, count, strong);
+    }
+  }
 
   /**
    * @param control the height of a button and a text field
@@ -2234,22 +2329,80 @@ public record Theme(
     }
   }
 
+  /** A button face has a fine highlight at the top and a darker lower edge. */
+  record Face(int top, int side, int bottom, Background shade) {
+    Face(int edge) {
+      this(edge, edge, edge, null);
+    }
+  }
+
+  private static Background shade(int start, float opacity) {
+    return Background.linear(
+        Len.ZERO, Len.ZERO, Len.ZERO, Len.percent(1), start, alpha(BLACK, opacity));
+  }
+
+  private static final Background PRIMARY_SHADE = shade(0, 0.16f);
+  private static final Background DARK_SHADE = shade(alpha(WHITE, 0.012f), 0.09f);
+  private static final Background LIGHT_SHADE = shade(0, 0.039f);
+
+  static Face primaryFace(int fill) {
+    return new Face(
+        mix(fill, WHITE, 0.14), mix(fill, BLACK, 0.08), mix(fill, BLACK, 0.27), PRIMARY_SHADE);
+  }
+
+  Face secondaryFace() {
+    Background shade = lightness(surface.raised()) < 0.5 ? DARK_SHADE : LIGHT_SHADE;
+    return new Face(border.top(), border.control(), border.bottom(), shade);
+  }
+
+  int disabledAccent() {
+    return Colors.over(
+        surface.panel(), alpha(accent.color(), lightness(surface.panel()) < 0.5 ? 0.08f : 0.10f));
+  }
+
   private static final Spacing SPACE = new Spacing(2, 4, 8, 12, 16, 24);
-  private static final Radii RADIUS = new Radii(4, 6, 10);
+  private static final Radii RADIUS = new Radii(4, 7, 12);
   private static final Type TYPE = new Type(
       new TextStyle(Font::sans, 13),
       new TextStyle(Font::mono, 12),
-      new TextStyle(Font::sansSemibold, 14),
-      new TextStyle(Font::sansSemibold, 20),
+      new TextStyle(Font::sansSemibold, 16),
+      new TextStyle(Font::sansSemibold, 23),
       new TextStyle(Font::sansMedium, 13),
       new TextStyle(Font::sansSemibold, 16),
       new TextStyle(Font::sans, 12),
-      new TextStyle(Font::sansSemibold, 16),
+      new TextStyle(Font::sansSemibold, 15),
       new TextStyle(Font::sansSemibold, 28),
       Font::icons,
-      Font::sansBold);
-  private static final Sizes SIZE = new Sizes(
-      24, 16, 28, 16, 1, 200, 7, 16, 16, 2, 2, 4, 560, 4, 72, 32, 28, 20, 32, 320, 360, 120);
+      Font::sansBold,
+      new TextStyle(Font::sansSemibold, 14));
+
+  private static Sizes sizes(float control, float switchWidth, float switchHeight) {
+    return new Sizes(
+        control,
+        16,
+        switchWidth,
+        switchHeight,
+        1,
+        200,
+        7,
+        16,
+        16,
+        2,
+        2,
+        4,
+        560,
+        4,
+        72,
+        32,
+        28,
+        20,
+        32,
+        320,
+        360,
+        120);
+  }
+
+  private static final Sizes SIZE = sizes(28, 32, 18);
   private static final Motion MOTION =
       new Motion(Spring.INSTANT, Spring.SNAP, 0.3, 0.5, Spring.INSTANT, 5, 2, 1.2, 1.5);
 
@@ -2262,8 +2415,9 @@ public record Theme(
    * Popups are a step lighter again in the dark theme, so that a menu stands apart from the card
    * behind it, and white in the light one, told apart by their edge and shadow. The item under the
    * pointer or the keys in a popup's list (highlight) is a neutral gray 6 L* or more from the
-   * popup, with primary, muted and danger text 4.5:1 on it; the accent's tint marks a selection. In the light theme they are four tones: window L* 93,
-   * band 97, panel 99 and raised 100. Hairlines (subtle) are a low-contrast step from the card; a
+   * popup, with primary, muted and danger text 4.5:1 on it. The accent's tint marks a selection.
+   * In the light theme panels and buttons share a white base. Hairlines (subtle) are a
+   * low-contrast step from the card, a
    * button's edge (control) a little more. A divider, the hairline that separates content on a
    * surface, stands out 1.2:1 or more from every surface it is drawn on: in the dark theme it is
    * the button's edge, in the light one the step it needs on the gray window.
@@ -2276,8 +2430,8 @@ public record Theme(
    *
    * Accent. One blue: white text on it at 4.5:1. Its edge, the tone of lines, outlines and the
    * focus ring, 3:1 on every surface and on the grid's selection: a lighter blue in the dark
-   * theme, the accent itself in the light one. A primary button's ring is the primary text, 3:1 on
-   * the accent. Text selection: the accent at 40 % (dark) and 35 % (light).
+   * theme, the accent itself in the light one. The gap around a primary button keeps the ring
+   * on that surface. Text selection uses the accent at 40 % (dark) and 35 % (light).
    *
    * Text. Primary and muted at least 4.5:1 on every surface, band, hover, pressed and selection
    * they meet, also the window's hover and pressed; disabled from 2.5:1 to 3.5:1 on window, panel
@@ -2300,16 +2454,12 @@ public record Theme(
    * keeps primary and muted text and the caption buttons' glyphs readable at its strongest point
    * for every hue.
    *
-   * Sizes and type. Controls 24, rows 24, text 13; radii 4 for small parts, 6 for controls, 10 for
-   * cards; card titles 14, section and dialog titles 16, page titles 20, stat figures 28, secondary
-   * text beside its subject 12; headings and stat figures semibold, strong text, column titles and
-   * buttons medium.
+   * Controls are 28 pixels high by default and 24 in compact themes. Both keep data rows at
+   * 24 and body text at 13. Headings are semibold, column titles and buttons medium.
    *
    * Palette. Every color is one of Palette's, named by its hue and its L* times ten, or one of
    * them at an alpha: alpha(GRAY_298, 0.25f) is the dark theme's hover. Tokens that share a color
-   * name the same entry (in the dark theme the band and the grid's header are GRAY_099, and the
-   * accent's edge, the grid's cursor, a link and the tint of a changed cell BLUE_694); a value
-   * that no rule makes from another is an entry of its own, also where it is close to another.
+   * name the same entry, as the band and the grid's header do.
    * The accents are those of Hue.BLUE; Hue's other accents follow the rules above in both themes.
    */
 
@@ -2317,16 +2467,32 @@ public record Theme(
   public static final Theme DARK = new Theme(
       new Surfaces(
           GRAY_047,
-          GRAY_083,
+          GRAY_107,
           GRAY_122,
-          GRAY_099,
+          GRAY_151,
           alpha(GRAY_298, 0.25f),
           alpha(GRAY_298, 0.45f),
           alpha(BLACK, 0.6f),
           GRAY_157,
-          over(GRAY_157, alpha(GRAY_298, 0.36f))),
-      new TextColors(GRAY_916, GRAY_648, GRAY_425, WHITE),
-      new Borders(GRAY_157, GRAY_501, GRAY_226, alpha(GRAY_477, 0.35f), GRAY_226),
+          over(GRAY_157, alpha(GRAY_298, 0.36f)),
+          GRAY_063,
+          GRAY_111,
+          GRAY_059,
+          GRAY_240,
+          BLUE_190),
+      new TextColors(GRAY_954, GRAY_702, GRAY_437, WHITE, GRAY_797, GRAY_524),
+      new Borders(
+          GRAY_198,
+          GRAY_547,
+          GRAY_283,
+          alpha(GRAY_477, 0.35f),
+          GRAY_283,
+          alpha(WHITE, 0.12f),
+          GRAY_265,
+          GRAY_331,
+          GRAY_156,
+          GRAY_365,
+          GRAY_243),
       Hue.BLUE.dark(),
       new Status(RED_649, AMBER_745, GREEN_735),
       SPACE,
@@ -2334,12 +2500,12 @@ public record Theme(
       TYPE,
       SIZE,
       MOTION,
-      new Grid(24, 32, 480, 6, 12, GRAY_099, GRAY_083, GRAY_083, BLUE_180, GRAY_208, BLUE_694, 1),
+      new Grid(24, 32, 480, 6, 12, GRAY_151, GRAY_107, GRAY_107, BLUE_202, GRAY_240, BLUE_743, 1),
       new Scrollbars(6, 2, 3, 24, GRAY_568, GRAY_655, GRAY_759),
       new Elevation(
           List.of(
-              new Shadow(0, 1, 2, 0, alpha(BLACK, 0.6f)),
-              new Shadow(0, 2, 6, 0, alpha(BLACK, 0.4f))),
+              new Shadow(0, 1, 2, 0, alpha(BLACK, 0.2f)),
+              new Shadow(0, 2, 4, 0, alpha(BLACK, 0.1f))),
           List.of(
               new Shadow(0, 1, 2, 0, alpha(BLACK, 0.6f)),
               new Shadow(0, 4, 12, 0, alpha(BLACK, 0.5f))),
@@ -2357,16 +2523,32 @@ public record Theme(
   public static final Theme LIGHT = new Theme(
       new Surfaces(
           GRAY_927,
-          GRAY_993,
           WHITE,
-          GRAY_968,
+          WHITE,
+          GRAY_972,
           alpha(GRAY_773, 0.33f),
           alpha(GRAY_773, 0.57f),
           alpha(BLACK, 0.35f),
           WHITE,
-          over(WHITE, alpha(GRAY_773, 0.57f))),
-      new TextColors(GRAY_108, GRAY_395, GRAY_602, WHITE),
-      new Borders(GRAY_912, GRAY_547, GRAY_844, alpha(GRAY_547, 0.37f), GRAY_805),
+          over(WHITE, alpha(GRAY_773, 0.57f)),
+          GRAY_975,
+          GRAY_960,
+          GRAY_951,
+          WHITE,
+          BLUE_940),
+      new TextColors(GRAY_117, SLATE_386, GRAY_604, WHITE, GRAY_330, GRAY_552),
+      new Borders(
+          GRAY_915,
+          GRAY_501,
+          GRAY_833,
+          alpha(GRAY_547, 0.37f),
+          GRAY_805,
+          alpha(WHITE, 0.12f),
+          GRAY_811,
+          GRAY_873,
+          GRAY_948,
+          GRAY_869,
+          SLATE_797),
       Hue.BLUE.light(),
       new Status(RED_395, AMBER_384, GREEN_389),
       SPACE,
@@ -2374,12 +2556,12 @@ public record Theme(
       TYPE,
       SIZE,
       MOTION,
-      new Grid(24, 32, 480, 6, 12, GRAY_968, WHITE, WHITE, BLUE_918, GRAY_883, BLUE_447, 1),
+      new Grid(24, 32, 480, 6, 12, GRAY_972, WHITE, WHITE, BLUE_926, GRAY_873, BLUE_447, 1),
       new Scrollbars(6, 2, 3, 24, GRAY_501, GRAY_423, GRAY_327),
       new Elevation(
           List.of(
-              new Shadow(0, 1, 2, 0, alpha(GRAY_084, 0.16f)),
-              new Shadow(0, 2, 6, 0, alpha(GRAY_084, 0.12f))),
+              new Shadow(0, 1, 2, 0, alpha(BLUE_140, 0.12f)),
+              new Shadow(0, 3, 10, 0, alpha(BLUE_140, 0.04f))),
           List.of(
               new Shadow(0, 1, 3, 0, alpha(BLACK, 0.25f)),
               new Shadow(0, 6, 16, 0, alpha(BLACK, 0.22f))),
@@ -2392,6 +2574,30 @@ public record Theme(
               new Shadow(0, 2, 5, 0, alpha(GRAY_084, 0.12f)))),
       Code.LIGHT,
       Caption.LIGHT);
+
+  private static Theme compact(Theme base) {
+    return base.withSize(sizes(24, 28, 16))
+        .withRadius(new Radii(4, 6, 10))
+        .withType(new Type(
+            TYPE.body(),
+            TYPE.mono(),
+            TYPE.group(),
+            TYPE.title(),
+            TYPE.strong(),
+            TYPE.dialog(),
+            TYPE.small(),
+            TYPE.section(),
+            TYPE.stat(),
+            TYPE.icons(),
+            TYPE.count(),
+            TYPE.group()));
+  }
+
+  /** The dark theme with 24-pixel controls, smaller switches, corners and card headings. */
+  public static final Theme COMPACT_DARK = compact(DARK);
+
+  /** The light counterpart of {@link #COMPACT_DARK}. */
+  public static final Theme COMPACT_LIGHT = compact(LIGHT);
 
   /**
    * The theme the kit's components read, {@link #DARK} unless the app gives another: {@code

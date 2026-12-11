@@ -38,9 +38,9 @@ class StructureTest {
   @ParameterizedTest(name = "{0} at {1}x")
   @CsvSource({"dark, 2", "light, 2"})
   void looksAsStored(String theme, int scale) throws IOException {
-    check("cards", theme, scale, 640, 400, Sheets::cards);
-    check("rows", theme, scale, 520, 640, Sheets::rows);
-    check("form", theme, scale, 640, 260, Sheets::form);
+    check("cards", theme, scale, 640, 432, Sheets::cards);
+    check("rows", theme, scale, 520, 656, Sheets::rows);
+    check("form", theme, scale, 640, 268, Sheets::form);
     check("form-groups", theme, scale, 720, 470, Sheets::formGroups);
     check("choices", theme, scale, 400, 560, Sheets::choices);
     String tree = check("callouts", theme, scale, 560, 480, Sheets::callouts);
@@ -63,11 +63,11 @@ class StructureTest {
 
   @Test
   void narrowRowsWrapTheirTextAndKeepTheirControlsWhole() throws IOException {
-    String tree = check("rows-narrow", "dark", 1, 300, 700, Sheets::rows);
+    String tree = check("rows-narrow", "dark", 1, 284, 700, Sheets::rows);
     // The controls keep their widths, and each row's text ends before its control.
     assertTrue(tree.contains("role=combobox label=\"JetBrains Mono\" "), tree);
-    assertEquals("160x24", size(line(tree, "role=combobox")));
-    assertEquals("100x24", size(line(tree, "role=spinbutton")));
+    assertEquals("160x28", size(line(tree, "role=combobox")));
+    assertEquals("100x28", size(line(tree, "role=spinbutton")));
     String title = line(tree, "text \"Columns per tab stop\"");
     String field = line(tree, "role=spinbutton");
     assertTrue(right(title) <= left(field), title + " / " + field);
@@ -95,7 +95,7 @@ class StructureTest {
   @ParameterizedTest(name = "{0}")
   @ValueSource(strings = {"dark", "light"})
   void aNarrowFormWrapsItsRowOfFields(String theme) throws IOException {
-    String tree = check("form-groups-narrow", theme, 1, 340, 340, Sheets::formGroupsNarrow);
+    String tree = check("form-groups-narrow", theme, 1, 340, 368, Sheets::formGroupsNarrow);
     assertTrue(left(line(tree, "#beside-port")) < left(line(tree, "#beside-host")) + 72, tree);
   }
 

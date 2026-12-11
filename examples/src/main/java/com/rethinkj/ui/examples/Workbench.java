@@ -393,7 +393,7 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
   }
 
   Theme theme() {
-    return dark ? Theme.DARK : Theme.LIGHT;
+    return dark ? Theme.COMPACT_DARK : Theme.COMPACT_LIGHT;
   }
 
   // Tree.Model

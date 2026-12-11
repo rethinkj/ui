@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Style;
 import java.util.function.IntConsumer;
 
 /**
@@ -125,8 +126,11 @@ public final class NumberField {
           .errorMessage(texts.range(Integer.toString(min), Integer.toString(max)));
     }
     float inset = theme.space().xs();
-    float size = FieldActions.size(theme);
+    // Keep both arrows in the right half so a press in the middle still edits the number.
+    float size = Math.min(theme.size().controlSmall(), FieldActions.size(theme));
     El buttons = row()
+        .h(FieldActions.size(theme))
+        .align(Style.Align.CENTER)
         .gap(theme.space().xs())
         // Even a disabled arrow keeps the focus in the field; neither is a Tab stop.
         .child(FieldActions.button(
@@ -134,12 +138,14 @@ public final class NumberField {
                 Symbol.SUBTRACT,
                 texts.decrease(),
                 enabled && value > min ? () -> onChange.accept(step(value, -step, min, max)) : null)
+            .size(size, size)
             .keepFocus())
         .child(FieldActions.button(
                 theme,
                 Symbol.ADD,
                 texts.increase(),
                 enabled && value < max ? () -> onChange.accept(step(value, step, min, max)) : null)
+            .size(size, size)
             .keepFocus());
     if (enabled) {
       field.onKey(k -> {

@@ -1,30 +1,30 @@
 el 0,0 380x260
-  el 12,12 300x138
-    el 12,12 300x24
-      el 12,12 60x24
-        text "Customer" 12,16 59x16
-      el 80,12 232x24
-        text #customer role=textbox label="Customer" "Ada" 80,12 200x24
-    el 12,44 300x42
-      el 12,44 60x24
-        text "Amount" 12,48 48x16
-      el 80,44 232x42
-        text #amount role=textbox label="Amount" "-3" 80,44 120x24 invalid error="The server refused a negative amount" focused caret 2
-        text "The server refused a negative amount" 80,70 232x16
-    el 12,94 300x24
-      el 12,94 60x24
-        text "Due" 12,98 25x16
-      el 80,94 232x24
-        text #due role=textbox label="Due" placeholder="2026-11-30" "2026-11-30" 80,94 120x24
-    el 12,126 300x24
-      el 12,126 60x24
-        text "Paid" 12,130 27x16
-      el 80,126 232x24
-        el role=checkbox label="Paid" 76,124 24x20 checked=false
-          el 80,126 16x16
-  el 12,158 130x24
-    el role=button label="Revert" 12,158 66x24
-      text "Revert" 25,162 40x16
-    el role=button label="Save" 86,158 56x24 disabled
-      text "Save" 99,162 30x16
-  text "" 12,190 0x16
+  el 12,12 300x154
+    el 12,12 300x28
+      el 12,12 60x28
+        text "Customer" 12,18 59x16
+      el 80,12 232x28
+        text #customer role=textbox label="Customer" "Ada" 80,12 200x28
+    el 12,48 300x46
+      el 12,48 60x28
+        text "Amount" 12,54 48x16
+      el 80,48 232x46
+        text #amount role=textbox label="Amount" "-3" 80,48 120x28 invalid error="The server refused a negative amount" focused caret 2
+        text "The server refused a negative amount" 80,78 232x16
+    el 12,102 300x28
+      el 12,102 60x28
+        text "Due" 12,108 25x16
+      el 80,102 232x28
+        text #due role=textbox label="Due" placeholder="2026-11-30" "2026-11-30" 80,102 120x28
+    el 12,138 300x28
+      el 12,138 60x28
+        text "Paid" 12,144 27x16
+      el 80,138 232x28
+        el role=checkbox label="Paid" 76,136 24x20 checked=false
+          el 80,138 16x16
+  el 12,174 130x28
+    el role=button label="Revert" 12,174 66x28
+      text "Revert" 25,180 40x16
+    el role=button label="Save" 86,174 56x28 disabled
+      text "Save" 99,180 30x16
+  text "" 12,210 0x16

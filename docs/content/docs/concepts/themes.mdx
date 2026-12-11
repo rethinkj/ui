@@ -5,7 +5,7 @@ description: Use dark and light themes, customize accent colors and design token
 
 All kit components read their styling from [`Theme`](/api/com/rethinkj/ui/kit/Theme.html), a record containing design token groups: surfaces, text colors, borders, accent colors, status colors, spacing, corner radii, typography, sizes, motion, and elevation.
 
-`Theme.DARK` and `Theme.LIGHT` are built in. Because components only use theme tokens, updating the theme updates your entire UI at once.
+`Theme.DARK` and `Theme.LIGHT` use 28-pixel controls, recessed input fields and raised buttons. For dense toolbars, use `Theme.COMPACT_DARK` or `Theme.COMPACT_LIGHT`. These keep controls at 24 pixels and use smaller switches, corner radii (4, 6, 10) and card headings (14). All four themes use 13-pixel body text and 24-pixel data rows.
 
 ```java snippet="theme"
 ```
@@ -37,19 +37,22 @@ Store the user's selected mode (Dark, Light, or System) and accent color in your
 
 | Group | Key tokens |
 | --- | --- |
-| `surface()` | `window` (page background), `panel` (cards), `raised` (controls), `band` (toolbars/bars), `hover`, `pressed`, `scrim`, `popup`, `highlight` |
-| `text()` | `primary`, `muted`, `disabled`, `onAccent` |
-| `border()` | `subtle` (cards, grid lines), `divider` (separators), `control` (buttons, popups, inputs), `strong` (input bottom border, checkboxes), `track`, `trackOnAccent` |
-| `accent()` | `color`, `hover`, `pressed`, `selection`, `edge` (focus rings, grid cursor), `edgeMuted` |
+| `surface()` | `window` (page background), `panel` (cards), `raised` (buttons and dialogs), `input`, `inputHover`, `band`, `segmentTrack`, `segment`, `navigation`, `hover`, `pressed`, `scrim`, `popup`, `highlight` |
+| `text()` | `primary`, `label`, `muted`, `disabled`, `onAccent`, `onDisabledAccent` |
+| `border()` | `subtle` (cards), `row` (grid lines), `divider` (separators), `control` (buttons and popups), `top` and `bottom` (secondary buttons), `input` (editable fields), `segment`, `strong` (checkboxes), `track`, `trackOnAccent` |
+| `accent()` | `color`, `hover`, `pressed`, `selection`, `edge` (focus rings and focused fields), `edgeMuted` |
 | `status()` | `danger`, `warning`, `success` |
 | `space()` | `xs`, `s`, `m`, `l`, `xl`, `xxl` |
-| `radius()` | `small` (4), `medium` (6), `large` (10) |
-| `type()` | `body` (13), `small` (12), `mono` (12), `strong` (13 medium), `heading` (14 semibold), `section` (16), `dialog` (16), `title` (20), `stat` (28 semibold); the fonts `icons` (an `Icon`'s symbols) and `count` (the count of `AppIcon.count`) |
+| `radius()` | `small` (4), `medium` (7), `large` (12) |
+| `type()` | `body` (13), `small` (12), `mono` (12), `strong` (13 medium), `group` (14 semibold), `section` (15), `heading` (16), `dialog` (16), `title` (23), `stat` (28 semibold); the fonts `icons` (an `Icon`'s symbols) and `count` (the count of `AppIcon.count`) |
 | `size()` | `control`, `field`, `icon`, `checkbox`, `stroke`, `tooltip`, … |
 | `motion()` | `feedback`, `move`, `fade` springs; tooltip/submenu delays; `toast`, `progress`, `spin`, and `confirm` durations |
 | `elevation()` | Shadows for `control`, `controlHover`, `card`, `popup`, `dialog` |
-| `grid()`, `scrollbars()`, `code()`, `prose()`, `badge()`, `caption()`, `danger()`, `callout()`, `diff()`, `lanes()`, `chat()`, `series()`, `chart()` | Component-specific and data-series token groups |
+| `grid()` | Data row height and colors, selection and `cursor` (active cell outline) |
+| `scrollbars()`, `code()`, `prose()`, `badge()`, `caption()`, `danger()`, `callout()`, `diff()`, `lanes()`, `chat()`, `series()`, `chart()` | Component-specific and data-series token groups |
 | `material()` | Optional translucent material (`tint`, `edge`, `highlight`, `blur`) for floating surfaces (`null` for the default opaque look) |
+
+The existing constructors for `Theme.Surfaces`, `Theme.TextColors`, `Theme.Borders` and `Theme.Type` still work. If you use record patterns to unpack these groups, include the new components.
 
 Each group has a `with…` method (`withSurface`, `withAccent`, `withSpace`, etc.) that returns a modified copy of the `Theme`. See [`Theme` Javadoc](/api/com/rethinkj/ui/kit/Theme.html) for every token.
 

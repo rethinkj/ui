@@ -1,15 +1,15 @@
 el 0,0 640x300
-  el 0,0 640x29
-    text "Notes" 12,12 40x17
-  el #row 0,29 640x271
-    el #card-Groceries 12,41 180x247
-      text "Groceries" 29,58 146x16
-      text #text-Groceries "Coffee, bread, milk" 29,86 146x16
-    el #card-Todo 200,41 180x247
-      el #handle-Todo 217,58 146x16
-        text "Todo" 217,58 31x16
-      text #text-Todo role=textbox label="Empty" "Write the release notes" 217,86 146x185 lines 1-1/1
-    el #card-Ideas 388,41 180x247
-      el #handle-Ideas 405,58 146x16
-        text "Ideas" 405,58 34x16
-      text #text-Ideas role=textbox label="Empty" "Tabs that tear off\nand dock back" 405,86 146x185 lines 1-2/2
+  el 0,0 640x31
+    text "Notes" 12,12 45x19
+  el #row 0,31 640x269
+    el #card-Groceries 12,43 180x245
+      text "Groceries" 29,60 146x16
+      text #text-Groceries "Coffee, bread, milk" 29,88 146x16
+    el #card-Todo 200,43 180x245
+      el #handle-Todo 217,60 146x16
+        text "Todo" 217,60 31x16
+      text #text-Todo role=textbox label="Empty" "Write the release notes" 217,88 146x183 lines 1-1/1
+    el #card-Ideas 388,43 180x245
+      el #handle-Ideas 405,60 146x16
+        text "Ideas" 405,60 34x16
+      text #text-Ideas role=textbox label="Empty" "Tabs that tear off\nand dock back" 405,88 146x183 lines 1-2/2

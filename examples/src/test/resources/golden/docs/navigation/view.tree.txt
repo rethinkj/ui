@@ -2,26 +2,26 @@ el 0,0 440x220
   el 12,12 220x196
     el 13,13 218x194
       el role=listbox label="Sections" 17,17 210x186
-        el #item-0 17,17 210x28
-          text "Database" 25,28 54x15
-        el #item-1 role=option label="Tables" 17,45 210x28 selected pos=2/5
-          el 17,47 210x24
-            el 19,51 2x16
-            text label="table" "\u{EBF4}" 25,51 16x16
-            text "Tables" 45,51 146x16
-            el label="12" 195,50 24x18
-              text "12" 201,52 12x15
-        el #item-2 role=option label="Views" 17,73 210x28 pos=3/5
-          el 17,75 210x24
-            el 19,79 2x16
-            text label="code" "\u{F339}" 25,79 16x16
-            text "Views" 45,79 151x16
-            el label="3" 200,78 19x18
-              text "3" 206,80 7x15
-        el #item-3 17,101 210x28
-          text "Server" 25,112 38x15
-        el #item-4 role=option label="Roles" 17,129 210x28 pos=5/5
-          el 17,131 210x24
-            el 19,135 2x16
-            text label="people" "\u{F5A7}" 25,135 16x16
-            text "Roles" 45,135 174x16
+        el #item-0 17,17 210x32
+          text "Database" 25,32 54x15
+        el #item-1 role=option label="Tables" 17,49 210x32 selected pos=2/5
+          el 17,51 210x28
+            el 19,58 2x14
+            text label="table" "\u{EBF4}" 29,57 16x16
+            text "Tables" 53,57 134x16
+            el label="12" 195,56 24x18
+              text "12" 201,58 12x15
+        el #item-2 role=option label="Views" 17,81 210x32 pos=3/5
+          el 17,83 210x28
+            el 19,90 2x14
+            text label="code" "\u{F339}" 29,89 16x16
+            text "Views" 53,89 139x16
+            el label="3" 200,88 19x18
+              text "3" 206,90 7x15
+        el #item-3 17,113 210x32
+          text "Server" 25,128 38x15
+        el #item-4 role=option label="Roles" 17,145 210x32 pos=5/5
+          el 17,147 210x28
+            el 19,154 2x14
+            text label="people" "\u{F5A7}" 29,153 16x16
+            text "Roles" 53,153 166x16
