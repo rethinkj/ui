@@ -1,0 +1,9 @@
+size 740 284
+frame
+key F1
+frame
+advance 0.3
+frame
+key ArrowDown
+frame
+snap open

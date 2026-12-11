@@ -842,6 +842,32 @@ final class Overlays {
     return root;
   }
 
+  // docs:start command-palette-preview
+  El tablePreview(FilterList.Entry entry) {
+    Theme theme = Theme.CURRENT.get();
+    String fields = entry.text().equals("orders") ? "id, amount, status" : "id, name, email";
+    return col()
+        .gap(theme.space().s())
+        .children(
+            Label.label(Label.Variant.STRONG, entry.text()),
+            Label.label(Label.Variant.MONO, "SELECT " + fields).ellipsis(),
+            Label.label(Label.Variant.MONO, "FROM " + entry.text()).ellipsis(),
+            Label.label(Label.Variant.MONO, "LIMIT 50").ellipsis());
+  }
+
+  El paletteWithPreview() {
+    List<FilterList.Entry> tables = List.of(
+        FilterList.entry("orders", this::orders).symbol(Symbol.TABLE),
+        FilterList.entry("customers", this::customers).symbol(Symbol.TABLE));
+    return col()
+        .wFull()
+        .hFull()
+        .fill(Theme.CURRENT.get().surface().window())
+        .onKey(CommandPalette.keys(palette))
+        .overlay(CommandPalette.palette(palette, tables, List.of(), this::tablePreview));
+  }
+  // docs:end command-palette-preview
+
   static El paletteScopes(Overlays state) {
     Theme theme = Theme.CURRENT.get();
     // docs:start command-palette-scopes

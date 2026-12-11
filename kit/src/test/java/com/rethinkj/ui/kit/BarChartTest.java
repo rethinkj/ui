@@ -4,6 +4,7 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.StructureTest.line;
 import static com.rethinkj.ui.kit.StructureTest.rect;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,6 +30,35 @@ class BarChartTest {
   @BeforeEach
   void textLibraries() {
     TextLibraries.assumeLoaded();
+  }
+
+  @Test
+  void clicksAndKeysChooseIndividualSegmentsAndAnExternalSelectionJustShows() throws IOException {
+    List<BarChart.Selection> choices = new java.util.ArrayList<>();
+    var app = new App<>(
+        choices,
+        state -> BarChart.barChart(
+                List.of("A", "B"),
+                List.of(new BarChart.Series("X", 12, Double.NaN), new BarChart.Series("Y", 24, -6)),
+                BarChart.options()
+                    .stacked()
+                    .horizontal()
+                    .select(state.isEmpty() ? null : state.getLast(), state::add))
+            .key("bars"));
+    Script.run("size 380 160\nframe\nkey Tab\nkey Space\nframe", app, out);
+    assertEquals(List.of(new BarChart.Selection(0, 0)), choices);
+    Script.run("press #bar-0-1\nframe\nkey ArrowRight\nframe", app, out);
+    assertEquals(
+        List.of(
+            new BarChart.Selection(0, 0),
+            new BarChart.Selection(0, 1),
+            new BarChart.Selection(1, 1)),
+        choices);
+    assertTrue(line(app.tree().dump(), "#bar-1-1").contains(" selected"));
+    app.post(() -> choices.add(new BarChart.Selection(0, 1)));
+    Script.run("await\nframe\npress #bar-0-1\nframe", app, out);
+    assertTrue(line(app.tree().dump(), "#bar-0-1").contains(" selected"));
+    assertEquals(4, choices.size(), "no feedback loop or repeat on a second click");
   }
 
   @Test

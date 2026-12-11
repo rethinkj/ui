@@ -1,0 +1,6 @@
+size 446 221
+frame
+press #cell-2-2
+move 0,0
+frame
+snap view

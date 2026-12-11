@@ -287,7 +287,7 @@ public final class Radio {
   }
 
   /** The choice a key goes to from {@code selected}, or -2 for a key that chooses nothing. */
-  private static int next(Key k, int count, int selected) {
+  static int next(Key k, int count, int selected) {
     if (k.modifiers() != 0) {
       return -2;
     }

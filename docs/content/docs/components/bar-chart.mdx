@@ -3,7 +3,7 @@ title: BarChart
 description: Bar chart of values by category, vertical or horizontal, grouped or stacked, with nice axis ticks, a legend, and a tooltip per bar.
 ---
 
-`BarChart.barChart` shows values by category, such as rows per table or reads and writes per hour: one bar per category and series, upright from a zero line or lying along it, the series of a category side by side or stacked. Negative values draw below the zero line, values that are not finite draw no bar. The chart fills its parent unless the view gives it a size, so give it a height where the parent has none. It does not take focus.
+`BarChart.barChart` shows values by category, such as rows per table or reads and writes per hour: one bar per category and series, upright from a zero line or lying along it, the series of a category side by side or stacked. Negative values draw below the zero line, values that are not finite draw no bar. The chart fills its parent unless the view gives it a size, so give it a height where the parent has none. By default the chart is read-only and takes no focus.
 
 Javadoc: [`BarChart`](/api/com/rethinkj/ui/kit/BarChart.html), [`BarChart.Series`](/api/com/rethinkj/ui/kit/BarChart.Series.html), [`BarChart.Options`](/api/com/rethinkj/ui/kit/BarChart.Options.html), [`Theme.Chart`](/api/com/rethinkj/ui/kit/Theme.Chart.html).
 
@@ -27,9 +27,20 @@ The value axis steps by 1, 2 or 5 times a power of ten, with gridlines as hairli
 
 Change the series colors on a theme with `theme.withChart(new Theme.Chart(colors, area))`. The default colors stand out 3:1 or more from the window, panel and raised surfaces of both default themes.
 
+## Select a bar and a table row together
+
+<Shot src="examples/docs/linked-bars/table-{theme}" alt="The Thursday bar outlined above the selected Thursday row in a grid of daily orders" />
+
+Pass `options().select(selected, onSelect)` to make the chart one Tab stop. A click selects a bar, including an individual segment in a stack. Arrow keys move in category then series order, wrapping and skipping missing values. Home and End go to the ends. Enter or Space selects the first bar when none is selected.
+
+A [`BarChart.Selection`](/api/com/rethinkj/ui/kit/BarChart.Selection.html) holds zero-based category and series indexes. Supply it on each build, or pass `null` to clear the outline. Only a user change calls the handler. This example keeps one [DataGrid selection](/docs/components/data-grid/selection) for both views. The grid updates it directly and the chart reads it on each build.
+
+```java snippet="linked-bars"
+```
+
 ## In a tree dump
 
-`role=figure` with its `label`, and each bar as `#bar-<category>-<series>` with its category and series as `label` and its formatted value as `value`:
+`role=figure` with its `label`, and each bar as `#bar-<category>-<series>` (the chosen bar has `selected`) with its category and series as `label` and its formatted value as `value`:
 
 ```text file="examples/src/test/resources/golden/docs/bar-chart/view.tree.txt" start="role=figure" count="1"
 ```

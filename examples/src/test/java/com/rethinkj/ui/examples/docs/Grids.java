@@ -9,6 +9,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.Badge;
+import com.rethinkj.ui.kit.BarChart;
 import com.rethinkj.ui.kit.Button;
 import com.rethinkj.ui.kit.Card;
 import com.rethinkj.ui.kit.Checkbox;
@@ -19,6 +20,7 @@ import com.rethinkj.ui.kit.DataGrid.DataType;
 import com.rethinkj.ui.kit.EmptyState;
 import com.rethinkj.ui.kit.Format;
 import com.rethinkj.ui.kit.GridChanges;
+import com.rethinkj.ui.kit.GridFill;
 import com.rethinkj.ui.kit.GridTable;
 import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Label;
@@ -28,6 +30,7 @@ import com.rethinkj.ui.kit.StatusBar;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.kit.Tree;
+import com.rethinkj.ui.kit.ValueDiff;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -205,6 +208,97 @@ final class Grids {
 
   void copyService(int row) {
     app.clipboard().write(SERVICES[row]);
+  }
+
+  // docs:start linked-bars
+  private final DataGrid.Selection day = new DataGrid.Selection(DataGrid.Mode.ROWS);
+
+  void chooseDay(BarChart.Selection bar) {
+    day.select(bar.category(), 0);
+  }
+
+  El dailyOrders() {
+    List<String> days = List.of("Monday", "Tuesday", "Wednesday", "Thursday");
+    double[] counts = {24, 42, 18, 35};
+    var selected = day.row() < 0 ? null : new BarChart.Selection(day.row(), 0);
+    El chart = BarChart.barChart(
+            days,
+            List.of(new BarChart.Series("Orders", counts)),
+            BarChart.options().select(selected, this::chooseDay))
+        .label("Orders by day")
+        .h(144);
+    El table = DataGrid.dataGrid(
+        List.of(
+            new Column("Day", 176, DataType.TEXT, days::get),
+            new Column(
+                "Orders", 112, DataType.INTEGER, row -> Integer.toString((int) counts[row]))),
+        days.size(),
+        DataGrid.options().select(day));
+    return Frame.of(chart, Card.flush(table.grow(1)).wFull().grow(1));
+  }
+  // docs:end linked-bars
+
+  // docs:start grid-insights
+  private final int[] amounts = {180, 95, 240, 65, 155, 110};
+
+  void copyId(int row) {
+    app.clipboard().write(value(row, 0));
+  }
+
+  El orderGrid() {
+    Theme theme = Theme.CURRENT.get();
+    List<Column> columns = List.of(
+        new Column("id", fitted[0], DataType.INTEGER, row -> value(row, 0))
+            .typeName("bigint")
+            .icon(Symbol.KEY, Icon.Variant.WARNING)
+            .actions(
+                theme.size().controlSmall(),
+                row -> Button.icon(
+                    GHOST,
+                    Symbol.COPY,
+                    "Copy ID",
+                    () -> copyId(row),
+                    Button.options().size(Button.Size.SMALL))),
+        new Column("customer", fitted[1], DataType.TEXT, row -> value(row, 1))
+            .typeName("character varying(120)"),
+        new Column("amount", fitted[2], DataType.DECIMAL, row -> amounts[row] + ".00")
+            .typeName("numeric(10,2)"),
+        new Column("status", fitted[3], DataType.TEXT, row -> value(row, 3))
+            .typeName("order_status"));
+    El grid = DataGrid.dataGrid(
+        columns,
+        amounts.length,
+        DataGrid.options()
+            .select(selection)
+            .adaptiveHeaders()
+            .onResize(this::resizeFitted)
+            .fitColumns(fit)
+            .highlightCrosshair()
+            .header(0, new DataGrid.Header("6 orders"))
+            .distribution(2, 0, 2, 1, 2, 1)
+            .fill(2, GridFill.bars(row -> amounts[row], 0, 250))
+            .copy(app.clipboard()));
+    return Frame.of(Card.flush(grid.grow(1)).wFull().grow(1));
+  }
+  // docs:end grid-insights
+
+  static El valueDiff(Grids state) {
+    // docs:start value-diff
+    El status = ValueDiff.changed("shipped", "delivered");
+    El reference = ValueDiff.inserted("Parcel 481");
+    El note = ValueDiff.removed("Leave at reception");
+    El comment = ValueDiff.changed(null, "");
+    // docs:end value-diff
+    return Frame.of(Card.card(
+            change("Status", status), change("Reference", reference),
+            change("Note", note), change("Comment", comment))
+        .wFull());
+  }
+
+  private static El change(String name, El difference) {
+    return row()
+        .align(Style.Align.CENTER)
+        .children(Label.label(Label.Variant.MUTED, name).w(94).shrink(0), difference);
   }
 
   static El views(Grids state) {

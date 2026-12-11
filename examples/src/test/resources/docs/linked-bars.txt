@@ -1,0 +1,11 @@
+size 356 304
+frame
+press #bar-1-0
+frame
+snap bar
+press #cell-3-0
+move 0,0
+frame
+advance 0.3
+frame
+snap table

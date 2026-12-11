@@ -61,6 +61,19 @@ When a row action changes the entries of an `Entries.background` source, call `r
 ```java snippet="command-palette-refresh"
 ```
 
+## Preview a result
+
+<Shot src="examples/docs/command-palette-preview/open-{theme}" alt="Customers highlighted in a command palette with its query on the right" />
+
+The optional fourth argument to `palette` builds a read-only pane from the highlighted entry. Moving the pointer or using the navigation keys updates the pane while the field keeps focus. Enter or a click on the result still runs the command. Escape closes the palette.
+
+```java snippet="command-palette-preview"
+```
+
+Build the preview from data already available to the view. Keep it short enough to fit beside the results. The pane clips overflow and takes no input. Return `null` for an entry without a preview. The pane disappears with no selectable match, during a text step, or when the results area is too small. The pane needs room for four rows and a results area at least as wide as the theme's palette.
+
+The pane also works with a list step. Use `Stage.preview` for a change outside the pane, such as trying a theme and restoring it on cancel.
+
 ## Multi-step commands
 
 Inside a command's handler, call `state.palette.ask(stage)` to transition into a follow-up step instead of closing:

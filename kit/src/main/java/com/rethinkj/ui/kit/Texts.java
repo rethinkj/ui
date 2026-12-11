@@ -756,6 +756,24 @@ public interface Texts {
     return "Edit " + column;
   }
 
+  /** The placeholder for a null value in a {@link ValueDiff}. */
+  default String nullValue() {
+    return "NULL";
+  }
+
+  /** The label of a {@link ValueDiff} that shows both values. */
+  default String changedValue(String before, String after) {
+    return "Changed from " + before + " to " + after;
+  }
+
+  default String insertedValue(String value) {
+    return "Inserted: " + value;
+  }
+
+  default String removedValue(String value) {
+    return "Removed: " + value;
+  }
+
   /** The placeholder of an empty text that is not NULL. */
   default String empty() {
     return "empty";

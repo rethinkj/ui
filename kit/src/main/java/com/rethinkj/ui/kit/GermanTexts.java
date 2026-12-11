@@ -785,6 +785,26 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String nullValue() {
+    return "NULL";
+  }
+
+  @Override
+  public String changedValue(String before, String after) {
+    return "Geändert von " + before + " zu " + after;
+  }
+
+  @Override
+  public String insertedValue(String value) {
+    return "Eingefügt: " + value;
+  }
+
+  @Override
+  public String removedValue(String value) {
+    return "Entfernt: " + value;
+  }
+
+  @Override
   public String empty() {
     return "leer";
   }
