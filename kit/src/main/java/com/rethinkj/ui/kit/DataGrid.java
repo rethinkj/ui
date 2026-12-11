@@ -4200,8 +4200,9 @@ public final class DataGrid {
     }
     float width =
         (float) Math.ceil(widest) + 2 * theme.space().s() + theme.size().stroke();
-    return Math.min(
-        Math.max(width, b.g.minColumn() + actionSpace), Math.max(b.g.minColumn(), b.g.maxColumn()));
+    float maximum = Math.max(b.g.minColumn(), b.g.maxColumn());
+    float minimum = Math.min(b.g.minColumn() + actionSpace, maximum);
+    return Math.clamp(width, minimum, maximum);
   }
 
   /** The first and the last row that exist: those built, or before they are, those in view. */

@@ -282,7 +282,7 @@ final class Grids {
   }
   // docs:end grid-insights
 
-  static El valueDiff(Grids state) {
+  El valueDiff() {
     // docs:start value-diff
     El status = ValueDiff.changed("shipped", "delivered");
     El reference = ValueDiff.inserted("Parcel 481");
