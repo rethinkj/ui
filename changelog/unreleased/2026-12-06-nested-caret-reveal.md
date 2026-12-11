@@ -1,0 +1,1 @@
+- Selecting text or jumping to a Find result scrolls the caret into view when its column is outside the visible part of a nested virtual list.
