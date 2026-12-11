@@ -1,48 +1,48 @@
 el 0,0 520x260
-  el 12,12 496x187
-    el 13,13 494x40
-      text role=heading "orders.sql" 29,25 68x17 level=3
-      el 105,33 386x0
-    text #query role=textbox label="Query" "SELECT id, total\nFROM orders\nWHERE status = 'paid';\nJOIN or" 13,53 494x145 lines 1-4/4 squiggle 22-28 focused caret 59 (4:8)
-      el #rail 13,54 72x144
-      el #gutter 13,58 71x128
-        el #line-0 13,58 71x16
-          el 19,66 12x0
-          el #marker-1 role=button label="Run statement" 35,60 12x12
-            text label="play" "\u{E98F}" 35,60 12x12
-          text "1" 51,58 7x16
-          el 62,66 2x0
-          el 68,66 12x0
-        el #line-1 13,74 71x16
-          el #marker role=img label="Error" 19,76 12x12 error="relation \"orders\" does not exist"
-            text label="dismiss" "\u{F367}" 19,76 12x12
-          el 35,82 12x0
-          text "2" 51,74 7x16
-          el 62,82 2x0
-          el 68,82 12x0
-        el #line-2 13,90 71x16
-          el 19,98 12x0
-          el 35,98 12x0
-          text "3" 51,90 7x16
-          el 62,98 2x0
-          el 68,98 12x0
-        el #line-3 13,106 71x16
-          el 19,114 12x0
-          el 35,114 12x0
-          text "4" 51,106 7x16
-          el 62,114 2x0
-          el 68,114 12x0
-overlay bottom start gap 2 on #query role=textbox label="Query" 13,53 494x145
-  el #completions role=listbox label="Completions" 144,124 200x58 rows 0-1/2
-    el #option-0 role=option label="orders" 149,129 190x24 selected pos=1/2
-      el 149,129 190x24
-        el 157,133 16x16
-          text label="table" "\u{EBF4}" 157,133 16x16
-        text "orders" 181,133 102x16
-        text "table" 303,134 28x15
-    el #option-1 role=option label="order_items" 149,153 190x24 pos=2/2
-      el 149,153 190x24
-        el 157,157 16x16
-          text label="table" "\u{EBF4}" 157,157 16x16
-        text "order_items" 181,157 102x16
-        text "table" 303,158 28x15
+  el 12,12 496x191
+    el 13,13 494x44
+      text role=heading "orders.sql" 29,26 76x19 level=3
+      el 113,35 378x0
+    text #query role=textbox label="Query" "SELECT id, total\nFROM orders\nWHERE status = 'paid';\nJOIN or" 13,57 494x145 lines 1-4/4 squiggle 22-28 focused caret 59 (4:8)
+      el #rail 13,58 72x144
+      el #gutter 13,62 71x128
+        el #line-0 13,62 71x16
+          el 19,70 12x0
+          el #marker-1 role=button label="Run statement" 35,64 12x12
+            text label="play" "\u{E98F}" 35,64 12x12
+          text "1" 51,62 7x16
+          el 62,70 2x0
+          el 68,70 12x0
+        el #line-1 13,78 71x16
+          el #marker role=img label="Error" 19,80 12x12 error="relation \"orders\" does not exist"
+            text label="dismiss" "\u{F367}" 19,80 12x12
+          el 35,86 12x0
+          text "2" 51,78 7x16
+          el 62,86 2x0
+          el 68,86 12x0
+        el #line-2 13,94 71x16
+          el 19,102 12x0
+          el 35,102 12x0
+          text "3" 51,94 7x16
+          el 62,102 2x0
+          el 68,102 12x0
+        el #line-3 13,110 71x16
+          el 19,118 12x0
+          el 35,118 12x0
+          text "4" 51,110 7x16
+          el 62,118 2x0
+          el 68,118 12x0
+overlay bottom start gap 2 on #query role=textbox label="Query" 13,57 494x145
+  el #completions role=listbox label="Completions" 144,128 200x66 rows 0-1/2
+    el #option-0 role=option label="orders" 149,133 190x28 selected pos=1/2
+      el 149,133 190x28
+        el 157,139 16x16
+          text label="table" "\u{EBF4}" 157,139 16x16
+        text "orders" 181,139 102x16
+        text "table" 303,140 28x15
+    el #option-1 role=option label="order_items" 149,161 190x28 pos=2/2
+      el 149,161 190x28
+        el 157,167 16x16
+          text label="table" "\u{EBF4}" 157,167 16x16
+        text "order_items" 181,167 102x16
+        text "table" 303,168 28x15

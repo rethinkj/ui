@@ -105,11 +105,11 @@ class FileFieldTest {
     // Tab moves to Clear then Browse, keeping the field's focused accent border.
     Script.run("key Tab\nframe\nadvance 1\nframe\n", app, out.resolve("tab-clear"));
     assertEquals("Clear", app.focused().label());
-    assertEquals(T.accent().color(), find(app.tree(), "textbox", "Output file").borderColor());
+    assertEquals(T.accent().edge(), find(app.tree(), "textbox", "Output file").borderColor());
 
     Script.run("key Tab\nframe\nadvance 1\nframe\n", app, out.resolve("tab-browse"));
     assertEquals("Browse", app.focused().label());
-    assertEquals(T.accent().color(), find(app.tree(), "textbox", "Output file").borderColor());
+    assertEquals(T.accent().edge(), find(app.tree(), "textbox", "Output file").borderColor());
 
     // Click Clear with pointer after returning focus to the field.
     Script.run("""

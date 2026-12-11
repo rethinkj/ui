@@ -157,7 +157,7 @@ public final class FileField {
         // An invalid field (TextField#invalid, also set after this by a form) keeps its danger
         // border.
         if (field.borderColor() != theme.status().danger()) {
-          TextField.edge(theme, field, theme.accent().color(), theme.accent().color());
+          TextField.edge(theme, field, theme.accent().edge());
         }
       });
     }

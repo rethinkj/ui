@@ -628,7 +628,7 @@ public final class DataBrowser {
   }
 
   Theme theme() {
-    return dark ? Theme.DARK : Theme.LIGHT;
+    return dark ? Theme.COMPACT_DARK : Theme.COMPACT_LIGHT;
   }
 
   static El view(DataBrowser state) {

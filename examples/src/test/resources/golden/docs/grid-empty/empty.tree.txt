@@ -1,51 +1,51 @@
 el 0,0 520x300
   el 12,12 496x276
-    el 13,13 494x40
-      text role=heading "orders" 29,25 44x17 level=3
-      text "0 rows" 81,25 41x16
-      el 130,33 361x0
-    el 13,53 494x30
-      el 21,49 189x30
-        el #filters role=list label="Filters" 21,49 189x30
-          el role=listitem label="customer contains zoe" 25,53 175x22
-            text label="filter" "\u{E609}" 33,58 12x12
-            text "customer contains zoe" 47,57 131x15
-            el #remove role=button label="Remove customer contains zoe" 180,55 18x18
-              text label="dismiss" "\u{F367}" 183,58 12x12
-    el #orders role=grid label="Orders" 13,83 494x204
-      el #content 13,83 494x204
-        el #header 13,83 494x25
-          el #column-0 role=columnheader label="id" 13,83 79x24 pos=1/4
-            text label="number_symbol" "\u{F57C}" 57,87 16x16
-            text "id" 77,87 11x16
-            el #filter-0 role=button label="Filter id" 15,87 16x16
-              text label="filter" "\u{E60A}" 15,87 16x16
-          el 92,83 1x24
-          el #column-1 role=columnheader label="customer" 93,83 119x24 pos=2/4
-            text label="text_case_title" "\u{ECEC}" 97,87 16x16
-            text "customer" 117,87 58x16
-            el 177,95 13x0
-            el #filter-1 role=button label="Filter customer" 192,87 16x16 value="customer contains zoe"
-              text label="filter" "\u{E60A}" 192,87 16x16
-          el 212,83 1x24
-          el #column-2 role=columnheader label="amount" 213,83 99x24 pos=3/4
-            text label="calculator" "\u{F06B}" 242,87 16x16
-            text "amount" 262,87 46x16
-            el #filter-2 role=button label="Filter amount" 215,87 16x16
-              text label="filter" "\u{E60A}" 215,87 16x16
-          el 312,83 1x24
-          el #column-3 role=columnheader label="status" 313,83 99x24 pos=4/4
-            text label="text_case_title" "\u{ECEC}" 317,87 16x16
-            text "status" 337,87 38x16
-            el #filter-3 role=button label="Filter status" 394,87 16x16
-              text label="filter" "\u{E60A}" 394,87 16x16
-          el 412,83 1x24
-        el #rows 13,108 494x179 rows -/0
-      el #empty 13,108 494x179 thumb-y 499,110 6x174.03
-        el 13,108 494x180
-          el role=status label="No orders match" 111,108 298x180
-            text label="search" "\u{EA7E}" 236,132 48x48
-            text "No orders match" 135,188 250x16
-            text "Try another filter or clear the active ones." 135,212 250x16
-            el role=button label="Clear filters" 211,240 98x24
-              text "Clear filters" 224,244 72x16
+    el 13,13 494x44
+      text role=heading "orders" 29,26 49x19 level=3
+      text "0 rows" 86,27 41x16
+      el 135,35 356x0
+    el 13,57 494x30
+      el 21,53 189x30
+        el #filters role=list label="Filters" 21,53 189x30
+          el role=listitem label="customer contains zoe" 25,57 175x22
+            text label="filter" "\u{E609}" 33,62 12x12
+            text "customer contains zoe" 47,61 131x15
+            el #remove role=button label="Remove customer contains zoe" 180,59 18x18
+              text label="dismiss" "\u{F367}" 183,62 12x12
+    el #orders role=grid label="Orders" 13,87 494x200
+      el #content 13,87 494x200
+        el #header 13,87 494x25
+          el #column-0 role=columnheader label="id" 13,87 79x24 pos=1/4
+            text label="number_symbol" "\u{F57C}" 57,91 16x16
+            text "id" 77,91 11x16
+            el #filter-0 role=button label="Filter id" 15,91 16x16
+              text label="filter" "\u{E60A}" 15,91 16x16
+          el 92,87 1x24
+          el #column-1 role=columnheader label="customer" 93,87 119x24 pos=2/4
+            text label="text_case_title" "\u{ECEC}" 97,91 16x16
+            text "customer" 117,91 58x16
+            el 177,99 13x0
+            el #filter-1 role=button label="Filter customer" 192,91 16x16 value="customer contains zoe"
+              text label="filter" "\u{E60A}" 192,91 16x16
+          el 212,87 1x24
+          el #column-2 role=columnheader label="amount" 213,87 99x24 pos=3/4
+            text label="calculator" "\u{F06B}" 242,91 16x16
+            text "amount" 262,91 46x16
+            el #filter-2 role=button label="Filter amount" 215,91 16x16
+              text label="filter" "\u{E60A}" 215,91 16x16
+          el 312,87 1x24
+          el #column-3 role=columnheader label="status" 313,87 99x24 pos=4/4
+            text label="text_case_title" "\u{ECEC}" 317,91 16x16
+            text "status" 337,91 38x16
+            el #filter-3 role=button label="Filter status" 394,91 16x16
+              text label="filter" "\u{E60A}" 394,91 16x16
+          el 412,87 1x24
+        el #rows 13,112 494x175 rows -/0
+      el #empty 13,112 494x175 thumb-y 499,114 6x155.86
+        el 13,112 494x192
+          el role=status label="No orders match" 111,112 298x192
+            text label="search" "\u{EA7E}" 232,136 56x56
+            text "No orders match" 135,200 250x16
+            text "Try another filter or clear the active ones." 135,224 250x16
+            el role=button label="Clear filters" 211,252 98x28
+              text "Clear filters" 224,258 72x16

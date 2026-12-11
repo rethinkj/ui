@@ -1,19 +1,19 @@
 el 0,0 420x240
   text "orders" 12,12 40x16
 overlay center modal scrim on 0,0 420x240
-  el #dialog role=dialog label="Rename table" 93,49 234x143
-    el 110,97 200x78
-      el #dialog-content 106,93 214x56
-        el 110,97 200x42
-          el 110,97 200x42
-            el 110,97 200x16
-              text "Name" 110,97 36x16
-            el 110,115 200x24
-              text #value role=textbox label="Name" "orders" 110,115 200x24 focused caret 6
-      el 110,151 200x24
-        el #cancel role=button label="Cancel" 158,151 68x24
-          text "Cancel" 171,155 42x16
-        el #ok role=button label="Rename" 234,151 76x24
-          text "Rename" 247,155 50x16
-    el 110,66 200x19
-      text role=heading label="Rename table" "Rename table" 110,66 103x19 level=2
+  el #dialog role=dialog label="Rename table" 93,45 234x151
+    el 110,93 200x86
+      el #dialog-content 106,89 214x60
+        el 110,93 200x46
+          el 110,93 200x46
+            el 110,93 200x16
+              text "Name" 110,93 36x16
+            el 110,111 200x28
+              text #value role=textbox label="Name" "orders" 110,111 200x28 focused caret 6
+      el 110,151 200x28
+        el #cancel role=button label="Cancel" 158,151 68x28
+          text "Cancel" 171,157 42x16
+        el #ok role=button label="Rename" 234,151 76x28
+          text "Rename" 247,157 50x16
+    el 110,62 200x19
+      text role=heading label="Rename table" "Rename table" 110,62 103x19 level=2

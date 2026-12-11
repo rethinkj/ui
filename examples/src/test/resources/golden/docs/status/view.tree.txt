@@ -5,15 +5,15 @@ el 0,0 460x420
       el 57,25 280x34
         text "Restart needed" 57,25 280x16
         text "The new font size applies after a restart." 57,43 280x16
-      el 345,30 70x24
-        el role=button label="Restart" 345,30 70x24
+      el 345,28 70x28
+        el role=button label="Restart" 345,28 70x28
           text "Restart" 358,34 44x16
   el role=status label="No tables match" 12,80 152x250
-    text label="search" "\u{EA7E}" 64,139 48x48
-    text "No tables match" 36,195 104x16
-    text "Try another filter." 36,219 104x16
-    el role=button label="Clear filter" 43,247 90x24
-      text "Clear filter" 56,251 64x16
+    text label="search" "\u{EA7E}" 60,133 56x56
+    text "No tables match" 36,197 104x16
+    text "Try another filter." 36,221 104x16
+    el role=button label="Clear filter" 43,249 90x28
+      text "Clear filter" 56,255 64x16
   el role=progressbar label="orders.csv" 12,338 240x22 value="42%"
     el 12,338 240x16
       text "orders.csv" 12,338 65x16

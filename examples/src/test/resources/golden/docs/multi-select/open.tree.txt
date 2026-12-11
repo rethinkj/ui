@@ -10,21 +10,21 @@ el 0,0 268x168
         text label="dismiss" "\u{F367}" 115,18 12x12
     text #input role=textbox "in" 132,15 117x18 focused caret 2
 overlay bottom stretch gap 4 on role=combobox label="Schemas" 12,12 240x24
-  el #choices 12,40 240x106
-    el #options role=listbox 17,45 230x96 rows 0-3/4
-      el #option-0 role=option label="inventory" 17,45 230x24 selected pos=1/4
-        el 17,45 230x24
-          el 25,57 16x0
-          text "inventory" 49,49 190x16
-      el #option-1 role=option label="billing" 17,69 230x24 pos=2/4
-        el 17,69 230x24
-          el 25,81 16x0
-          text "billing" 49,73 190x16
-      el #option-2 role=option label="staging" 17,93 230x24 pos=3/4
-        el 17,93 230x24
-          el 25,105 16x0
-          text "staging" 49,97 190x16
-      el #option-3 role=option label="accounting" 17,117 230x24 pos=4/4
-        el 17,117 230x24
-          el 25,129 16x0
-          text "accounting" 49,121 190x16
+  el #choices 12,40 240x122
+    el #options role=listbox 17,45 230x112 rows 0-3/4
+      el #option-0 role=option label="inventory" 17,45 230x28 selected pos=1/4
+        el 17,45 230x28
+          el 25,59 16x0
+          text "inventory" 49,51 190x16
+      el #option-1 role=option label="billing" 17,73 230x28 pos=2/4
+        el 17,73 230x28
+          el 25,87 16x0
+          text "billing" 49,79 190x16
+      el #option-2 role=option label="staging" 17,101 230x28 pos=3/4
+        el 17,101 230x28
+          el 25,115 16x0
+          text "staging" 49,107 190x16
+      el #option-3 role=option label="accounting" 17,129 230x28 pos=4/4
+        el 17,129 230x28
+          el 25,143 16x0
+          text "accounting" 49,135 190x16

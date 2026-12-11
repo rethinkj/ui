@@ -2349,7 +2349,7 @@ class MarkdownTest {
     App<?>[] ref = new App<?>[1];
     App<Object> app = new App<>(new Object(), state -> {
           Theme t = Theme.CURRENT.get();
-          // 56 px scope with a 56 px read-only multi-line field (46 px content inside 4 px
+          // 60 px scope with a 60 px read-only multi-line field (50 px content inside 4 px
           // padding and 1 px border): enough room below the bar for a line once the field scrolls.
           El field = El.text(text)
               .key("field")
@@ -2364,7 +2364,7 @@ class MarkdownTest {
               .scrollbars(t.scrollbars())
               .font(t.prose().body().font().get())
               .fontSize(t.prose().body().size());
-          El scope = col().key("scope").wFull().h(56).shrink(0).selectionScope().child(field);
+          El scope = col().key("scope").wFull().h(60).shrink(0).selectionScope().child(field);
           return col()
               .key("outer")
               .wFull()

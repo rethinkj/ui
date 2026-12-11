@@ -14,123 +14,123 @@ el 0,0 880x600
     el role=button label="Close" window=close 834,0 46x32
       text label="dismiss" "\u{F367}" 851,10 12x12
   el 0,32 880x568
-    el 8,32 200x560
-      el 9,33 198x558
-        el #pages role=listbox label="Settings" 13,37 190x550
-          el #item-0 role=option label="General" 13,37 190x28 pos=1/7
-            el 13,39 190x24
-              el 15,43 2x16
-              text label="settings" "\u{F6A8}" 21,43 16x16
-              text "General" 41,43 154x16
-          el #item-1 role=option label="Appearance" 13,65 190x28 pos=2/7
-            el 13,67 190x24
-              el 15,71 2x16
-              text label="window" "\u{EE5D}" 21,71 16x16
-              text "Appearance" 41,71 154x16
-          el #item-2 role=option label="Editor" 13,93 190x28 selected pos=3/7
-            el 13,95 190x24
-              el 15,99 2x16
-              text label="code" "\u{F339}" 21,99 16x16
-              text "Editor" 41,99 154x16
-          el #item-3 role=option label="Connections" 13,121 190x28 pos=4/7
-            el 13,123 190x24
-              el 15,127 2x16
-              text label="database" "\u{F0D7}" 21,127 16x16
-              text "Connections" 41,127 154x16
-          el #item-4 role=option label="Keymap" 13,149 190x28 pos=5/7
-            el 13,151 190x24
-              el 15,155 2x16
-              text label="key_multiple" "\u{F0274}" 21,155 16x16
-              text "Keymap" 41,155 154x16
-          el #item-5 13,177 190x28
-            text "Help" 21,188 26x15
-          el #item-6 role=option label="About" 13,205 190x28 pos=7/7
-            el 13,207 190x24
-              el 15,211 2x16
-              text label="info" "\u{F4A2}" 21,211 16x16
-              text "About" 41,211 154x16
-    el 216,32 656x560 thumb-y 864,34 6x499.78
-      text role=heading "Editor" 240,56 608x24 level=1
-      el 240,96 608x202
-        el 240,96 608x19
-          text role=heading "Text" 240,96 608x19 level=2
-        el 240,123 608x175
-          el role=switch label="Word wrap" 243,126 602x46 checked
-            el 253,132 542x34
-              text "Word wrap" 253,132 542x16
-              text "Wrap long lines at the edge of the editor instead of scrolling sideways" 253,150 542x16
-            el 807,141 28x16
-              el 821,143 12x12
-          el 241,174 606x1
-          el role=switch label="Line numbers" 243,177 602x36 checked
-            el 253,187 542x16
-              text "Line numbers" 253,187 542x16
-            el 807,187 28x16
-              el 821,189 12x12
-          el 241,215 606x1
-          el role=switch label="Highlight the current line" 243,218 602x36 checked
-            el 253,228 542x16
-              text "Highlight the current line" 253,228 542x16
-            el 807,228 28x16
-              el 821,230 12x12
-          el 241,256 606x1
-          el 243,259 602x36
-            el 253,269 410x16
-              text "Font" 253,269 410x16
-            el role=combobox label="JetBrains Mono" 675,265 160x24 expanded=false
-              text "JetBrains Mono" 684,269 122x16
-              text label="chevron_down" "\u{F2A2}" 810,269 16x16
-      el 240,322 608x309
-        el 240,322 608x19
-          text role=heading "Indentation" 240,322 608x19 level=2
-        el 240,349 608x282
-          el 243,352 602x46
-            el 253,358 470x34
-              text "Tab size" 253,358 470x16
-              text "Columns from one tab stop to the next" 253,376 470x16
-            el 735,363 100x24
-              text role=spinbutton label="Tab size" "5" 735,363 100x24 focused caret 1
-              el 791,365 42x20
-                el role=button label="Decrease" 791,365 20x20
-                  text label="subtract" "\u{EBCF}" 793,367 16x16
-                el role=button label="Increase" 813,365 20x20
-                  text label="add" "\u{F108}" 815,367 16x16
-          el 241,400 606x1
-          el 243,403 602x225
-            el role=button label="Advanced" 243,403 602x46 expanded
-              el 253,409 554x34
-                text "Advanced" 253,409 554x16
-                text "Options most people never change" 253,427 554x16
-              text label="chevron_up" "\u{F2B5}" 819,418 16x16
-            el 241,451 606x1
-            el 243,454 602x174
-              el role=switch label="Insert spaces for tabs" 259,454 586x36 checked
-                el 269,464 526x16
-                  text "Insert spaces for tabs" 269,464 526x16
-                el 807,464 28x16
-                  el 821,466 12x12
-              el 257,492 590x1
-              el 259,495 586x36
-                el 269,505 454x16
-                  text "Undo steps" 269,505 454x16
-                el 735,501 100x24
-                  text role=spinbutton label="Undo steps" "100" 735,501 100x24
-                  el 791,503 42x20
-                    el role=button label="Decrease" 791,503 20x20
-                      text label="subtract" "\u{EBCF}" 793,505 16x16
-                    el role=button label="Increase" 813,503 20x20
-                      text label="add" "\u{F108}" 815,505 16x16
-              el 257,533 590x1
-              el 259,536 586x92
-                text "Line endings" 269,542 566x16
-                el role=radiogroup label="Line endings" 265,564 107x60
-                  el role=radio label="LF" 269,566 99x16 checked
-                    el 269,566 16x16
-                      el 274,571 6x6
-                    text "LF" 293,566 15x16
-                  el role=radio label="CRLF" 269,586 99x16 checked=false
-                    el 269,586 16x16
-                    text "CRLF" 293,586 33x16
-                  el role=radio label="As in the file" 269,606 99x16 checked=false
-                    el 269,606 16x16
-                    text "As in the file" 293,606 75x16
+    el 8,32 176x560
+      el #pages role=listbox label="Settings" 12,40 168x544
+        el #item-0 role=option label="General" 12,40 168x32 pos=1/7
+          el 12,42 168x28
+            el 14,49 2x14
+            text label="settings" "\u{F6A8}" 24,48 16x16
+            text "General" 48,48 124x16
+        el #item-1 role=option label="Appearance" 12,72 168x32 pos=2/7
+          el 12,74 168x28
+            el 14,81 2x14
+            text label="window" "\u{EE5D}" 24,80 16x16
+            text "Appearance" 48,80 124x16
+        el #item-2 role=option label="Editor" 12,104 168x32 selected pos=3/7
+          el 12,106 168x28
+            el 14,113 2x14
+            text label="code" "\u{F339}" 24,112 16x16
+            text "Editor" 48,112 124x16
+        el #item-3 role=option label="Connections" 12,136 168x32 pos=4/7
+          el 12,138 168x28
+            el 14,145 2x14
+            text label="database" "\u{F0D7}" 24,144 16x16
+            text "Connections" 48,144 124x16
+        el #item-4 role=option label="Keymap" 12,168 168x32 pos=5/7
+          el 12,170 168x28
+            el 14,177 2x14
+            text label="key_multiple" "\u{F0274}" 24,176 16x16
+            text "Keymap" 48,176 124x16
+        el #item-5 12,200 168x32
+          text "Help" 20,215 26x15
+        el #item-6 role=option label="About" 12,232 168x32 pos=7/7
+          el 12,234 168x28
+            el 14,241 2x14
+            text label="info" "\u{F4A2}" 24,240 16x16
+            text "About" 48,240 124x16
+    el 192,32 680x560
+      el 193,33 678x558 thumb-y 863,35 6x464.16
+        text role=heading "Editor" 217,57 630x28 level=1
+        el 217,105 630x218
+          el 217,105 630x18
+            text role=heading "Text" 217,105 630x18 level=2
+          el 201,131 662x192
+            el role=switch label="Word wrap" 203,133 658x49 checked
+              el 217,141 586x33
+                text "Word wrap" 217,141 586x16
+                text "Wrap long lines at the edge of the editor instead of scrolling sideways" 217,159 586x15
+              el 815,149 32x18
+                el 831,151 14x14
+            el 217,184 630x1
+            el role=switch label="Line numbers" 203,187 658x40 checked
+              el 217,199 586x16
+                text "Line numbers" 217,199 586x16
+              el 815,198 32x18
+                el 831,200 14x14
+            el 217,229 630x1
+            el role=switch label="Highlight the current line" 203,232 658x40 checked
+              el 217,244 586x16
+                text "Highlight the current line" 217,244 586x16
+              el 815,243 32x18
+                el 831,245 14x14
+            el 217,274 630x1
+            el 203,277 658x44
+              el 217,291 458x16
+                text "Font" 217,291 458x16
+              el role=combobox label="JetBrains Mono" 687,285 160x28 expanded=false
+                text "JetBrains Mono" 696,291 122x16
+                text label="chevron_down" "\u{F2A2}" 822,291 16x16
+        el 217,347 630x328
+          el 217,347 630x18
+            text role=heading "Indentation" 217,347 630x18 level=2
+          el 201,373 662x302
+            el 203,375 658x49
+              el 217,383 518x33
+                text "Tab size" 217,383 518x16
+                text "Columns from one tab stop to the next" 217,401 518x15
+              el 747,386 100x28
+                text role=spinbutton label="Tab size" "5" 747,386 100x28 focused caret 1
+                el 803,388 42x24
+                  el role=button label="Decrease" 803,390 20x20
+                    text label="subtract" "\u{EBCF}" 805,392 16x16
+                  el role=button label="Increase" 825,390 20x20
+                    text label="add" "\u{F108}" 827,392 16x16
+            el 217,426 630x1
+            el 203,429 658x244
+              el role=button label="Advanced" 203,429 658x49 expanded
+                el 217,437 602x33
+                  text "Advanced" 217,437 602x16
+                  text "Options most people never change" 217,455 602x15
+                text label="chevron_up" "\u{F2B5}" 831,446 16x16
+              el 217,480 630x1
+              el 203,483 658x190
+                el role=switch label="Insert spaces for tabs" 219,483 642x40 checked
+                  el 233,495 570x16
+                    text "Insert spaces for tabs" 233,495 570x16
+                  el 815,494 32x18
+                    el 831,496 14x14
+                el 233,525 614x1
+                el 219,528 642x44
+                  el 233,542 502x16
+                    text "Undo steps" 233,542 502x16
+                  el 747,536 100x28
+                    text role=spinbutton label="Undo steps" "100" 747,536 100x28
+                    el 803,538 42x24
+                      el role=button label="Decrease" 803,540 20x20
+                        text label="subtract" "\u{EBCF}" 805,542 16x16
+                      el role=button label="Increase" 825,540 20x20
+                        text label="add" "\u{F108}" 827,542 16x16
+                el 233,574 614x1
+                el 219,577 642x96
+                  text "Line endings" 233,585 614x16
+                  el role=radiogroup label="Line endings" 229,607 107x60
+                    el role=radio label="LF" 233,609 99x16 checked
+                      el 233,609 16x16
+                        el 238,614 6x6
+                      text "LF" 257,609 15x16
+                    el role=radio label="CRLF" 233,629 99x16 checked=false
+                      el 233,629 16x16
+                      text "CRLF" 257,629 33x16
+                    el role=radio label="As in the file" 233,649 99x16 checked=false
+                      el 233,649 16x16
+                      text "As in the file" 257,649 75x16

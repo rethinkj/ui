@@ -2,7 +2,6 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.kit.Icon.icon;
-import static com.rethinkj.ui.kit.Theme.over;
 
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
@@ -132,7 +131,7 @@ public final class TextField {
       box.whenFocusWithin(e -> {
         // An invalid field (#invalid, also set after this by a form) keeps its danger border.
         if (field.borderColor() != theme.status().danger()) {
-          edge(theme, field, theme.accent().color(), theme.accent().color());
+          edge(theme, field, theme.accent().edge());
         }
       });
     }
@@ -219,7 +218,7 @@ public final class TextField {
   private static El frame(
       Theme theme, El field, Theme.TextStyle style, String placeholder, Consumer<String> onChange) {
     boolean enabled = onChange != null;
-    int fill = theme.surface().raised();
+    int fill = theme.surface().input();
     field
         .focusRing(theme.accent().edge())
         .label(placeholder)
@@ -233,9 +232,9 @@ public final class TextField {
         .motion(theme.motion().feedback())
         .fieldMenu((f, open) -> menu(f, open, List.of()));
     if (enabled) {
-      edge(theme, field, theme.border().control(), theme.border().control());
+      edge(theme, field, theme.border().input());
     } else {
-      edge(theme, field, theme.border().subtle(), theme.border().subtle());
+      edge(theme, field, theme.border().subtle());
     }
     if (placeholder != null) {
       field.placeholder(
@@ -244,21 +243,21 @@ public final class TextField {
     if (!enabled) {
       return field;
     }
-    int hover = over(fill, theme.surface().hover());
+    int hover = theme.surface().inputHover();
     int hoverEdge = hoverBorder(theme);
     return field
         .whenHovered(e -> {
           e.fill(hover);
           if (e.borderColor() != theme.status().danger()) { // an invalid field keeps its frame
-            edge(theme, e, hoverEdge, hoverEdge);
+            edge(theme, e, hoverEdge);
           }
         })
-        .whenFocused(e -> edge(theme, e, theme.accent().color(), theme.accent().color()));
+        .whenFocused(e -> edge(theme, e, theme.accent().edge()));
   }
 
   /** Subtle lifted border for hovered input frames, calmer than {@link Theme.Borders#strong}. */
   static int hoverBorder(Theme theme) {
-    return Colors.mix(theme.border().control(), theme.border().strong(), 0.35);
+    return Colors.mix(theme.border().input(), theme.border().strong(), 0.35);
   }
 
   /**
@@ -334,12 +333,8 @@ public final class TextField {
     return Menu.item(label, can ? run : null).shortcut(Key.CONTROL, key);
   }
 
-  /**
-   * The frame of a field: {@code frame} on top and at the sides, and {@code edge} along the
-   * bottom, the line a field is recognized by, inside its box as the other sides.
-   */
-  static El edge(Theme theme, El field, int frame, int edge) {
-    return field.border(theme.size().stroke(), frame).borderColors(frame, frame, edge, frame);
+  static El edge(Theme theme, El field, int color) {
+    return field.border(theme.size().stroke(), color);
   }
 
   /**
@@ -352,7 +347,7 @@ public final class TextField {
   public static El invalid(El field) {
     Theme theme = Theme.CURRENT.get();
     int danger = theme.status().danger();
-    return edge(theme, field.invalid(true), danger, danger).whenFocused(null);
+    return edge(theme, field.invalid(true), danger).whenFocused(null);
   }
 
   /**
@@ -438,7 +433,7 @@ public final class TextField {
       box.whenFocusWithin(e -> {
         // An invalid field (#invalid, also set after this by a form) keeps its danger border.
         if (field.borderColor() != theme.status().danger()) {
-          edge(theme, field, theme.accent().color(), theme.accent().color());
+          edge(theme, field, theme.accent().edge());
         }
         if (hint != null) {
           hint.style().display = Style.Display.FLEX;

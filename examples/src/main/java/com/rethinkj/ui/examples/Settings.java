@@ -13,8 +13,8 @@ import static com.rethinkj.ui.kit.EmptyState.emptyState;
 import static com.rethinkj.ui.kit.Form.field;
 import static com.rethinkj.ui.kit.Form.form;
 import static com.rethinkj.ui.kit.Group.expander;
-import static com.rethinkj.ui.kit.Group.group;
 import static com.rethinkj.ui.kit.Group.linkRow;
+import static com.rethinkj.ui.kit.Group.rows;
 import static com.rethinkj.ui.kit.Group.switchRow;
 import static com.rethinkj.ui.kit.Label.label;
 import static com.rethinkj.ui.kit.NavList.navList;
@@ -353,13 +353,17 @@ public final class Settings {
             .padding(0, theme.space().m(), theme.space().m(), theme.space().m())
             .gap(theme.space().m())
             .children(
-                Card.flush(Card.inset(pages)).w(200).shrink(0),
+                col()
+                    .padding(theme.space().m(), theme.space().s())
+                    .w(176)
+                    .shrink(0)
+                    .child(pages),
                 switch (state.page) {
-                  case GENERAL -> general(state);
-                  case APPEARANCE -> appearance(state);
-                  case EDITOR -> editor(state);
+                  case GENERAL -> Card.flush(general(state)).grow(1);
+                  case APPEARANCE -> Card.flush(appearance(state)).grow(1);
+                  case EDITOR -> Card.flush(editor(state)).grow(1);
                   case CONNECTIONS -> connections(state);
-                  case KEYMAP -> keymap();
+                  case KEYMAP -> Card.flush(keymap()).grow(1);
                   case ABOUT -> about(state.platform);
                 }));
     return root.overlay(state.adding ? newConnection(state) : null)
@@ -374,7 +378,7 @@ public final class Settings {
             section(
                 "Startup",
                 null,
-                group(
+                rows(
                     switchRow(
                         "Reopen the last workspace",
                         "Open the tabs and connections of the last session again",
@@ -389,7 +393,7 @@ public final class Settings {
             section(
                 "History",
                 "What the workbench remembers of your work",
-                group(
+                rows(
                     Group.row(
                         "Statements kept",
                         "Per connection, the oldest go first",
@@ -410,7 +414,7 @@ public final class Settings {
             section(
                 "Colors",
                 null,
-                group(
+                rows(
                     Group.row(
                         "Theme",
                         state.system == null
@@ -435,7 +439,7 @@ public final class Settings {
             section(
                 "Text and spacing",
                 null,
-                group(
+                rows(
                     Group.row(
                         "Interface font size",
                         state.fontSize + " pixels",
@@ -466,7 +470,7 @@ public final class Settings {
             section(
                 "Text",
                 null,
-                group(
+                rows(
                     switchRow(
                         "Word wrap",
                         "Wrap long lines at the edge of the editor instead of scrolling sideways",
@@ -495,7 +499,7 @@ public final class Settings {
             section(
                 "Indentation",
                 null,
-                group(
+                rows(
                     Group.row(
                         "Tab size",
                         "Columns from one tab stop to the next",
@@ -639,7 +643,7 @@ public final class Settings {
             section(
                 "Queries",
                 null,
-                group(
+                rows(
                     Group.row(
                         "Run the statement at the caret",
                         null,
@@ -654,7 +658,7 @@ public final class Settings {
             section(
                 "Navigation",
                 null,
-                group(
+                rows(
                     Group.row("Next tab", null, label(Label.Variant.MUTED, "Ctrl+Tab")),
                     Group.row("Close the tab", null, label(Label.Variant.MUTED, "Ctrl+W")),
                     Group.row("Find a table", null, label(Label.Variant.MUTED, "Ctrl+Shift+N")))))

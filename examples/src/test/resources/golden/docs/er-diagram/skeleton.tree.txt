@@ -15,272 +15,272 @@ el 0,0 1040x720
       text label="dismiss" "\u{F367}" 1011,10 12x12
   el 8,32 1024x680
     el 9,33 1022x678
-      el 9,33 1022x32
-        el 17,37 200x24
-          text role=textbox label="Filter tables" "" 17,37 200x24
-          text label="search" "\u{EA7C}" 21,41 16x16
-        el role=radiogroup 221,37 272x24
-          el #thumb 224,40 94x18
-          el #choice-0 role=radio label="All columns" 224,40 94x18 checked
-            text "All columns" 236,41 70x16
-          el #choice-1 role=radio label="Keys only" 320,40 83x18 checked=false
-            text "Keys only" 332,41 59x16
-          el #choice-2 role=radio label="Collapsed" 405,40 85x18 checked=false
-            text "Collapsed" 417,41 61x16
-        el 497,49 304x0
-        el role=button label="Fit" 805,37 41x24
-          text "Fit" 818,41 15x16
-        el role=button label="Arrange" 850,37 76x24
-          text "Arrange" 863,41 50x16
-        el role=button label="Arrange all" 930,37 93x24
-          text "Arrange all" 943,41 67x16
-      el 9,65 1022x1
-      el role=graphics-document label="Entity relationship diagram" 9,66 1022x645 value="Zoom 50%" focused
-        el #public/ role=group label="public, 8 tables" 208,179 624x295
-          el 208,179 624x295
-            el 209,180 622x14
-              text label="database" "\u{F0D7}" 213,183 9x9
-              text "public · 8 tables" 223,182 71x11
-        el #billing/ role=group label="billing, 1 table" 208,484 144x114
-          el 208,484 144x114
-            el 209,485 142x14
-              text label="database" "\u{F0D7}" 213,488 9x9
-              text "billing · 1 table" 223,487 63x11
-        el #public.address/address_customer_fk/bend-hover-2 357,266 3x3
-        el #public.address/address_customer_fk/from-hover 371,237 9x6
-        el #public.address/address_customer_fk/to-hover 340,266 8x6
-        el #public.order_item/order_item_product_fk/from-hover 691,336 9x6
-        el #public.order_item/order_item_product_fk/to-hover 500,349 8x6
-        el #public.product/product_category_fk/from-hover 371,361 9x6
-        el #public.product/product_category_fk/to-hover 340,361 12x6
-        el #public.category/category_parent_fk/from-hover 211,373 9x6
-        el #public.category/category_parent_fk/to-hover 208,361 12x6
-        el #public.product_tag/product_tag_product_fk/from-hover 531,420 9x6
-        el #public.product_tag/product_tag_product_fk/to-hover 500,349 8x6
-        el #public.product_tag/product_tag_tag_fk/from-hover 531,432 9x6
-        el #public.product_tag/product_tag_tag_fk/to-hover 500,441 8x6
-        el #public.order/order_customer_fk/from-hover 531,269 9x6
-        el #public.order/order_customer_fk/to-hover 340,265 8x6
-        el #public.order/order_shipping_address_fk/from-hover 531,281 9x6
-        el #public.order/order_shipping_address_fk/to-hover 500,222 8x6
-        el #public.order/order_billing_address_fk/from-hover 531,293 9x6
-        el #public.order/order_billing_address_fk/to-hover 500,227 12x6
-        el #public.order_item/order_item_order_fk/from-hover 691,324 9x6
-        el #public.order_item/order_item_order_fk/to-hover 660,257 8x6
-        el #billing.invoice/invoice_order_fk/from-hover 340,541 8x6
-        el #billing.invoice/invoice_order_fk/to-hover 532,257 8x6
-        el #public.address/address_customer_fk role=graphics-symbol label="address_customer_fk" 360,236 20x8 value="Dimmed"
-          el 362,239 18x1
-        el #public.address/address_customer_fk/run-1 357,240 7x28
-          el 359,242 1x25
-        el #public.address/address_customer_fk/run-2 340,268 19x5
-          el 340,268 18x1
-        el #public.address/address_customer_fk/bend-1 359,239 7x7
-        el #public.address/address_customer_fk/bend-2 353,262 7x7
-        el #public.order_item/order_item_product_fk role=graphics-symbol label="order_item_product_fk" 685,335 15x8 value="Dimmed"
-          el 687,338 13x1
-        el #public.order_item/order_item_product_fk/run-1 681,339 8x26
-          el 684,341 1x23
-        el #public.order_item/order_item_product_fk/run-2 515,362 169x8
-          el 517,365 166x1
-        el #public.order_item/order_item_product_fk/run-3 512,352 7x13
-          el 514,354 1x10
-        el #public.order_item/order_item_product_fk/run-4 500,348 14x8
-          el 500,351 13x1
-        el #public.order_item/order_item_product_fk/bend-1 684,338 7x7
-        el #public.order_item/order_item_product_fk/bend-2 678,359 7x7
-        el #public.order_item/order_item_product_fk/bend-3 514,359 7x7
-        el #public.order_item/order_item_product_fk/bend-4 508,351 7x7
-        el #public.product/product_category_fk role=graphics-symbol label="product_category_fk" 340,360 40x8 value="Dimmed"
-          el 340,363 40x1
-        el 347,361 4x5
-        el #public.category/category_parent_fk role=graphics-symbol label="category_parent_fk" 205,372 15x8 value="Dimmed"
-          el 207,375 13x1
-        el #public.category/category_parent_fk/run-1 201,364 8x11
-          el 204,366 1x8
-        el #public.category/category_parent_fk/run-2 205,360 15x8
-          el 207,363 13x1
-        el #public.category/category_parent_fk/bend-1 204,369 7x7
-        el #public.category/category_parent_fk/bend-2 204,363 7x7
-        el 209,361 5x5
-        el #public.product_tag/product_tag_product_fk role=graphics-symbol label="product_tag_product_fk" 510,419 30x8 value="Dimmed"
-          el 512,422 28x1
-        el #public.product_tag/product_tag_product_fk/run-1 506,352 6x70
-          el 509,354 1x67
-        el #public.product_tag/product_tag_product_fk/run-2 500,348 9x8
-          el 500,351 8x1
-        el #public.product_tag/product_tag_product_fk/bend-1 509,416 7x7
-        el #public.product_tag/product_tag_product_fk/bend-2 503,351 7x7
-        el #public.product_tag/product_tag_tag_fk role=graphics-symbol label="product_tag_tag_fk" 520,431 20x8 value="Dimmed"
-          el 522,434 18x1
-        el #public.product_tag/product_tag_tag_fk/run-1 516,435 8x8
-          el 519,437 1x5
-        el #public.product_tag/product_tag_tag_fk/run-2 500,440 19x8
-          el 500,443 18x1
-        el #public.product_tag/product_tag_tag_fk/bend-1 519,434 7x7
-        el #public.product_tag/product_tag_tag_fk/bend-2 513,437 7x7
-        el #public.order/order_customer_fk role=graphics-symbol label="order_customer_fk" 526,268 14x8 value="Highlighted"
-          el 527,271 13x2
-        el #public.order/order_customer_fk/run-1 523,273 5x44
-          el 524,274 2x42
-        el #public.order/order_customer_fk/run-2 356,314 168x8
-          el 357,317 166x2
-        el #public.order/order_customer_fk/run-3 351,269 6x48
-          el 354,270 2x46
-        el #public.order/order_customer_fk/run-4 340,264 14x5
-          el 340,267 13x2
-        el #public.order/order_customer_fk/bend-1 524,271 8x8
-        el #public.order/order_customer_fk/bend-2 518,311 8x8
-        el #public.order/order_customer_fk/bend-3 354,311 8x8
-        el #public.order/order_customer_fk/bend-4 348,267 8x8
-        el #public.order/order_shipping_address_fk role=graphics-symbol label="order_shipping_address_fk" 521,280 19x8 value="Highlighted"
-          el 522,283 18x2
-        el #public.order/order_shipping_address_fk/run-1 518,226 5x57
-          el 519,227 2x55
-        el #public.order/order_shipping_address_fk/run-2 500,221 19x7
-          el 500,224 18x2
-        el #public.order/order_shipping_address_fk/bend-1 519,277 8x8
-        el #public.order/order_shipping_address_fk/bend-2 513,224 8x8
-        el #public.order/order_billing_address_fk role=graphics-symbol label="order_billing_address_fk" 516,292 24x8 value="Highlighted"
-          el 517,295 23x2
-        el #public.order/order_billing_address_fk/run-1 511,231 7x64
-          el 514,232 2x62
-        el #public.order/order_billing_address_fk/run-2 500,228 14x6
-          el 500,229 13x2
-        el #public.order/order_billing_address_fk/bend-1 514,289 8x8
-        el #public.order/order_billing_address_fk/bend-2 508,229 8x8
-        el 507,228 4x4
-        el #public.order_item/order_item_order_fk role=graphics-symbol label="order_item_order_fk" 681,323 19x8 value="Highlighted"
-          el 682,326 18x2
-        el #public.order_item/order_item_order_fk/run-1 676,261 8x65
-          el 679,262 2x63
-        el #public.order_item/order_item_order_fk/run-2 660,256 19x8
-          el 660,259 18x2
-        el #public.order_item/order_item_order_fk/bend-1 679,320 8x8
-        el #public.order_item/order_item_order_fk/bend-2 673,259 8x8
-        el #billing.invoice/invoice_order_fk role=graphics-symbol label="invoice_order_fk" 340,540 189x8 value="Highlighted"
-          el 340,543 188x2
-        el #billing.invoice/invoice_order_fk/run-1 528,261 6x282
-          el 529,262 2x280
-        el #billing.invoice/invoice_order_fk/run-2 531,256 9x8
-          el 532,259 8x2
-        el #billing.invoice/invoice_order_fk/bend-1 523,537 8x8
-        el #billing.invoice/invoice_order_fk/bend-2 529,259 8x8
-        el #public.customer role=graphics-object label="customer, 4 columns, referenced by address, order" 220,246 120x76
-          el role=list 220,246 120x76
-            el 221,247 118x16
-              text "customer" 224,249 112x12
-            el 221,263 118x12
-              el 223,268 7x3
-            el 221,275 118x12
-              el 223,280 18x3
-            el 221,287 118x12
-              el 223,292 14x3
-            el 221,299 118x12
-              el 223,304 35x3
-            el 221,311 118x12
-              el 223,316 32x3
-        el #public.address role=graphics-object label="address, 6 columns, references customer, referenced by order" 380,205 120x100
-          el role=list 380,205 120x100
-            el 381,206 118x16
-              text "address" 384,208 112x12
-            el 381,222 118x12
-              el 383,227 7x3
-            el 381,234 118x12
-              el 383,239 39x3
-            el 381,246 118x12
-              el 383,251 18x3
-            el 381,258 118x12
-              el 383,263 14x3
-            el 381,270 118x12
-              el 383,275 39x3
-            el 381,282 118x12
-              el 383,287 25x3
-            el 381,294 118x12
-              el 383,299 56x3
-        el #public.order role=graphics-object label="order, 6 columns, references customer, address, referenced by order_item, invoice" 540,238 120x112
-          el role=list 540,238 120x112 selected
-            el 541,239 118x16
-              text "order" 544,241 112x12
-            el 541,255 118x12
-              el 543,260 7x3
-            el 541,267 118x12
-              el 543,272 39x3
-            el 541,279 118x12
-              el 543,284 67x3
-            el 541,291 118x12
-              el 543,296 63x3
-            el 541,303 118x12
-              el 543,308 21x3
-            el 541,315 118x12
-              el 543,320 35x3
-            el 541,327 118x12
-              el 543,332 63x3
-            el 541,339 118x12
-              el 543,344 56x3
-        el #public.order_item role=graphics-object label="order_item, 4 columns, references order, product" 700,305 120x64
-          el role=list 700,305 120x64
-            el 701,306 118x16
-              text "order_item" 704,308 112x12
-            el 701,322 118x12
-              el 703,327 28x3
-            el 701,334 118x12
-              el 703,339 35x3
-            el 701,346 118x12
-              el 703,351 28x3
-            el 701,358 118x12
-              el 703,363 35x3
-        el #public.product role=graphics-object label="product, 5 columns, references category, referenced by order_item, product_tag" 380,330 120x76
-          el role=list 380,330 120x76
-            el 381,331 118x16
-              text "product" 384,333 112x12
-            el 381,347 118x12
-              el 383,352 7x3
-            el 381,359 118x12
-              el 383,364 39x3
-            el 381,371 118x12
-              el 383,376 11x3
-            el 381,383 118x12
-              el 383,388 14x3
-            el 381,395 118x12
-              el 383,400 18x3
-        el #public.category role=graphics-object label="category, 3 columns, references category, referenced by product, category" 220,342 120x52
-          el role=list 220,342 120x52
-            el 221,343 118x16
-              text "category" 224,345 112x12
-            el 221,359 118x12
-              el 223,364 7x3
-            el 221,371 118x12
-              el 223,376 32x3
-            el 221,383 118x12
-              el 223,388 14x3
-        el #public.tag role=graphics-object label="tag, 2 columns, referenced by product_tag" 380,422 120x40
-          el role=list 380,422 120x40
-            el 381,423 118x16
-              text "tag" 384,425 112x12
-            el 381,439 118x12
-              el 383,444 7x3
-            el 381,451 118x12
-              el 383,456 14x3
-        el #public.product_tag role=graphics-object label="product_tag, 2 columns, references product, tag" 540,400 120x40
-          el role=list 540,400 120x40
-            el 541,401 118x16
-              text "product_tag" 544,403 112x12
-            el 541,417 118x12
-              el 543,422 35x3
-            el 541,429 118x12
-              el 543,434 21x3
-        el #billing.invoice role=graphics-object label="invoice, 5 columns, references order" 220,510 120x76
-          el role=list 220,510 120x76
-            el 221,511 118x16
-              text "invoice" 224,513 112x12
-            el 221,527 118x12
-              el 223,532 7x3
-            el 221,539 118x12
-              el 223,544 28x3
-            el 221,551 118x12
-              el 223,556 21x3
-            el 221,563 118x12
-              el 223,568 32x3
-            el 221,575 118x12
-              el 223,580 18x3
+      el 9,33 1022x36
+        el 17,37 200x28
+          text role=textbox label="Filter tables" "" 17,37 200x28
+          text label="search" "\u{EA7C}" 23,43 16x16
+        el role=radiogroup 221,37 274x28
+          el #thumb 224,40 96x22
+          el #choice-0 role=radio label="All columns" 224,40 96x22 checked
+            text "All columns" 236,43 72x16
+          el #choice-1 role=radio label="Keys only" 322,40 83x22 checked=false
+            text "Keys only" 334,43 59x16
+          el #choice-2 role=radio label="Collapsed" 407,40 85x22 checked=false
+            text "Collapsed" 419,43 61x16
+        el 499,51 302x0
+        el role=button label="Fit" 805,37 41x28
+          text "Fit" 818,43 15x16
+        el role=button label="Arrange" 850,37 76x28
+          text "Arrange" 863,43 50x16
+        el role=button label="Arrange all" 930,37 93x28
+          text "Arrange all" 943,43 67x16
+      el 9,69 1022x1
+      el role=graphics-document label="Entity relationship diagram" 9,70 1022x641 value="Zoom 50%" focused
+        el #public/ role=group label="public, 8 tables" 208,181 624x295
+          el 208,181 624x295
+            el 209,182 622x14
+              text label="database" "\u{F0D7}" 213,185 9x9
+              text "public · 8 tables" 223,184 71x11
+        el #billing/ role=group label="billing, 1 table" 208,486 144x114
+          el 208,486 144x114
+            el 209,487 142x14
+              text label="database" "\u{F0D7}" 213,490 9x9
+              text "billing · 1 table" 223,489 63x11
+        el #public.address/address_customer_fk/bend-hover-2 358,268 3x3
+        el #public.address/address_customer_fk/from-hover 371,239 9x6
+        el #public.address/address_customer_fk/to-hover 340,268 8x6
+        el #public.order_item/order_item_product_fk/from-hover 691,338 9x6
+        el #public.order_item/order_item_product_fk/to-hover 500,351 8x6
+        el #public.product/product_category_fk/from-hover 371,363 9x6
+        el #public.product/product_category_fk/to-hover 340,363 12x6
+        el #public.category/category_parent_fk/from-hover 211,375 9x6
+        el #public.category/category_parent_fk/to-hover 208,363 12x6
+        el #public.product_tag/product_tag_product_fk/from-hover 531,422 9x6
+        el #public.product_tag/product_tag_product_fk/to-hover 500,351 8x6
+        el #public.product_tag/product_tag_tag_fk/from-hover 531,434 9x6
+        el #public.product_tag/product_tag_tag_fk/to-hover 500,443 8x6
+        el #public.order/order_customer_fk/from-hover 531,271 9x6
+        el #public.order/order_customer_fk/to-hover 340,267 8x6
+        el #public.order/order_shipping_address_fk/from-hover 531,283 9x6
+        el #public.order/order_shipping_address_fk/to-hover 500,224 8x6
+        el #public.order/order_billing_address_fk/from-hover 531,295 9x6
+        el #public.order/order_billing_address_fk/to-hover 500,229 12x6
+        el #public.order_item/order_item_order_fk/from-hover 691,326 9x6
+        el #public.order_item/order_item_order_fk/to-hover 660,259 8x6
+        el #billing.invoice/invoice_order_fk/from-hover 340,543 8x6
+        el #billing.invoice/invoice_order_fk/to-hover 532,259 8x6
+        el #public.address/address_customer_fk role=graphics-symbol label="address_customer_fk" 361,238 19x8 value="Dimmed"
+          el 363,241 17x1
+        el #public.address/address_customer_fk/run-1 358,242 7x28
+          el 360,244 1x25
+        el #public.address/address_customer_fk/run-2 340,270 20x5
+          el 340,270 19x1
+        el #public.address/address_customer_fk/bend-1 360,241 7x7
+        el #public.address/address_customer_fk/bend-2 354,264 7x7
+        el #public.order_item/order_item_product_fk role=graphics-symbol label="order_item_product_fk" 686,337 14x8 value="Dimmed"
+          el 688,340 12x1
+        el #public.order_item/order_item_product_fk/run-1 682,341 8x26
+          el 685,343 1x23
+        el #public.order_item/order_item_product_fk/run-2 516,364 169x8
+          el 518,367 166x1
+        el #public.order_item/order_item_product_fk/run-3 513,354 7x13
+          el 515,356 1x10
+        el #public.order_item/order_item_product_fk/run-4 500,350 15x8
+          el 500,353 14x1
+        el #public.order_item/order_item_product_fk/bend-1 685,340 7x7
+        el #public.order_item/order_item_product_fk/bend-2 679,361 7x7
+        el #public.order_item/order_item_product_fk/bend-3 515,361 7x7
+        el #public.order_item/order_item_product_fk/bend-4 509,353 7x7
+        el #public.product/product_category_fk role=graphics-symbol label="product_category_fk" 340,362 40x8 value="Dimmed"
+          el 340,365 40x1
+        el 347,363 4x5
+        el #public.category/category_parent_fk role=graphics-symbol label="category_parent_fk" 206,374 14x8 value="Dimmed"
+          el 208,377 12x1
+        el #public.category/category_parent_fk/run-1 202,366 8x11
+          el 205,368 1x8
+        el #public.category/category_parent_fk/run-2 206,362 14x8
+          el 208,365 12x1
+        el #public.category/category_parent_fk/bend-1 205,371 7x7
+        el #public.category/category_parent_fk/bend-2 205,365 7x7
+        el 209,363 5x5
+        el #public.product_tag/product_tag_product_fk role=graphics-symbol label="product_tag_product_fk" 511,421 29x8 value="Dimmed"
+          el 513,424 27x1
+        el #public.product_tag/product_tag_product_fk/run-1 507,354 6x70
+          el 510,356 1x67
+        el #public.product_tag/product_tag_product_fk/run-2 500,350 10x8
+          el 500,353 9x1
+        el #public.product_tag/product_tag_product_fk/bend-1 510,418 7x7
+        el #public.product_tag/product_tag_product_fk/bend-2 504,353 7x7
+        el #public.product_tag/product_tag_tag_fk role=graphics-symbol label="product_tag_tag_fk" 521,433 19x8 value="Dimmed"
+          el 523,436 17x1
+        el #public.product_tag/product_tag_tag_fk/run-1 517,437 8x8
+          el 520,439 1x5
+        el #public.product_tag/product_tag_tag_fk/run-2 500,442 20x8
+          el 500,445 19x1
+        el #public.product_tag/product_tag_tag_fk/bend-1 520,436 7x7
+        el #public.product_tag/product_tag_tag_fk/bend-2 514,439 7x7
+        el #public.order/order_customer_fk role=graphics-symbol label="order_customer_fk" 526,270 14x8 value="Highlighted"
+          el 527,273 13x2
+        el #public.order/order_customer_fk/run-1 523,275 5x43
+          el 524,276 2x41
+        el #public.order/order_customer_fk/run-2 356,315 168x8
+          el 357,318 166x2
+        el #public.order/order_customer_fk/run-3 351,271 7x47
+          el 354,272 2x45
+        el #public.order/order_customer_fk/run-4 340,266 14x5
+          el 340,269 13x2
+        el #public.order/order_customer_fk/bend-1 524,273 8x8
+        el #public.order/order_customer_fk/bend-2 518,312 8x8
+        el #public.order/order_customer_fk/bend-3 354,312 8x8
+        el #public.order/order_customer_fk/bend-4 348,269 8x8
+        el #public.order/order_shipping_address_fk role=graphics-symbol label="order_shipping_address_fk" 521,282 19x8 value="Highlighted"
+          el 522,285 18x2
+        el #public.order/order_shipping_address_fk/run-1 518,228 5x57
+          el 519,229 2x55
+        el #public.order/order_shipping_address_fk/run-2 500,223 19x7
+          el 500,226 18x2
+        el #public.order/order_shipping_address_fk/bend-1 519,279 8x8
+        el #public.order/order_shipping_address_fk/bend-2 513,226 8x8
+        el #public.order/order_billing_address_fk role=graphics-symbol label="order_billing_address_fk" 516,294 24x8 value="Highlighted"
+          el 517,297 23x2
+        el #public.order/order_billing_address_fk/run-1 511,233 7x64
+          el 514,234 2x62
+        el #public.order/order_billing_address_fk/run-2 500,230 14x6
+          el 500,231 13x2
+        el #public.order/order_billing_address_fk/bend-1 514,291 8x8
+        el #public.order/order_billing_address_fk/bend-2 508,231 8x8
+        el 507,230 4x4
+        el #public.order_item/order_item_order_fk role=graphics-symbol label="order_item_order_fk" 681,325 19x8 value="Highlighted"
+          el 682,328 18x2
+        el #public.order_item/order_item_order_fk/run-1 676,263 8x65
+          el 679,264 2x63
+        el #public.order_item/order_item_order_fk/run-2 660,258 19x8
+          el 660,261 18x2
+        el #public.order_item/order_item_order_fk/bend-1 679,322 8x8
+        el #public.order_item/order_item_order_fk/bend-2 673,261 8x8
+        el #billing.invoice/invoice_order_fk role=graphics-symbol label="invoice_order_fk" 340,542 189x8 value="Highlighted"
+          el 340,545 188x2
+        el #billing.invoice/invoice_order_fk/run-1 528,263 6x282
+          el 529,264 2x280
+        el #billing.invoice/invoice_order_fk/run-2 531,258 9x8
+          el 532,261 8x2
+        el #billing.invoice/invoice_order_fk/bend-1 523,539 8x8
+        el #billing.invoice/invoice_order_fk/bend-2 529,261 8x8
+        el #public.customer role=graphics-object label="customer, 4 columns, referenced by address, order" 220,248 120x76
+          el role=list 220,248 120x76
+            el 221,249 118x16
+              text "customer" 224,251 112x12
+            el 221,265 118x12
+              el 223,270 7x3
+            el 221,277 118x12
+              el 223,282 18x3
+            el 221,289 118x12
+              el 223,294 14x3
+            el 221,301 118x12
+              el 223,306 35x3
+            el 221,313 118x12
+              el 223,318 32x3
+        el #public.address role=graphics-object label="address, 6 columns, references customer, referenced by order" 380,207 120x100
+          el role=list 380,207 120x100
+            el 381,208 118x16
+              text "address" 384,210 112x12
+            el 381,224 118x12
+              el 383,229 7x3
+            el 381,236 118x12
+              el 383,241 39x3
+            el 381,248 118x12
+              el 383,253 18x3
+            el 381,260 118x12
+              el 383,265 14x3
+            el 381,272 118x12
+              el 383,277 39x3
+            el 381,284 118x12
+              el 383,289 25x3
+            el 381,296 118x12
+              el 383,301 56x3
+        el #public.order role=graphics-object label="order, 6 columns, references customer, address, referenced by order_item, invoice" 540,240 120x112
+          el role=list 540,240 120x112 selected
+            el 541,241 118x16
+              text "order" 544,243 112x12
+            el 541,257 118x12
+              el 543,262 7x3
+            el 541,269 118x12
+              el 543,274 39x3
+            el 541,281 118x12
+              el 543,286 67x3
+            el 541,293 118x12
+              el 543,298 63x3
+            el 541,305 118x12
+              el 543,310 21x3
+            el 541,317 118x12
+              el 543,322 35x3
+            el 541,329 118x12
+              el 543,334 63x3
+            el 541,341 118x12
+              el 543,346 56x3
+        el #public.order_item role=graphics-object label="order_item, 4 columns, references order, product" 700,307 120x64
+          el role=list 700,307 120x64
+            el 701,308 118x16
+              text "order_item" 704,310 112x12
+            el 701,324 118x12
+              el 703,329 28x3
+            el 701,336 118x12
+              el 703,341 35x3
+            el 701,348 118x12
+              el 703,353 28x3
+            el 701,360 118x12
+              el 703,365 35x3
+        el #public.product role=graphics-object label="product, 5 columns, references category, referenced by order_item, product_tag" 380,332 120x76
+          el role=list 380,332 120x76
+            el 381,333 118x16
+              text "product" 384,335 112x12
+            el 381,349 118x12
+              el 383,354 7x3
+            el 381,361 118x12
+              el 383,366 39x3
+            el 381,373 118x12
+              el 383,378 11x3
+            el 381,385 118x12
+              el 383,390 14x3
+            el 381,397 118x12
+              el 383,402 18x3
+        el #public.category role=graphics-object label="category, 3 columns, references category, referenced by product, category" 220,344 120x52
+          el role=list 220,344 120x52
+            el 221,345 118x16
+              text "category" 224,347 112x12
+            el 221,361 118x12
+              el 223,366 7x3
+            el 221,373 118x12
+              el 223,378 32x3
+            el 221,385 118x12
+              el 223,390 14x3
+        el #public.tag role=graphics-object label="tag, 2 columns, referenced by product_tag" 380,424 120x40
+          el role=list 380,424 120x40
+            el 381,425 118x16
+              text "tag" 384,427 112x12
+            el 381,441 118x12
+              el 383,446 7x3
+            el 381,453 118x12
+              el 383,458 14x3
+        el #public.product_tag role=graphics-object label="product_tag, 2 columns, references product, tag" 540,402 120x40
+          el role=list 540,402 120x40
+            el 541,403 118x16
+              text "product_tag" 544,405 112x12
+            el 541,419 118x12
+              el 543,424 35x3
+            el 541,431 118x12
+              el 543,436 21x3
+        el #billing.invoice role=graphics-object label="invoice, 5 columns, references order" 220,512 120x76
+          el role=list 220,512 120x76
+            el 221,513 118x16
+              text "invoice" 224,515 112x12
+            el 221,529 118x12
+              el 223,534 7x3
+            el 221,541 118x12
+              el 223,546 28x3
+            el 221,553 118x12
+              el 223,558 21x3
+            el 221,565 118x12
+              el 223,570 32x3
+            el 221,577 118x12
+              el 223,582 18x3

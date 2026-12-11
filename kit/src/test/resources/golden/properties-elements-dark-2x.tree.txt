@@ -1,35 +1,35 @@
 el 0,0 360x180
-  el 12,12 336x154
-    el role=list 25,29 310x120
-      el role=listitem label="Table" 25,29 310x24 value="orders"
-        el 29,29 42x24
-          text "Table" 29,33 42x16
-        text role=textbox "orders" 79,29 220x24 readonly
-        el #copy role=button label="Copy Table" 307,29 24x24
-          text label="copy" "\u{F32A}" 311,33 16x16
-      el role=listitem label="OID" 25,53 310x24 value="16384"
-        el 29,53 42x24
-          text "OID" 29,57 42x16
-        text role=textbox "16384" 79,53 220x24 readonly
-        el #copy role=button label="Copy OID" 307,53 24x24
-          text label="copy" "\u{F32A}" 311,57 16x16
-      el role=listitem label="Key" 25,77 310x24
-        el 29,77 42x24
-          text "Key" 29,81 42x16
-        el 77,75 256x28
-          el label="Primary key" 79,80 80x18
-            text "Primary key" 85,82 68x14
-      el role=listitem label="Owner" 25,101 310x24 value="shop_admin"
-        el 29,101 42x24
-          text "Owner" 29,105 42x16
-        el 77,99 224x28
-          text role=link "shop_admin" 79,105 73x16
-        el #copy role=button label="Copy Owner" 307,101 24x24
-          text label="copy" "\u{F32A}" 311,105 16x16
-      el role=listitem label="Status" 25,125 310x24
-        el 29,125 42x24
-          text "Status" 29,129 42x16
-        el 77,123 256x28
-          el #status-value 79,129 79x16
-            el 79,133 8x8
-            text "Connected" 91,129 67x16
+  el 12,12 336x174
+    el role=list 25,29 310x140
+      el role=listitem label="Table" 25,29 310x28 value="orders"
+        el 29,29 42x28
+          text "Table" 29,35 42x16
+        text role=textbox "orders" 79,29 216x28 readonly
+        el #copy role=button label="Copy Table" 303,29 28x28
+          text label="copy" "\u{F32A}" 309,35 16x16
+      el role=listitem label="OID" 25,57 310x28 value="16384"
+        el 29,57 42x28
+          text "OID" 29,63 42x16
+        text role=textbox "16384" 79,57 216x28 readonly
+        el #copy role=button label="Copy OID" 303,57 28x28
+          text label="copy" "\u{F32A}" 309,63 16x16
+      el role=listitem label="Key" 25,85 310x28
+        el 29,85 42x28
+          text "Key" 29,91 42x16
+        el 77,83 256x32
+          el label="Primary key" 79,90 80x18
+            text "Primary key" 85,92 68x14
+      el role=listitem label="Owner" 25,113 310x28 value="shop_admin"
+        el 29,113 42x28
+          text "Owner" 29,119 42x16
+        el 77,111 220x32
+          text role=link "shop_admin" 79,119 73x16
+        el #copy role=button label="Copy Owner" 303,113 28x28
+          text label="copy" "\u{F32A}" 309,119 16x16
+      el role=listitem label="Status" 25,141 310x28
+        el 29,141 42x28
+          text "Status" 29,147 42x16
+        el 77,139 256x32
+          el #status-value 79,147 79x16
+            el 79,151 8x8
+            text "Connected" 91,147 67x16

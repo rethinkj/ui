@@ -1,59 +1,59 @@
-el 0,0 580x396
-  el 12,12 556x371
+el 0,0 580x412
+  el 12,12 556x387
     el role=article label="User message" 29,29 522x52
       el 278,29 273x35
         text role=paragraph "Why did the orders query slow down?" 291,38 247x17 readonly lines 1-1/1
       el 517,66 34x15
         text "14:31" 517,66 34x15
-    el role=article label="Agent message" 29,93 522x93
-      el role=group label="Investigated the slow query" 25,93 530x28
-        el role=button label="Investigated the slow query" 25,93 530x28 invalid expanded=false value="Failed · 4 steps · 1 failed"
-          text label="Done" "\u{F297}" 29,99 16x16
-          text "Investigated the slow query" 49,99 168x16
-          text "4 steps · 1 failed" 221,100 310x15
-          text label="chevron_down" "\u{F2A2}" 535,99 16x16
-      el 29,129 522x34
-        text role=paragraph "The orders table has no composite index on status and created_at, so PostgreSQL falls back to a sequential scan." 29,129 522x34 readonly lines 1-1/1
-      el 29,171 34x15
-        text "14:32" 29,171 34x15
-    el role=article label="User message" 29,198 522x52
-      el 263,198 288x35
-        text role=paragraph "Add the index and verify the query plan." 276,207 262x17 readonly lines 1-1/1
-      el 517,235 34x15
-        text "14:33" 517,235 34x15
-    el role=article label="Agent message" 29,262 522x104
-      el role=group label="Creating composite index" 25,262 530x80
-        el role=button label="Creating composite index" 25,262 530x28 busy expanded=false value="Running · 3 steps"
-          el role=progressbar label="Running" 29,268 16x16
-            el 29,268 16x16
-            el 29,268 16x16
-            el 29,268 16x16
-            el 29,268 16x16
-            el 29,268 16x16
-          text "Creating composite index" 49,268 156x16
-          text "3 steps" 209,269 322x15
-          text label="chevron_down" "\u{F2A2}" 535,268 16x16
-        el 25,290 530x52
-          el 37,290 1x52
-          el 47,290 508x52
-            el #earlier role=button label="Show 2 earlier steps" 47,290 508x26 expanded=false
-              text label="more_horizontal" "\u{E823}" 51,295 16x16
-              text "Show 2 earlier steps" 71,295 480x16
-            el #step-2 role=button label="Verify query plan" 47,316 508x26 busy expanded=false value="Running"
-              text label="database" "\u{F0D7}" 51,321 16x16
-              text "Verify query plan" 71,321 440x16
-              el role=progressbar label="Running" 515,321 16x16
-                el 515,321 16x16
-                el 515,321 16x16
-                el 515,321 16x16
-                el 515,321 16x16
-                el 515,321 16x16
-              text label="chevron_down" "\u{F2A2}" 535,321 16x16
-      el role=status label="Working…" 29,350 522x16
-        el role=progressbar label="Loading" 29,350 16x16
-          el 29,350 16x16
-          el 29,350 16x16
-          el 29,350 16x16
-          el 29,350 16x16
-          el 29,350 16x16
-        text "Working…" 49,350 62x16
+    el role=article label="Agent message" 29,93 522x97
+      el role=group label="Investigated the slow query" 25,93 530x32
+        el role=button label="Investigated the slow query" 25,93 530x32 invalid expanded=false value="Failed · 4 steps · 1 failed"
+          text label="Done" "\u{F297}" 29,101 16x16
+          text "Investigated the slow query" 49,101 168x16
+          text "4 steps · 1 failed" 221,102 310x15
+          text label="chevron_down" "\u{F2A2}" 535,101 16x16
+      el 29,133 522x34
+        text role=paragraph "The orders table has no composite index on status and created_at, so PostgreSQL falls back to a sequential scan." 29,133 522x34 readonly lines 1-1/1
+      el 29,175 34x15
+        text "14:32" 29,175 34x15
+    el role=article label="User message" 29,202 522x52
+      el 263,202 288x35
+        text role=paragraph "Add the index and verify the query plan." 276,211 262x17 readonly lines 1-1/1
+      el 517,239 34x15
+        text "14:33" 517,239 34x15
+    el role=article label="Agent message" 29,266 522x116
+      el role=group label="Creating composite index" 25,266 530x92
+        el role=button label="Creating composite index" 25,266 530x32 busy expanded=false value="Running · 3 steps"
+          el role=progressbar label="Running" 29,274 16x16
+            el 29,274 16x16
+            el 29,274 16x16
+            el 29,274 16x16
+            el 29,274 16x16
+            el 29,274 16x16
+          text "Creating composite index" 49,274 156x16
+          text "3 steps" 209,275 322x15
+          text label="chevron_down" "\u{F2A2}" 535,274 16x16
+        el 25,298 530x60
+          el 37,298 1x60
+          el 47,298 508x60
+            el #earlier role=button label="Show 2 earlier steps" 47,298 508x30 expanded=false
+              text label="more_horizontal" "\u{E823}" 51,305 16x16
+              text "Show 2 earlier steps" 71,305 480x16
+            el #step-2 role=button label="Verify query plan" 47,328 508x30 busy expanded=false value="Running"
+              text label="database" "\u{F0D7}" 51,335 16x16
+              text "Verify query plan" 71,335 440x16
+              el role=progressbar label="Running" 515,335 16x16
+                el 515,335 16x16
+                el 515,335 16x16
+                el 515,335 16x16
+                el 515,335 16x16
+                el 515,335 16x16
+              text label="chevron_down" "\u{F2A2}" 535,335 16x16
+      el role=status label="Working…" 29,366 522x16
+        el role=progressbar label="Loading" 29,366 16x16
+          el 29,366 16x16
+          el 29,366 16x16
+          el 29,366 16x16
+          el 29,366 16x16
+          el 29,366 16x16
+        text "Working…" 49,366 62x16

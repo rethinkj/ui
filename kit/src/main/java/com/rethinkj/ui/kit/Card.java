@@ -322,11 +322,11 @@ public final class Card {
     Theme theme = Theme.CURRENT.get();
     El text = col()
         .grow(1)
-        .gap(theme.space().xs())
+        .gap(theme.space().s())
         .child(label(Label.Variant.HEADING, title).role("heading").level(3));
     text.style().minWidth = Len.ZERO;
     if (description != null) {
-      text.child(label(Label.Variant.MUTED, description).wrapText());
+      text.child(label(Label.Variant.SMALL, description).wrapText());
     }
     El header = row().gap(theme.space().m()).align(Style.Align.CENTER).child(text);
     for (El action : Section.present(actions)) {

@@ -1,42 +1,42 @@
 el 0,0 320x212
   el 12,12 296x188
     el 13,13 294x186
-      el #sessions role=listbox 17,17 286x178
-        el 17,17 286x44
-          el #item-0 role=button label="Active" 19,35 282x24 expanded
-            text label="chevron_down" "\u{F2A1}" 25,41 12x12
-            text "Active" 41,40 243x14
-            text "2" 288,40 7x14
-        el #item-1 role=option label="Fix login redirect" 17,61 286x44 selected pos=2/4
-          el 17,63 286x40
-            el 19,75 2x16
-            el 25,67 188x32
-              text "Fix login redirect" 25,67 188x16
-              text "api · feat/auth" 25,85 188x14
-            el 217,76 32x14
-              text "2m" 217,76 18x14
-              text label="checkmark_circle" "\u{E307}" 237,77 12x12
-            el 253,73 42x20
-              el role=button label="Pin login" 253,73 20x20
-                text label="pin" "\u{F600}" 255,75 16x16
-              el role=button label="More login" 275,73 20x20
-                text label="more_horizontal" "\u{E823}" 277,75 16x16
-        el #item-2 role=option label="Add NavList second line and groups" 17,105 286x44 pos=3/4 hovered
-          el 17,107 286x40
-            el 19,119 2x16
-            el 25,111 192x32
-              text "Add NavList second line and groups" 25,111 192x16
-              text "ui · feat/navlist-sessions" 25,129 192x14
-            el 221,120 28x14
-              text "7h" 221,120 14x14
-              text label="clock" "\u{F2DB}" 237,121 12x12
-            el 253,117 42x20
-              el role=button label="Pin navlist" 253,117 20x20
-                text label="pin" "\u{F600}" 255,119 16x16
-              el role=button label="More navlist" 275,117 20x20
-                text label="more_horizontal" "\u{E823}" 277,119 16x16
-        el 17,149 286x44
-          el #item-3 role=button label="Recent" 19,167 282x24 expanded=false
-            text label="chevron_right" "\u{F2AE}" 25,173 12x12
-            text "Recent" 41,172 242x14
-            text "4" 287,172 8x14
+      el #sessions role=listbox 17,17 286x178 thumb-y 295,19 6x161.31
+        el 17,17 286x48
+          el #item-0 role=button label="Active" 19,35 282x28 expanded
+            text label="chevron_down" "\u{F2A1}" 25,43 12x12
+            text "Active" 41,42 243x14
+            text "2" 288,42 7x14
+        el #item-1 role=option label="Fix login redirect" 17,65 286x48 selected pos=2/4
+          el 17,67 286x44
+            el 19,82 2x14
+            el 29,73 176x32
+              text "Fix login redirect" 29,73 176x16
+              text "api · feat/auth" 29,91 176x14
+            el 213,82 32x14
+              text "2m" 213,82 18x14
+              text label="checkmark_circle" "\u{E307}" 233,83 12x12
+            el 253,79 42x20
+              el role=button label="Pin login" 253,79 20x20
+                text label="pin" "\u{F600}" 255,81 16x16
+              el role=button label="More login" 275,79 20x20
+                text label="more_horizontal" "\u{E823}" 277,81 16x16
+        el #item-2 role=option label="Add NavList second line and groups" 17,113 286x48 pos=3/4 hovered
+          el 17,115 286x44
+            el 19,130 2x14
+            el 29,121 180x32
+              text "Add NavList second line and groups" 29,121 180x16
+              text "ui · feat/navlist-sessions" 29,139 180x14
+            el 217,130 28x14
+              text "7h" 217,130 14x14
+              text label="clock" "\u{F2DB}" 233,131 12x12
+            el 253,127 42x20
+              el role=button label="Pin navlist" 253,127 20x20
+                text label="pin" "\u{F600}" 255,129 16x16
+              el role=button label="More navlist" 275,127 20x20
+                text label="more_horizontal" "\u{E823}" 277,129 16x16
+        el 17,161 286x48
+          el #item-3 role=button label="Recent" 19,179 282x28 expanded=false
+            text label="chevron_right" "\u{F2AE}" 25,187 12x12
+            text "Recent" 41,186 242x14
+            text "4" 287,186 8x14

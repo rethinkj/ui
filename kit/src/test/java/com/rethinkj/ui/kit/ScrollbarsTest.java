@@ -92,9 +92,9 @@ class ScrollbarsTest {
     assertEquals(6, files.size());
     Golden.assertSnaps("scrollbars-" + name + "-" + scale + "x-", files);
     String rest = Files.readString(folder.resolve("rest.tree.txt"));
-    assertTrue(rest.contains(" rows 0-10/40 thumb-y 219,15 6x30.85\n"), rest);
+    assertTrue(rest.contains(" rows 0-9/40 thumb-y 219,15 6x26.48\n"), rest);
     String dragged = Files.readString(folder.resolve("dragged.tree.txt"));
-    assertTrue(dragged.contains(" scroll 0,399.41 thumb-y 219,85 6x30.85 hovered\n"), dragged);
+    assertTrue(dragged.contains(" scroll 0,465.29 thumb-y 219,85 6x26.48 hovered\n"), dragged);
     assertEquals(1, selected[0], "a press on the bar selects no row");
   }
 }

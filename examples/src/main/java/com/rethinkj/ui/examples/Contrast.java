@@ -29,7 +29,7 @@ final class Contrast {
       "inactive");
 
   /**
-   * The colors of {@link #BACKGROUNDS}: the hover over raised (buttons, fields, selects) and over
+   * The colors of {@link #BACKGROUNDS}: the hover over raised (buttons and selects) and over
    * panel (ghost buttons, tabs, the tree's rows).
    */
   static List<Integer> backgrounds(Theme t) {

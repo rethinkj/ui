@@ -1,26 +1,26 @@
 el 0,0 360x200
-  el 0,0 360x32
-    el #menubar role=menubar 4,4 76x24
-      el #title-0 role=menuitem label="File" 4,4 37x24 expanded
-        text "File" 12,8 21x16
-      el #title-1 role=menuitem label="Edit" 41,4 39x24 expanded=false
-        text "Edit" 49,8 23x16
-  el 0,32 360x168
-overlay bottom start gap 2 on #title-0 role=menuitem label="File" 4,4 37x24
-  el #menu role=menu 4,30 192x58 focused
-    el #item-0 role=menuitem label="New query" 9,35 182x24
-      el 9,35 182x24
-        el 17,39 16x16
-          text label="add" "\u{F108}" 17,39 16x16
-        text "New query" 41,39 67x16
-        el 116,35 67x24
-          el 116,35 0x24
-          el label="Ctrl+N" 128,38 55x18
-            el label="Ctrl" 128,38 32x18
-              text "Ctrl" 134,40 20x15
-            el label="N" 162,38 21x18
-              text "N" 168,40 9x15
-    el #item-1 role=menuitem label="Exit" 9,59 182x24
-      el 9,59 182x24
-        el 17,71 16x0
-        text "Exit" 41,63 142x16
+  el 0,0 360x36
+    el #menubar role=menubar 4,4 76x28
+      el #title-0 role=menuitem label="File" 4,4 37x28 expanded
+        text "File" 12,10 21x16
+      el #title-1 role=menuitem label="Edit" 41,4 39x28 expanded=false
+        text "Edit" 49,10 23x16
+  el 0,36 360x164
+overlay bottom start gap 2 on #title-0 role=menuitem label="File" 4,4 37x28
+  el #menu role=menu 4,34 192x66 focused
+    el #item-0 role=menuitem label="New query" 9,39 182x28
+      el 9,39 182x28
+        el 17,45 16x16
+          text label="add" "\u{F108}" 17,45 16x16
+        text "New query" 41,45 67x16
+        el 116,39 67x28
+          el 116,39 0x28
+          el label="Ctrl+N" 128,44 55x18
+            el label="Ctrl" 128,44 32x18
+              text "Ctrl" 134,46 20x15
+            el label="N" 162,44 21x18
+              text "N" 168,46 9x15
+    el #item-1 role=menuitem label="Exit" 9,67 182x28
+      el 9,67 182x28
+        el 17,81 16x0
+        text "Exit" 41,73 142x16

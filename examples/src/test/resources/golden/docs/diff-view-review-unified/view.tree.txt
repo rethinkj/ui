@@ -66,22 +66,22 @@ el 0,0 540x360
         text "13" 70,161 15x16
         el 89,169 2x0
         el 95,169 12x0
-      el #line-13 13,287 98x16
-        el 19,295 12x0
-        el #action-line-13 role=button label="Add comment" 35,289 12x12
-          text label="add" "\u{F107}" 35,289 12x12
-        text "14" 51,287 15x16
-        text "14" 70,287 15x16
-        el 89,295 2x0
-        el 95,295 12x0
-      el #line-14 13,303 98x16
-        el 19,311 12x0
-        el #action-line-14 role=button label="Add comment" 35,305 12x12
-          text label="add" "\u{F107}" 35,305 12x12
-        text "15" 51,303 15x16
-        text "15" 70,303 15x16
-        el 89,311 2x0
-        el 95,311 12x0
+      el #line-13 13,291 98x16
+        el 19,299 12x0
+        el #action-line-13 role=button label="Add comment" 35,293 12x12
+          text label="add" "\u{F107}" 35,293 12x12
+        text "14" 51,291 15x16
+        text "14" 70,291 15x16
+        el 89,299 2x0
+        el 95,299 12x0
+      el #line-14 13,307 98x16
+        el 19,315 12x0
+        el #action-line-14 role=button label="Add comment" 35,309 12x12
+          text label="add" "\u{F107}" 35,309 12x12
+        text "15" 51,307 15x16
+        text "15" 70,307 15x16
+        el 89,315 2x0
+        el 95,315 12x0
       el #unchanged-gutter-0 role=button label="5 unchanged lines" 13,17 98x16
         text label="more_horizontal" "\u{E823}" 56,19 12x12
       el #deleted-gutter-10 13,129 98x16
@@ -112,12 +112,12 @@ el 0,0 540x360
     el #deleted-12 120,177 399x16
       el 120,177 399x16
         text "  AND o.legacy = false" 120,177 160x16
-    el #removed-block-12-diff-review-1 120,193 399x94
-      el 120,197 391x86
+    el #removed-block-12-diff-review-1 120,193 399x98
+      el 120,197 391x90
         el 129,206 373x20
           el role=img label="Ada Lovelace" 129,206 20x20
             text "AL" 134,211 10x10
           text "Ada Lovelace" 153,208 83x16
           text "2m ago" 240,209 43x14
         text "Should this also exclude refunded orders?" 129,230 373x16
-        text #diff-reply role=textbox label="Write a reply" "" 129,250 373x24
+        text #diff-reply role=textbox label="Write a reply" "" 129,250 373x28

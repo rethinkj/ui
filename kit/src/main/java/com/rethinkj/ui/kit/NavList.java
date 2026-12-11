@@ -53,8 +53,9 @@ import java.util.function.IntFunction;
  * actions show on hover or selection; {@link Item#count} and {@link Item#trailing} keep their
  * vertically centered place at the right. Elements supplied for {@link Item#meta} or {@link
  * Item#detail(El, El)} are made {@link El#inert} so presses select the row and they add no Tab
- * stops, and they are not recolored when the item is disabled. The selected item has the fill of the grid's selection, {@link
- * Theme.Grid#selected} while the list has the focus, a mark of {@link Theme.Accent#edge} at its
+ * stops, and they are not recolored when the item is disabled. The selected item uses {@link
+ * Theme.Surfaces#navigation} or, with focus, {@link Theme.Grid#selected}. It has a mark of
+ * {@link Theme.Accent#edge} at its
  * left, which stands out from the surfaces also where the inactive selection's fill does not, its
  * icon in that color and its text in {@link Theme.Type#strong}. A count is a quiet {@link Badge}; a
  * heading is {@link Theme.Type#small} at the bottom of its row, so that the room above it sets the
@@ -729,15 +730,15 @@ public final class NavList {
       Item entry = (Item) at;
       boolean enabled = onSelect != null && !entry.disabled();
       boolean on = i == selected;
-      float mark = theme.size().icon();
+      float mark = theme.size().icon() - theme.space().xs();
       El pill = row()
           .grow(1)
           .minSize(0, 0)
-          .gap(theme.space().s())
+          .gap(theme.space().m())
           .align(Style.Align.CENTER)
           .padding(0, theme.space().m(), 0, theme.space().xs())
           .radius(theme.radius().medium())
-          .fill(on ? focused[0] ? theme.grid().selected() : theme.grid().selectedInactive() : 0)
+          .fill(on ? focused[0] ? theme.grid().selected() : theme.surface().navigation() : 0)
           .motion(theme.motion().feedback())
           .child(el().size(theme.space().xs(), mark)
               .shrink(0)

@@ -1,14 +1,14 @@
 el 0,0 420x220
   text "orders" 12,12 40x16
 overlay center modal scrim on 0,0 420x220
-  el #dialog role=dialog label="Restart server" 58,52 305x117
-    el 75,100 271x52
-      el #dialog-content 71,96 285x30
-        text "Restart the server to apply the new settings?" 75,100 271x16
-      el 75,128 271x24
-        el #cancel role=button label="Cancel" 199,128 69x24
+  el #dialog role=dialog label="Restart server" 58,50 305x121
+    el 75,98 271x56
+      el #dialog-content 71,94 285x30
+        text "Restart the server to apply the new settings?" 75,98 271x16
+      el 75,126 271x28
+        el #cancel role=button label="Cancel" 199,126 69x28
           text "Cancel" 212,132 43x16
-        el #ok role=button label="Restart" 276,128 70x24 focused
+        el #ok role=button label="Restart" 276,126 70x28 focused
           text "Restart" 289,132 44x16
-    el 75,69 271x19
-      text role=heading label="Restart server" "Restart server" 75,69 107x19 level=2
+    el 75,67 271x19
+      text role=heading label="Restart server" "Restart server" 75,67 107x19 level=2

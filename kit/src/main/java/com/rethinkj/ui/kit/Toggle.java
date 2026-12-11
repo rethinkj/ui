@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.el;
 
 import com.rethinkj.ui.El;
+import java.util.List;
 
 /**
  * An on/off switch, with an optional text beside it. A press on the switch or on its text flips
@@ -56,6 +57,7 @@ public final class Toggle {
         .motion(theme.motion().feedback())
         .child(el().size(knob, knob)
             .radius(knob / 2)
+            .shadow(enabled ? theme.elevation().control() : List.of())
             .fill(enabled ? theme.text().onAccent() : theme.text().disabled())
             .absolute(on ? width - inset - knob : inset, inset)
             .motion(theme.motion().move()));

@@ -110,7 +110,7 @@ class SearchFieldTest {
     run(app, "key Tab\nframe\nadvance 1");
     assertEquals("Clear", app.focused().label());
     assertEquals(
-        T.accent().color(),
+        T.accent().edge(),
         textbox(app.tree()).borderColor(),
         "the frame keeps its focused look while the clear button has focus");
     run(app, "key Space\nframe\nadvance 1");
@@ -158,7 +158,7 @@ class SearchFieldTest {
     app.textRendering(TextRendering.LINUX);
     app.provide(Texts.CURRENT, s -> new GermanTexts());
     run(app, "frame");
-    assertTrue(line(app, "role=textbox").contains("180x24"), line(app, "role=textbox"));
+    assertTrue(line(app, "role=textbox").contains("180x28"), line(app, "role=textbox"));
     assertTrue(line(app, "role=button").contains("label=\"Entfernen\""), line(app, "role=button"));
 
     run(app, "press role=button label=\"Entfernen\"\nframe\nadvance 1");

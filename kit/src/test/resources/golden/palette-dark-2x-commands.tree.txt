@@ -1,14 +1,14 @@
 el 0,0 720x400
   el #titlebar window=drag 0,0 720x32
     text label="database" "\u{F0D7}" 8,8 16x16
-    el #menubar role=menubar 28,4 166x24
-      el #title-0 role=menuitem label="File" 28,4 37x24 expanded=false
+    el #menubar role=menubar 28,2 166x28
+      el #title-0 role=menuitem label="File" 28,2 37x28 expanded=false
         text "File" 36,8 21x16
-      el #title-1 role=menuitem label="Edit" 65,4 39x24 expanded=false
+      el #title-1 role=menuitem label="Edit" 65,2 39x28 expanded=false
         text "Edit" 73,8 23x16
-      el #title-2 role=menuitem label="View" 104,4 46x24 expanded=false
+      el #title-2 role=menuitem label="View" 104,2 46x28 expanded=false
         text "View" 112,8 30x16
-      el #title-3 role=menuitem label="Help" 150,4 44x24 expanded=false
+      el #title-3 role=menuitem label="Help" 150,2 44x28 expanded=false
         text "Help" 158,8 28x16
     el 198,16 434x0
     el #minimize role=button label="Minimize" window=minimize 636,0 40x32
@@ -16,8 +16,8 @@ el 0,0 720x400
     el #close role=button label="Close" window=close 680,0 40x32
       text label="dismiss" "\u{F368}" 692,8 16x16
   el 0,32 720x368
-    text #query role=textbox label="Query" "SELECT * FROM orders" 12,44 696x24
-    text #status "Ready · wrap" 12,76 696x16
+    text #query role=textbox label="Query" "SELECT * FROM orders" 12,44 696x28
+    text #status "Ready · wrap" 12,80 696x16
 overlay edge top center gap 72 on 0,0 720x400
   el #palette role=dialog label="Command palette" 80,72 560x320
     el 89,81 542x32

@@ -1,30 +1,28 @@
 el 0,0 240x200
-  el #tables role=list label="Tables" 12,12 216x176 rows 13-26/40 scroll 0,399.41 thumb-y 219,85 6x30.85 hovered
-    el #table-13 role=listitem label="carts" 17,-70.41 206x24 pos=14/40
-      text "carts_13" 25,-66.41 49x16
-    el #table-14 role=listitem label="categories" 17,-46.41 206x24 pos=15/40
-      text "categories_14" 25,-42.41 83x16
-    el #table-15 role=listitem label="customers" 17,-22.41 206x24 pos=16/40
-      text "customers_15" 25,-18.41 82x16
-    el #table-16 role=listitem label="deliveries" 17,1.59 206x24 pos=17/40
-      text "deliveries_16" 25,5.59 76x16
-    el #table-17 role=listitem label="discounts" 17,25.59 206x24 pos=18/40
-      text "discounts_17" 25,29.59 76x16
-    el #table-18 role=listitem label="employees" 17,49.59 206x24 pos=19/40
-      text "employees_18" 25,53.59 84x16
-    el #table-19 role=listitem label="inventory" 17,73.59 206x24 pos=20/40
-      text "inventory_19" 25,77.59 74x16
-    el #table-20 role=listitem label="accounts" 17,97.59 206x24 pos=21/40
-      text "accounts_20" 25,101.59 78x16
-    el #table-21 role=listitem label="addresses" 17,121.59 206x24 pos=22/40
-      text "addresses_21" 25,125.59 82x16
-    el #table-22 role=listitem label="audit_log" 17,145.59 206x24 pos=23/40
-      text "audit_log_22" 25,149.59 77x16
-    el #table-23 role=listitem label="carts" 17,169.59 206x24 pos=24/40
-      text "carts_23" 25,173.59 53x16
-    el #table-24 role=listitem label="categories" 17,193.59 206x24 pos=25/40
-      text "categories_24" 25,197.59 86x16
-    el #table-25 role=listitem label="customers" 17,217.59 206x24 pos=26/40
-      text "customers_25" 25,221.59 86x16
-    el #table-26 role=listitem label="deliveries" 17,241.59 206x24 pos=27/40
-      text "deliveries_26" 25,245.59 80x16
+  el #tables role=list label="Tables" 12,12 216x176 rows 13-25/40 scroll 0,465.29 thumb-y 219,85 6x26.48 hovered
+    el #table-13 role=listitem label="carts" 17,-84.29 206x28 pos=14/40
+      text "carts_13" 25,-78.29 49x16
+    el #table-14 role=listitem label="categories" 17,-56.29 206x28 pos=15/40
+      text "categories_14" 25,-50.29 83x16
+    el #table-15 role=listitem label="customers" 17,-28.29 206x28 pos=16/40
+      text "customers_15" 25,-22.29 82x16
+    el #table-16 role=listitem label="deliveries" 17,-0.29 206x28 pos=17/40
+      text "deliveries_16" 25,5.71 76x16
+    el #table-17 role=listitem label="discounts" 17,27.71 206x28 pos=18/40
+      text "discounts_17" 25,33.71 76x16
+    el #table-18 role=listitem label="employees" 17,55.71 206x28 pos=19/40
+      text "employees_18" 25,61.71 84x16
+    el #table-19 role=listitem label="inventory" 17,83.71 206x28 pos=20/40
+      text "inventory_19" 25,89.71 74x16
+    el #table-20 role=listitem label="accounts" 17,111.71 206x28 pos=21/40
+      text "accounts_20" 25,117.71 78x16
+    el #table-21 role=listitem label="addresses" 17,139.71 206x28 pos=22/40
+      text "addresses_21" 25,145.71 82x16
+    el #table-22 role=listitem label="audit_log" 17,167.71 206x28 pos=23/40
+      text "audit_log_22" 25,173.71 77x16
+    el #table-23 role=listitem label="carts" 17,195.71 206x28 pos=24/40
+      text "carts_23" 25,201.71 53x16
+    el #table-24 role=listitem label="categories" 17,223.71 206x28 pos=25/40
+      text "categories_24" 25,229.71 86x16
+    el #table-25 role=listitem label="customers" 17,251.71 206x28 pos=26/40
+      text "customers_25" 25,257.71 86x16

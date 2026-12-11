@@ -1,22 +1,22 @@
 el 0,0 640x200
   el window=drag 0,0 640x32
-    el 0,0 438x32
-      el role=button label="Main menu" 8,4 24x24
-        text label="navigation" "\u{E85F}" 12,8 16x16
-      el 40,8 16x16
-        el 40,8 16x16
-          el 41,9 14x14
-            text "\u{F0D7}" 43,11 10x10
-      text "Workbench" 64,8 71x16
-      el role=button label="feat/compact-header" 143,4 198x24 expanded=false
-        text label="branch" "\u{F0A6}" 156,8 16x16
-        text "feat/compact-header" 176,8 132x16
-        text label="chevron_down" "\u{F2A2}" 312,8 16x16
-    el 438,16 24x0
-    el 462,0 40x32
-      el 462,4 24x24
-        el role=button label="Dark theme" 462,4 24x24 checked
-          text label="weather_moon" "\u{EE44}" 466,8 16x16
+    el 0,0 434x32
+      el role=button label="Main menu" 8,2 28x28
+        text label="navigation" "\u{E85F}" 14,8 16x16
+      el 44,8 16x16
+        el 44,8 16x16
+          el 45,9 14x14
+            text "\u{F0D7}" 47,11 10x10
+      text "Workbench" 68,8 71x16
+      el role=button label="feat/compact-header" 147,2 198x28 expanded=false
+        text label="branch" "\u{F0A6}" 160,8 16x16
+        text "feat/compact-header" 180,8 132x16
+        text label="chevron_down" "\u{F2A2}" 316,8 16x16
+    el 434,16 24x0
+    el 458,0 44x32
+      el 458,2 28x28
+        el role=button label="Dark theme" 458,2 28x28 checked
+          text label="weather_moon" "\u{EE44}" 464,8 16x16
       el 486,16 16x0
     el role=button label="Minimize" window=minimize 502,0 46x32
       text label="subtract" "\u{EBCE}" 519,10 12x12

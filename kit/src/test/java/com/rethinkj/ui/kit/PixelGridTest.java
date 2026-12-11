@@ -182,9 +182,11 @@ class PixelGridTest {
 
     Ink(float shift, float scale) {
       El root = sheet(shift);
+      flat(root);
       with = Headless.render(root, WIDTH, HEIGHT, scale, TextRendering.LINUX).pixels();
       texts(root, 0, 0, new float[] {0, 0, WIDTH, HEIGHT});
       El bare = sheet(shift);
+      flat(bare);
       transparent(bare);
       without = Headless.render(bare, WIDTH, HEIGHT, scale, TextRendering.LINUX).pixels();
     }
@@ -217,6 +219,13 @@ class PixelGridTest {
       for (El child : el.children()) {
         texts(child, x, y, inner);
       }
+    }
+
+    // Subpixel shifts change which part of a button's gradient is behind a glyph. Compare its
+    // ink over the same solid fill at both positions, keeping its layout, border and shadow.
+    private static void flat(El el) {
+      el.background(null);
+      el.children().forEach(Ink::flat);
     }
 
     private static void transparent(El el) {
@@ -500,7 +509,8 @@ class PixelGridTest {
     }
 
     private static boolean line(int argb) {
-      return argb == T.border().subtle()
+      return argb == T.border().row()
+          || argb == T.border().subtle()
           || argb == T.border().control()
           || argb == T.border().strong();
     }

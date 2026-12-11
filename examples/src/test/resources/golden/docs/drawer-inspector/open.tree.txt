@@ -1,34 +1,34 @@
 el 0,0 640x360
   text "Order #1042 — Ada Lovelace" 12,12 179x16
-  el role=button label="Inspect" 12,36 92x24
-    text label="panel_right" "\u{E8BC}" 25,40 16x16
-    text "Inspect" 45,40 46x16
+  el role=button label="Inspect" 12,36 92x28
+    text label="panel_right" "\u{E8BC}" 25,42 16x16
+    text "Inspect" 45,42 46x16
 overlay edge right stretch on 0,0 640x360
   el #drawer role=dialog label="Order #1042" 280,0 360x360
-    el #drawer-content 293,48 341x306
-      el role=list 293,52 335x120
-        el role=listitem label="Order" 293,52 335x24 value="1042"
-          el 297,52 61x24
-            text "Order" 297,56 61x16
-          text role=textbox "1042" 366,52 258x24 readonly
-        el role=listitem label="Customer" 293,76 335x24 value="Ada Lovelace"
-          el 297,76 61x24
-            text "Customer" 297,80 61x16
-          text role=textbox "Ada Lovelace" 366,76 258x24 readonly
-        el role=listitem label="Product" 293,100 335x24 value="Keyboard"
-          el 297,100 61x24
-            text "Product" 297,104 61x16
-          text role=textbox "Keyboard" 366,100 258x24 readonly
-        el role=listitem label="Amount" 293,124 335x24 value="149.70"
-          el 297,124 61x24
-            text "Amount" 297,128 61x16
-          text role=textbox "149.70" 366,124 258x24 readonly
-        el role=listitem label="Status" 293,148 335x24 value="paid"
-          el 297,148 61x24
-            text "Status" 297,152 61x16
-          text role=textbox "paid" 366,148 258x24 readonly
-    el 297,16 327x24
-      text role=heading label="Order #1042" "Order #1042" 297,19 94x19 level=2
-      el 399,28 193x0
-      el #close role=button label="Close" 600,16 24x24 focused
-        text label="dismiss" "\u{F368}" 604,20 16x16
+    el #drawer-content 293,52 341x302
+      el role=list 293,56 335x140
+        el role=listitem label="Order" 293,56 335x28 value="1042"
+          el 297,56 61x28
+            text "Order" 297,62 61x16
+          text role=textbox "1042" 366,56 258x28 readonly
+        el role=listitem label="Customer" 293,84 335x28 value="Ada Lovelace"
+          el 297,84 61x28
+            text "Customer" 297,90 61x16
+          text role=textbox "Ada Lovelace" 366,84 258x28 readonly
+        el role=listitem label="Product" 293,112 335x28 value="Keyboard"
+          el 297,112 61x28
+            text "Product" 297,118 61x16
+          text role=textbox "Keyboard" 366,112 258x28 readonly
+        el role=listitem label="Amount" 293,140 335x28 value="149.70"
+          el 297,140 61x28
+            text "Amount" 297,146 61x16
+          text role=textbox "149.70" 366,140 258x28 readonly
+        el role=listitem label="Status" 293,168 335x28 value="paid"
+          el 297,168 61x28
+            text "Status" 297,174 61x16
+          text role=textbox "paid" 366,168 258x28 readonly
+    el 297,16 327x28
+      text role=heading label="Order #1042" "Order #1042" 297,21 94x19 level=2
+      el 399,30 189x0
+      el #close role=button label="Close" 596,16 28x28 focused
+        text label="dismiss" "\u{F368}" 602,22 16x16

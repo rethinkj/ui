@@ -1,31 +1,31 @@
 el 0,0 640x360
-  el 12,12 616x141
-    el 29,29 582x35
-      el 29,29 582x35
-        text role=heading "Connections" 29,29 582x17 level=3
-        text "Primary clusters and replicas" 29,48 582x16
-    el 29,76 582x24
-      el #open role=button label="Open drawer" 29,76 106x24
-        text "Open drawer" 42,80 80x15
-      el #count role=button label="Count" 143,76 63x24
-        text "Count" 156,80 37x15
-    text #note role=textbox label="Note" "" 29,112 200x24
+  el 12,12 616x152
+    el 29,29 582x38
+      el 29,29 582x38
+        text role=heading "Connections" 29,29 582x20 level=3
+        text "Primary clusters and replicas" 29,53 582x14
+    el 29,79 582x28
+      el #open role=button label="Open drawer" 29,79 106x28
+        text "Open drawer" 42,85 80x16
+      el #count role=button label="Count" 143,79 63x28
+        text "Count" 156,85 37x16
+    text #note role=textbox label="Note" "" 29,119 200x28
 overlay edge right stretch modal scrim on 0,0 640x360
   el #drawer role=dialog label="Edit connection" 280,0 360x360
-    el #drawer-content 293,48 341x306
-      el 297,52 327x95
-        el 297,52 327x42
-          el 297,52 327x16
-            text "Name" 297,52 36x16
-          el 297,70 327x24
-            text #name role=textbox label="Name" "prod-eu" 297,70 200x24 focused caret 7
-        el 297,106 327x41
-          el 297,106 327x15
-            text "Host" 297,106 29x15
-          el 297,123 327x24
-            text #host role=textbox label="Host" "db.example.com" 297,123 200x24
-    el 297,16 327x24
-      text role=heading label="Edit connection" "Edit connection" 297,18 118x20 level=2
-      el 423,28 169x0
-      el #close role=button label="Close" 600,16 24x24
-        text label="dismiss" "\u{F368}" 604,20 16x16
+    el #drawer-content 293,52 341x302
+      el 297,56 327x103
+        el 297,56 327x46
+          el 297,56 327x16
+            text "Name" 297,56 36x16
+          el 297,74 327x28
+            text #name role=textbox label="Name" "prod-eu" 297,74 200x28 focused caret 7
+        el 297,114 327x45
+          el 297,114 327x15
+            text "Host" 297,114 29x15
+          el 297,131 327x28
+            text #host role=textbox label="Host" "db.example.com" 297,131 200x28
+    el 297,16 327x28
+      text role=heading label="Edit connection" "Edit connection" 297,20 118x20 level=2
+      el 423,30 165x0
+      el #close role=button label="Close" 596,16 28x28
+        text label="dismiss" "\u{F368}" 602,22 16x16

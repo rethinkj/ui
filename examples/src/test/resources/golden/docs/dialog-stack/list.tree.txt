@@ -1,51 +1,51 @@
 el 0,0 440x340
-  el role=button label="New connection…" 12,12 138x24
-    text "New connection…" 25,16 112x16
+  el role=button label="New connection…" 12,12 138x28
+    text "New connection…" 25,18 112x16
 overlay center modal scrim on 0,0 440x340
-  el #dialog role=dialog label="New connection" 43,92 354x157
-    el 60,140 320x92
-      el #dialog-content 56,136 334x70
-        el 60,140 320x56
-          text role=textbox label="Name" "staging" 60,140 200x24
-          el #add-property role=button label="Add property…" 60,172 119x24
+  el #dialog role=dialog label="New connection" 43,86 354x169
+    el 60,134 320x104
+      el #dialog-content 56,130 334x78
+        el 60,134 320x64
+          text role=textbox label="Name" "staging" 60,134 200x28
+          el #add-property role=button label="Add property…" 60,170 119x28
             text "Add property…" 73,176 93x16
-      el 60,208 320x24
-        el role=button label="Cancel" 225,208 69x24
-          text "Cancel" 238,212 43x16
-        el role=button label="Connect" 302,208 78x24
-          text "Connect" 315,212 52x16
-    el 60,109 320x19
-      text role=heading label="New connection" "New connection" 60,109 123x19 level=2
+      el 60,210 320x28
+        el role=button label="Cancel" 225,210 69x28
+          text "Cancel" 238,216 43x16
+        el role=button label="Connect" 302,210 78x28
+          text "Connect" 315,216 52x16
+    el 60,103 320x19
+      text role=heading label="New connection" "New connection" 60,103 123x19 level=2
 overlay center modal scrim on 0,0 440x340
-  el #property role=dialog label="Add property" 103,92 234x157
-    el 120,140 200x92
-      el #dialog-content 116,136 214x70
-        el 120,140 200x56
-          el role=combobox label="sslmode" 120,140 200x24 expanded
-            text role=textbox label="sslmode" "" 120,140 200x24 focused caret 0
-            el role=button label="Close" 291,140 29x24
-              text label="chevron_down" "\u{F2A2}" 295,144 16x16
-          text role=textbox label="Value" "" 120,172 200x24
-      el 120,208 200x24
-        el role=button label="Cancel" 192,208 69x24
-          text "Cancel" 205,212 43x16
-        el role=button label="Add" 269,208 51x24 disabled
-          text "Add" 282,212 25x16
-    el 120,109 200x19
-      text role=heading label="Add property" "Add property" 120,109 100x19 level=2
-overlay bottom stretch gap 4 on role=combobox label="sslmode" 120,140 200x24
-  el #choices 120,168 200x82
-    el #options role=listbox label="sslmode" 125,173 190x72 rows 0-2/3
-      el #option-0 role=option label="sslmode" 125,173 190x24 selected pos=1/3
-        el 125,173 190x24
+  el #property role=dialog label="Add property" 103,86 234x169
+    el 120,134 200x104
+      el #dialog-content 116,130 214x78
+        el 120,134 200x64
+          el role=combobox label="sslmode" 120,134 200x28 expanded
+            text role=textbox label="sslmode" "" 120,134 200x28 focused caret 0
+            el role=button label="Close" 291,134 29x28
+              text label="chevron_down" "\u{F2A2}" 295,140 16x16
+          text role=textbox label="Value" "" 120,170 200x28
+      el 120,210 200x28
+        el role=button label="Cancel" 192,210 69x28
+          text "Cancel" 205,216 43x16
+        el role=button label="Add" 269,210 51x28 disabled
+          text "Add" 282,216 25x16
+    el 120,103 200x19
+      text role=heading label="Add property" "Add property" 120,103 100x19 level=2
+overlay bottom stretch gap 4 on role=combobox label="sslmode" 120,134 200x28
+  el #choices 120,166 200x94
+    el #options role=listbox label="sslmode" 125,171 190x84 rows 0-2/3
+      el #option-0 role=option label="sslmode" 125,171 190x28 selected pos=1/3
+        el 125,171 190x28
           el 133,177 16x16
             text label="checkmark" "\u{E305}" 133,177 16x16
           text "sslmode" 157,177 150x16
-      el #option-1 role=option label="connectTimeout" 125,197 190x24 pos=2/3
-        el 125,197 190x24
-          el 133,209 16x0
-          text "connectTimeout" 157,201 150x16
-      el #option-2 role=option label="applicationName" 125,221 190x24 pos=3/3
-        el 125,221 190x24
-          el 133,233 16x0
-          text "applicationName" 157,225 150x16
+      el #option-1 role=option label="connectTimeout" 125,199 190x28 pos=2/3
+        el 125,199 190x28
+          el 133,213 16x0
+          text "connectTimeout" 157,205 150x16
+      el #option-2 role=option label="applicationName" 125,227 190x28 pos=3/3
+        el 125,227 190x28
+          el 133,241 16x0
+          text "applicationName" 157,233 150x16

@@ -14,103 +14,102 @@ el 0,0 880x600
     el role=button label="Close" window=close 834,0 46x32
       text label="dismiss" "\u{F367}" 851,10 12x12
   el 0,32 880x568
-    el 8,32 200x560
-      el 9,33 198x558
-        el #pages role=listbox label="Settings" 13,37 190x550
-          el #item-0 role=option label="General" 13,37 190x28 pos=1/7
-            el 13,39 190x24
-              el 15,43 2x16
-              text label="settings" "\u{F6A8}" 21,43 16x16
-              text "General" 41,43 154x16
-          el #item-1 role=option label="Appearance" 13,65 190x28 pos=2/7
-            el 13,67 190x24
-              el 15,71 2x16
-              text label="window" "\u{EE5D}" 21,71 16x16
-              text "Appearance" 41,71 154x16
-          el #item-2 role=option label="Editor" 13,93 190x28 pos=3/7
-            el 13,95 190x24
-              el 15,99 2x16
-              text label="code" "\u{F339}" 21,99 16x16
-              text "Editor" 41,99 154x16
-          el #item-3 role=option label="Connections" 13,121 190x28 selected pos=4/7
-            el 13,123 190x24
-              el 15,127 2x16
-              text label="database" "\u{F0D7}" 21,127 16x16
-              text "Connections" 41,127 154x16
-          el #item-4 role=option label="Keymap" 13,149 190x28 pos=5/7
-            el 13,151 190x24
-              el 15,155 2x16
-              text label="key_multiple" "\u{F0274}" 21,155 16x16
-              text "Keymap" 41,155 154x16
-          el #item-5 13,177 190x28
-            text "Help" 21,188 26x15
-          el #item-6 role=option label="About" 13,205 190x28 pos=7/7
-            el 13,207 190x24
-              el 15,211 2x16
-              text label="info" "\u{F4A2}" 21,211 16x16
-              text "About" 41,211 154x16
-    el 216,32 656x560
-      text role=heading "Connections" 240,56 608x24 level=1
-      el 240,96 608x300
-        el 240,96 608x37
-          text role=heading "Servers" 240,96 608x19 level=2
-          text "Where the workbench connects to, and how" 240,117 608x16
-        el 240,141 608x24
-          text #filter role=textbox label="Filter by name or host" "" 240,141 462x24
-          el #add role=button label="New connection…" 710,141 138x24
-            text "New connection…" 723,145 112x16
-        el 240,173 608x223
-          el #localhost role=button label="localhost" 240,173 608x69 value="connected"
-            el 257,190 574x35
-              el 257,190 504x35
-                text role=heading "localhost" 257,190 504x17 level=3
-                text "localhost:5432" 257,209 504x16
-              text label="plug_connected" "\u{F0393}" 769,200 16x16
-              el #menu role=button label="Actions for localhost" 793,196 38x24
-                text "…" 806,200 12x16
-          el #staging role=button label="staging" 240,250 608x69 selected value="connected"
-            el 257,267 574x35
-              el 257,267 504x35
-                text role=heading "staging" 257,267 504x17 level=3
-                text "staging.db.example.com:5432" 257,286 504x16
-              text label="plug_connected" "\u{F0393}" 769,277 16x16
-              el #menu role=button label="Actions for staging" 793,273 38x24
-                text "…" 806,277 12x16
-          el #prod-eu role=button label="prod-eu" 240,327 608x69 value="not connected"
-            el 257,344 574x35
-              el 257,344 504x35
-                text role=heading "prod-eu" 257,344 504x17 level=3
-                text "eu.db.example.com:6432" 257,363 504x16
-              text label="plug_disconnected" "\u{F0394}" 769,354 16x16
-              el #menu role=button label="Actions for prod-eu" 793,350 38x24
-                text "…" 806,354 12x16
+    el 8,32 176x560
+      el #pages role=listbox label="Settings" 12,40 168x544
+        el #item-0 role=option label="General" 12,40 168x32 pos=1/7
+          el 12,42 168x28
+            el 14,49 2x14
+            text label="settings" "\u{F6A8}" 24,48 16x16
+            text "General" 48,48 124x16
+        el #item-1 role=option label="Appearance" 12,72 168x32 pos=2/7
+          el 12,74 168x28
+            el 14,81 2x14
+            text label="window" "\u{EE5D}" 24,80 16x16
+            text "Appearance" 48,80 124x16
+        el #item-2 role=option label="Editor" 12,104 168x32 pos=3/7
+          el 12,106 168x28
+            el 14,113 2x14
+            text label="code" "\u{F339}" 24,112 16x16
+            text "Editor" 48,112 124x16
+        el #item-3 role=option label="Connections" 12,136 168x32 selected pos=4/7
+          el 12,138 168x28
+            el 14,145 2x14
+            text label="database" "\u{F0D7}" 24,144 16x16
+            text "Connections" 48,144 124x16
+        el #item-4 role=option label="Keymap" 12,168 168x32 pos=5/7
+          el 12,170 168x28
+            el 14,177 2x14
+            text label="key_multiple" "\u{F0274}" 24,176 16x16
+            text "Keymap" 48,176 124x16
+        el #item-5 12,200 168x32
+          text "Help" 20,215 26x15
+        el #item-6 role=option label="About" 12,232 168x32 pos=7/7
+          el 12,234 168x28
+            el 14,241 2x14
+            text label="info" "\u{F4A2}" 24,240 16x16
+            text "About" 48,240 124x16
+    el 192,32 680x560
+      text role=heading "Connections" 216,56 632x28 level=1
+      el 216,104 632x311
+        el 216,104 632x35
+          text role=heading "Servers" 216,104 632x18 level=2
+          text "Where the workbench connects to, and how" 216,124 632x15
+        el 216,147 632x28
+          text #filter role=textbox label="Filter by name or host" "" 216,147 486x28
+          el #add role=button label="New connection…" 710,147 138x28
+            text "New connection…" 723,153 112x16
+        el 216,183 632x232
+          el #localhost role=button label="localhost" 216,183 632x72 value="connected"
+            el 233,200 598x38
+              el 233,200 528x38
+                text role=heading "localhost" 233,200 528x19 level=3
+                text "localhost:5432" 233,223 528x15
+              text label="plug_connected" "\u{F0393}" 769,211 16x16
+              el #menu role=button label="Actions for localhost" 793,205 38x28
+                text "…" 806,211 12x16
+          el #staging role=button label="staging" 216,263 632x72 selected value="connected"
+            el 233,280 598x38
+              el 233,280 528x38
+                text role=heading "staging" 233,280 528x19 level=3
+                text "staging.db.example.com:5432" 233,303 528x15
+              text label="plug_connected" "\u{F0393}" 769,291 16x16
+              el #menu role=button label="Actions for staging" 793,285 38x28
+                text "…" 806,291 12x16
+          el #prod-eu role=button label="prod-eu" 216,343 632x72 value="not connected"
+            el 233,360 598x38
+              el 233,360 528x38
+                text role=heading "prod-eu" 233,360 528x19 level=3
+                text "eu.db.example.com:6432" 233,383 528x15
+              text label="plug_disconnected" "\u{F0394}" 769,371 16x16
+              el #menu role=button label="Actions for prod-eu" 793,365 38x28
+                text "…" 806,371 12x16
 overlay center modal scrim on 0,0 880x600
-  el #dialog role=dialog label="New connection" 287,197 307x207
-    el 304,245 273x142
-      el #dialog-content 300,241 287x120
-        el 304,245 273x106
-          el 304,245 273x24
-            el 304,245 45x24
-              text "Name" 304,249 36x16
-              text "*" 342,249 6x16
-            el 357,245 220x24
-              text #name role=textbox label="Name" placeholder="Shown in the list" "backup" 357,245 220x24
-          el 304,277 273x24
-            el 304,277 45x24
-              text "Host" 304,281 28x16
-              text "*" 334,281 7x16
-            el 357,277 220x24
-              text #host role=textbox label="Host" placeholder="Name or address" "backup.example.com" 357,277 220x24
-          el 304,309 273x42
-            el 304,309 45x24
-              text "Port" 304,313 25x16
-            el 357,309 220x42
-              text #port role=textbox label="Port" placeholder="5432" "0" 357,309 72x24 invalid error="1 to 65535" focused caret 1
-              text "1 to 65535" 357,335 220x16
-      el 304,363 273x24
-        el #cancel role=button label="Cancel" 449,363 69x24
-          text "Cancel" 462,367 43x16
-        el #ok role=button label="Add" 526,363 51x24 disabled
-          text "Add" 539,367 25x16
-    el 304,214 273x19
-      text role=heading label="New connection" "New connection" 304,214 123x19 level=2
+  el #dialog role=dialog label="New connection" 287,189 307x223
+    el 304,237 273x158
+      el #dialog-content 300,233 287x132
+        el 304,237 273x118
+          el 304,237 273x28
+            el 304,237 45x28
+              text "Name" 304,243 36x16
+              text "*" 342,243 6x16
+            el 357,237 220x28
+              text #name role=textbox label="Name" placeholder="Shown in the list" "backup" 357,237 220x28
+          el 304,273 273x28
+            el 304,273 45x28
+              text "Host" 304,279 28x16
+              text "*" 334,279 7x16
+            el 357,273 220x28
+              text #host role=textbox label="Host" placeholder="Name or address" "backup.example.com" 357,273 220x28
+          el 304,309 273x46
+            el 304,309 45x28
+              text "Port" 304,315 25x16
+            el 357,309 220x46
+              text #port role=textbox label="Port" placeholder="5432" "0" 357,309 72x28 invalid error="1 to 65535" focused caret 1
+              text "1 to 65535" 357,339 220x16
+      el 304,367 273x28
+        el #cancel role=button label="Cancel" 449,367 69x28
+          text "Cancel" 462,373 43x16
+        el #ok role=button label="Add" 526,367 51x28 disabled
+          text "Add" 539,373 25x16
+    el 304,206 273x19
+      text role=heading label="New connection" "New connection" 304,206 123x19 level=2

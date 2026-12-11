@@ -14,9 +14,9 @@ el 0,0 360x240
     el role=button label="Close" window=close 314,0 46x32
       text label="dismiss" "\u{F367}" 331,10 12x12
   el 0,32 360x208
-    el 120,67 120x138
-      el #lamp 152,92 56x56
-      el role=switch label="Lamp" 141,162 78x20 checked
-        el 145,164 28x16
-          el 159,166 12x12
-        text "Lamp" 181,164 34x16
+    el 118,66 124x140
+      el #lamp 152,91 56x56
+      el role=switch label="Lamp" 139,161 82x22 checked
+        el 143,163 32x18
+          el 159,165 14x14
+        text "Lamp" 183,164 34x16

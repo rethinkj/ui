@@ -1,13 +1,13 @@
 el 0,0 360x160
-  el #refresh role=button label="Refresh" 12,12 94x24 hovered
-    text label="arrow_clockwise" "\u{E0AA}" 25,16 16x16
-    text "Refresh" 45,16 48x16
-overlay bottom center gap 4 on #refresh role=button label="Refresh" 12,12 94x24
-  el #tooltip role=tooltip label="Refresh the schema" 4,40 338x60
-    el 13,45 320x50
-      el 13,45 320x18
-        text "Refresh the schema" 13,47 113x15
-        el label="F5" 134,45 26x18
-          el label="F5" 134,45 26x18
-            text "F5" 140,47 14x15
-      text "Reads the tables, views and columns of the connection again." 13,65 320x30
+  el #refresh role=button label="Refresh" 12,12 94x28 hovered
+    text label="arrow_clockwise" "\u{E0AA}" 25,18 16x16
+    text "Refresh" 45,18 48x16
+overlay bottom center gap 4 on #refresh role=button label="Refresh" 12,12 94x28
+  el #tooltip role=tooltip label="Refresh the schema" 4,44 338x60
+    el 13,49 320x50
+      el 13,49 320x18
+        text "Refresh the schema" 13,51 113x15
+        el label="F5" 134,49 26x18
+          el label="F5" 134,49 26x18
+            text "F5" 140,51 14x15
+      text "Reads the tables, views and columns of the connection again." 13,69 320x30

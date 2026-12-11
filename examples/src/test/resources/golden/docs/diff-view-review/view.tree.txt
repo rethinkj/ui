@@ -52,34 +52,34 @@ el 0,0 800x340
           text "12" 51,145 15x16
           el 70,153 2x0
           el 76,153 12x0
-        el #line-12 13,255 79x16
-          el 19,263 12x0
-          el #action-line-12 role=button label="Add comment" 35,257 12x12
-            text label="add" "\u{F107}" 35,257 12x12
-          text "13" 51,255 15x16
-          el #change 70,255 2x16
-          el 76,263 12x0
-        el #line-13 13,271 79x16
-          el 19,279 12x0
-          el #action-line-13 role=button label="Add comment" 35,273 12x12
-            text label="add" "\u{F107}" 35,273 12x12
-          text "14" 51,271 15x16
-          el 70,279 2x0
-          el 76,279 12x0
-        el #line-14 13,287 79x16
-          el 19,295 12x0
-          el #action-line-14 role=button label="Add comment" 35,289 12x12
-            text label="add" "\u{F107}" 35,289 12x12
-          text "15" 51,287 15x16
-          el 70,295 2x0
-          el 76,295 12x0
+        el #line-12 13,259 79x16
+          el 19,267 12x0
+          el #action-line-12 role=button label="Add comment" 35,261 12x12
+            text label="add" "\u{F107}" 35,261 12x12
+          text "13" 51,259 15x16
+          el #change 70,259 2x16
+          el 76,267 12x0
+        el #line-13 13,275 79x16
+          el 19,283 12x0
+          el #action-line-13 role=button label="Add comment" 35,277 12x12
+            text label="add" "\u{F107}" 35,277 12x12
+          text "14" 51,275 15x16
+          el 70,283 2x0
+          el 76,283 12x0
+        el #line-14 13,291 79x16
+          el 19,299 12x0
+          el #action-line-14 role=button label="Add comment" 35,293 12x12
+            text label="add" "\u{F107}" 35,293 12x12
+          text "15" 51,291 15x16
+          el 70,299 2x0
+          el 76,299 12x0
         el #unchanged-gutter-0 role=button label="5 unchanged lines" 13,17 79x16
           text label="more_horizontal" "\u{E823}" 47,19 12x12
       el #unchanged-0 role=button label="5 unchanged lines" 101,17 291x16
         text label="chevron_down" "\u{F2A1}" 109,19 12x12
         text "5 unchanged lines" 125,18 104x14
       el #block-8 101,81 291x16
-      el #spacer-12-13 101,161 291x94
+      el #spacer-12-13 101,161 291x98
     el 400,13 1x314
     text #new role=textbox label="Modified" "-- Monthly revenue report\n-- Owner: analytics\n-- Warehouse: main\n-- Schedule: daily\n-- Retention: 90" … "otal > 0\nORDER BY o.total DESC\nLIMIT 50;" length 228 401,13 386x314 readonly lines 6-15/15
       el #rail 401,13 80x314
@@ -142,32 +142,32 @@ el 0,0 800x340
           el 458,153 2x0
           el 464,153 12x0
           el #note 478,145 2x16
-        el #line-13 401,271 79x16
-          el 407,279 12x0
-          el #action-line-13 role=button label="Add comment" 423,273 12x12
-            text label="add" "\u{F107}" 423,273 12x12
-          text "14" 439,271 15x16
-          el 458,279 2x0
-          el 464,279 12x0
-        el #line-14 401,287 79x16
-          el 407,295 12x0
-          el #action-line-14 role=button label="Add comment" 423,289 12x12
-            text label="add" "\u{F107}" 423,289 12x12
-          text "15" 439,287 15x16
-          el 458,295 2x0
-          el 464,295 12x0
+        el #line-13 401,275 79x16
+          el 407,283 12x0
+          el #action-line-13 role=button label="Add comment" 423,277 12x12
+            text label="add" "\u{F107}" 423,277 12x12
+          text "14" 439,275 15x16
+          el 458,283 2x0
+          el 464,283 12x0
+        el #line-14 401,291 79x16
+          el 407,299 12x0
+          el #action-line-14 role=button label="Add comment" 423,293 12x12
+            text label="add" "\u{F107}" 423,293 12x12
+          text "15" 439,291 15x16
+          el 458,299 2x0
+          el 464,299 12x0
         el #unchanged-gutter-0 role=button label="5 unchanged lines" 401,17 79x16
           text label="more_horizontal" "\u{E823}" 435,19 12x12
       el #unchanged-0 role=button label="5 unchanged lines" 489,17 291x16
         text label="chevron_down" "\u{F2A1}" 497,19 12x12
         text "5 unchanged lines" 513,18 104x14
-      el #diff-review-1 489,161 290.5x94
-        el 489,165 283x86
+      el #diff-review-1 489,161 290.5x98
+        el 489,165 283x90
           el 498,174 265x20
             el role=img label="Ada Lovelace" 498,174 20x20
               text "AL" 503,179 10x10
             text "Ada Lovelace" 522,176 83x16
             text "2m ago" 609,177 43x14
           text "Should this also exclude refunded orders?" 498,198 265x16
-          text #diff-reply role=textbox label="Write a reply" "" 498,218 265x24
-      el #block-13-1 489,255 291x16
+          text #diff-reply role=textbox label="Write a reply" "" 498,218 265x28
+      el #block-13-1 489,259 291x16

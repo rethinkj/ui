@@ -42,7 +42,7 @@ The form edits a `Profile` record using `Editing`, which tracks draft text and v
 
 ### Form fields
 
-Each field binds to a property via `editing.at(...)`. The port uses an `Integer` `ValueField`, the database uses an editable [ComboBox](/docs/components/combo-box) with suggestions, and the password uses a [TextField](/docs/components/text-field) with a show/hide toggle. Passing a `null` handler disables a button:
+The form and its action bar share one `Card.flush`. The **Reset** and **Connect** buttons stay at the bottom when a validation message appears. Each field binds to a property via `editing.at(...)`. The port uses an `Integer` `ValueField`, the database uses an editable [ComboBox](/docs/components/combo-box) with suggestions, and the password uses a [TextField](/docs/components/text-field) with a show/hide toggle. Passing a `null` handler disables a button:
 
 ```java snippet="connection-dialog-form"
 ```

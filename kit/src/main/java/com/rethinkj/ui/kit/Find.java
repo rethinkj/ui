@@ -1416,8 +1416,8 @@ public final class Find {
         .size(size, size));
     El box = FieldActions.embed(theme, field, switches, count * size + 2 * inset)
         .whenFocusWithin(e -> {
-          int c = error != null ? theme.status().danger() : theme.accent().color();
-          TextField.edge(theme, field, c, c);
+          int c = error != null ? theme.status().danger() : theme.accent().edge();
+          TextField.edge(theme, field, c);
         });
     return error != null
         ? Tooltip.tooltip(box, error, Tooltip.options().kind(Callout.Kind.DANGER))

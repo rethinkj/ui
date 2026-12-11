@@ -210,29 +210,29 @@ class DocsExamplesTest {
     controls(all, "hue-button", Controls::huePickerButton, 460, 140);
     controls(all, "combos", Controls::combos, 360, 240);
     controls(all, "multi-select", Controls::multiSelect, 268, 168);
-    controls(all, "condition-builder", Controls::conditionBuilder, 640, 244);
+    controls(all, "condition-builder", Controls::conditionBuilder, 640, 276);
     controls(all, "combo-entries", Controls::comboEntries, 460, 240);
     controls(all, "combo-free", Controls::comboFree, 268, 162);
-    controls(all, "field-states", Controls::fieldStates, 344, 154);
-    controls(all, "kbd", Controls::kbd, 288, 132);
+    controls(all, "field-states", Controls::fieldStates, 344, 166);
+    controls(all, "kbd", Controls::kbd, 288, 140);
     controls(all, "label-variants", Controls::labelVariants, 368, 262);
     controls(all, "typed", Controls::typed, 360, 420);
     controls(all, "fields", Controls::fields, 360, 400);
     controls(all, "growing-text-area", Controls::growingTextArea, 304, 82);
-    controls(all, "password-caps-lock", Controls::passwordCapsLock, 224, 48);
+    controls(all, "password-caps-lock", Controls::passwordCapsLock, 224, 52);
     controls(all, "parts", Controls::parts, 400, 200);
-    controls(all, "icon-own", Controls::ownIcons, 188, 48);
-    controls(all, "icon-svg", Controls::svgIcons, 132, 48);
+    controls(all, "icon-own", Controls::ownIcons, 212, 52);
+    controls(all, "icon-svg", Controls::svgIcons, 148, 52);
     controls(all, "values", Controls::values, 360, 240);
-    controls(all, "tile-grid", Controls::tileGrids, 442, 279);
+    controls(all, "tile-grid", Controls::tileGrids, 442, 290);
     Clock fixed = Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC);
     all.put(
         "calendar",
         new Example(
             t -> new App<>(new Controls(), Controls::calendars)
                 .provide(DatePicker.CLOCK, state -> fixed),
-            250,
-            284));
+            278,
+            310));
     all.put(
         "date-picker",
         new Example(
@@ -240,14 +240,14 @@ class DocsExamplesTest {
                 .provide(DatePicker.CLOCK, state -> fixed),
             340,
             340));
-    controls(all, "file-field", Controls::fileFields, 224, 120);
+    controls(all, "file-field", Controls::fileFields, 224, 128);
     layouts(all, "cards", Layouts::cards, 420, 360);
     layouts(all, "groups", Layouts::groups, 460, 200);
     layouts(all, "sections", Layouts::sections, 520, 400);
     layouts(all, "form", Layouts::form, 480, 260);
     layouts(all, "form-groups", Layouts::formGroups, 480, 300);
     layouts(all, "form-cards", Layouts::formCards, 440, 260);
-    layouts(all, "form-divided", Layouts::formDivided, 480, 204);
+    layouts(all, "form-divided", Layouts::formDivided, 480, 236);
     layouts(all, "dividers", Layouts::dividers, 280, 140);
     layouts(all, "navigation", Layouts::navigation, 440, 220); // wide, for the tile's crop
     layouts(all, "navigation-typed", Layouts::typedNavigation, 260, 220);
@@ -401,11 +401,11 @@ class DocsExamplesTest {
     editors(all, "markdown-tasks", Editors::markdownTasks, 400, 132);
     editors(all, "markdown-alerts", Editors::markdownAlerts, 520, 446);
     editors(all, "markdown-blocks", Editors::markdownBlocks, 520, 238);
-    editors(all, "chat", Editors::chat, 580, 416);
-    editors(all, "chat-tool-group", Editors::chatToolGroup, 580, 396);
-    editors(all, "chat-context", Editors::chatContext, 580, 530);
+    editors(all, "chat", Editors::chat, 580, 436);
+    editors(all, "chat-tool-group", Editors::chatToolGroup, 580, 412);
+    editors(all, "chat-context", Editors::chatContext, 580, 554);
     editors(all, "chat-transcript", Editors::chatTranscript, 680, 340);
-    editors(all, "chat-composer", Editors::chatComposer, 580, 132);
+    editors(all, "chat-composer", Editors::chatComposer, 580, 136);
     editors(all, "image", Editors::image, 240, 180);
     concepts(all, "layout", Concepts::layout, 480, 200);
     all.put(

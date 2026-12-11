@@ -5,7 +5,7 @@ description: Primary, secondary, ghost, icon, busy, toggle, split, and menu butt
 
 `Button` provides clickable actions in three visual styles:
 - `PRIMARY` — Main action of a view (filled with accent color; use at most one per view).
-- `SECONDARY` — Standard action (raised surface with border).
+- `SECONDARY` — Standard action. A light upper edge and a shadow give the button depth.
 - `GHOST` — Subtle action for toolbars (shows background only while hovered or pressed).
 
 Additional forms include `Button.icon` (square icon-only button), `Button.toggle` (stays pressed/on), `Button.split` (main action plus dropdown menu), and `Button.menu` (opens a menu). Pass `Button.options()` to configure icons, busy/disabled states, tones, sizes, and shortcut tooltips. Passing a `null` handler disables the button (unless it is `BUSY`).
@@ -44,7 +44,7 @@ Here `state.running` and `state.pinned` are booleans, `state.runs` is a counter,
 | `progress(fraction)` | While `BUSY`, shows a ring that fills from `0.0` to `1.0` instead of the spinner (for example, during a download) |
 | `busyText(text)` | Text shown beside the spinner while `BUSY` (e.g., `"Saving…"`). Keeps the button width stable across ready/busy states |
 | `tone(tone)` | `NEUTRAL` (default); `DANGER` for destructive actions (`PRIMARY` filled red, `SECONDARY` red text and border, `GHOST` red text and icon); `SUCCESS`, `WARNING`, or `ACCENT` color only the icon of a `SECONDARY` or `GHOST` button, such as a green check for Apply, and leave its text and the rest neutral. A `PRIMARY` button with one of these three looks as `NEUTRAL` |
-| `size(Size.SMALL)`, `size(Size.LARGE)` | Height `20` or `32` instead of default `24` (`SMALL` for compact rows, `LARGE` for empty-state calls to action) |
+| `size(Size.SMALL)`, `size(Size.LARGE)` | Use `SMALL` (20 px) for compact rows and `LARGE` (32 px) for empty states. Regular buttons are 28 px high, or 24 px in compact themes. |
 | `shortcut(modifiers, key)` | Displays keyboard shortcut keycaps in the tooltip (e.g., `shortcut(Key.CONTROL \| Key.SHIFT, "C")`). Display-only — bind the actual shortcut in your `onKey` handler |
 | `confirm(confirm)`, `confirm(confirm, text)` | Two-step inline confirmation backed by a `Button.Confirm` in your state: the first press arms the button in `Tone.DANGER` with `text` (or `Texts.confirm()`, `"Confirm?"` by default) and updates its label to `Texts.confirmLabel(label)`; a second press within `Theme.Motion.confirm()` seconds runs the handler. Escape, Tab, pressing outside, the timeout, or leaving the view disarms it; the Escape that disarms it does not also close a dialog, drawer or popover around it. A text button keeps the width of the wider text; a `Button.icon` keeps its size and shows the text in a tooltip panel. In a toolbar's overflow menu, the first pick arms the entry in place with the confirmation text (keeping the menu open and the entry highlighted) and a second pick runs it; Escape, closing the menu, moving the highlight to another item, or the timeout disarms it |
 | `opens(side, align)` | Preferred side and alignment for a `Button.menu` or `Button.split` dropdown (e.g., `opens(Side.TOP, Style.Align.END)`). Overrides `Menu.State.opens(side)` and falls back to the opposite side when there is not enough room; defaults to the state's side (`Side.BOTTOM`) and `Style.Align.START` |

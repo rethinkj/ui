@@ -1,16 +1,16 @@
 el 0,0 960x640
   el window=drag 0,0 960x32
-    el 0,0 758x32
+    el 0,0 754x32
       el 8,8 16x16
         el 8,8 16x16
           el 9,9 14x14
             text "\u{E4D7}" 11,11 10x10
       text "Manual" 32,8 45x16
-    el 758,16 24x0
-    el 782,0 40x32
-      el 782,4 24x24
-        el role=button label="Dark theme" 782,4 24x24 checked
-          text label="weather_moon" "\u{EE44}" 786,8 16x16
+    el 754,16 24x0
+    el 778,0 44x32
+      el 778,2 28x28
+        el role=button label="Dark theme" 778,2 28x28 checked
+          text label="weather_moon" "\u{EE44}" 784,8 16x16
       el 806,16 16x0
     el role=button label="Minimize" window=minimize 822,0 46x32
       text label="subtract" "\u{EBCE}" 839,10 12x12
@@ -22,56 +22,56 @@ el 0,0 960x640
     el 8,32 240x600
       el 9,33 238x598
         el 13,37 230x590
-          el #documents role=listbox label="Documents" 13,37 230x56
-            el #item-0 role=option label="Manual" 13,37 230x28 selected pos=1/2
-              el 13,39 230x24
-                el 15,43 2x16
-                text label="document" "\u{E4D7}" 21,43 16x16
-                text "Manual" 41,43 194x16
-            el #item-1 role=option label="Changelog" 13,65 230x28 pos=2/2
-              el 13,67 230x24
-                el 15,71 2x16
-                text label="history" "\u{E705}" 21,71 16x16
-                text "Changelog" 41,71 194x16
-          el role=separator 13,97 230x1
-          text "On this page" 21,104 214x16
-          el #outline role=listbox label="On this page" 13,124 230x503 focused
-            el #item-0 role=option label="Writing documents" 13,124 230x28 pos=1/9
-              el 13,126 230x24
-                el 15,130 2x16
-                text "Writing documents" 21,130 214x15
-            el #item-1 role=option label="Text" 13,152 230x28 pos=2/9
-              el 13,154 230x24
-                el 15,158 2x16
-                text "Text" 21,158 214x15
-            el #item-2 role=option label="Links" 13,180 230x28 pos=3/9
-              el 13,182 230x24
-                el 15,186 2x16
-                text "Links" 37,186 198x15
-            el #item-3 role=option label="Lists" 13,208 230x28 pos=4/9
-              el 13,210 230x24
-                el 15,214 2x16
-                text "Lists" 21,214 214x15
-            el #item-4 role=option label="A checklist" 13,236 230x28 pos=5/9
-              el 13,238 230x24
-                el 15,242 2x16
-                text "A checklist" 37,242 198x15
-            el #item-5 role=option label="Quotes" 13,264 230x28 pos=6/9
-              el 13,266 230x24
-                el 15,270 2x16
-                text "Quotes" 21,270 214x15
-            el #item-6 role=option label="Code blocks" 13,292 230x28 pos=7/9
-              el 13,294 230x24
-                el 15,298 2x16
-                text "Code blocks" 21,298 214x15
-            el #item-7 role=option label="Tables" 13,320 230x28 pos=8/9
-              el 13,322 230x24
-                el 15,326 2x16
-                text "Tables" 21,326 214x15
-            el #item-8 role=option label="Images" 13,348 230x28 selected pos=9/9
-              el 13,350 230x24
-                el 15,354 2x16
-                text "Images" 21,354 214x15
+          el #documents role=listbox label="Documents" 13,37 230x64
+            el #item-0 role=option label="Manual" 13,37 230x32 selected pos=1/2
+              el 13,39 230x28
+                el 15,46 2x14
+                text label="document" "\u{E4D7}" 25,45 16x16
+                text "Manual" 49,45 186x16
+            el #item-1 role=option label="Changelog" 13,69 230x32 pos=2/2
+              el 13,71 230x28
+                el 15,78 2x14
+                text label="history" "\u{E705}" 25,77 16x16
+                text "Changelog" 49,77 186x16
+          el role=separator 13,105 230x1
+          text "On this page" 21,112 214x16
+          el #outline role=listbox label="On this page" 13,132 230x495 focused
+            el #item-0 role=option label="Writing documents" 13,132 230x32 pos=1/9
+              el 13,134 230x28
+                el 15,141 2x14
+                text "Writing documents" 25,140 210x15
+            el #item-1 role=option label="Text" 13,164 230x32 pos=2/9
+              el 13,166 230x28
+                el 15,173 2x14
+                text "Text" 25,172 210x15
+            el #item-2 role=option label="Links" 13,196 230x32 pos=3/9
+              el 13,198 230x28
+                el 15,205 2x14
+                text "Links" 41,204 194x15
+            el #item-3 role=option label="Lists" 13,228 230x32 pos=4/9
+              el 13,230 230x28
+                el 15,237 2x14
+                text "Lists" 25,236 210x15
+            el #item-4 role=option label="A checklist" 13,260 230x32 pos=5/9
+              el 13,262 230x28
+                el 15,269 2x14
+                text "A checklist" 41,268 194x15
+            el #item-5 role=option label="Quotes" 13,292 230x32 pos=6/9
+              el 13,294 230x28
+                el 15,301 2x14
+                text "Quotes" 25,300 210x15
+            el #item-6 role=option label="Code blocks" 13,324 230x32 pos=7/9
+              el 13,326 230x28
+                el 15,333 2x14
+                text "Code blocks" 25,332 210x15
+            el #item-7 role=option label="Tables" 13,356 230x32 pos=8/9
+              el 13,358 230x28
+                el 15,365 2x14
+                text "Tables" 25,364 210x15
+            el #item-8 role=option label="Images" 13,388 230x32 selected pos=9/9
+              el 13,390 230x28
+                el 15,397 2x14
+                text "Images" 25,396 210x15
     el 256,32 696x600
       el #doc-0 role=document 257,33 694x598 rows 28-38/39 scroll 0,1646 thumb-y 943,449.64 6x150.64
         el 281,-261 646x29 pos=29/39

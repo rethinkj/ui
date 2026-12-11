@@ -10,6 +10,7 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Style;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -148,13 +149,14 @@ public final class Slider {
         .fill(enabled ? theme.accent().color() : theme.border().divider())
         .motion(theme.motion().move());
     done.style().width = Len.percent(share);
-    int fill = theme.surface().raised();
+    int fill = enabled ? theme.text().onAccent() : theme.surface().raised();
     El thumb = el().size(knob, knob)
         .radius(knob / 2)
         .fill(fill)
         .border(
             theme.size().stroke(),
-            enabled ? theme.border().strong() : theme.border().divider())
+            enabled ? theme.accent().color() : theme.border().divider())
+        .shadow(enabled ? theme.elevation().controlHover() : List.of())
         .motion(theme.motion().move());
     Style place = thumb.style();
     place.position = Style.Position.ABSOLUTE;

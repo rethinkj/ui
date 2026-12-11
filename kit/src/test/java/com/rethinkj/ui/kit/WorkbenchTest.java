@@ -35,7 +35,7 @@ class WorkbenchTest {
   }
 
   private App<Workbench> start() throws IOException {
-    App<Workbench> app = Workbench.frame(Theme.DARK).app(Workbench::frameView);
+    App<Workbench> app = Workbench.frame(Theme.COMPACT_DARK).app(Workbench::frameView);
     run(app, "frame");
     return app;
   }
@@ -99,7 +99,7 @@ class WorkbenchTest {
   @ParameterizedTest
   @ValueSource(strings = {"dark", "light"})
   void looksAsStored(String name) throws IOException {
-    Workbench w = Workbench.frame(name.equals("dark") ? Theme.DARK : Theme.LIGHT);
+    Workbench w = Workbench.frame(name.equals("dark") ? Theme.COMPACT_DARK : Theme.COMPACT_LIGHT);
     assertEquals(1, Workbench.assertLooksAsStored("frame", name, w.app(Workbench::frameView)));
   }
 }

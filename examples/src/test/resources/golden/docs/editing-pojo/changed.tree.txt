@@ -1,24 +1,24 @@
 el 0,0 360x160
-  el 12,12 186x56
-    el 12,12 186x24
-      el 12,12 62x24
-        text "Fetch size" 12,16 62x16
-      el 82,12 116x24
-        el 82,12 100x24
-          text role=spinbutton label="Fetch size" "110" 82,12 100x24 focused caret 3
-          el 138,14 42x20
-            el role=button label="Decrease" 138,14 20x20
-              text label="subtract" "\u{EBCF}" 140,16 16x16
-            el role=button label="Increase" 160,14 20x20
-              text label="add" "\u{F108}" 162,16 16x16
-    el 12,44 186x24
-      el 12,44 62x24
-        text "Commit" 12,48 47x16
-      el 82,44 116x24
-        el role=switch label="Auto-commit" 78,42 124x20 checked
-          el 82,44 28x16
-            el 96,46 12x12
-          text "Auto-commit" 118,44 80x16
-  el 12,76 62x24
-    el role=button label="Apply" 12,76 62x24
-      text "Apply" 25,80 36x16
+  el 12,12 190x64
+    el 12,12 190x28
+      el 12,12 62x28
+        text "Fetch size" 12,18 62x16
+      el 82,12 120x28
+        el 82,12 100x28
+          text role=spinbutton label="Fetch size" "110" 82,12 100x28 focused caret 3
+          el 138,14 42x24
+            el role=button label="Decrease" 138,16 20x20
+              text label="subtract" "\u{EBCF}" 140,18 16x16
+            el role=button label="Increase" 160,16 20x20
+              text label="add" "\u{F108}" 162,18 16x16
+    el 12,48 190x28
+      el 12,48 62x28
+        text "Commit" 12,54 47x16
+      el 82,48 120x28
+        el role=switch label="Auto-commit" 78,46 128x22 checked
+          el 82,48 32x18
+            el 98,50 14x14
+          text "Auto-commit" 122,49 80x16
+  el 12,84 62x28
+    el role=button label="Apply" 12,84 62x28
+      text "Apply" 25,90 36x16

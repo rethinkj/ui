@@ -1,132 +1,132 @@
 el 0,0 580x298
-  text #orders role=textbox label="Orders" "public class Orders {\n  /**\n   * Finds paid orders in a date range, newest first.\n   * Uses the {@co" … "d) {\n    return count(customerId);\n  }\n}" length 800 12,12 556x274 lines 1-15/25 underline 103-119 scroll 0,-29 thumb-x 15,277 456.77x6 thumb-y 559,15 6x168.02
+  text #orders role=textbox label="Orders" "public class Orders {\n  /**\n   * Finds paid orders in a date range, newest first.\n   * Uses the {@co" … "d) {\n    return count(customerId);\n  }\n}" length 800 12,12 556x274 lines 1-14/25 underline 103-119 scroll 0,-33 thumb-x 15,277 456.77x6 thumb-y 559,15 6x166.45
     el #rail 13,13 64x272
     el #gutter 13,17 63x256
-      el #line-0 13,46 63x16
-        el 19,54 12x0
-        text "1" 35,46 15x16
-        el 54,54 2x0
-        el #fold-line-0 role=button label="Fold" 60,48 12x12
-          text label="chevron_down" "\u{F2A1}" 60,48 12x12
-      el #line-1 13,62 63x16
-        el 19,70 12x0
-        text "2" 35,62 15x16
-        el 54,70 2x0
-        el #doc-line-1 role=button label="Render doc comment" 60,64 12x12
-          text label="eye" "\u{E5F0}" 60,64 12x12
-      el #line-2 13,78 63x16
-        el 19,86 12x0
-        text "3" 35,78 15x16
-        el 54,86 2x0
-        el 60,86 12x0
-      el #line-3 13,94 63x16
-        el 19,102 12x0
-        text "4" 35,94 15x16
-        el 54,102 2x0
-        el 60,102 12x0
-      el #line-4 13,110 63x16
-        el 19,118 12x0
-        text "5" 35,110 15x16
-        el 54,118 2x0
-        el 60,118 12x0
-      el #line-5 13,126 63x16
-        el 19,134 12x0
-        text "6" 35,126 15x16
-        el 54,134 2x0
-        el 60,134 12x0
-      el #line-6 13,142 63x16
-        el 19,150 12x0
-        text "7" 35,142 15x16
-        el 54,150 2x0
-        el 60,150 12x0
-      el #line-7 13,158 63x16
-        el 19,166 12x0
-        text "8" 35,158 15x16
-        el 54,166 2x0
-        el 60,166 12x0
-      el #line-8 13,174 63x16
-        el 19,182 12x0
-        text "9" 35,174 15x16
-        el 54,182 2x0
-        el 60,182 12x0
-      el #line-9 13,190 63x16
-        el 19,198 12x0
-        text "10" 35,190 15x16
-        el 54,198 2x0
-        el 60,198 12x0
-      el #line-10 13,206 63x16
-        el 19,214 12x0
-        text "11" 35,206 15x16
-        el 54,214 2x0
-        el #fold-line-10 role=button label="Fold" 60,208 12x12
-          text label="chevron_down" "\u{F2A1}" 60,208 12x12
-      el #line-11 13,222 63x16
-        el 19,230 12x0
-        text "12" 35,222 15x16
-        el 54,230 2x0
-        el 60,230 12x0
-      el #line-12 13,238 63x16
-        el 19,246 12x0
-        text "13" 35,238 15x16
-        el 54,246 2x0
-        el 60,246 12x0
-      el #line-13 13,254 63x16
-        el 19,262 12x0
-        text "14" 35,254 15x16
-        el 54,262 2x0
-        el 60,262 12x0
-      el #line-14 13,270 63x16
-        el 19,278 12x0
-        text "15" 35,270 15x16
-        el 54,278 2x0
-        el 60,278 12x0
-      el #line-15 13,286 63x16
-        el 19,294 12x0
-        text "16" 35,286 15x16
-        el 54,294 2x0
-        el #doc-line-15 role=button label="Edit doc comment" 60,288 12x12
-          text label="edit" "\u{F032A}" 60,288 12x12
-    el #doc-15 85,286 474x73
-      el 100,288 451x17
-        text role=paragraph "Counts open orders for a customer." 100,288 451x17 readonly lines 1-1/1
-      el role=list 100,313 451x42
-        el role=group label="Params:" 100,313 451x17
-          el 100,313 49x17
-            text "Params:" 100,314 46x15
-          el 161,313 390x17
-            el role=listitem label="customerId" 161,313 390x17
-              el 161,313 80x17
-                text "customerId" 165,314 72x16
-              el 249,313 302x17
-                text role=paragraph "the customer identifier" 249,313 302x17 readonly lines 1-1/1
-        el role=group label="Returns:" 100,338 451x17
-          el 100,338 49x17
-            text "Returns:" 100,339 47x15
-          el 161,338 390x17
-            el role=listitem 161,338 390x17
-              el 161,338 390x17
-                text role=paragraph "number of open orders" 161,338 390x17 readonly lines 1-1/1
-overlay top end gap -32 on #orders role=textbox label="Orders" 12,12 556x274
-  el #find role=search label="Find" 166,14 392x30
-    el 166,14 392x30
-      el 169,17 386x24
-        el #toggle-replace role=button label="Toggle replace" 169,17 24x24
-          text label="chevron_right" "\u{F2AF}" 173,21 16x16
-        el 195,17 200x24
-          text #find-field role=textbox label="Find" "orders_placed_at" 195,17 200x24 focused caret 16
-          el 333,19 60x20
-            el #match-case role=button label="Match case" 333,19 20x20 checked=false
-              text label="text_case_title" "\u{ECEC}" 335,21 16x16
-            el #whole-word role=button label="Whole word" 353,19 20x20 checked=false
-              text label="text_whole_word" "\u{F03A4}" 355,21 16x16
-            el #regex role=button label="Regular expression" 373,19 20x20 checked=false
-              text label="text_period_asterisk" "\u{ED4A}" 375,21 16x16
-        text #count "1 of 1" 403,22 48x14
-        el #in-selection role=button label="Find in selection" 453,17 24x24 checked=false
-          text label="select_all_on" "\u{F04B9}" 457,21 16x16
-        el #previous role=button label="Previous match" 479,17 24x24
-          text label="arrow_up" "\u{F1B4}" 483,21 16x16
-        el #next role=button label="Next match" 505,17 24x24
-          text label="arrow_down" "\u{F147}" 509,21 16x16
-        el #close role=button label="Close" 531,17 24x24
-          text label="dismiss" "\u{F368}" 535,21 16x16
+      el #line-0 13,50 63x16
+        el 19,58 12x0
+        text "1" 35,50 15x16
+        el 54,58 2x0
+        el #fold-line-0 role=button label="Fold" 60,52 12x12
+          text label="chevron_down" "\u{F2A1}" 60,52 12x12
+      el #line-1 13,66 63x16
+        el 19,74 12x0
+        text "2" 35,66 15x16
+        el 54,74 2x0
+        el #doc-line-1 role=button label="Render doc comment" 60,68 12x12
+          text label="eye" "\u{E5F0}" 60,68 12x12
+      el #line-2 13,82 63x16
+        el 19,90 12x0
+        text "3" 35,82 15x16
+        el 54,90 2x0
+        el 60,90 12x0
+      el #line-3 13,98 63x16
+        el 19,106 12x0
+        text "4" 35,98 15x16
+        el 54,106 2x0
+        el 60,106 12x0
+      el #line-4 13,114 63x16
+        el 19,122 12x0
+        text "5" 35,114 15x16
+        el 54,122 2x0
+        el 60,122 12x0
+      el #line-5 13,130 63x16
+        el 19,138 12x0
+        text "6" 35,130 15x16
+        el 54,138 2x0
+        el 60,138 12x0
+      el #line-6 13,146 63x16
+        el 19,154 12x0
+        text "7" 35,146 15x16
+        el 54,154 2x0
+        el 60,154 12x0
+      el #line-7 13,162 63x16
+        el 19,170 12x0
+        text "8" 35,162 15x16
+        el 54,170 2x0
+        el 60,170 12x0
+      el #line-8 13,178 63x16
+        el 19,186 12x0
+        text "9" 35,178 15x16
+        el 54,186 2x0
+        el 60,186 12x0
+      el #line-9 13,194 63x16
+        el 19,202 12x0
+        text "10" 35,194 15x16
+        el 54,202 2x0
+        el 60,202 12x0
+      el #line-10 13,210 63x16
+        el 19,218 12x0
+        text "11" 35,210 15x16
+        el 54,218 2x0
+        el #fold-line-10 role=button label="Fold" 60,212 12x12
+          text label="chevron_down" "\u{F2A1}" 60,212 12x12
+      el #line-11 13,226 63x16
+        el 19,234 12x0
+        text "12" 35,226 15x16
+        el 54,234 2x0
+        el 60,234 12x0
+      el #line-12 13,242 63x16
+        el 19,250 12x0
+        text "13" 35,242 15x16
+        el 54,250 2x0
+        el 60,250 12x0
+      el #line-13 13,258 63x16
+        el 19,266 12x0
+        text "14" 35,258 15x16
+        el 54,266 2x0
+        el 60,266 12x0
+      el #line-14 13,274 63x16
+        el 19,282 12x0
+        text "15" 35,274 15x16
+        el 54,282 2x0
+        el 60,282 12x0
+      el #line-15 13,290 63x16
+        el 19,298 12x0
+        text "16" 35,290 15x16
+        el 54,298 2x0
+        el #doc-line-15 role=button label="Edit doc comment" 60,292 12x12
+          text label="edit" "\u{F032A}" 60,292 12x12
+    el #doc-15 85,290 474x73
+      el 100,292 451x17
+        text role=paragraph "Counts open orders for a customer." 100,292 451x17 readonly lines 1-1/1
+      el role=list 100,317 451x42
+        el role=group label="Params:" 100,317 451x17
+          el 100,317 49x17
+            text "Params:" 100,318 46x15
+          el 161,317 390x17
+            el role=listitem label="customerId" 161,317 390x17
+              el 161,317 80x17
+                text "customerId" 165,318 72x16
+              el 249,317 302x17
+                text role=paragraph "the customer identifier" 249,317 302x17 readonly lines 1-1/1
+        el role=group label="Returns:" 100,342 451x17
+          el 100,342 49x17
+            text "Returns:" 100,343 47x15
+          el 161,342 390x17
+            el role=listitem 161,342 390x17
+              el 161,342 390x17
+                text role=paragraph "number of open orders" 161,342 390x17 readonly lines 1-1/1
+overlay top end gap -36 on #orders role=textbox label="Orders" 12,12 556x274
+  el #find role=search label="Find" 138,14 420x34
+    el 138,14 420x34
+      el 141,17 414x28
+        el #toggle-replace role=button label="Toggle replace" 141,17 28x28
+          text label="chevron_right" "\u{F2AF}" 147,23 16x16
+        el 171,17 200x28
+          text #find-field role=textbox label="Find" "orders_placed_at" 171,17 200x28 focused caret 16
+          el 297,19 72x24
+            el #match-case role=button label="Match case" 297,19 24x24 checked=false
+              text label="text_case_title" "\u{ECEC}" 301,23 16x16
+            el #whole-word role=button label="Whole word" 321,19 24x24 checked=false
+              text label="text_whole_word" "\u{F03A4}" 325,23 16x16
+            el #regex role=button label="Regular expression" 345,19 24x24 checked=false
+              text label="text_period_asterisk" "\u{ED4A}" 349,23 16x16
+        text #count "1 of 1" 379,24 56x14
+        el #in-selection role=button label="Find in selection" 437,17 28x28 checked=false
+          text label="select_all_on" "\u{F04B9}" 443,23 16x16
+        el #previous role=button label="Previous match" 467,17 28x28
+          text label="arrow_up" "\u{F1B4}" 473,23 16x16
+        el #next role=button label="Next match" 497,17 28x28
+          text label="arrow_down" "\u{F147}" 503,23 16x16
+        el #close role=button label="Close" 527,17 28x28
+          text label="dismiss" "\u{F368}" 533,23 16x16

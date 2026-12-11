@@ -13,25 +13,25 @@ el 0,0 520x280
       text label="maximize" "\u{F533}" 445,10 12x12
     el role=button label="Close" window=close 474,0 46x32
       text label="dismiss" "\u{F367}" 491,10 12x12
-  el 8,32 504x211
-    el #first 8,32 160x211
-      el 8,32 160x211
+  el 8,32 504x207
+    el #first 8,32 160x207
+      el 8,32 160x207
         text "Schema" 25,49 126x16
-    el #rest 168,32 344x211
-      el #second 176,32 336x211
-        el 176,32 336x211
+    el #rest 168,32 344x207
+      el #second 176,32 336x207
+        el 176,32 336x207
           text "Query" 193,49 302x16
-      el #divider role=separator label="Resize" 168,32 8x211 value="first 160"
-        el 168,32 8x211
-          el 172,32 1x211
-  el role=status label="Status bar" 0,251 520x29
-    el 8,254 80x24
-      el label="localhost" 8,254 80x24 value="ok"
-        el 12,258 16x16
-          el 14,260 12x12
-            el 16,262 8x8
-        text "localhost" 32,259 52x15
-    el 90,266 351x0
-    el 443,254 69x24
-      el label="Ln 3, Col 9" 443,254 69x24
-        text "Ln 3, Col 9" 447,259 61x15
+      el #divider role=separator label="Resize" 168,32 8x207 value="first 160"
+        el 168,32 8x207
+          el 172,32 1x207
+  el role=status label="Status bar" 0,247 520x33
+    el 8,250 80x28
+      el label="localhost" 8,250 80x28 value="ok"
+        el 12,256 16x16
+          el 14,258 12x12
+            el 16,260 8x8
+        text "localhost" 32,257 52x15
+    el 90,264 351x0
+    el 443,250 69x28
+      el label="Ln 3, Col 9" 443,250 69x28
+        text "Ln 3, Col 9" 447,257 61x15

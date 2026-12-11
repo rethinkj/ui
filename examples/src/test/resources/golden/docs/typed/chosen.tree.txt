@@ -1,35 +1,35 @@
 el 0,0 360x420
-  el role=combobox label="Isolation" 12,12 200x24 expanded=false
-    text "Read committed" 21,16 162x16
-    text label="chevron_down" "\u{F2A2}" 187,16 16x16
-  el role=radiogroup label="Level" 8,42 132x60
-    el role=radio label="Read committed" 12,44 124x16 checked=false
-      el 12,44 16x16
-      text "Read committed" 36,44 99x16
-    el role=radio label="Repeatable read" 12,64 124x16 checked=false
-      el 12,64 16x16
-      text "Repeatable read" 36,64 100x16
-    el role=radio label="Serializable" 12,84 124x16 checked
-      el 12,84 16x16
-        el 17,89 6x6
-      text "Serializable" 36,84 70x16
-  el role=radiogroup label="Show" 12,108 351x24
-    el #choice-0 role=radio label="Read committed" 15,111 123x18 checked=false
-      text "Read committed" 27,112 99x16
-    el #choice-1 role=radio label="Repeatable read" 140,111 124x18 checked=false
-      text "Repeatable read" 152,112 100x16
-    el #choice-2 role=radio label="Serializable" 266,111 94x18 checked=false
-      text "Serializable" 278,112 70x16
-  el role=combobox label="Schema" 12,140 200x24 expanded=false focused
-    text "sales" 21,144 162x16
-    text label="chevron_down" "\u{F2A2}" 187,144 16x16
-  el role=combobox label="Owned schema" 12,172 200x24 expanded=false
-    text "" 21,176 162x16
-    text label="chevron_down" "\u{F2A2}" 187,176 16x16
-overlay bottom stretch gap 4 on role=combobox label="Schema" 12,140 200x24
-  el #choices 12,168 200x34 exiting
-    el #options role=listbox label="" 17,173 190x24 rows 0-0/1
-      el #option-0 role=option label="sales" 17,173 190x24 selected pos=1/1
-        el 17,173 190x24
-          el 25,185 16x0
-          text "sales" 49,177 150x16
+  el role=combobox label="Isolation" 12,12 200x28 expanded=false
+    text "Read committed" 21,18 162x16
+    text label="chevron_down" "\u{F2A2}" 187,18 16x16
+  el role=radiogroup label="Level" 8,46 132x60
+    el role=radio label="Read committed" 12,48 124x16 checked=false
+      el 12,48 16x16
+      text "Read committed" 36,48 99x16
+    el role=radio label="Repeatable read" 12,68 124x16 checked=false
+      el 12,68 16x16
+      text "Repeatable read" 36,68 100x16
+    el role=radio label="Serializable" 12,88 124x16 checked
+      el 12,88 16x16
+        el 17,93 6x6
+      text "Serializable" 36,88 70x16
+  el role=radiogroup label="Show" 12,112 351x28
+    el #choice-0 role=radio label="Read committed" 15,115 123x22 checked=false
+      text "Read committed" 27,118 99x16
+    el #choice-1 role=radio label="Repeatable read" 140,115 124x22 checked=false
+      text "Repeatable read" 152,118 100x16
+    el #choice-2 role=radio label="Serializable" 266,115 94x22 checked=false
+      text "Serializable" 278,118 70x16
+  el role=combobox label="Schema" 12,148 200x28 expanded=false focused
+    text "sales" 21,154 162x16
+    text label="chevron_down" "\u{F2A2}" 187,154 16x16
+  el role=combobox label="Owned schema" 12,184 200x28 expanded=false
+    text "" 21,190 162x16
+    text label="chevron_down" "\u{F2A2}" 187,190 16x16
+overlay bottom stretch gap 4 on role=combobox label="Schema" 12,148 200x28
+  el #choices 12,180 200x38 exiting
+    el #options role=listbox label="" 17,185 190x28 rows 0-0/1
+      el #option-0 role=option label="sales" 17,185 190x28 selected pos=1/1
+        el 17,185 190x28
+          el 25,199 16x0
+          text "sales" 49,191 150x16

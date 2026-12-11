@@ -1,30 +1,30 @@
 el 0,0 520x120
-  el 12,12 325x24
-    el role=button label="Run" 12,12 70x24
-      text label="play" "\u{E990}" 25,16 16x16
-      text "Run" 45,16 24x16
-    el role=button label="Cancel" 86,12 69x24
-      text "Cancel" 99,16 43x16
-    el role=button label="Format" 159,12 69x24 disabled
-      text "Format" 172,16 43x16
-    el role=button label="Refresh" 232,12 24x24
-      text label="arrow_clockwise" "\u{E0AA}" 236,16 16x16
-    el role=button label="Running" 260,12 77x24 busy
-      text "Running" 273,16 51x16
-      el role=progressbar label="Loading" 291,16 16x16
-        el 291,16 16x16
-        el 291,16 16x16
-        el 291,16 16x16
-        el 291,16 16x16
-        el 291,16 16x16
-  el 12,44 162x24
-    el role=button label="Pin" 12,44 65x24 checked=false
-      text label="pin" "\u{F600}" 25,48 16x16
-      text "Pin" 45,48 19x16
-    el #split 81,44 93x24
-      el #main role=button label="Run" 81,44 70x24
-        text label="play" "\u{E990}" 94,48 16x16
-        text "Run" 114,48 24x16
-      el 151,44 1x24
-      el #arrow role=button label="More Run" 152,44 22x24 expanded=false
-        text label="chevron_down" "\u{F2A2}" 155,48 16x16
+  el 12,12 329x28
+    el role=button label="Run" 12,12 70x28
+      text label="play" "\u{E990}" 25,18 16x16
+      text "Run" 45,18 24x16
+    el role=button label="Cancel" 86,12 69x28
+      text "Cancel" 99,18 43x16
+    el role=button label="Format" 159,12 69x28 disabled
+      text "Format" 172,18 43x16
+    el role=button label="Refresh" 232,12 28x28
+      text label="arrow_clockwise" "\u{E0AA}" 238,18 16x16
+    el role=button label="Running" 264,12 77x28 busy
+      text "Running" 277,18 51x16
+      el role=progressbar label="Loading" 295,18 16x16
+        el 295,18 16x16
+        el 295,18 16x16
+        el 295,18 16x16
+        el 295,18 16x16
+        el 295,18 16x16
+  el 12,48 166x28
+    el role=button label="Pin" 12,48 65x28 checked=false
+      text label="pin" "\u{F600}" 25,54 16x16
+      text "Pin" 45,54 19x16
+    el #split 81,48 97x28
+      el #main role=button label="Run" 81,48 70x28
+        text label="play" "\u{E990}" 94,54 16x16
+        text "Run" 114,54 24x16
+      el 151,48 1x28
+      el #arrow role=button label="More Run" 152,48 26x28 expanded=false
+        text label="chevron_down" "\u{F2A2}" 157,54 16x16

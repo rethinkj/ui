@@ -1,0 +1,1 @@
+- The dark and light themes now use 28-pixel controls, recessed fields, raised buttons, clearer headings and quieter data grid lines. Use `Theme.COMPACT_DARK` or `Theme.COMPACT_LIGHT` for 24-pixel controls. `Group.rows` places settings directly on a page with inset dividers.

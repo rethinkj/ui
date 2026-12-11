@@ -1,7 +1,7 @@
 el 0,0 560x300
   el 12,12 536x276
-    el #orders role=grid label="Orders" 13,13 534x245 focused
-      el #content 13,13 534x245
+    el #orders role=grid label="Orders" 13,13 534x241 focused
+      el #content 13,13 534x241
         el #header 13,13 534x25
           el #column-1 role=columnheader label="customer" 161,13 119x24 pos=2/4
             text label="text_case_title" "\u{ECEC}" 165,17 16x16
@@ -21,7 +21,7 @@ el 0,0 560x300
             text label="number_symbol" "\u{F57C}" 125,17 16x16
             text "id" 145,17 11x16
           el 160,13 1x24
-        el #rows 13,38 534x185 rows 0-10/1000 thumb-y 539,40 6x24
+        el #rows 13,38 534x181 rows 0-10/1000 thumb-y 539,40 6x24
           el #row-0 role=row 13,38 534x24 pos=1/1000
             el #cell-0-1 role=gridcell 161,38 119x23 pos=2/4
               text "Ada" 165,42 24x16
@@ -198,43 +198,43 @@ el 0,0 560x300
             el #cell-10-0 role=gridcell 51,278 109x23 pos=1/4
               text "1010" 127,282 29x16
             el 160,278 1x23
-        el #footer role=row 13,223 534x35
-          el #total-1 role=gridcell label="customer" 161,224 119x24 pos=2/4
-          el 280,224 1x24
-          el #total-2 role=gridcell label="amount" 281,224 139x24 pos=3/4
-            text "SUM" 319,229 28x15
-            text "249995.00" 351,228 65x16
-          el 420,224 1x24
-          el #total-3 role=gridcell label="status" 421,224 99x24 pos=4/4
-          el 520,224 1x24
-          el #footer-numbers 13,224 37x24
-          el 50,224 1x24
-          el #total-0 role=gridcell label="id" 51,224 109x24 pos=1/4
-            text "COUNT" 79,229 44x15
-            text "1000" 127,228 29x16
-          el 160,224 1x24
-    el role=status label="Status bar" 13,258 534x29
-      el 21,261 66x24
-        el label="1000 rows" 21,261 66x24
-          text "1000 rows" 25,266 58x15
-      el 89,273 90x0
-      el 181,261 358x24
-        el role=group label="Count" 181,261 53x24
-          el label="Count 3" 181,261 53x24
-            text "Count 3" 185,266 45x15
-        el role=separator 238,265 1x16
-        el role=group label="Sum" 243,261 76x24
-          el label="Sum 222.78" 243,261 76x24
-            text "Sum 222.78" 247,266 68x15
-        el role=separator 323,265 1x16
-        el role=group label="Avg" 328,261 64x24
-          el label="Avg 74.26" 328,261 64x24
-            text "Avg 74.26" 332,266 56x15
-        el role=separator 396,265 1x16
-        el role=group label="Min" 401,261 60x24
-          el label="Min 37.13" 401,261 60x24
-            text "Min 37.13" 405,266 52x15
-        el role=separator 465,265 1x16
-        el role=group label="Max" 470,261 69x24
-          el label="Max 111.39" 470,261 69x24
-            text "Max 111.39" 474,266 61x15
+        el #footer role=row 13,219 534x35
+          el #total-1 role=gridcell label="customer" 161,220 119x24 pos=2/4
+          el 280,220 1x24
+          el #total-2 role=gridcell label="amount" 281,220 139x24 pos=3/4
+            text "SUM" 319,225 28x15
+            text "249995.00" 351,224 65x16
+          el 420,220 1x24
+          el #total-3 role=gridcell label="status" 421,220 99x24 pos=4/4
+          el 520,220 1x24
+          el #footer-numbers 13,220 37x24
+          el 50,220 1x24
+          el #total-0 role=gridcell label="id" 51,220 109x24 pos=1/4
+            text "COUNT" 79,225 44x15
+            text "1000" 127,224 29x16
+          el 160,220 1x24
+    el role=status label="Status bar" 13,254 534x33
+      el 21,257 66x28
+        el label="1000 rows" 21,257 66x28
+          text "1000 rows" 25,264 58x15
+      el 89,271 90x0
+      el 181,257 358x28
+        el role=group label="Count" 181,257 53x28
+          el label="Count 3" 181,257 53x28
+            text "Count 3" 185,264 45x15
+        el role=separator 238,261 1x20
+        el role=group label="Sum" 243,257 76x28
+          el label="Sum 222.78" 243,257 76x28
+            text "Sum 222.78" 247,264 68x15
+        el role=separator 323,261 1x20
+        el role=group label="Avg" 328,257 64x28
+          el label="Avg 74.26" 328,257 64x28
+            text "Avg 74.26" 332,264 56x15
+        el role=separator 396,261 1x20
+        el role=group label="Min" 401,257 60x28
+          el label="Min 37.13" 401,257 60x28
+            text "Min 37.13" 405,264 52x15
+        el role=separator 465,261 1x20
+        el role=group label="Max" 470,257 69x28
+          el label="Max 111.39" 470,257 69x28
+            text "Max 111.39" 474,264 61x15

@@ -1,52 +1,52 @@
 el 0,0 520x420
   el 12,12 220x408
-    text #field role=textbox "Orders" 12,12 220x24
-    el 12,48 220x24
-      el #run role=button label="Run" 12,48 50x24
-        text "Run" 25,52 24x16
-      el #cancel role=button label="Cancel" 70,48 69x24
-        text "Cancel" 83,52 43x16
-      el #wrap role=checkbox label="Wrap" 143,46 65x28 checked
-        el 147,52 16x16
-          text "✓" 149,52 12x16
-        text "Wrap" 171,52 33x16
-    el #tabs 12,84 220x64
-      el #bar 13,85 218x33
-        el 13,85 218x33
-        el #tablist role=tablist 17,89 174x29
-          el #tab-0 role=tab label="orders" 17,89 74x29 selected
-            text "orders" 26,96 40x16
-            el 66,90 24x28
-              el #close-0 role=button label="Close orders" 70,96 16x16
-                text label="dismiss" "\u{F367}" 72,98 12x12
-            el #indicator 23,89 62x2
-          el #tab-1 role=tab label="customers" 93,89 98x29 modified
-            el 93,89 98x28
-            text "customers" 102,96 64x16
-            el 166,90 24x28
-              el #close-1 role=button label="Close customers" 170,96 16x16
-                el 175,101 6x6
-                text label="dismiss" "\u{F367}" 172,98 12x12
-      el #panel role=tabpanel label="orders" 13,118 218x29
-        text #tab-content "Rows" 13,118 218x29
-    el #card 12,160 220x134
-      el role=switch label="Autocommit" 15,163 214x36 checked
-        el 25,173 154x16
-          text "Autocommit" 25,173 154x16
-        el 191,173 28x16
-          el 205,175 12x12
-      el 13,201 218x1
-      el 15,204 214x46
-        el 25,210 166x34
-          text "Timeout" 25,210 166x16
-          text "Seconds" 25,228 166x16
-        text "30" 203,219 16x16
-      el 13,252 218x1
-      el role=button label="Driver" 15,255 214x36 value="PostgreSQL"
-        el 25,265 81x16
-          text "Driver" 25,265 81x16
-        text "PostgreSQL" 118,265 73x16
-        text label="chevron_right" "\u{F2AF}" 203,265 16x16
+    text #field role=textbox "Orders" 12,12 220x28
+    el 12,52 220x28
+      el #run role=button label="Run" 12,52 50x28
+        text "Run" 25,58 24x16
+      el #cancel role=button label="Cancel" 70,52 69x28
+        text "Cancel" 83,58 43x16
+      el #wrap role=checkbox label="Wrap" 143,50 65x32 checked
+        el 147,58 16x16
+          text "✓" 149,58 12x16
+        text "Wrap" 171,58 33x16
+    el #tabs 12,92 220x64
+      el #bar 13,93 218x37
+        el 13,93 218x37
+        el #tablist role=tablist 17,97 174x33
+          el #tab-0 role=tab label="orders" 17,97 74x33 selected
+            text "orders" 26,106 40x16
+            el 66,98 24x32
+              el #close-0 role=button label="Close orders" 70,106 16x16
+                text label="dismiss" "\u{F367}" 72,108 12x12
+            el #indicator 24,97 60x2
+          el #tab-1 role=tab label="customers" 93,97 98x33 modified
+            el 93,97 98x32
+            text "customers" 102,106 64x16
+            el 166,98 24x32
+              el #close-1 role=button label="Close customers" 170,106 16x16
+                el 175,111 6x6
+                text label="dismiss" "\u{F367}" 172,108 12x12
+      el #panel role=tabpanel label="orders" 13,130 218x25
+        text #tab-content "Rows" 13,130 218x25
+    el #card 12,168 220x145
+      el role=switch label="Autocommit" 15,171 214x40 checked
+        el 29,183 142x16
+          text "Autocommit" 29,183 142x16
+        el 183,182 32x18
+          el 199,184 14x14
+      el 29,213 186x1
+      el 15,216 214x49
+        el 29,224 158x33
+          text "Timeout" 29,224 158x16
+          text "Seconds" 29,242 158x15
+        text "30" 199,232 16x16
+      el 29,267 186x1
+      el role=button label="Driver" 15,270 214x40 value="PostgreSQL"
+        el 29,282 73x16
+          text "Driver" 29,282 73x16
+        text "PostgreSQL" 114,282 73x16
+        text label="chevron_right" "\u{F2AF}" 199,282 16x16
   el 248,12 260x408
     el #grid role=grid label="Orders" 248,12 260x170
       el #content 248,12 260x170
@@ -161,13 +161,13 @@ el 0,0 520x420
             el #cell-9-2 role=gridcell 418,253 69x23 pos=3/3
               text "63.50" 447,257 36x16
             el 487,253 1x23
-    el #menu role=menu 248,194 260x63
-      el #item-0 role=menuitem label="Open" 253,199 250x24
-        el 253,199 250x24
-          el 261,211 16x0
-          text "Open" 285,203 210x16
-      el 253,225 250x1
-      el #item-2 role=menuitem label="Copy name" 253,228 250x24
-        el 253,228 250x24
-          el 261,240 16x0
-          text "Copy name" 285,232 210x16
+    el #menu role=menu 248,194 260x71
+      el #item-0 role=menuitem label="Open" 253,199 250x28
+        el 253,199 250x28
+          el 261,213 16x0
+          text "Open" 285,205 210x16
+      el 253,229 250x1
+      el #item-2 role=menuitem label="Copy name" 253,232 250x28
+        el 253,232 250x28
+          el 261,246 16x0
+          text "Copy name" 285,238 210x16

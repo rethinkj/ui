@@ -44,6 +44,8 @@ frame
 snap find
 key Escape                    # closed, the last match selected in the editor
 frame
+wheel #fields 0 160           # scroll the page until the JSON editor is in view
+frame
 focus #json                   # the JSON editor, its minified document formatted
 key L control alt
 frame
