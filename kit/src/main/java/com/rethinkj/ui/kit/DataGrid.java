@@ -1956,7 +1956,7 @@ public final class DataGrid {
         if (target < 0) {
           target = neighbor(to, -step, key, place, count, rows);
         }
-        to[0] = target >= 0 ? target : Math.clamp(row + Math.min(step, 0), 0, rows - 1);
+        to[0] = target >= 0 ? target : Math.clamp((long) row + Math.min(step, 0), 0, rows - 1);
       } else if (gone) { // to the nearest of the rows kept that is left
         int nearest = -1;
         long best = Long.MAX_VALUE;
