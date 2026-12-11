@@ -1,0 +1,1 @@
+- `DataGrid` can fit column names and values before types, reserve space for row actions, show header distributions and highlight the current row and column. Link a `BarChart` selection to a grid row, preview the highlighted `CommandPalette` result, and show individual changes with `ValueDiff`.

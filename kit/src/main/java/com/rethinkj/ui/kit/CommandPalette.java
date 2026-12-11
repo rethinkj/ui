@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.FieldState;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
@@ -184,6 +186,7 @@ public final class CommandPalette {
     private FieldState field; // the field's, while scope tabs rewrite its prefix
     private final List<String> recent = new ArrayList<>();
     private Runnable onClose;
+    private boolean previewFits;
 
     public boolean isOpen() {
       return open;
@@ -381,6 +384,20 @@ public final class CommandPalette {
    * @param sources the kinds found after their prefixes
    */
   public static El palette(State state, List<FilterList.Entry> commands, List<Source> sources) {
+    return palette(state, commands, sources, null);
+  }
+
+  /**
+   * As {@link #palette(State, List, List)}, with a read-only pane beside the results when the
+   * window has room. The view builds it from the highlighted entry, also for a list step, never
+   * for an empty list or a text step. Return null for no preview. Use {@link Stage#preview} for
+   * effects that need to be undone on cancel.
+   */
+  public static El palette(
+      State state,
+      List<FilterList.Entry> commands,
+      List<Source> sources,
+      Function<FilterList.Entry, El> preview) {
     Theme theme = Theme.CURRENT.get();
     Texts texts = Texts.CURRENT.get();
     if (!state.open) {
@@ -449,16 +466,19 @@ public final class CommandPalette {
       }
       field.fieldState(state.field);
     }
+    boolean withPreview = preview != null && entries != null;
+    float side = withPreview ? theme.space().m() : 0;
+    float top = theme.size().paletteTop();
     El panel = Popup.frame(theme, col())
         .slide(0, theme.space().l())
         .key("palette")
         .role("dialog")
         .label(texts.commandPalette())
-        .w(theme.size().palette())
+        .w(theme.size().palette() + (withPreview ? theme.size().tooltip() : 0))
         .padding(theme.space().m())
         .gap(theme.space().s())
-        .atWindowEdge(Side.TOP, Style.Align.CENTER, theme.size().paletteTop())
-        .margin(0, 0, theme.space().m(), 0) // above the bottom of a short window
+        .atWindowEdge(Side.TOP, Style.Align.CENTER, withPreview ? top / 2 : top)
+        .margin(0, side, theme.space().m(), side) // above the bottom of a short window
         .onDismiss(state::close);
     if (!scoped.isEmpty()) {
       List<String> choices = new ArrayList<>(scopeCount);
@@ -477,11 +497,49 @@ public final class CommandPalette {
     if (entries != null) {
       FilterList.Shown shown = FilterList.shown(state.list, entries);
       // A press on an entry leaves the keys in the field, also for one that keeps it open.
-      panel.child(FilterList.list(
-              theme, state.list, shown, ROWS, theme.size().paletteRow(), texts.commands(), choose)
-          .keepFocus());
+      float height = theme.size().paletteRow();
+      El list = FilterList.list(theme, state.list, shown, ROWS, height, texts.commands(), choose)
+          .keepFocus();
+      if (preview != null && shown.choosable(state.list.highlight)) {
+        list = results(theme, state, list, shown, preview);
+      }
+      panel.child(list);
     }
     return panel;
+  }
+
+  /** Measure the same row with or without the pane, so the preview cannot resize its own space. */
+  private static El results(
+      Theme theme,
+      State state,
+      El list,
+      FilterList.Shown shown,
+      Function<FilterList.Entry, El> preview) {
+    float height = theme.size().paletteRow();
+    int minimum = 4;
+    El results = row()
+        .gap(theme.space().m())
+        .h(Math.clamp(shown.count(), minimum, ROWS) * height)
+        .minSize(0, height)
+        .onResize(
+            (w, h) -> state.previewFits = w >= theme.size().palette() && h >= minimum * height)
+        .child(list.grow(1).basis(0).hFull());
+    if (state.previewFits) {
+      El content = preview.apply(shown.entry(state.list.highlight));
+      if (content != null) {
+        results.child(col()
+            .key("preview")
+            .grow(1)
+            .basis(0)
+            .minSize(0, 0)
+            .clip()
+            .keepFocus()
+            .border(0, 0, 0, theme.size().stroke(), theme.border().divider())
+            .padding(theme.space().m())
+            .child(content.inert()));
+      }
+    }
+    return results;
   }
 
   /** The sources that carry a scope tab, in their order, or an empty list if none do. */

@@ -70,6 +70,45 @@ class GridFitTest {
   }
 
   @Test
+  void adaptiveHeadersSpendOnlySpareRoomOnTypesAndKeepOneTabStop() throws IOException {
+    Fit fit = new Fit();
+    Orders orders = fitted(Orders.typed(T, 3), fit);
+    orders.more = orders.more.andThen(o -> o.adaptiveHeaders()
+        .filters(List.of(new DataGrid.Filter(1, new DataGrid.Filter.NullCheck(false))), f -> {}))
+        ::apply;
+    App<Orders> app = new App<>(
+            orders,
+            state -> El.col()
+                .wFull()
+                .hFull()
+                .child(state.grid().key("orders").grow(1))
+                .child(El.el().key("after").h(20).focusable()))
+        .provide(Theme.CURRENT, state -> T);
+    orders.app = app;
+    Script.run("size 382 210\nframe\nkey Tab\nframe", app, out);
+    assertEquals("orders", app.focused().key());
+    assertTrue(find(app, "content").width() <= find(app, "orders").width(), app.tree()::dump);
+    assertEquals(0, shortened(app, 2));
+    assertFalse(find(app, "column-1").dump().contains("\"integer\""));
+    assertTrue(find(app, "column-1").dump().contains("#filter-1"));
+    assertTrue(find(app, "column-0").dump().contains("sort=ascending"));
+    Script.run("key ArrowRight\nframe\nkey ArrowUp alt\nframe", app, out);
+    assertTrue(
+        app.tree().dump().contains("role=dialog label=\"customer_id integer\""), app.tree()::dump);
+    Script.run("key Escape\nframe\nkey Tab\nframe", app, out);
+    assertEquals("after", app.focused().key());
+    Script.run("move #column-1\nframe\nadvance 1\nframe", app, out);
+    assertTrue(app.tree().dump().contains("role=tooltip label=\"customer_id integer\""));
+    float compact = orders.widths[1];
+    Script.run("size 800 210\nframe", app, out);
+    assertEquals(compact, orders.widths[1], "resizing the window does not refit");
+    app.post(fit::reset);
+    Script.run("await\nframe", app, out);
+    assertTrue(orders.widths[1] > compact);
+    assertTrue(find(app, "column-1").dump().contains("\"integer\""));
+  }
+
+  @Test
   void everyColumnIsFittedOnceInTheFrameThatBuiltItsRows() throws IOException {
     Fit fit = new Fit();
     Orders orders = fitted(new Orders(T, 1_000_000), fit);

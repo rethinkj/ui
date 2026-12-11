@@ -1,0 +1,30 @@
+el 0,0 360x178
+  el 12,12 336x142
+    el 29,29 302x18
+      text "Status" 29,30 94x16
+      el role=group label="Changed from shipped to delivered" 123,29 148x18
+        el label="shipped" 123,29 58x18
+          text "shipped" 129,31 46x15
+        text label="arrow_right" "\u{E0EB}" 185,30 16x16
+        el label="delivered" 205,29 66x18
+          text "delivered" 211,31 54x15
+    el 29,59 302x18
+      text "Reference" 29,60 94x16
+      el role=group label="Inserted: Parcel 481" 123,59 86x18
+        el label="Parcel 481" 123,59 86x18
+          text label="add" "\u{F107}" 129,62 12x12
+          text "Parcel 481" 143,61 60x15
+    el 29,89 302x18
+      text "Note" 29,90 94x16
+      el role=group label="Removed: Leave at reception" 123,89 132x18
+        el label="Leave at reception" 123,89 132x18
+          text label="subtract" "\u{EBCE}" 129,92 12x12
+          text "Leave at reception" 143,91 106x15
+    el 29,119 302x18
+      text "Comment" 29,120 94x16
+      el role=group label="Changed from NULL to empty" 123,119 116x18
+        el label="NULL" 123,119 44x18
+          text "NULL" 129,121 32x15
+        text label="arrow_right" "\u{E0EB}" 171,120 16x16
+        el label="empty" 191,119 48x18
+          text "empty" 197,121 36x15

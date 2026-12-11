@@ -39,6 +39,12 @@ Pass `options().fitColumns(fit)` (storing a `DataGrid.Fit` in your state alongsi
 
 <Shot src="kit/grid-fit-{theme}-2x-fitted" alt="A grid whose columns are as wide as their headers with types and their values" />
 
+## Adaptive headers
+
+With `options().adaptiveHeaders()`, a type shows only when it fits in full beside the column name, icon, sort mark and active filter. Hover the header to read a hidden type. With a selection, press **Alt+Up** for the current column's name and type, then **Escape** to return to the grid. The headers add no Tab stops. The full name and type also appear together in the header's tree label.
+
+Fitting first measures names and loaded values, including reserved action space. The grid spends the remaining width on whole types in display order. A single-column fit accounts for the widths of all other columns. Resizing the window leaves the app's widths alone. Use **Fit all columns** to fit again. See the [compact orders example](/docs/components/data-grid#compact-orders).
+
 ## Reordering, hiding, and choosing columns
 
 Store a `DataGrid.Layout` (initialized with all column titles) in your state and pass `options().columns(layout)` to enable:

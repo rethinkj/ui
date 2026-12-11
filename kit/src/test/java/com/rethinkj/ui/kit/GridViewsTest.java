@@ -8,9 +8,11 @@ import static com.rethinkj.ui.kit.Workbench.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
+import com.rethinkj.ui.Clipboard;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
@@ -191,6 +193,108 @@ class GridViewsTest {
         key C control
         frame""");
     assertEquals("billing\tACTIVE\t82 %\ttrue", app.clipboard().read());
+  }
+
+  @Test
+  void reservedActionsKeepNumbersInPlaceAndSeparateTheButtonFromTheEditor() throws IOException {
+    Clipboard clipboard = Clipboard.inMemory();
+    Selection selection = new Selection(Mode.CELLS);
+    List<Integer> pressed = new ArrayList<>();
+    var fit = new DataGrid.Fit();
+    float[] width = {40};
+    var app = new App<>(selection, state -> {
+          var column = new Column("id", width[0], Align.RIGHT, true, row -> "1234567" + row)
+              .actions(
+                  T.size().controlSmall(),
+                  row -> row == 2
+                      ? null
+                      : Button.icon(
+                              Button.Variant.GHOST,
+                              Symbol.COPY,
+                              "Copy ID",
+                              () -> pressed.add(row),
+                              Button.options().size(Button.Size.SMALL))
+                          .key("copy-" + row))
+              .editable();
+          return dataGrid(
+                  List.of(column),
+                  3,
+                  DataGrid.options()
+                      .select(state)
+                      .copy(clipboard)
+                      .fitColumns(fit)
+                      .onResize((index, size) -> width[index] = size)
+                      .onCommit((row, index, value) -> null))
+              .wFull()
+              .hFull()
+              .key("grid");
+        })
+        .provide(Theme.CURRENT, state -> T);
+    run(app, "frame");
+    El text = find(app, "cell-0-0").children().getFirst();
+    assertFalse(text.text().shortened());
+    float end = text.x() + text.width();
+    assertTrue(end < find(app, "actions").x(), "the fitted value ends before its button");
+    run(app, "move #copy-0\nframe\nadvance 1\nframe");
+    assertEquals(List.of("Copy ID"), tooltips(app.tree().dump()));
+    text = find(app, "cell-0-0").children().getFirst();
+    assertEquals(end, text.x() + text.width());
+    El plain = find(app, "cell-2-0").children().getFirst();
+    assertEquals(end, plain.x() + plain.width());
+    run(app, "press #copy-0 clicks 2\nframe\ndown #copy-0\nmove #cell-2-0\nup #cell-2-0\nframe");
+    assertEquals(List.of(0), pressed);
+    assertTrue(selection.ranges().isEmpty());
+    assertFalse(selection.isEditing());
+    run(app, "move 0,0\nfocus #copy-1\nframe");
+    assertEquals(1f, findIn(find(app, "cell-1-0"), "actions").opacity());
+    run(app, "press #cell-0-0\nkey C control\nframe");
+    assertEquals("12345670", clipboard.read());
+    run(app, "press #cell-0-0 clicks 2\nframe");
+    assertTrue(selection.isEditing());
+    assertTrue(app.tree().dump().contains("role=textbox label=\"Edit id\" \"12345670\""));
+    run(app, "key Escape\nframe");
+    app.post(() -> width[0] = T.grid().minColumn());
+    run(app, "await\nframe");
+    assertEquals(find(app, "column-0").width(), find(app, "cell-0-0").width());
+    assertNull(find(app, "actions"));
+  }
+
+  @Test
+  void distributionsAndCrosshairFollowTheColumnWithoutReadingUnbuiltRows() throws IOException {
+    Orders orders = Orders.typed(T, 3);
+    var layout = new DataGrid.Layout(List.of("id", "customer_id", "customer"));
+    layout.moveBefore(1, 0);
+    List<Integer> reads = new ArrayList<>();
+    orders.more = o -> o.columns(layout)
+        .highlightCrosshair()
+        .distribution(1, 1, 3, 0, 2)
+        .fill(
+            1,
+            GridFill.bars(
+                row -> {
+                  reads.add(row);
+                  return row + 1;
+                },
+                0,
+                10))
+        .loading(row -> row != 1, (first, last) -> {})
+        .copy(orders.app.clipboard());
+    var app = orders.app();
+    run(app, "frame\npress #cell-2-0\nkey C control\nframe");
+    assertEquals("839", app.clipboard().read());
+    assertFalse(reads.isEmpty());
+    assertTrue(reads.stream().allMatch(row -> row != 1 && row < 20), reads::toString);
+    El bins = findIn(find(app, "column-0"), "distribution");
+    assertEquals(4, bins.children().size());
+    assertEquals(0, bins.children().get(2).height());
+    assertTrue(bins.children().get(0).height() < bins.children().get(1).height());
+    assertTrue(findIn(find(app, "cell-2-0"), "bar").width() > 0);
+    assertEquals(T.grid().selected(), find(app, "cell-2-0").fill());
+    assertTrue(find(app, "cell-3-0").fill() != 0 && find(app, "cell-2-1").fill() != 0);
+    assertEquals(0, find(app, "cell-3-1").fill());
+    run(app, "key ArrowRight\nframe");
+    assertEquals(0, find(app, "cell-3-0").fill());
+    assertTrue(find(app, "cell-3-1").fill() != 0);
   }
 
   @Test

@@ -1,0 +1,24 @@
+el 0,0 740x284
+overlay edge top center gap 36 on 0,0 740x284
+  el #palette role=dialog label="Command palette" 8,36 724x166
+    el 17,45 706x32
+      text #query-1 role=textbox label="Command" placeholder="Type a command" "" 17,45 706x32 focused caret 0
+      text label="search" "\u{EA7C}" 25,53 16x16
+    el 17,81 706x112
+      el #options role=listbox label="Commands" 17,81 341x112 rows 0-1/2
+        el #option-0 role=option label="orders" 17,81 341x28 pos=1/2
+          el 17,81 341x28
+            el 25,87 16x16
+              text label="table" "\u{EBF4}" 25,87 16x16
+            text "orders" 49,87 301x16
+        el #option-1 role=option label="customers" 17,109 341x28 selected pos=2/2
+          el 17,109 341x28
+            el 25,115 16x16
+              text label="table" "\u{EBF4}" 25,115 16x16
+            text "customers" 49,115 301x16
+      el #preview 366,81 357x112
+        el 375,89 340x76
+          text "customers" 375,89 340x16
+          text "SELECT id, name, email" 375,109 340x16
+          text "FROM customers" 375,129 340x16
+          text "LIMIT 50" 375,149 340x16

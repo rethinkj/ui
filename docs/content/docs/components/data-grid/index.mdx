@@ -34,7 +34,7 @@ Javadoc: [`DataGrid`](/api/com/rethinkj/ui/kit/DataGrid.html), [`DataGrid.Column
 | Secondary text in cell | `.detail(row -> text)` (see [Details](#details)) |
 | Tooltip of a cell | `.cellTooltip(row -> text)` (see [Tooltips](#tooltips)) |
 | Custom cell view | `.view(row -> el)` (see [Custom cell views](#custom-cell-views)) |
-| Row actions on hover/select | `.actions(row -> el)` (see [Custom cell views](#custom-cell-views)) |
+| Row actions on hover/select | `.actions(row -> el)` or `.actions(width, row -> el)` (see [Custom cell views](#custom-cell-views)) |
 | Sorting | `.sortable(boolean)` |
 | Inline editing | `.editable()`, `.editable(rows)`, `.nullable()`, `.choices(list)`, `.editor(...)` (see [Editing](/docs/components/data-grid/editing)) |
 
@@ -51,7 +51,7 @@ Line breaks and tabs inside cells display as `⏎` and `⇥`. Overflowing text, 
 ```java snippet="grid-figures"
 ```
 
-`header(column, figure)` places an app-supplied value above the title. Use the column's `icon` for the title. The sparkline drops out before the figure is shortened. The extra row disappears when the last figure is hidden. Header figures and fills use the original column index through reordering, freezing, and hiding.
+`header(column, figure)` places an app-supplied value above the title. Use the column's `icon` for the title. The sparkline drops out before the figure is shortened. The extra row disappears when the last figure or distribution is hidden. Header figures, distributions and fills use the original column index through reordering, freezing, and hiding.
 
 [`GridFill`](/api/com/rethinkj/ui/kit/GridFill.html) reads numbers for built, loaded cells with values. The cell's regular text still drives copying, find, and tooltips. The app supplies the range. Nonfinite numbers leave a cell plain. Values outside the range are clamped for drawing.
 
@@ -59,6 +59,18 @@ Line breaks and tabs inside cells display as `⏎` and `⇥`. Overflowing text, 
 - `scale` takes `LINEAR`, `SQRT`, or `LOG`. Each side of zero scales separately.
 - `gradient(from, to)` interpolates colors across the range. Use `color(argb)` for one color or add `threshold(value, argb)` overrides. The highest threshold the value reaches wins.
 - `intensity` sets the maximum opacity from 0 to 1. Selection and text contrast can reduce it. Edit and error tints take precedence.
+
+## Compact orders
+
+<Shot src="examples/docs/grid-insights/view-{theme}" alt="Order IDs with room for a copy action, a distribution above amount bars and highlights along the current row and column" />
+
+This grid uses [adaptive headers](/docs/components/data-grid/sorting-and-columns#adaptive-headers) and reserves a small button's width beside each ID. The amounts keep their original text for editing, copying and find.
+
+```java snippet="grid-insights"
+```
+
+- `distribution(column, counts…)` shows a histogram above the title. Supply precomputed nonnegative finite bin counts in order. The tallest bin sets the scale. Narrow columns combine neighboring bins using their peak. Empty or all-zero counts show nothing. With a header figure, the histogram takes the sparkline's place when both figure and histogram fit.
+- `highlightCrosshair()` tints the current row and column in cell mode. Selection, changed cells and errors keep their own colors.
 
 ## Grouping rows
 
@@ -94,6 +106,10 @@ A cell combines all applicable parts into one tooltip, one line each, in this or
 Views align left or right with the column. To center a control such as a checkbox, wrap it in `row().grow(1).center()`.
 
 `column.actions(row -> el)` places an element (such as small ghost icon [Button](/docs/components/button)s with `Button.Size.SMALL`) at the cell's right end, visible only while the row is hovered, selected, or holds keyboard focus; Tab reaches the hidden ones and shows them. While they show, they cover the end of the cell, so give them a column whose content leaves room there. Presses on checkboxes or buttons inside a cell act on those controls without selecting the cell, starting an inline edit or a selection drag. With the pointer on the actions, only their own tooltips show, not the cell's full text.
+
+For right-aligned IDs or numbers, `column.actions(width, row -> el)` keeps a fixed space for the controls even when hidden or absent. Pass their total width including gaps between buttons. The grid adds the gap from the value, clips the controls to their slot and counts the space when fitting the column. If the slot would leave less than the theme's minimum column width for the value, the grid hides the controls.
+
+Use [ValueDiff](/docs/components/value-diff) in a cell view to show a change while keeping the underlying value for copying and editing.
 
 ```java snippet="grid-views"
 ```

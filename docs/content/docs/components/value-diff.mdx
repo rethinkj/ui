@@ -1,0 +1,19 @@
+---
+title: ValueDiff
+description: Display changes to individual values in a table, form, or settings panel.
+---
+
+`ValueDiff` shows a change on one line. An arrow leads from the old value to the new one. A plus marks an insertion and a minus marks a removal. The component uses the theme's badge colors and requires `rethinkj-ui-icons`.
+
+Javadoc: [`ValueDiff`](/api/com/rethinkj/ui/kit/ValueDiff.html).
+
+<Shot src="examples/docs/value-diff/view-{theme}" alt="An order changed from shipped to delivered, an added parcel reference, a removed note, and a comment changed from NULL to empty" />
+
+## Example
+
+```java snippet="value-diff"
+```
+
+Use `changed(before, after)` when both values exist. A Java `null` displays as `Texts.nullValue()` and an empty string as `Texts.empty()`. Either can also be inserted or removed.
+
+Long values end in an ellipsis. Hover to read the change in words. The same description is the group's tree label. The component takes no focus and fits in a [DataGrid cell view](/docs/components/data-grid#custom-cell-views) or beside a [form](/docs/components/form) label.

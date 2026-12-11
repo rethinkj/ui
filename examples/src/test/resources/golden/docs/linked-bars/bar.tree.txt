@@ -1,0 +1,89 @@
+el 0,0 356x304
+  el role=figure label="Orders by day" 12,12 332x144 focused
+    el 12,12 332x125
+      el #values 12,20 16x117
+        text "0" 20,130 8x15
+        text "10" 12,106 16x15
+        text "20" 12,83 16x15
+        text "30" 12,59 16x15
+        text "40" 12,36 16x15
+        text "50" 12,12 16x15
+      el #plot 36,20 308x117
+        el #grid-0 36,137 308x1
+        el #grid-1 36,113 308x1
+        el #grid-2 36,90 308x1
+        el #grid-3 36,66 308x1
+        el #grid-4 36,43 308x1
+        el #grid-5 36,19 308x1
+        el #zero 36,137 308x1
+        el #category-0 36,20 77x117
+          el 36,20 15x117
+          el 51,20 46x117
+            el 51,20 46x117
+              el #bar-0-0 role=button label="Monday, Orders" 51,81 46x56 value="24"
+          el 97,20 16x117
+        el #category-1 113,20 77x117
+          el 113,20 15x117
+          el 128,20 46x117
+            el 128,20 46x117
+              el #bar-1-0 role=button label="Tuesday, Orders" 128,38 46x99 selected value="42"
+          el 174,20 16x117
+        el #category-2 190,20 77x117
+          el 190,20 15x117
+          el 205,20 46x117
+            el 205,20 46x117
+              el #bar-2-0 role=button label="Wednesday, Orders" 205,95 46x42 value="18"
+          el 251,20 16x117
+        el #category-3 267,20 77x117
+          el 267,20 15x117
+          el 282,20 47x117
+            el 282,20 47x117
+              el #bar-3-0 role=button label="Thursday, Orders" 282,55 47x82 value="35"
+          el 329,20 15x117
+    el #categories 12,141 332x15
+      el 12,141 24x15
+      text "Monday" 38,141 73x15
+      text "Tuesday" 115,141 73x15
+      text "Wednesday" 192,141 73x15
+      text "Thursday" 269,141 73x15
+  el 12,164 332x128
+    el role=grid 13,165 330x126
+      el #content 13,165 330x126
+        el #header 13,165 330x25
+          el #column-0 role=columnheader label="Day" 13,165 175x24 pos=1/2
+            text label="text_case_title" "\u{ECEC}" 17,169 16x16
+            text "Day" 37,169 24x16
+          el 188,165 1x24
+          el #column-1 role=columnheader label="Orders" 189,165 111x24 pos=2/2
+            text label="number_symbol" "\u{F57C}" 234,169 16x16
+            text "Orders" 254,169 42x16
+          el 300,165 1x24
+        el #rows 13,190 330x101 rows 0-3/4
+          el #row-0 role=row 13,190 330x24 pos=1/4
+            el #cell-0-0 role=gridcell 13,190 175x23 pos=1/2
+              text "Monday" 17,194 50x16
+            el 188,190 1x23
+            el #cell-0-1 role=gridcell 189,190 111x23 pos=2/2
+              text "24" 282,194 14x16
+            el 300,190 1x23
+          el #row-1 role=row 13,214 330x24 selected current pos=2/4
+            el #cell-1-0 role=gridcell 13,214 175x23 pos=1/2
+              text "Tuesday" 17,218 52x16
+            el 188,214 1x23
+            el #cell-1-1 role=gridcell 189,214 111x23 pos=2/2
+              text "42" 282,218 14x16
+            el 300,214 1x23
+          el #row-2 role=row 13,238 330x24 pos=3/4
+            el #cell-2-0 role=gridcell 13,238 175x23 pos=1/2
+              text "Wednesday" 17,242 72x16
+            el 188,238 1x23
+            el #cell-2-1 role=gridcell 189,238 111x23 pos=2/2
+              text "18" 282,242 14x16
+            el 300,238 1x23
+          el #row-3 role=row 13,262 330x24 pos=4/4
+            el #cell-3-0 role=gridcell 13,262 175x23 pos=1/2
+              text "Thursday" 17,266 58x16
+            el 188,262 1x23
+            el #cell-3-1 role=gridcell 189,262 111x23 pos=2/2
+              text "35" 282,266 14x16
+            el 300,262 1x23

@@ -72,6 +72,10 @@ class DocsExamplesTest {
       Map.entry("metric", List.of("view")),
       Map.entry("grid-figures", List.of("view", "narrow")),
       Map.entry("linked-charts", List.of("view")),
+      Map.entry("linked-bars", List.of("table")),
+      Map.entry("grid-insights", List.of("view")),
+      Map.entry("value-diff", List.of("view")),
+      Map.entry("command-palette-preview", List.of("open")),
       Map.entry("meter", List.of("view")),
       Map.entry("bar-chart", List.of("view")),
       Map.entry("line-chart", List.of("view")),
@@ -332,6 +336,10 @@ class DocsExamplesTest {
     overlays(all, "toasts", Overlays::toasts, 460, 240);
     overlays(all, "command-palette", Overlays::palette, 640, 360);
     overlays(all, "command-palette-scopes", Overlays::paletteScopes, 640, 360);
+    overlays(all, "command-palette-preview", Overlays::paletteWithPreview, 740, 284);
+    grids(all, "linked-bars", Grids::dailyOrders, 356, 304);
+    grids(all, "grid-insights", Grids::orderGrid, 446, 221);
+    grids(all, "value-diff", Grids::valueDiff, 360, 178);
     grids(all, "grid", Grids::basic, 520, 300);
     grids(all, "grid-views", Grids::views, 500, 180);
     grids(all, "grid-open", Grids::opened, 360, 260);

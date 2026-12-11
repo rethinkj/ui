@@ -162,6 +162,51 @@ class CommandPaletteTest {
   }
 
   @Test
+  void previewFollowsTheHighlightedEntryWithoutRunningItOrTakingFocus() throws IOException {
+    var state = new CommandPalette.State();
+    List<String> choices = new ArrayList<>();
+    List<FilterList.Entry> entries = new ArrayList<>(List.of(
+        FilterList.entry("orders", () -> choices.add("orders")),
+        FilterList.entry("users", () -> choices.add("users"))));
+    var palette = new App<>(
+        state,
+        s -> col()
+            .wFull()
+            .hFull()
+            .overlay(CommandPalette.palette(
+                s,
+                entries,
+                List.of(),
+                entry -> Button.button(
+                    Button.Variant.PRIMARY,
+                    "Show " + entry.text(),
+                    () -> choices.add("preview")))));
+    state.open();
+    Script.run("size 760 340\nframe\nadvance 0.3\nframe", palette, out);
+    assertTrue(palette.tree().dump().contains("Show orders"), palette.tree()::dump);
+    Script.run("key ArrowDown\nframe", palette, out);
+    assertTrue(palette.tree().dump().contains("Show users"));
+    Script.run("move #option-0\nframe\nframe\npress #preview\nframe", palette, out);
+    assertTrue(palette.tree().dump().contains("Show orders"), palette.tree()::dump);
+    assertTrue(palette.focused().key().startsWith("query-"));
+    palette.post(() -> entries.set(0, FilterList.entry("items", () -> choices.add("items"))));
+    Script.run("await\nframe", palette, out);
+    assertTrue(palette.tree().dump().contains("Show items"), palette.tree()::dump);
+    Script.run("type \"zzz\"\nframe", palette, out);
+    assertFalse(palette.tree().dump().contains("#preview"));
+    Script.run("key A control\nkey Backspace\nframe\nsize 300 180\nframe", palette, out);
+    assertFalse(palette.tree().dump().contains("#preview"));
+    assertTrue(palette.tree().dump().contains("#option-0"));
+    Script.run("size 750 175\nframe", palette, out);
+    assertFalse(palette.tree().dump().contains("#preview"));
+    Script.run("size 750 320\nframe", palette, out);
+    assertTrue(palette.tree().dump().contains("#preview"));
+    Script.run("key Escape\nframe", palette, out);
+    assertFalse(state.isOpen());
+    assertTrue(choices.isEmpty());
+  }
+
+  @Test
   void changeThemePreviewsAsTheKeysGoAndEscapeTakesItBack() throws IOException {
     run("key F1\nframe\ntype \"theme\"\nframe\nkey Enter");
     Studio s = app.state();

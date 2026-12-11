@@ -64,6 +64,7 @@
     "---Display---",
     "label",
     "icon",
+    "value-diff",
     "badge",
     "avatar",
     "image",

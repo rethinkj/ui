@@ -83,7 +83,8 @@ import java.util.regex.Pattern;
  * <p>A header cell shows the column's icon, its title, its type in muted text and the sort mark,
  * in this order at the left or the right as the column puts its text, the mark on the outer side.
  * Where the column is narrow, the type gives way first, and goes entirely before less than its
- * first character would show, then the title ends in an ellipsis; icon
+ * first character would show (with {@link Options#adaptiveHeaders}, before it would be cut
+ * at all), then the title ends in an ellipsis; icon
  * and mark keep their size, and a tooltip shows title and type whole. A cell shows its icon
  * ({@link Column#cellIcon}) before its text or alone in its place.
  *
@@ -193,6 +194,14 @@ public final class DataGrid {
     NEXT,
     /** Prefer the previous surviving row in the previous order, then the next one. */
     PREVIOUS
+  }
+
+  /** Keeps the slot with the action as the app copies a column, including through GridTable. */
+  private record ReservedActions(float width, IntFunction<El> content) implements IntFunction<El> {
+    @Override
+    public El apply(int row) {
+      return content.apply(row);
+    }
   }
 
   /** A figure above a column title. The column's icon, sort and filter stay with the title. */
@@ -751,6 +760,25 @@ public final class DataGrid {
           cellTooltip,
           view,
           actions);
+    }
+
+    /**
+     * As {@link #actions(IntFunction)}, reserving {@code width} logical pixels for the controls
+     * even on rows with no actions. The grid adds the gap and includes it and the controls in
+     * column fitting. Wider controls are clipped to their slot. The controls give way if the
+     * value would have less than the theme's minimum column width after indentation.
+     */
+    public Column actions(float width, IntFunction<El> actions) {
+      if (!(width > 0 && Float.isFinite(width))) {
+        throw new IllegalArgumentException("action width must be finite and positive");
+      }
+      return actions(new ReservedActions(width, Objects.requireNonNull(actions, "actions")));
+    }
+
+    private float actionSpace(Theme theme) {
+      return actions instanceof ReservedActions slot
+          ? slot.width + theme.space().s()
+          : 0;
     }
 
     /** This column with its cells editable in every row, when the grid edits ({@link Options#onCommit}). */
@@ -1495,6 +1523,7 @@ public final class DataGrid {
     static final long PENDING = Long.MIN_VALUE + 1; // a loading or failed tree row, never followed
     final GridEdit.State edit = new GridEdit.State();
     final GridFilter.State filter = new GridFilter.State();
+    final Popover.State headerInfo = new Popover.State();
     final GridColumns.State columns = new GridColumns.State();
     // The cell a context menu opened on by a press, and its row's key; -1 for the cursor's.
     int menuRow = -1;
@@ -2468,6 +2497,8 @@ public final class DataGrid {
     Resize onResize;
     boolean rowNumbers;
     boolean columnLines;
+    boolean adaptiveHeaders;
+    boolean highlightCrosshair;
     boolean nullBadge;
     int frozen;
     Clipboard clipboard;
@@ -2504,6 +2535,7 @@ public final class DataGrid {
     Fit fit;
     IntFunction<Total> totals;
     final java.util.Map<Integer, Header> headers = new java.util.HashMap<>();
+    final java.util.Map<Integer, double[]> distributions = new java.util.HashMap<>();
     final java.util.Map<Integer, GridFill> fills = new java.util.HashMap<>();
     El empty;
     Tree.Rows<?> tree;
@@ -2618,9 +2650,52 @@ public final class DataGrid {
       return this;
     }
 
+    /**
+     * Fits column names and cell values first. Only spare width goes to types, which show whole
+     * or give way to a tooltip. With a selection, Alt+Up shows the current column's name and
+     * type without adding Tab stops. Leaves app-supplied widths alone.
+     */
+    public Options adaptiveHeaders() {
+      adaptiveHeaders = true;
+      return this;
+    }
+
+    /** Tints the current cell's row and column in cell selection mode. */
+    public Options highlightCrosshair() {
+      highlightCrosshair = true;
+      return this;
+    }
+
     /** Adds a figure to the header of an app column, before hiding or reordering columns. */
     public Options header(int column, Header header) {
       headers.put(column, Objects.requireNonNull(header, "header"));
+      return this;
+    }
+
+    /**
+     * Shows a compact histogram above the title of an app column. Supply the bin counts in
+     * order, already computed. Empty or all-zero bins show nothing. With a {@link #header},
+     * the histogram goes beside the figure in place of its sparkline when there is room.
+     *
+     * @throws IllegalArgumentException for negative or nonfinite counts
+     */
+    public Options distribution(int column, double... bins) {
+      double peak = 0;
+      for (double count : bins) {
+        if (!Double.isFinite(count) || count < 0) {
+          throw new IllegalArgumentException("bin counts must be finite and nonnegative");
+        }
+        peak = Math.max(peak, count);
+      }
+      if (peak == 0) {
+        distributions.remove(column);
+      } else {
+        double[] heights = new double[bins.length];
+        for (int i = 0; i < bins.length; i++) {
+          heights[i] = bins[i] / peak;
+        }
+        distributions.put(column, heights);
+      }
       return this;
     }
 
@@ -3239,7 +3314,8 @@ public final class DataGrid {
       boolean figures = false;
       float x = numbers;
       for (int c = 0; c < columns.size(); c++) {
-        figures |= o.headers.containsKey(full(this, c));
+        figures |=
+            o.headers.containsKey(full(this, c)) || o.distributions.containsKey(full(this, c));
         xs[c] = x;
         x += columns.get(c).width();
       }
@@ -3681,6 +3757,24 @@ public final class DataGrid {
     };
   }
 
+  /** Keep the peak of adjacent bins where each bin would take less than a hairline and a gap. */
+  private static El distribution(Theme theme, double[] bins, float space, float height) {
+    float stroke = theme.size().stroke();
+    int count = Math.clamp((int) (space / (2 * stroke)), 1, bins.length);
+    El chart = row().key("distribution").align(Style.Align.END).gap(stroke).inert();
+    int from = 0;
+    for (int i = 1; i <= count; i++) {
+      int end = (int) ((long) i * bins.length / count);
+      double peak = 0;
+      while (from < end) {
+        peak = Math.max(peak, bins[from++]);
+      }
+      float high = peak == 0 ? 0 : Math.max(stroke, (float) (height * peak));
+      chart.child(el().basis(0).grow(1).h(high).fill(theme.chart().color(0)));
+    }
+    return chart;
+  }
+
   /**
    * A header cell: the icon, the title, the type and the sort mark, in this order at the left or
    * the right, the mark on the outer side. Where the column is narrow, the type gives way first
@@ -3718,9 +3812,12 @@ public final class DataGrid {
     if (b.headerHeight > b.g.rowHeight()) {
       float pad = theme.space().s();
       cell.padding(b.g.rowHeight(), pad, 0, pad);
-      if (figure != null) {
+      double[] bins = b.o.distributions.get(full(b, index));
+      if (figure != null || bins != null) {
         float room = Math.max(0, column.width() - theme.size().stroke() - 2 * pad);
-        El value = Metric.figure(theme, Label.Variant.STRONG, figure.value(), figure.color());
+        El value = figure == null
+            ? null
+            : Metric.figure(theme, Label.Variant.STRONG, figure.value(), figure.color());
         El top = row()
             .key("figure")
             .absolute(pad, 0)
@@ -3729,14 +3826,21 @@ public final class DataGrid {
             .gap(pad)
             .clip()
             .justify(column.align() == Align.RIGHT ? Style.Content.END : Style.Content.START);
-        if (figure.samples() != null
-            && room >= natural(value) + pad + theme.size().control()) {
-          top.child(LineChart.sparkline(figure.samples(), figure.spark())
-              .basis(0)
-              .grow(1)
-              .h(b.g.rowHeight() - 2 * theme.space().xs()));
+        if (bins != null || figure.samples() != null) {
+          float space = value == null ? room : room - natural(value) - pad;
+          if (space >= theme.size().control()) {
+            float height = b.g.rowHeight() - 2 * theme.space().xs();
+            El chart = bins == null
+                ? LineChart.sparkline(figure.samples(), figure.spark())
+                : distribution(theme, bins, space, height);
+            top.child(chart.basis(0).grow(1).h(height));
+          }
         }
-        cell.value(figure.value()).child(top.child(value));
+        if (value != null) {
+          cell.value(figure.value());
+          top.child(value);
+        }
+        cell.child(top);
       }
     }
     // Apart from the title by the gap of an icon in a cell, as the cell's gap is the mark's.
@@ -3744,12 +3848,7 @@ public final class DataGrid {
         ? null
         : Icon.icon(column.icon(), column.iconVariant())
             .margin(0, theme.space().s() - theme.space().xs(), 0, 0);
-    int at = -1;
-    for (int k = 0; k < b.o.sort.size(); k++) {
-      if (b.o.sort.get(k).column() == index) {
-        at = k;
-      }
-    }
+    int at = sortIndex(b, index);
     El mark = null;
     if (at >= 0) {
       boolean descending = b.o.sort.get(at).descending();
@@ -3803,9 +3902,19 @@ public final class DataGrid {
               b.headerHeight - (b.g.rowHeight() + theme.size().icon()) / 2)
           .fill(b.g.header()));
     }
-    // The whole title and type where the type gave way, else where layout cuts a text short.
     String whole =
         column.typeName() == null ? column.title() : column.title() + " " + column.typeName();
+    if (b.o.adaptiveHeaders) {
+      cell.label(whole);
+      if (b.sel != null
+          && b.sel.headerInfo.isOpen()
+          && index == Math.clamp(b.sel.column(), 0, b.columns.size() - 1)) {
+        El info = Label.label(cell.label()).wrapText();
+        info.style().maxWidth = Len.px(theme.size().tooltip());
+        Popover.popover(cell, b.sel.headerInfo, cell.label(), info);
+      }
+    }
+    // The whole title and type where the type gave way, else where layout cuts a text short.
     if (figure != null) {
       whole += " " + figure.value();
     }
@@ -3963,19 +4072,13 @@ public final class DataGrid {
     if (!any) {
       return; // the first page is on its way
     }
-    Shaping shaping = shaping(b);
-    for (int c = 0; c < b.columns.size(); c++) {
+    fitColumns(b, rows, c -> {
       int full = full(b, c);
-      float width = b.columns.get(c).width();
       Float then = fit.hidden.remove(full);
-      boolean due = fit.pending ? !fit.byHand.contains(full) : then != null && then == width;
-      if (due) {
-        float fitted = fit(b, c, rows[0], rows[1], shaping);
-        if (fitted != width) {
-          b.o.onResize.resize(c, fitted);
-        }
-      }
-    }
+      return fit.pending
+          ? !fit.byHand.contains(full)
+          : then != null && then == b.columns.get(c).width();
+    });
     if (fit.pending && b.o.layout != null) {
       for (int c = 0; c < b.all.size(); c++) {
         if (b.o.layout.isHidden(c)) {
@@ -3992,30 +4095,58 @@ public final class DataGrid {
    */
   static float fit(Build b, int c) {
     int[] rows = existing(b);
-    return fit(b, c, rows[0], rows[1], shaping(b));
+    Shaping shaping = shaping(b);
+    float width = fit(b, c, rows[0], rows[1], shaping);
+    float room =
+        b.grid.width() - b.room - b.xs[b.columns.size()] + b.columns.get(c).width();
+    return withType(b, c, shaping, width, room - width);
   }
 
   /** Gives every shown column the width {@link #fit} gives it, in one handler. */
   static void fitAll(Build b) {
-    int[] rows = existing(b);
+    fitColumns(b, existing(b), c -> true);
+  }
+
+  /** Measure the cells once. With adaptive headers, spend only the space left on whole types. */
+  private static void fitColumns(Build b, int[] rows, IntPredicate due) {
     Shaping shaping = shaping(b);
-    for (int c = 0; c < b.columns.size(); c++) {
-      float fitted = fit(b, c, rows[0], rows[1], shaping);
-      if (fitted != b.columns.get(c).width()) {
-        b.o.onResize.resize(c, fitted);
+    float[] widths = new float[b.columns.size()];
+    float spare = b.grid.width() - b.numbers - b.room;
+    for (int c = 0; c < widths.length; c++) {
+      widths[c] = due.test(c) ? fit(b, c, rows[0], rows[1], shaping) : Float.NaN;
+      spare -= Float.isNaN(widths[c]) ? b.columns.get(c).width() : widths[c];
+    }
+    for (int c = 0; c < widths.length; c++) {
+      if (!Float.isNaN(widths[c])) {
+        float fitted = withType(b, c, shaping, widths[c], spare);
+        spare -= fitted - widths[c];
+        if (fitted != b.columns.get(c).width()) {
+          b.o.onResize.resize(c, fitted);
+        }
       }
     }
+  }
+
+  private static float withType(Build b, int c, Shaping shaping, float width, float spare) {
+    if (!b.o.adaptiveHeaders || spare <= 0 || b.columns.get(c).typeName() == null) {
+      return width;
+    }
+    float whole = (float) Math.ceil(headerWidth(b, c, shaping, true))
+        + 2 * b.theme.space().s()
+        + b.theme.size().stroke();
+    return whole <= width + spare && whole <= b.g.maxColumn() ? Math.max(width, whole) : width;
   }
 
   /** {@link #fit} for the loaded rows from {@code first} to {@code last}, shaped so. */
   private static float fit(Build b, int c, int first, int last, Shaping shaping) {
     Theme theme = b.theme;
     Column column = b.columns.get(c);
-    float widest = headerWidth(b, c, shaping);
+    float widest = headerWidth(b, c, shaping, !b.o.adaptiveHeaders);
     Header figure = b.o.headers.get(full(b, c));
     if (figure != null) {
-      float line =
-          figure.samples() == null ? 0 : theme.space().s() + theme.size().control();
+      float line = figure.samples() == null || b.o.distributions.containsKey(full(b, c))
+          ? 0
+          : theme.space().s() + theme.size().control();
       widest = Math.max(
           widest,
           natural(Metric.figure(theme, Label.Variant.STRONG, figure.value(), figure.color()))
@@ -4025,6 +4156,7 @@ public final class DataGrid {
     java.util.Set<String> seen = new java.util.HashSet<>(); // cells repeat: shape each once
     // Once the rounded width reaches maxColumn, no row can widen the column.
     float most = b.g.maxColumn() - 2 * theme.space().s() - theme.size().stroke();
+    float actionSpace = column.actionSpace(theme);
     boolean treeColumn = c == 0 && b.o.tree != null;
     int maxDepth = treeColumn ? Tree.deepest(theme, b.g.maxColumn()) : 0;
     for (int i = first; i <= last && Math.ceil(widest) < most; i++) {
@@ -4034,7 +4166,7 @@ public final class DataGrid {
       String value = column.cell().apply(i);
       CellIcon icon = column.cellIcon() == null ? null : column.cellIcon().apply(i);
       String detail = column.detail() == null ? null : column.detail().apply(i);
-      float width = 0;
+      float width = actionSpace;
       int parts = 0;
       if (treeColumn) {
         int shown = Math.min(b.o.tree.depth(i), maxDepth);
@@ -4068,7 +4200,9 @@ public final class DataGrid {
     }
     float width =
         (float) Math.ceil(widest) + 2 * theme.space().s() + theme.size().stroke();
-    return Math.clamp(width, b.g.minColumn(), Math.max(b.g.minColumn(), b.g.maxColumn()));
+    float maximum = Math.max(b.g.minColumn(), b.g.maxColumn());
+    float minimum = Math.min(b.g.minColumn() + actionSpace, maximum);
+    return Math.clamp(width, minimum, maximum);
   }
 
   /** The first and the last row that exist: those built, or before they are, those in view. */
@@ -4110,25 +4244,37 @@ public final class DataGrid {
         / scale;
   }
 
+  private static int sortIndex(Build b, int column) {
+    for (int i = 0; i < b.o.sort.size(); i++) {
+      if (b.o.sort.get(i).column() == column) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
   /** The width of a header cell's content when nothing is cut short, shaped so. */
-  private static float headerWidth(Build b, int c, Shaping shaping) {
+  private static float headerWidth(Build b, int c, Shaping shaping, boolean withType) {
     Theme theme = b.theme;
     Column column = b.columns.get(c);
     float width = width(theme.type().strong(), column.title(), shaping);
     if (column.icon() != null) {
       width += theme.size().icon() + theme.space().s();
     }
-    if (column.typeName() != null) {
+    if (withType && column.typeName() != null) {
       width += theme.space().s() + width(theme.type().body(), column.typeName(), shaping);
     }
-    if (b.o.sort.stream().anyMatch(k -> k.column() == c)) {
+    int at = sortIndex(b, c);
+    if (at >= 0) {
       width += b.g.mark() + theme.space().xs();
       if (b.o.sort.size() > 1) {
-        width += theme.space().xs() + width(theme.type().body(), "9", shaping);
+        String rank = b.o.adaptiveHeaders ? String.valueOf(at + 1) : "9";
+        width += theme.space().xs() + width(theme.type().body(), rank, shaping);
       }
     }
     if (b.filtering(c) && GridFilter.set(b, c)) {
-      width += theme.size().icon() + theme.space().xs();
+      // The spacer beside an active filter has a gap on each side.
+      width += theme.size().icon() + theme.space().xs() * (b.o.adaptiveHeaders ? 2 : 1);
     }
     return width;
   }
@@ -4143,10 +4289,12 @@ public final class DataGrid {
     String type = b.columns.get(c).typeName();
     float room =
         b.columns.get(c).width() - theme.size().stroke() - 2 * theme.space().s();
-    float whole = natural(Label.label(Label.Variant.MUTED, type));
-    // The header's other parts: headerWidth less the type as it measured it.
     Shaping shaping = Shaping.of(WindowState.CURRENT.get());
-    float left = room - (headerWidth(b, c, shaping) - width(theme.type().body(), type, shaping));
+    if (b.o.adaptiveHeaders) {
+      return headerWidth(b, c, shaping, true) <= room;
+    }
+    float whole = natural(Label.label(Label.Variant.MUTED, type));
+    float left = room - headerWidth(b, c, shaping, false) - theme.space().s();
     if (left >= whole) {
       return true;
     }
@@ -4355,6 +4503,18 @@ public final class DataGrid {
         box.fill(b.selectionFill());
       }
     }
+    if (b.cells
+        && b.o.highlightCrosshair
+        && !selected
+        && sel.row() >= 0
+        && sel.row() < b.rows
+        && sel.column() >= 0
+        && sel.column() < b.columns.size()
+        && (sel.row() == i || sel.column() == c)
+        && row == Status.UNCHANGED
+        && status == Status.UNCHANGED) {
+      box.fill(over(rowFill, theme.surface().hover()));
+    }
     if (ring || currentMatch) {
       border = b.g.cursorWidth();
       box.border(border, ring ? b.g.cursor() : theme.accent().edge())
@@ -4400,7 +4560,7 @@ public final class DataGrid {
             theme,
             box,
             i,
-            selected ? b.selectionFill() : rowFill,
+            box.fill() != 0 ? box.fill() : rowFill,
             selected || !b.cells && sel != null && sel.isRowSelected(i));
       }
     }
@@ -4476,10 +4636,19 @@ public final class DataGrid {
     }
     boolean alone = icon != null && icon.alone();
     boolean right = !treeCell && column.align() == Align.RIGHT;
-    // The room of the value and the detail: the cell's less its padding, tree chrome and an icon.
+    float actionSpace = column.actionSpace(theme);
+    boolean hideActions =
+        actionSpace > 0 && column.width() - treeBefore < b.g.minColumn() + actionSpace;
+    if (hideActions) {
+      actionSpace = 0;
+    } else if (actionSpace > 0) {
+      box.style().paddingRight = Len.px(Math.max(pad - border, 0) + actionSpace);
+    }
+    // The room of the value and the detail after padding, actions, tree chrome and an icon.
     float room = column.width()
         - theme.size().stroke()
         - 2 * pad
+        - actionSpace
         - treeBefore
         - (icon == null ? 0 : theme.size().icon() + pad);
     El valueText = null;
@@ -4562,7 +4731,9 @@ public final class DataGrid {
           if (row == Status.DELETED) { // struck through, a line as the text is wide
             float before = treeBefore + (icon == null ? 0 : theme.size().icon() + pad);
             float width = Math.min(natural(text), room - detailWidth);
-            float x = right ? column.width() - theme.size().stroke() - pad - width : pad + before;
+            float x = right
+                ? column.width() - theme.size().stroke() - pad - actionSpace - width
+                : pad + before;
             box.child(
                 el().absolute(x, Math.round((b.g.rowHeight() - theme.size().stroke()) / 2))
                     .size(Math.max(width, 0), theme.size().stroke())
@@ -4579,7 +4750,8 @@ public final class DataGrid {
           box.child(more);
         }
       }
-      El actions = column.actions() == null ? null : column.actions().apply(i);
+      El actions =
+          hideActions || column.actions() == null ? null : column.actions().apply(i);
       if (actions != null) {
         shieldControls(actions, sel);
         int actionFill = box.fill() != 0 ? box.fill() : rowFill;
@@ -4590,6 +4762,9 @@ public final class DataGrid {
             .fill(actionFill)
             .opacity(showActions ? 1 : HIDDEN_ACTIONS)
             .child(actions);
+        if (actionSpace > 0) {
+          slot.padding(0, pad, 0, 0).w(actionSpace).clip();
+        }
         // Hover looks run before the cell's tooltip look: on the actions, theirs stand alone.
         slot.whenHovered(e -> onActions[0] = true);
         if (sel != null) { // a press between the actions or on a disabled one acts on nothing
@@ -4842,6 +5017,10 @@ public final class DataGrid {
       return true;
     }
     if (GridFind.gridKey(b, k)) {
+      return true;
+    }
+    if (b.o.adaptiveHeaders && mods == Key.ALT && k.name().equals("ArrowUp") && n > 0) {
+      sel.headerInfo.open();
       return true;
     }
     if (mods == Key.ALT

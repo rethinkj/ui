@@ -4,6 +4,7 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 
+import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Style;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.DoubleFunction;
 import java.util.stream.DoubleStream;
 
@@ -19,7 +21,7 @@ import java.util.stream.DoubleStream;
  * category and {@link Series}, upright from a zero line (the default) or lying along it ({@link
  * Options#horizontal}), the series of a category side by side (the default) or stacked ({@link
  * Options#stacked}). A negative value draws below the zero line, a value that is not finite draws
- * no bar. It does not take focus.
+ * no bar. Only a chart with {@link Options#select} takes focus.
  *
  * <p>Series {@code i} takes {@link Theme.Chart#color(int) color i} of {@link Theme#chart}. The
  * value axis has ticks 1, 2 or 5 times a power of ten apart, from a range that holds zero and every
@@ -84,14 +86,37 @@ public final class BarChart {
     }
   }
 
+  /** One bar by its zero-based category and series indexes. */
+  public record Selection(int category, int series) {}
+
   /** How a {@link BarChart} lays out its bars and labels its values. */
   public static final class Options {
     private boolean horizontal;
     private boolean stacked;
     private DoubleFunction<String> format = Ticks::plain;
     private Ticks range;
+    private Selection selected;
+    private Consumer<Selection> onSelect;
 
     private Options() {}
+
+    /**
+     * Makes the chart one Tab stop. A click chooses a bar. Arrows move among finite values in
+     * category then series order, wrapping at the ends. Home and End choose the first and last,
+     * Space or Enter the first if none is selected. The app supplies the selection on each build
+     * (null or a missing bar for none). Only a user change calls the handler.
+     */
+    public Options select(Selection selected, Consumer<Selection> onSelect) {
+      this.selected = selected;
+      this.onSelect = Objects.requireNonNull(onSelect, "onSelect");
+      return this;
+    }
+
+    private void choose(Bar bar) {
+      if (!bar.matches(selected)) {
+        onSelect.accept(new Selection(bar.category, bar.series));
+      }
+    }
 
     /** Lays the bars along the zero line, categories down the left, values along the bottom. */
     public Options horizontal() {
@@ -165,6 +190,26 @@ public final class BarChart {
     if (bars.isEmpty()) {
       return chart.child(el().grow(1).center().child(Charts.label(theme, texts.noData())));
     }
+    if (options.onSelect != null) {
+      int index = -1;
+      for (int i = 0; i < bars.size(); i++) {
+        if (bars.get(i).matches(options.selected)) {
+          index = i;
+          break;
+        }
+      }
+      int selected = index;
+      chart.focusable().focusRing(theme.accent().edge()).onKey(key -> {
+        int next = key.modifiers() == 0 && key.name().equals("Enter")
+            ? Math.max(selected, 0)
+            : Radio.next(key, bars.size(), selected);
+        if (next < 0) {
+          return false;
+        }
+        options.choose(bars.get(next));
+        return true;
+      });
+    }
     if (series.size() > 1) {
       chart.child(Charts.legend(theme, series.stream().map(Series::name).toList()));
     }
@@ -189,14 +234,20 @@ public final class BarChart {
       plot.child(
           Charts.line(theme, at, options.horizontal, theme.border().divider()).key("grid-" + i));
     }
+    double zero = Math.clamp(0, ticks.min(), ticks.max());
+    El baseline = Charts.line(
+            theme, scale.at(zero), options.horizontal, theme.border().strong())
+        .key("zero");
+    if (options.onSelect != null) {
+      plot.child(baseline); // behind the selectable mark at zero
+    }
     for (int c = 0; c < categories.size(); c++) {
       plot.child(slot(theme, texts, categories.get(c), series, bars, c, scale, options)
           .key("category-" + c));
     }
-    double zero = Math.clamp(0, ticks.min(), ticks.max());
-    plot.child(
-        Charts.line(theme, scale.at(zero), options.horizontal, theme.border().strong())
-            .key("zero"));
+    if (options.onSelect == null) {
+      plot.child(baseline);
+    }
 
     Charts.Axis values =
         Charts.Axis.of(theme, "values", ticks, scale, options.format, !options.horizontal);
@@ -329,7 +380,9 @@ public final class BarChart {
     float gap = theme.space().xs();
     boolean up = bar.value >= 0;
     // a value that is not zero shows, however small, also beside the gap in a stack
-    float least = bar.value != 0 ? theme.size().stroke() : 0;
+    float least = o.onSelect != null
+        ? theme.size().indicator()
+        : bar.value != 0 ? theme.size().stroke() : 0;
     shape.minSize(o.horizontal ? least : 0, o.horizontal ? 0 : least);
     if (o.horizontal) {
       place.top = Len.ZERO;
@@ -354,6 +407,13 @@ public final class BarChart {
       }
       if (bar.outer) {
         shape.radius(up ? r : 0, up ? r : 0, up ? 0 : r, up ? 0 : r);
+      }
+    }
+    if (o.onSelect != null) {
+      boolean selected = bar.matches(o.selected);
+      shape.role("button").selected(selected).cursor(Cursor.POINTER).onPress(() -> o.choose(bar));
+      if (selected) {
+        shape.border(theme.size().indicator(), theme.text().primary());
       }
     }
     return Tooltip.tooltip(shape, name, Tooltip.options().description(value));
@@ -412,6 +472,10 @@ public final class BarChart {
       double to,
       boolean joined,
       boolean outer) {
+
+    boolean matches(Selection selection) {
+      return selection != null && selection.category == category && selection.series == series;
+    }
 
     Bar outermost() {
       return new Bar(category, series, value, from, to, joined, true);
