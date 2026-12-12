@@ -57,14 +57,14 @@ final class GridEdit {
     Runnable handOn; // the last grid built with it that edits: hands the draft on (commitEdit)
     FieldState field = new FieldState(); // the open editor's, shared by its field and its lines
     final Menu.State choices = new Menu.State(); // an enumeration's list
-    final FilterList.State search = new FilterList.State(); // a long enumeration's filter
+    private final FilterList.State search = new FilterList.State(); // a long enumeration's filter
     final DatePicker.State calendar = new DatePicker.State(); // a date or date-time's calendar
     // The entries of the last build's choices, and the handler their entries call.
     private List<String> searchChoices;
     private boolean searchNullable;
     private String searchOriginal;
     private boolean searchBlank;
-    List<FilterList.Entry> searchEntries; // package-private for tests
+    private List<FilterList.Entry> searchEntries;
     private Consumer<String> searchChoose;
     // A switch of a boolean that was refused, and its cell, until the next key or press.
     String refused;
