@@ -47,7 +47,7 @@ final class DiffText {
 
   /** The line feed after this line or the end of the text. */
   int end(int line) {
-    return start(line) + lines[line].length();
+    return line >= count() - 1 ? displayed.length() : starts()[line + 1] - 1;
   }
 
   int lineAt(int offset) {

@@ -1375,11 +1375,11 @@ public final class DiffView {
   private static void addOccurrenceSpan(
       State state, int oldLine, int rawFrom, int rawTo, Map<Integer, List<Diff.Span>> out) {
     int start = state.before.start(oldLine);
-    int lineLen = state.before.line(oldLine).length();
-    int from = Math.max(0, rawFrom - start);
-    int to = Math.min(lineLen, rawTo - start);
+    int from = Math.max(start, rawFrom);
+    int to = Math.min(state.before.end(oldLine), rawTo);
     if (to > from) {
-      out.computeIfAbsent(oldLine, k -> new ArrayList<>()).add(new Diff.Span(from, to));
+      out.computeIfAbsent(oldLine, k -> new ArrayList<>())
+          .add(new Diff.Span(from - start, to - start));
     }
   }
 
