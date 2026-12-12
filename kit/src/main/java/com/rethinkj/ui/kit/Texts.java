@@ -761,6 +761,10 @@ public interface Texts {
     return "Filter…";
   }
 
+  default String columnLayout() {
+    return "Column layout";
+  }
+
   default String hideColumn() {
     return "Hide column";
   }
@@ -824,6 +828,10 @@ public interface Texts {
 
   default String setNull() {
     return "Set NULL";
+  }
+
+  default String rows() {
+    return "Rows";
   }
 
   default String insertRow() {

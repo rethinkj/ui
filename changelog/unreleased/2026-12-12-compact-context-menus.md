@@ -1,0 +1,1 @@
+- `DataGrid` and `TabGroups` offer `compactMenus(true)` to group row and column actions and hide tab commands without targets. Grids can also put custom actions between copying and editing with `contextMenu(state, afterCopy, items)`.

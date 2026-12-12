@@ -795,6 +795,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String columnLayout() {
+    return "Spaltenlayout";
+  }
+
+  @Override
   public String hideColumn() {
     return "Spalte ausblenden";
   }
@@ -867,6 +872,11 @@ public class GermanTexts implements Texts {
   @Override
   public String setNull() {
     return "Auf NULL setzen";
+  }
+
+  @Override
+  public String rows() {
+    return "Zeilen";
   }
 
   @Override

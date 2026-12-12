@@ -1538,6 +1538,7 @@ public final class DataGrid {
     int menuRow = -1;
     int menuColumn = -1;
     long menuKey;
+    int menuAfterCopy; // index after the cell-specific section on the last build
     boolean pressedCell; // the last press on the rows was on a cell or a row number: drags select
     // With rows told apart by keys (Options.rowKey, Options.changes): the rows the selection was
     // on when the last build began, their places and keys, so that it follows them when the app
@@ -2517,7 +2518,9 @@ public final class DataGrid {
     long copyLimit = 100_000;
     ObjLongConsumer<Copy> onLargeCopy;
     Menu.State menu;
+    CellMenu afterCopy;
     CellMenu menuItems;
+    boolean compactMenus;
     IntPredicate loaded;
     El.RowsHandler onRows;
     El.RowsHandler onRowsInView;
@@ -2833,8 +2836,28 @@ public final class DataGrid {
      * cell; and -1, -1 without {@link #select}. The menu closes when that row moves or is gone.
      */
     public Options contextMenu(Menu.State state, CellMenu items) {
+      return contextMenu(state, null, items);
+    }
+
+    /**
+     * As {@link #contextMenu(Menu.State, CellMenu)}, with another section after Copy, before the
+     * editing and column actions. Both callbacks get the same cell. Use null for no section
+     * after Copy, or return an empty list to omit either section on a particular cell.
+     */
+    public Options contextMenu(Menu.State state, CellMenu afterCopy, CellMenu items) {
       this.menu = state;
+      this.afterCopy = afterCopy;
       this.menuItems = Objects.requireNonNull(items, "items");
+      return this;
+    }
+
+    /**
+     * Groups Insert row and Delete rows under Rows when both are available. In a header with
+     * sorting or filtering, groups multiple layout actions under Column layout. The cell menu's
+     * column submenu stays flat. Off by default.
+     */
+    public Options compactMenus(boolean on) {
+      this.compactMenus = on;
       return this;
     }
 
@@ -3170,10 +3193,6 @@ public final class DataGrid {
       if (cellError != null) {
         CellMessage to = cellError;
         cellError = (r, c) -> to.message(r, full[c]);
-      }
-      if (menuItems != null) {
-        CellMenu to = menuItems;
-        menuItems = (r, c) -> to.items(r, c < 0 || c >= full.length ? -1 : full[c]);
       }
       if (totals != null) {
         IntFunction<Total> to = totals;
@@ -3609,7 +3628,7 @@ public final class DataGrid {
           menu.openAt(x, y);
         });
       }
-      Menu.contextMenu(grid, options.menu, menuItems(b));
+      Menu.contextMenu(grid, options.menu, options.menu.isOpen() ? menuItems(b) : List.of());
     }
     if (sel == null) {
       return grid;
@@ -5196,32 +5215,60 @@ public final class DataGrid {
           b.texts.copyWithHeaders(),
           canRun(b, Command.COPY_WITH_HEADERS) ? () -> run(b, Command.COPY_WITH_HEADERS) : null));
     }
+    // A row number keeps the cursor's column for the column submenu, but tells the app -1.
+    int row = -1;
+    int column = -1;
+    if (b.sel != null) {
+      boolean pressed = b.sel.menuRow >= 0;
+      row = pressed ? b.sel.menuRow : b.sel.row();
+      column = pressed ? b.sel.menuColumn : b.sel.column();
+    }
+    int original = column < 0 || column >= b.columns.size() ? -1 : full(b, column);
+    if (b.o.afterCopy != null) {
+      addAfterCopy(b, items, row, original);
+    }
     GridEdit.menuItems(b, items);
-    // The header's menu of the column it opened on, or the cursor's (Shift+F10, row number).
-    int c = b.sel == null ? -1 : b.sel.menuColumn >= 0 ? b.sel.menuColumn : b.sel.column();
-    List<Menu.Item> column = c < 0 || c >= b.columns.size() ? List.of() : GridColumns.items(b, c);
-    if (!column.isEmpty()) {
+    addColumnMenu(b, items, column);
+    addMenuItems(items, b.o.menuItems, row, original);
+    return items;
+  }
+
+  private static void addColumnMenu(Build b, List<Menu.Item> items, int column) {
+    int c = column < 0 && b.sel != null ? b.sel.column() : column;
+    List<Menu.Item> actions =
+        c < 0 || c >= b.columns.size() ? List.of() : GridColumns.items(b, c, false);
+    if (!actions.isEmpty()) {
       if (!items.isEmpty()) {
         items.add(Menu.separator());
       }
-      items.add(Menu.submenu(b.texts.column(b.columns.get(c).title()), column)
+      items.add(Menu.submenu(b.texts.column(b.columns.get(c).title()), actions)
           .icon(Symbol.COLUMN_SINGLE));
     }
-    List<Menu.Item> app = List.of();
-    if (b.o.menu.isOpen() && b.o.menuItems != null) {
-      // Opened by the keyboard or outside the cells: the cursor's cell.
-      boolean pressed = b.sel != null && b.sel.menuRow >= 0;
-      app = b.o.menuItems.items(
-          pressed ? b.sel.menuRow : b.sel == null ? -1 : b.sel.row(),
-          pressed ? b.sel.menuColumn : b.sel == null ? -1 : b.sel.column());
+  }
+
+  private static void addAfterCopy(Build b, List<Menu.Item> items, int row, int column) {
+    int start = items.size();
+    addMenuItems(items, b.o.afterCopy, row, column);
+    // A late section must not turn a highlighted command (or submenu) into a different one.
+    if (b.sel != null && b.sel.menuAfterCopy != items.size()) {
+      b.sel.menuAfterCopy = items.size();
+      if (b.o.menu.active() >= start) {
+        b.o.menu.highlight(0, -1);
+      }
+      if (b.o.menu.submenu() >= start) {
+        b.o.menu.openSubmenu(0, -1);
+      }
     }
-    if (!app.isEmpty()) {
+  }
+
+  private static void addMenuItems(List<Menu.Item> items, CellMenu section, int row, int column) {
+    List<Menu.Item> extra = section.items(row, column);
+    if (!extra.isEmpty()) {
       if (!items.isEmpty()) {
         items.add(Menu.separator());
       }
-      items.addAll(app);
+      items.addAll(extra);
     }
-    return items;
   }
 
   static void copy(Build b, boolean headers) {

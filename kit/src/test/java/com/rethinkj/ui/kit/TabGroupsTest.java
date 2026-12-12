@@ -456,6 +456,42 @@ class TabGroupsTest {
     assertNull(d.groups.groupOf("x"));
   }
 
+  @Test
+  void compactMenusKeepTheCommandsThatApplyToThisTab() throws IOException {
+    var app = start();
+    app.state()
+        .groups
+        .splits(true)
+        .compactMenus(true)
+        .tabMenu((_, tab) -> List.of(Menu.item("Details " + tab, null)));
+    run(app, """
+        size 400 320
+        frame
+        press #tab-3 right
+        frame
+        advance 1
+        frame
+        snap last
+        press label="Move to new window"
+        frame
+        window d
+        press #tab-0 right
+        frame
+        advance 1
+        frame
+        snap alone""");
+    String last = tree("last");
+    assertTrue(last.contains("Close others"), last);
+    assertFalse(last.contains("Close to the right"), last);
+    assertTrue(last.contains("Split right"), last);
+    String alone = tree("d-alone");
+    assertFalse(alone.contains("Close others"), alone);
+    assertFalse(alone.contains("Split right"), alone);
+    assertFalse(alone.contains("Move to new window"), alone);
+    assertTrue(alone.contains("Move back to main window"), alone);
+    assertTrue(alone.contains("Details d"), alone);
+  }
+
   // Splitting within a window
 
   @Test

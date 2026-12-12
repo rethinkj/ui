@@ -795,26 +795,41 @@ final class GridEdit {
     if (o.onPaste != null) {
       mine.add(Menu.item(texts.setNull(), () -> clear(b, true)).shortcut(texts.keys("Ctrl", "0")));
     }
+    addRowItems(b, mine);
+    if (!mine.isEmpty() && !items.isEmpty()) {
+      items.add(Menu.separator());
+    }
+    items.addAll(mine);
+  }
+
+  private static void addRowItems(Build b, List<Menu.Item> mine) {
+    DataGrid.Options o = b.o;
+    Texts texts = b.texts;
+    boolean group = o.compactMenus && o.onInsertRow != null && o.onDeleteRows != null;
+    List<Menu.Item> rows = group ? new ArrayList<>() : mine;
     if (o.onInsertRow != null) {
-      mine.add(Menu.item(texts.insertRow(), () -> {
+      rows.add(Menu.item(texts.insertRow(), () -> {
             int after = b.sel.row() >= 0 ? Math.min(b.sel.row(), b.rowCount - 1) : b.rowCount - 1;
             o.onInsertRow.accept(after);
           })
           .shortcut(texts.keys("Insert")));
     }
     if (o.onDeleteRows != null) {
-      mine.add(Menu.item(texts.deleteRows(), () -> {
-            List<Range> rows = rowsOf(b);
-            if (!rows.isEmpty()) {
-              o.onDeleteRows.accept(rows);
+      var delete = Menu.item(texts.deleteRows(), () -> {
+            List<Range> selected = rowsOf(b);
+            if (!selected.isEmpty()) {
+              o.onDeleteRows.accept(selected);
             }
           })
-          .shortcut(texts.keys("Ctrl", "Delete")));
+          .shortcut(texts.keys("Ctrl", "Delete"));
+      if (group) {
+        rows.add(Menu.separator());
+      }
+      rows.add(o.compactMenus ? delete.danger() : delete);
     }
-    if (!mine.isEmpty() && !items.isEmpty()) {
-      items.add(Menu.separator());
+    if (group) {
+      mine.add(Menu.submenu(texts.rows(), rows));
     }
-    items.addAll(mine);
   }
 
   // The modes

@@ -29,6 +29,8 @@ Pass `options().copy(app.clipboard())` to enable **Ctrl+C** and **Ctrl+Insert** 
 | `copyLimit(cells)` | Max cells copied synchronously (default `100,000`), leaving any existing large-copy handler intact |
 | `onLargeCopy((copy, limit) -> …)` | `ObjLongConsumer<Copy>` called with a `DataGrid.Copy(ranges, headers, cells)` and the effective cell limit when a copy exceeds the limit or includes unloaded rows, so you can export in the background |
 | `copyLimit(cells, copy -> …)` | Convenience overload taking a `Consumer<Copy>` that sets both limit and handler together |
+| `contextMenu(menuState, afterCopy, items)` | Places a second callback's actions after the copy commands, ahead of editing. Both callbacks receive the same row and original column. An empty list skips a section. |
+| `compactMenus(true)` | Groups Insert row and Delete rows under **Rows** when both are available. The **Column** submenu stays flat. |
 | `contextMenu(menuState, items)` | Adds Copy, Copy with headers, Paste, Set NULL, Insert/Delete row, and a `Column <title>` submenu before your custom items (a fixed list or `(row, column) -> items` for the cell the menu opened on, with column `-1` on a row number) |
 
 Use `DataGrid.copyText(columns, ranges, headers, nullText)` and `DataGrid.parseText(text)` to format or parse TSV directly.

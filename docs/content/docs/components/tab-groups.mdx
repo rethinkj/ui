@@ -72,6 +72,7 @@ Call `.accept(payload -> …)` so users can drag items from elsewhere in the app
 | `onCloseTabs((group, tabs) -> …)` | Optional batch close handler for **Close others** and **Close to the right** (defaults to `onCloseTab` per tab, stopping if a tab stays open) |
 | `onClosed(tab -> …)` | Notification after a tab is closed |
 | `onAdd(group -> …)` | Shows a `+` button and binds Ctrl+T in each group's bar, passing the group |
+| `compactMenus(true)` | Hides bulk close actions with no targets, split actions for a single tab, and **Move to new window** for the only tab of a detached window. Splits that need more room stay disabled. Off by default. |
 | `tabMenu((group, tab) -> …)` | Appends app-specific items to each tab's context menu (separated from the built-in items) |
 
 You can also manipulate or inspect tabs from code with `select`, `focusGroup`, `add`, `close`, `move`, `dock`, `split`, `toNewWindow` (a no-op on a detached window's lone tab), `dockAll` (into the main frame's active group or a chosen target group), `closeAll`, `frames`, `groups`, `groupOf(tab)`, and `isDragging()`. See [`TabGroups` Javadoc](/api/com/rethinkj/ui/kit/TabGroups.html).
