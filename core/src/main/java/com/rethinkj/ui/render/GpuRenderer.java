@@ -908,30 +908,32 @@ public final class GpuRenderer implements AutoCloseable {
         return out;
       }
 
-      @fragment
-      fn fs_blur_h(in: Varyings) -> @location(0) vec4f {
-        let instance = instances[in.index];
-        let s = blur_sigma(instance);
-        if !(s > 0.0) {
-          discard;
-        }
+      // Both passes use the same normalized kernel and extend edge pixels past the frame.
+      fn blur_axis(p: vec2i, axis: vec2i, s: f32) -> vec4f {
         let n = i32(ceil(3.0 * s));
-        let dims = vec2i(textureDimensions(image, 0));
-        let p = vec2i(in.position.xy);
-        let py = clamp(p.y, 0, dims.y - 1);
-        let max_x = dims.x - 1;
+        let high = vec2i(textureDimensions(image, 0)) - vec2i(1);
         let denom = 2.0 * s * s;
-        var sum = textureLoad(image, vec2i(clamp(p.x, 0, max_x), py), 0);
+        var sum = textureLoad(image, clamp(p, vec2i(0), high), 0);
         var weight_sum = 1.0;
         for (var k = 1; k <= n; k++) {
           let fk = f32(k);
           let w = exp(-(fk * fk) / denom);
-          let left = textureLoad(image, vec2i(clamp(p.x - k, 0, max_x), py), 0);
-          let right = textureLoad(image, vec2i(clamp(p.x + k, 0, max_x), py), 0);
-          sum += (left + right) * w;
+          let delta = axis * k;
+          let lo = textureLoad(image, clamp(p - delta, vec2i(0), high), 0);
+          let hi = textureLoad(image, clamp(p + delta, vec2i(0), high), 0);
+          sum += (lo + hi) * w;
           weight_sum += 2.0 * w;
         }
         return sum / weight_sum;
+      }
+
+      @fragment
+      fn fs_blur_h(in: Varyings) -> @location(0) vec4f {
+        let s = blur_sigma(instances[in.index]);
+        if !(s > 0.0) {
+          discard;
+        }
+        return blur_axis(vec2i(in.position.xy), vec2i(1, 0), s);
       }
 
       @fragment
@@ -946,24 +948,10 @@ public final class GpuRenderer implements AutoCloseable {
         if !(t > 0.0) {
           discard;
         }
-        let n = i32(ceil(3.0 * s));
-        let dims = vec2i(textureDimensions(image, 0));
         let p = vec2i(in.position.xy);
-        let px = clamp(p.x, 0, dims.x - 1);
-        let max_y = dims.y - 1;
-        let denom = 2.0 * s * s;
-        var sum = textureLoad(image, vec2i(px, clamp(p.y, 0, max_y)), 0);
-        var weight_sum = 1.0;
-        for (var k = 1; k <= n; k++) {
-          let fk = f32(k);
-          let w = exp(-(fk * fk) / denom);
-          let up = textureLoad(image, vec2i(px, clamp(p.y - k, 0, max_y)), 0);
-          let down = textureLoad(image, vec2i(px, clamp(p.y + k, 0, max_y)), 0);
-          sum += (up + down) * w;
-          weight_sum += 2.0 * w;
-        }
-        let blurred = sum / weight_sum;
-        let orig = textureLoad(backdrop, vec2i(px, clamp(p.y, 0, max_y)), 0);
+        let blurred = blur_axis(p, vec2i(0, 1), s);
+        let high = vec2i(textureDimensions(image, 0)) - vec2i(1);
+        let orig = textureLoad(backdrop, clamp(p, vec2i(0), high), 0);
         return mix(orig, blurred, t);
       }
 

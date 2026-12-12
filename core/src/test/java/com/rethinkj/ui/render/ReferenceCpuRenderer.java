@@ -3,14 +3,9 @@ package com.rethinkj.ui.render;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.text.Atlas;
 
-// CpuRenderer as it was before it was made fast, but for its name and encode's visibility, with
-// the radii per corner, borders per side and chains of clips added as plain loops too: what
-// CpuRendererEquivalenceTest compares the fast one with, byte for byte.
 /**
- * Draws a {@link Scene} on the CPU. This is the reference the GPU renderer is checked against, so
- * it is written to be obviously right, not fast, and its output is the same bit for bit on every
- * platform: plain IEEE arithmetic, and {@code StrictMath} wherever {@code Math} is allowed to
- * differ.
+ * Plain loops for the bit-for-bit comparison with {@link CpuRenderer} in
+ * {@link CpuRendererEquivalenceTest}. The GPU tests compare against the production CPU renderer.
  */
 final class ReferenceCpuRenderer {
 
@@ -632,21 +627,20 @@ final class ReferenceCpuRenderer {
           coverage *= clipCoverage(scene, clip, (px + 0.5) / scale, (py + 0.5) / scale, scale);
         }
         double t = coverage * opacity;
-        if (!(t > 0)) {
-          continue;
-        }
-        int col = px - left;
-        int center = ((py - hTop) * boxW + col) * 4;
-        int at = (py * width + px) * 4;
-        for (int c = 0; c < 4; c++) {
-          double sum = horiz[center + c];
-          for (int k = 1; k <= n; k++) {
-            int uy = Math.max(0, Math.min(py - k, height - 1)) - hTop;
-            int dy = Math.max(0, Math.min(py + k, height - 1)) - hTop;
-            sum +=
-                (horiz[(uy * boxW + col) * 4 + c] + horiz[(dy * boxW + col) * 4 + c]) * weights[k];
+        if (t > 0) {
+          int col = px - left;
+          int center = ((py - hTop) * boxW + col) * 4;
+          int at = (py * width + px) * 4;
+          for (int c = 0; c < 4; c++) {
+            double sum = horiz[center + c];
+            for (int k = 1; k <= n; k++) {
+              int uy = Math.max(0, Math.min(py - k, height - 1)) - hTop;
+              int dy = Math.max(0, Math.min(py + k, height - 1)) - hTop;
+              sum += (horiz[(uy * boxW + col) * 4 + c] + horiz[(dy * boxW + col) * 4 + c])
+                  * weights[k];
+            }
+            frame[at + c] = (float) (frame[at + c] + (sum / weightSum - frame[at + c]) * t);
           }
-          frame[at + c] = (float) (frame[at + c] + (sum / weightSum - frame[at + c]) * t);
         }
       }
     }

@@ -1015,54 +1015,10 @@ public final class CpuRenderer {
     if (bounds == null) {
       return;
     }
-    int n = (int) Math.ceil(3 * s);
-    double denom = 2 * s * s;
-    double[] weights = new double[n + 1];
-    weights[0] = 1;
-    double weightSum = 1;
-    for (int k = 1; k <= n; k++) {
-      double wk = StrictMath.exp(-(double) (k * k) / denom);
-      weights[k] = wk;
-      weightSum += 2 * wk;
-    }
-    int hTop = Math.max(bounds.top - n, 0);
-    int hBottom = Math.min(bounds.bottom + n, height);
-    int boxW = bounds.right - bounds.left;
-    // The horizontal results of the 2 n + 1 rows the vertical kernel reads, or of all the rows
-    // there are, row r in slot r % rows: a few megabytes at most, not those of a whole window's
-    // height. Each row is blurred before a row of the frame below the ones written so far, so it
-    // reads the frame as drawn.
-    int rows = Math.min(2 * n + 1, hBottom - hTop);
-    double[] horiz = scratch.blur(boxW * rows * 4);
-    int done = hTop;
+    BackdropBlur blur = new BackdropBlur(frame, width, height, bounds, s, scratch);
     for (int py = bounds.top; py < bounds.bottom; py++) {
-      for (int last = Math.min(py + n, hBottom - 1); done <= last; done++) {
-        int srcRow = done * width;
-        int dstRow = (done % rows) * boxW;
-        for (int px = bounds.left; px < bounds.right; px++) {
-          int base = (srcRow + px) * 4;
-          double r = frame[base];
-          double g = frame[base + 1];
-          double b = frame[base + 2];
-          double a = frame[base + 3];
-          for (int k = 1; k <= n; k++) {
-            double wk = weights[k];
-            int la = (srcRow + Math.max(0, Math.min(px - k, width - 1))) * 4;
-            int ra = (srcRow + Math.max(0, Math.min(px + k, width - 1))) * 4;
-            r += ((double) frame[la] + frame[ra]) * wk;
-            g += ((double) frame[la + 1] + frame[ra + 1]) * wk;
-            b += ((double) frame[la + 2] + frame[ra + 2]) * wk;
-            a += ((double) frame[la + 3] + frame[ra + 3]) * wk;
-          }
-          int out = (dstRow + (px - bounds.left)) * 4;
-          horiz[out] = r / weightSum;
-          horiz[out + 1] = g / weightSum;
-          horiz[out + 2] = b / weightSum;
-          horiz[out + 3] = a / weightSum;
-        }
-      }
+      blur.prepareRow(py);
       double y = (py + 0.5) / scale;
-      int frameRow = py * width;
       for (int px = bounds.left; px < bounds.right; px++) {
         double x = (px + 0.5) / scale;
         double coverage = shape.coverage(x, y, scale);
@@ -1070,30 +1026,111 @@ public final class CpuRenderer {
           coverage *= clip.coverage(x, y, scale);
         }
         double t = coverage * opacity;
-        if (!(t > 0)) {
-          continue;
+        if (t > 0) {
+          blur.mix(px, py, t);
         }
-        int col = px - bounds.left;
-        int center = ((py % rows) * boxW + col) * 4;
-        double r = horiz[center];
-        double g = horiz[center + 1];
-        double b = horiz[center + 2];
-        double a = horiz[center + 3];
-        for (int k = 1; k <= n; k++) {
-          double wk = weights[k];
-          int ua = ((Math.max(0, Math.min(py - k, height - 1)) % rows) * boxW + col) * 4;
-          int da = ((Math.max(0, Math.min(py + k, height - 1)) % rows) * boxW + col) * 4;
-          r += (horiz[ua] + horiz[da]) * wk;
-          g += (horiz[ua + 1] + horiz[da + 1]) * wk;
-          b += (horiz[ua + 2] + horiz[da + 2]) * wk;
-          a += (horiz[ua + 3] + horiz[da + 3]) * wk;
-        }
-        int at = (frameRow + px) * 4;
-        frame[at] = (float) (frame[at] + (r / weightSum - frame[at]) * t);
-        frame[at + 1] = (float) (frame[at + 1] + (g / weightSum - frame[at + 1]) * t);
-        frame[at + 2] = (float) (frame[at + 2] + (b / weightSum - frame[at + 2]) * t);
-        frame[at + 3] = (float) (frame[at + 3] + (a / weightSum - frame[at + 3]) * t);
       }
+    }
+  }
+
+  /** The Gaussian kernel and the rows its vertical pass needs, reused as the pass moves down. */
+  private static final class BackdropBlur {
+    private final float[] frame;
+    private final int width;
+    private final int height;
+    private final int left;
+    private final int columns;
+    private final int radius;
+    private final double[] weights;
+    private final double weightSum;
+    private final int rows;
+    private final double[] horizontal;
+    private int nextRow;
+
+    BackdropBlur(
+        float[] frame, int width, int height, Bounds bounds, float sigma, Scratch scratch) {
+      this.frame = frame;
+      this.width = width;
+      this.height = height;
+      left = bounds.left;
+      columns = bounds.right - left;
+      radius = (int) Math.ceil(3 * sigma);
+      double denom = 2 * sigma * sigma;
+      weights = new double[radius + 1];
+      weights[0] = 1;
+      double sum = 1;
+      for (int k = 1; k <= radius; k++) {
+        weights[k] = StrictMath.exp(-(double) (k * k) / denom);
+        sum += 2 * weights[k];
+      }
+      weightSum = sum;
+
+      nextRow = Math.max(bounds.top - radius, 0);
+      int bottom = Math.min(bounds.bottom + radius, height);
+      rows = Math.min(2 * radius + 1, bottom - nextRow);
+      horizontal = scratch.blur(columns * rows * 4);
+    }
+
+    /** Read the original pixels before mixing into the frame. Row y occupies slot y % rows. */
+    void prepareRow(int y) {
+      int last = Math.min(y + radius, height - 1);
+      while (nextRow <= last) {
+        filterRow(nextRow++);
+      }
+    }
+
+    private void filterRow(int y) {
+      int src = y * width;
+      int dst = (y % rows) * columns;
+      for (int x = left; x < left + columns; x++) {
+        int base = (src + x) * 4;
+        double r = frame[base];
+        double g = frame[base + 1];
+        double b = frame[base + 2];
+        double a = frame[base + 3];
+        for (int k = 1; k <= radius; k++) {
+          double weight = weights[k];
+          int lo = (src + Math.max(0, x - k)) * 4;
+          int hi = (src + Math.min(width - 1, x + k)) * 4;
+          r += ((double) frame[lo] + frame[hi]) * weight;
+          g += ((double) frame[lo + 1] + frame[hi + 1]) * weight;
+          b += ((double) frame[lo + 2] + frame[hi + 2]) * weight;
+          a += ((double) frame[lo + 3] + frame[hi + 3]) * weight;
+        }
+        int out = (dst + (x - left)) * 4;
+        horizontal[out] = r / weightSum;
+        horizontal[out + 1] = g / weightSum;
+        horizontal[out + 2] = b / weightSum;
+        horizontal[out + 3] = a / weightSum;
+      }
+    }
+
+    /** Apply the same kernel vertically and mix with the original pixel. */
+    void mix(int x, int y, double t) {
+      int col = x - left;
+      int center = index(y, col);
+      double r = horizontal[center];
+      double g = horizontal[center + 1];
+      double b = horizontal[center + 2];
+      double a = horizontal[center + 3];
+      for (int k = 1; k <= radius; k++) {
+        double weight = weights[k];
+        int up = index(Math.max(0, y - k), col);
+        int down = index(Math.min(height - 1, y + k), col);
+        r += (horizontal[up] + horizontal[down]) * weight;
+        g += (horizontal[up + 1] + horizontal[down + 1]) * weight;
+        b += (horizontal[up + 2] + horizontal[down + 2]) * weight;
+        a += (horizontal[up + 3] + horizontal[down + 3]) * weight;
+      }
+      int at = (y * width + x) * 4;
+      frame[at] = (float) (frame[at] + (r / weightSum - frame[at]) * t);
+      frame[at + 1] = (float) (frame[at + 1] + (g / weightSum - frame[at + 1]) * t);
+      frame[at + 2] = (float) (frame[at + 2] + (b / weightSum - frame[at + 2]) * t);
+      frame[at + 3] = (float) (frame[at + 3] + (a / weightSum - frame[at + 3]) * t);
+    }
+
+    private int index(int y, int column) {
+      return ((y % rows) * columns + column) * 4;
     }
   }
 
