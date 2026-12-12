@@ -9,11 +9,11 @@ Lines starting with `#` are comments. Later on a line, `#` starts a comment only
 
 ## How scripts execute
 
-Only `frame` renders a frame. Input commands (`press`, `move`, `key`, `type`, etc.) queue events, `await` queues background results, and `advance` moves the app clock. Changes appear on the next `frame`.
+`frame` processes queued input and prepares the view. `snap` renders the last frame to a PNG and writes the element tree. Input commands such as `press`, `move`, `key`, and `type` queue events. `await` queues background results, and `advance` moves the app clock. Run `frame` after these commands before taking a snapshot.
 
 Inside `frame`, queued inputs run in order, each seeing the updated view from the previous input. For example, two `key ArrowDown` lines before one `frame` move a selection down two rows, and a `key` right after a `press` that opens a menu goes to that menu.
 
-`snap` fails if you have queued steps without running `frame` afterward, preventing stale screenshots. Scripts use an in-memory clipboard.
+If a snapshot would be stale, `snap` reports the first step that needs a `frame`. You can switch windows, set the in-memory clipboard, or queue a dialog answer without a new frame.
 
 ## Window and frames
 
@@ -21,11 +21,25 @@ Inside `frame`, queued inputs run in order, each seeing the updated view from th
 | --- | --- |
 | `size <width> <height> [scale <factor>] [at <x>,<y>]` | Sets window size in logical pixels, display scale factor (default `1`), and optional screen position in physical pixels. Required before the first `frame`. A new scale keeps a resting pointer on its physical pixel, as a window does. |
 | `frame` | Processes queued input and background callbacks, rebuilds the view, and updates animations at the current clock time. |
-| `snap <name>` | Saves `<name>.png` and `<name>.tree.txt` from the last frame into the output folder. If the clipboard has text, it also saves `<name>.clipboard.txt`. If the app has opened addresses with `openUri` so far, it also saves `<name>.opened.txt` with one address per line. If the app has shown desktop notifications with `notify` so far, it also saves `<name>.notifications.txt` with one `"<title>" "<body>"` line per notification, ending in ` closed` when withdrawn. If a window has a tray icon set with `App.tray`, it also saves `<name>.tray.txt` with its tooltip and menu entries. `<name>` may include `/`. Additional windows use their lowercase hyphenated title as a prefix (e.g., `groceries-<name>.png`). When more than one window is open or any open window is hidden, `<name>.windows.txt` lists them from front to back, one per line, with the quoted title (as accepted by `window`), its prefix, and ` hidden` for each hidden window (for example, `"Groceries" groceries` or `"main" main hidden`). The first window's files have no prefix, so its line is `"main" main`. Once the first window is closed, `.windows.txt`, `.opened.txt`, and `.notifications.txt` use the prefix of the earliest-opened window still open. |
+| `snap <name>` | Saves the last frame of every open window and any [additional files](#snapshot-files). Use a unique name within the run. A name can include subfolders, such as `menu/open`. |
 | `advance <seconds>` | Moves the app clock forward. Due `App.after` timers and animations update on the next `frame`. |
 | `await [<seconds>]` | Waits for all `App.background` tasks to finish or cancel (default timeout: 10 seconds) and queues their callbacks for the next `frame`. Fails if tasks are still running after the timeout. |
 | `await "<name>" [<seconds>]` | Waits only for `App.background` tasks started with that name (for example, `await "save"`), then queues everything posted so far for the next `frame`. Other tasks keep running, so a test can keep one task waiting and still see the result of another. Returns immediately if no task with that name is running. |
 | `await progress [<seconds>]` | Waits until a running background task reports progress via `Work.Progress` (default timeout: 10 seconds) and queues the update for the next `frame`. Fails if no task is running or none reports in time. |
+
+### Snapshot files
+
+`Script.run` returns the paths it wrote in order. Each open window gets `<name>.png` and `<name>.tree.txt`. The first window has no prefix. Other windows use their lowercase, hyphenated title as a prefix, as in `groceries-<name>.png`.
+
+| File suffix | When it appears |
+| --- | --- |
+| `.clipboard.txt` | The first window is still open and the shared clipboard contains text. |
+| `.tray.txt` | That window has a tray icon. The file lists its tooltip and menu entries. |
+| `.opened.txt` | The app has used `openUri`. Each address appears on its own line. |
+| `.notifications.txt` | The app has used `notify`. Each line contains `"<title>" "<body>"`, followed by ` closed` if withdrawn. |
+| `.windows.txt` | Multiple windows are open or an open window is hidden. Each line gives the quoted title, its file prefix, and ` hidden` when applicable, in front-to-back order. The first window is listed as `"main" main`. |
+
+The address, notification, and window listings use the name of the earliest window still open. After the first window closes, these files take that remaining window's prefix.
 
 ## Pointer (mouse)
 
@@ -34,7 +48,7 @@ Inside `frame`, queued inputs run in order, each seeing the updated view from th
 | `press <target> [clicks <n>] [shift] [control] [alt] [meta]` | Left-clicks the target. Use `clicks 2` for a double-click, and add modifier keys if needed. |
 | `press <target> right` | Right-clicks the target (`El.onSecondaryPress`), for example to open a context menu. `down <target> right` and `up <target> right` perform the press and release separately. |
 | `down <target> [clicks <n>] [modifiers]`, `up <target>` | Presses or releases the left mouse button separately. A click only triggers when both land on the same element. |
-| `move <target> [shift] [control] [alt] [meta]` | Moves the mouse over the target with optional held modifier keys (triggers hover states and tooltips). Between `down` and `up`, moving more than 4 pixels starts a drag (such as text selection, scrollbars, or drag handlers). |
+| `move <target> [shift] [control] [alt] [meta]` | Moves the mouse over the target with optional held modifier keys (triggers hover states and tooltips). Between `down` and `up`, an `onDrag` handler starts after more than 4 logical pixels along either axis. Text fields extend their selection and scrollbar thumbs move from the first pixel. |
 | `leave` | Moves the mouse outside the window, clearing hover states. |
 | `wheel <target> <deltaX> <deltaY> [modifiers]` | Scrolls the mouse wheel at the target in logical pixels (positive values scroll down or right). You can hold any of `shift`, `control`, `alt`, and `meta` (for example, `wheel #canvas 0 -48 control`). Does not change hover state. |
 | `scroll <target> row <index>` | Scrolls a virtual row list so row `<index>` (0-based) is at the top, or as far as possible. |

@@ -62,19 +62,23 @@ import java.util.regex.Pattern;
  * tray click "Theme" "Dark"          # clicks an entry of the window's tray menu
  * </pre>
  *
- * <p>{@code snap} also writes {@code <name>.clipboard.txt} with the text on the app's clipboard,
- * when there is any, {@code <name>.opened.txt} with the addresses the app opened so far ({@link
- * App#openUri}), one per line, when there are any, {@code <name>.notifications.txt} with the
- * notifications the app showed so far ({@link App#notify(String, String, Runnable, Consumer)}),
- * one per line as quoted title and body (marking withdrawn ones with {@code closed}), when there
- * are any, {@code <name>.tray.txt} with the
- * window's tray tooltip and menu ({@link App#tray}), when it has one, and {@code
- * <name>.windows.txt} with the open windows front to back (marking hidden ones with {@code
- * hidden}) when more than one window is open or any open window is hidden; a script opens no
- * browser, shows no desktop notification and no system tray icon, {@code notification click
- * "<title>"} clicks a notification and {@code tray click "<label>" ["<label>"...]} a tray entry. A
- * {@code press} and a {@code wheel} act at their target's position without moving the pointer: what
- * looks hovered stays where {@code move} left it.
+ * <p>Each {@code snap} saves a PNG and tree per open window. Extra windows use their title as a
+ * file prefix. Each window with a tray icon adds a {@code .tray.txt} listing, and the original
+ * window writes {@code .clipboard.txt} if the shared clipboard has text. The earliest window
+ * still open also records these desktop actions when present:
+ *
+ * <ul>
+ *   <li>{@code .opened.txt} lists the addresses passed to {@link App#openUri}.
+ *   <li>{@code .notifications.txt} lists the quoted title and body of each notification, with
+ *       {@code closed} after withdrawn ones.
+ *   <li>{@code .windows.txt} lists open windows front to back when more than one is open or any
+ *       are hidden, marking hidden ones with {@code hidden}.
+ * </ul>
+ *
+ * <p>A script opens no browser and shows no desktop notifications or tray icons. Use {@code
+ * notification click "<title>"} or {@code tray click "<label>" ["<label>"...]} to activate them.
+ * Both {@code press} and {@code wheel} act at their target without moving the pointer. The hover
+ * stays where {@code move} left it.
  *
  * <p>Only {@code frame} runs a frame. As in a window, input and {@code advance} between frames
  * change nothing on screen until the next one, so {@code snap} refuses to write a frame that does
@@ -140,8 +144,8 @@ public final class Script {
   /**
    * Gives an app's {@code main} the command line of a script: with {@code --script <file> --out
    * <folder>} it runs the file against {@code app}, prints each file it wrote and returns true.
-   * Without either argument it does nothing and returns false, and {@code main} goes on to open
-   * its window.
+   * With neither option present, it returns false so {@code main} can open its window. Supplying
+   * just one option causes a {@link Failure}.
    *
    * @throws Failure if the arguments or the script are wrong; uncaught, it exits with status 1
    */
@@ -179,7 +183,8 @@ public final class Script {
    * Runs the steps of {@code script} against {@code app}, one per line.
    *
    * @param out the folder {@code snap} writes into; it is created if needed
-   * @return the files written, a PNG image and a tree as text for each {@code snap}
+   * @return all files written in order, including each window's PNG and tree and any clipboard,
+   *     address, notification, tray or window listings
    * @throws Failure at the first line that is wrong or cannot run, naming the line
    */
   public static List<Path> run(String script, App<?> app, Path out) throws IOException {
@@ -195,9 +200,7 @@ public final class Script {
   }
 
   private static List<Path> steps(String script, Desk desk, Path out) throws IOException {
-    Path folder = out.toAbsolutePath().normalize();
-    List<Path> written = new ArrayList<>();
-    Map<Path, Integer> snapped = new HashMap<>();
+    Snapshots snaps = new Snapshots(out);
     Line pending = null; // the first step since the last frame, which that frame does not show
     List<String> lines = script.lines().toList();
     for (int i = 0; i < lines.size(); i++) {
@@ -574,94 +577,7 @@ public final class Script {
           if (args.size() != 1) {
             throw line.usage(step);
           }
-          if (pending != null && desk.first.app.tree() != null) {
-            throw line.fail(
-                "The last frame does not show line " + pending.number + " (" + pending.text
-                    + ") yet. Add `frame` before this line: only `frame` runs the handlers,"
-                    + " rebuilds the view and moves what is animated.");
-          }
-          // Each open window, the first under the name and the others under theirs before it.
-          List<Win> open = desk.open();
-          for (Win each : open) {
-            String name = (each == desk.first ? "" : slug(each.title) + "-") + args.getFirst();
-            Path png;
-            Path tree;
-            try {
-              png = folder.resolve(name + ".png").normalize();
-              tree = folder.resolve(name + ".tree.txt").normalize();
-            } catch (InvalidPathException e) {
-              throw line.fail(name + " is not a file name: " + e.getReason() + ".");
-            }
-            if (!png.startsWith(folder)) {
-              throw line.fail(
-                  name + " leads out of the output folder. Use a name inside it, such as"
-                      + " after-press or press/after.");
-            }
-            Integer earlier = snapped.putIfAbsent(png, line.number);
-            if (earlier != null) {
-              throw line.fail(
-                  "The snap on line " + earlier + " wrote these files. Use another name.");
-            }
-            if (each.app.tree() == null) {
-              throw line.fail("No frame has run yet, so there is nothing to snap. Add `frame`"
-                  + " before this line.");
-            }
-            Headless.Frame frame = each.app.render();
-            Files.createDirectories(png.getParent());
-            Files.write(png, Png.encode(frame.pixels()));
-            Files.writeString(tree, frame.tree());
-            written.add(png);
-            written.add(tree);
-            String clipboard = each.app.clipboard().read();
-            if (each == desk.first && !clipboard.isEmpty()) {
-              Path copied = folder.resolve(name + ".clipboard.txt").normalize();
-              Files.writeString(copied, clipboard);
-              written.add(copied);
-            }
-            // In the first open window's name, so that it is written while another stays open.
-            if (each == open.getFirst() && !desk.opened.isEmpty()) {
-              Path browsed = folder.resolve(name + ".opened.txt").normalize();
-              Files.writeString(browsed, String.join("\n", desk.opened) + "\n");
-              written.add(browsed);
-            }
-            if (each == open.getFirst() && !desk.notifications.isEmpty()) {
-              Path notified = folder.resolve(name + ".notifications.txt").normalize();
-              Files.writeString(
-                  notified,
-                  String.join(
-                      "",
-                      desk.notifications.stream()
-                          .map(n -> TreeDumper.quote(n.title)
-                              + " "
-                              + TreeDumper.quote(n.body)
-                              + (n.closed ? " closed" : "")
-                              + "\n")
-                          .toList()));
-              written.add(notified);
-            }
-            if (each.tray != null) {
-              Path trayFile = folder.resolve(name + ".tray.txt").normalize();
-              Files.writeString(trayFile, describeTray(each.tray));
-              written.add(trayFile);
-            }
-            // The open windows front first: the title as `window` takes it, and the files' prefix.
-            if (each == open.getFirst()
-                && (open.size() > 1 || open.stream().anyMatch(w -> w.hidden))) {
-              Path windows = folder.resolve(name + ".windows.txt").normalize();
-              Files.writeString(
-                  windows,
-                  String.join(
-                      "",
-                      desk.front.stream()
-                          .map(w -> TreeDumper.quote(w.title)
-                              + " "
-                              + slug(w.title)
-                              + (w.hidden ? " hidden" : "")
-                              + "\n")
-                          .toList()));
-              written.add(windows);
-            }
-          }
+          snaps.save(line, desk, args.getFirst(), pending);
         }
         default ->
           throw line.fail("There is no step " + step
@@ -686,7 +602,148 @@ public final class Script {
               + " step answers the next dialog the app opens, in a frame after it: write it before the"
               + " step whose handler opens the dialog, as before `press #open` and its `frame`.");
     }
-    return written;
+    return snaps.written;
+  }
+
+  /** Output paths and snap names belong to one run, even when the desktop survives it. */
+  private static final class Snapshots {
+    private final Path folder;
+    private final List<Path> written = new ArrayList<>();
+    private final Map<Path, Integer> snapped = new HashMap<>();
+
+    Snapshots(Path out) {
+      folder = out.toAbsolutePath().normalize();
+    }
+
+    void save(Line line, Desk desk, String label, Line pending) throws IOException {
+      if (pending != null && desk.first.app.tree() != null) {
+        throw line.fail("The last frame does not show line " + pending.number + " (" + pending.text
+            + ") yet. Add `frame` before this line: only `frame` runs the handlers,"
+            + " rebuilds the view and moves what is animated.");
+      }
+      List<Win> open = desk.open();
+      for (Win win : open) {
+        String name = win == desk.first ? label : slug(win.title) + "-" + label;
+        frame(line, win, name);
+        if (win == desk.first) {
+          String clipboard = win.app.clipboard().read();
+          if (!clipboard.isEmpty()) {
+            text(name, ".clipboard.txt", clipboard);
+          }
+        }
+        // Shared files follow the earliest window still open, even after the first closes.
+        boolean firstOpen = win == open.getFirst();
+        if (firstOpen && !desk.opened.isEmpty()) {
+          text(name, ".opened.txt", String.join("\n", desk.opened) + "\n");
+        }
+        if (firstOpen && !desk.notifications.isEmpty()) {
+          text(name, ".notifications.txt", notifications(desk));
+        }
+        if (win.tray != null) {
+          text(name, ".tray.txt", describeTray(win.tray));
+        }
+        if (firstOpen && (open.size() > 1 || win.hidden)) {
+          text(name, ".windows.txt", windows(desk));
+        }
+      }
+    }
+
+    private void frame(Line line, Win win, String name) throws IOException {
+      Path png;
+      try {
+        png = folder.resolve(name + ".png").normalize();
+      } catch (InvalidPathException e) {
+        throw line.fail(name + " is not a file name: " + e.getReason() + ".");
+      }
+      if (!png.startsWith(folder)) {
+        throw line.fail(name + " leads out of the output folder. Use a name inside it, such as"
+            + " after-press or press/after.");
+      }
+      Integer earlier = snapped.putIfAbsent(png, line.number);
+      if (earlier != null) {
+        throw line.fail("The snap on line " + earlier + " wrote these files. Use another name.");
+      }
+      if (win.app.tree() == null) {
+        throw line.fail("No frame has run yet, so there is nothing to snap. Add `frame`"
+            + " before this line.");
+      }
+      Headless.Frame frame = win.app.render();
+      Files.createDirectories(png.getParent());
+      written.add(Files.write(png, Png.encode(frame.pixels())));
+      text(name, ".tree.txt", frame.tree());
+    }
+
+    private void text(String name, String suffix, String content) throws IOException {
+      written.add(Files.writeString(folder.resolve(name + suffix).normalize(), content));
+    }
+
+    private static String notifications(Desk desk) {
+      StringBuilder out = new StringBuilder();
+      for (Desk.Notice notice : desk.notifications) {
+        out.append(TreeDumper.quote(notice.title))
+            .append(' ')
+            .append(TreeDumper.quote(notice.body))
+            .append(notice.closed ? " closed" : "")
+            .append('\n');
+      }
+      return out.toString();
+    }
+
+    private static String windows(Desk desk) {
+      StringBuilder out = new StringBuilder();
+      for (Win win : desk.front) {
+        out.append(TreeDumper.quote(win.title))
+            .append(' ')
+            .append(slug(win.title))
+            .append(win.hidden ? " hidden" : "")
+            .append('\n');
+      }
+      return out.toString();
+    }
+
+    private static String describeTray(Tray tray) {
+      StringBuilder out = new StringBuilder();
+      if (tray.tooltip() != null && !tray.tooltip().isEmpty()) {
+        out.append("tooltip ").append(TreeDumper.quote(tray.tooltip())).append('\n');
+      }
+      describeTrayEntries(out, tray.entries(), 0);
+      return out.toString();
+    }
+
+    private static void describeTrayEntries(
+        StringBuilder out, List<Tray.Entry> entries, int depth) {
+      String indent = "  ".repeat(depth);
+      for (Tray.Entry entry : entries) {
+        out.append(indent);
+        switch (entry) {
+          case Tray.Button b -> {
+            out.append("button ").append(TreeDumper.quote(b.label()));
+            if (!b.enabled()) {
+              out.append(" disabled");
+            }
+            out.append('\n');
+          }
+          case Tray.Checkbox c -> {
+            out.append("checkbox ")
+                .append(TreeDumper.quote(c.label()))
+                .append(c.checked() ? " checked" : " checked=false");
+            if (!c.enabled()) {
+              out.append(" disabled");
+            }
+            out.append('\n');
+          }
+          case Tray.Separator _ -> out.append("separator\n");
+          case Tray.Submenu s -> {
+            out.append("submenu ").append(TreeDumper.quote(s.label()));
+            if (!s.enabled()) {
+              out.append(" disabled");
+            }
+            out.append('\n');
+            describeTrayEntries(out, s.entries(), depth + 1);
+          }
+        }
+      }
+    }
   }
 
   /**
@@ -2043,49 +2100,6 @@ public final class Script {
 
   private static String listing(Set<String> words) {
     return words.isEmpty() ? "none" : String.join(" ", words);
-  }
-
-  private static String describeTray(Tray tray) {
-    StringBuilder out = new StringBuilder();
-    if (tray.tooltip() != null && !tray.tooltip().isEmpty()) {
-      out.append("tooltip ").append(TreeDumper.quote(tray.tooltip())).append('\n');
-    }
-    describeTrayEntries(out, tray.entries(), 0);
-    return out.toString();
-  }
-
-  private static void describeTrayEntries(StringBuilder out, List<Tray.Entry> entries, int depth) {
-    String indent = "  ".repeat(depth);
-    for (Tray.Entry entry : entries) {
-      out.append(indent);
-      switch (entry) {
-        case Tray.Button b -> {
-          out.append("button ").append(TreeDumper.quote(b.label()));
-          if (!b.enabled()) {
-            out.append(" disabled");
-          }
-          out.append('\n');
-        }
-        case Tray.Checkbox c -> {
-          out.append("checkbox ")
-              .append(TreeDumper.quote(c.label()))
-              .append(c.checked() ? " checked" : " checked=false");
-          if (!c.enabled()) {
-            out.append(" disabled");
-          }
-          out.append('\n');
-        }
-        case Tray.Separator _ -> out.append("separator\n");
-        case Tray.Submenu s -> {
-          out.append("submenu ").append(TreeDumper.quote(s.label()));
-          if (!s.enabled()) {
-            out.append(" disabled");
-          }
-          out.append('\n');
-          describeTrayEntries(out, s.entries(), depth + 1);
-        }
-      }
-    }
   }
 
   /** A character as {@link TreeDumper#quote} writes one of a private use area: <code>&#92;u{E0EB}</code>. */
