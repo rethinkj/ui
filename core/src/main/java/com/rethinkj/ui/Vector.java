@@ -5,8 +5,9 @@ import com.rethinkj.ui.render.Pixels;
 /**
  * A scalable graphic to show with {@link El#vector}, rasterized on demand for the physical pixel
  * size and display scale where it is drawn. Like an {@link Image}, a vector is an immutable value;
- * keep it in the app's state and pass the same instance on each build so the atlas caches its
- * rasterized bitmaps by identity.
+ * keep it in the app's state and reuse it across builds. The cache key includes the vector, the
+ * raster dimensions and, when {@link #usesCurrentColor} is true, the color. Vectors that compare
+ * equal must produce the same pixels for the same arguments.
  */
 public interface Vector {
 

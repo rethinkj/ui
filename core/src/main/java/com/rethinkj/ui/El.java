@@ -764,8 +764,9 @@ public final class El {
    * width there is for it, as CSS's {@code max-width: 100%} for images: a large image in a narrow
    * column is as wide as the column and keeps its aspect ratio. A width or a height from the style
    * scales it, and with only one of them set the other follows the image's aspect ratio (the
-   * style's {@link Style#aspectRatio}); with both, {@link #fit} says how it fills the box. The image fills the content box and is clipped to the element's rounded corners; the
-   * element's fill, border, shadows, opacity and motion apply as to any element. {@link
+   * style's {@link Style#aspectRatio}). With both set, {@link #fit} says how it fills the content
+   * box. The image is clipped to the element's rounded corners. The element's fill, border,
+   * shadows, opacity and motion apply as to any element. {@link
    * #color(int)} draws the image as a mask whose alpha gives the shape filled with that color (0
    * draws it in its own colors). Give it a {@link #label}, the text that stands for the image,
    * which the tree's dump shows.
@@ -773,24 +774,7 @@ public final class El {
   public static El image(Image image) {
     El el = new El();
     el.image = Objects.requireNonNull(image, "image");
-    float width = image.width() / image.scale();
-    float height = image.height() / image.scale();
-    el.style.aspectRatio = width / height;
-    el.measure = (knownWidth, knownHeight, availableWidth, availableHeight) -> {
-      if (!Float.isNaN(knownWidth) && !Float.isNaN(knownHeight)) {
-        return new Measure.Size(knownWidth, knownHeight);
-      }
-      if (!Float.isNaN(knownWidth)) {
-        return new Measure.Size(knownWidth, knownWidth * height / width);
-      }
-      if (!Float.isNaN(knownHeight)) {
-        return new Measure.Size(knownHeight * width / height, knownHeight);
-      }
-      if (availableWidth >= 0 && availableWidth < width) { // a number, and less than the image
-        return new Measure.Size(availableWidth, availableWidth * height / width);
-      }
-      return new Measure.Size(width, height);
-    };
+    el.sizeGraphic(image.width() / image.scale(), image.height() / image.scale());
     return el;
   }
 
@@ -811,8 +795,14 @@ public final class El {
     }
     El el = new El();
     el.vector = vector;
-    el.style.aspectRatio = width / height;
-    el.measure = (knownWidth, knownHeight, availableWidth, availableHeight) -> {
+    el.sizeGraphic(width, height);
+    return el;
+  }
+
+  /** Images and vectors both shrink to the available width unless a dimension is set. */
+  private void sizeGraphic(float width, float height) {
+    style.aspectRatio = width / height;
+    measure = (knownWidth, knownHeight, availableWidth, availableHeight) -> {
       if (!Float.isNaN(knownWidth) && !Float.isNaN(knownHeight)) {
         return new Measure.Size(knownWidth, knownHeight);
       }
@@ -827,10 +817,12 @@ public final class El {
       }
       return new Measure.Size(width, height);
     };
-    return el;
   }
 
-  /** How the {@link #image} or {@link #vector} fills the content box when both dimensions are set. */
+  /**
+   * How the {@link #image} or {@link #vector} fills the content box when both dimensions are set.
+   * The default is {@link Image.Fit#FILL}.
+   */
   public El fit(Image.Fit fit) {
     this.fit = Objects.requireNonNull(fit, "fit");
     return this;
