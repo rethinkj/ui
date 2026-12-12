@@ -1,0 +1,1 @@
+- Custom runners can now see pending `App.post` tasks through `handlersWaiting()`, `nextAction()` and `nextChange()` before the next frame, including tasks posted by a running handler.

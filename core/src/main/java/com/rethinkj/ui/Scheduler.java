@@ -67,9 +67,14 @@ final class Scheduler {
     return dispatching;
   }
 
-  /** Whether input waits in the queue. */
-  boolean waiting() {
-    return !queued.isEmpty();
+  /** Input the next frame can take, including posts that have not joined the input queue yet. */
+  boolean ready() {
+    if (!queued.isEmpty()) {
+      return true;
+    }
+    synchronized (posted) {
+      return !holdPosts && !posted.isEmpty();
+    }
   }
 
   /** Queues input for the next frame, or what a handler asks for right after that handler. */
@@ -148,15 +153,7 @@ final class Scheduler {
       takePosted();
     }
     while (!timers.isEmpty() && timers.peek().at() <= time) {
-      Runnable action = timers.poll().action();
-      queued.add(() -> {
-        if (shut) {
-          return false; // a handler before it in this frame shut the app down
-        }
-        handling.run(); // before it runs, as for a task
-        action.run();
-        return true;
-      });
+      queued.add(handler(timers.poll().action()));
     }
   }
 
@@ -193,15 +190,19 @@ final class Scheduler {
 
   /** {@link #post} without the wake, for a caller that holds a lock and wakes after it. */
   void queue(Runnable task) {
-    Objects.requireNonNull(task, "task");
-    offer(() -> {
+    offer(handler(Objects.requireNonNull(task, "task")));
+  }
+
+  /** A posted task or a timer can still be canceled by shutdown after it joins the queue. */
+  private BooleanSupplier handler(Runnable task) {
+    return () -> {
       if (shut) {
-        return false; // posted before App#shutdown, or while it ran
+        return false;
       }
       handling.run(); // before it runs: a task that throws may have changed something
       task.run();
       return true;
-    });
+    };
   }
 
   /** Posts a task, without waking the app. */

@@ -2392,13 +2392,14 @@ public final class App<S> {
   /**
    * Whether the next {@link #frame} has handlers to run at once that the last one queued, such as
    * the {@link El#onRowsBuilt} handler of a list that built other rows, the {@link El#onResize}
-   * handlers of a view that did not settle in its frame, or input and tasks that arrived since. A
+   * handlers of a view that did not settle in its frame, or input and tasks that arrived since.
+   * A {@link Script} holds posted tasks until {@code await}, so they do not count until then. A
    * runner that draws a single frame when the system asks for one, as a {@link
    * com.rethinkj.ui.window.WindowLoop} does during a live resize, draws again while this holds (a
    * few times at most), so that what they change shows in the same step instead of one step late.
    */
   public boolean handlersWaiting() {
-    return scheduler.waiting() || resizeDue;
+    return resizeDue || scheduler.ready();
   }
 
   /**
@@ -2413,8 +2414,7 @@ public final class App<S> {
    * will; then an idle window can wait for input alone.
    */
   public double nextChange() {
-    if (scheduler.waiting()
-        || resizeDue
+    if (handlersWaiting()
         || focusMoved()
         || !firstEdits.isEmpty()
         || cycling
@@ -4199,7 +4199,8 @@ public final class App<S> {
     boolean hadRing = focus.ring();
     boolean drawn = false;
     takeDue();
-    while (scheduler.waiting()) {
+    // Drain this frame's input only. Posts arriving now wait for the next frame.
+    while (scheduler.peek() != null) {
       // The next input goes to a tree built from the state now, including any ScrollState
       // answers that a scroll since the last build changed, as a scroll spy reads them: a
       // jump of scrollToRow with a state the view asked lands first, on the rows it measures there.
