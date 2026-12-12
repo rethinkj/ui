@@ -1,4 +1,4 @@
-el 0,0 456x193
+el 0,0 456x195
   el 12,12 432x133
     el role=grid label="Orders" 13,13 430x131
       el #content 13,13 430x131
@@ -72,13 +72,13 @@ el 0,0 456x193
             el #cell-3-3 role=gridcell 325,110 107x23 pos=4/4
               text "refunded" 329,114 56x16
             el 432,110 1x23
-  el 12,153 432x28
-    text "Orders 25–28 of 96" 12,159 254x16
-    el role=navigation label="Pagination" 266,153 178x28
-      el role=button label="Previous page" 266,153 28x28
-        text label="chevron_left" "\u{F2A9}" 272,159 16x16
-      el #page role=button label="Page 7 of 24" 298,153 114x28 expanded=false
-        text "Page 7 of 24" 307,159 77x16
-        text label="chevron_down" "\u{F2A1}" 388,160 14x14
-      el role=button label="Next page" 416,153 28x28
-        text label="chevron_right" "\u{F2AF}" 422,159 16x16
+  el 12,153 432x30
+    text "Orders 25–28 of 96" 12,160 258x16
+    el role=navigation label="Pagination" 270,153 174x30
+      el role=button label="Previous page" 271,154 28x28
+        text label="chevron_left" "\u{F2A9}" 277,160 16x16
+      el #page role=button label="Page 7 of 24" 299,154 116x28 expanded=false
+        text "Page 7 of 24" 310,160 77x16
+        text label="chevron_down" "\u{F2A1}" 391,161 14x14
+      el role=button label="Next page" 415,154 28x28
+        text label="chevron_right" "\u{F2AF}" 421,160 16x16

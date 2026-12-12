@@ -1,18 +1,22 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Button.Variant.GHOST;
 import static com.rethinkj.ui.kit.Label.label;
 
+import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Style;
+import java.util.Objects;
 import java.util.function.IntConsumer;
 
 /**
- * Previous and next buttons around the current page of a table or list. Press the page to
+ * Previous and next buttons share a frame with the current page of a table or list.
+ * {@link Variant#PROGRESS} adds a line under the current page. Press the page to
  * choose from a scrolling list or type a page number and press Enter. Only the pages in view
  * have rows. The app supplies the page and the count and loads the requested page itself.
  *
@@ -21,6 +25,14 @@ import java.util.function.IntConsumer;
  * it without requesting a page.
  */
 public final class Pagination {
+
+  /** How the page picker shows the current position. */
+  public enum Variant {
+    /** The page number and page count, the default. */
+    PLAIN,
+    /** Also show the fraction of pages reached along the picker's lower edge while enabled. */
+    PROGRESS
+  }
 
   private Pagination() {}
 
@@ -47,6 +59,13 @@ public final class Pagination {
    * @throws IllegalArgumentException if the count is negative
    */
   public static El pagination(int page, int pageCount, State state, IntConsumer onChange) {
+    return pagination(page, pageCount, state, onChange, Variant.PLAIN);
+  }
+
+  /** A page picker in the given variant. The numbering starts at 1. */
+  public static El pagination(
+      int page, int pageCount, State state, IntConsumer onChange, Variant variant) {
+    Objects.requireNonNull(variant, "variant");
     if (pageCount < 0) {
       throw new IllegalArgumentException("Negative page count: " + pageCount);
     }
@@ -58,25 +77,36 @@ public final class Pagination {
     if (!enabled) {
       state.picker.close();
     }
+    float stroke = theme.size().stroke();
+    float radius = theme.radius().medium();
+    int edge = theme.border().control();
+    boolean open = state.picker.isOpen();
     El pageButton = Select.box(
-            theme,
-            title,
-            null,
-            null,
-            null,
-            state.picker.isOpen(),
-            enabled ? () -> state.toggle(current) : null)
+            theme, title, null, null, null, open, enabled ? () -> state.toggle(current) : null)
         .role("button")
         .key("page")
         .keepFocus()
+        .radius(0)
+        .border(0, stroke, 0, stroke, edge)
+        .fill(open ? theme.surface().pressed() : Colors.TRANSPARENT)
+        .padding(
+            0, Select.endPadding(theme), 0, theme.space().m() + theme.space().xs())
         .minSize(0, 0)
         .grow(1);
     pageButton.style().width = Len.FIT_CONTENT;
     if (enabled) {
       pageButton.onKey(
           key -> !state.picker.isOpen() && navigate(key, current, pageCount, onChange));
+      if (!open) {
+        pageButton
+            .whenHovered(e -> e.fill(theme.surface().hover()))
+            .whenPressed(e -> e.fill(theme.surface().pressed()));
+      }
+      if (variant == Variant.PROGRESS) {
+        pageButton.child(progress(theme, current, pageCount));
+      }
     }
-    if (state.picker.isOpen()) {
+    if (open) {
       Popover.popover(
           pageButton,
           state.picker,
@@ -90,7 +120,9 @@ public final class Pagination {
         .label(texts.pagination())
         .disabled(!enabled)
         .align(Style.Align.CENTER)
-        .gap(theme.space().s())
+        .radius(radius + stroke)
+        .border(stroke, edge)
+        .fill(theme.surface().raised())
         .minSize(0, 0)
         .children(
             Button.icon(
@@ -98,6 +130,7 @@ public final class Pagination {
                     Symbol.CHEVRON_LEFT,
                     texts.previousPage(),
                     enabled && current > 1 ? () -> onChange.accept(current - 1) : null)
+                .radius(radius, 0, 0, radius)
                 .skipTab(),
             pageButton,
             Button.icon(
@@ -105,10 +138,31 @@ public final class Pagination {
                     Symbol.CHEVRON_RIGHT,
                     texts.nextPage(),
                     enabled && current < pageCount ? () -> onChange.accept(current + 1) : null)
+                .radius(0, radius, radius, 0)
                 .skipTab());
+    // Keep the buttons inside the frame on the first frame after a resize.
+    for (El button : bar.children()) {
+      button.motion(theme.motion().feedback(), false);
+    }
     bar.style().width = Len.FIT_CONTENT;
     bar.style().maxWidth = Len.percent(1);
     return bar;
+  }
+
+  /** Keep the moving line between the dividers even when the picker gets narrower. */
+  private static El progress(Theme theme, int current, int count) {
+    float height = theme.size().indicator();
+    El line = el().key("progress")
+        .hFull()
+        .radius(height / 2)
+        .fill(theme.accent().edge())
+        .motion(theme.motion().move());
+    line.style().width = Len.percent((float) current / count);
+    return el().absolute(0, theme.size().control() + theme.size().stroke() - height)
+        .wFull()
+        .h(height)
+        .clip()
+        .child(line);
   }
 
   private static boolean navigate(Key key, int page, int count, IntConsumer onChange) {

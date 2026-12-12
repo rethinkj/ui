@@ -1,0 +1,1 @@
+- `Pagination` groups the arrows and page picker in one frame. Pass `Pagination.Variant.PROGRESS` to show the current page as a fraction of the total along the picker's lower edge.
