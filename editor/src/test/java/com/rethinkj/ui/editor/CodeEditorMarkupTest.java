@@ -924,6 +924,29 @@ class CodeEditorMarkupTest {
   }
 
   @Test
+  void occurrencesMarkOnlyOtherWholeWordsAfterCrLf() {
+    NeedsText.assumeLoaded();
+    assertEquals(List.of("2-3"), occurrences(5, 5), "caret after the second b");
+    assertEquals(List.of("4-5"), occurrences(2, 3), "first b selected backwards");
+    assertEquals(List.of(), occurrences(1, 2), "punctuation is not a word");
+  }
+
+  private static List<String> occurrences(int caret, int anchor) {
+    String line = "a.b b ab .";
+    int start = "header\n".length();
+    CodeEditor.State state = new CodeEditor.State().select(start + caret, start + anchor);
+    El editor = codeEditor("header\r\n" + line, state, null, value -> {});
+    Spans spans = new Spans(line.length());
+    editor.decorator().line(1, start, line, spans);
+    return spans
+        .toString()
+        .lines()
+        .filter(span -> span.startsWith("background "))
+        .map(span -> span.split(" ")[1])
+        .toList();
+  }
+
+  @Test
   void indentGuidesFollowTabSize() throws IOException {
     NeedsText.assumeLoaded();
     Theme theme = Theme.DARK;
