@@ -892,11 +892,9 @@ final class Routing {
       double hi = bound == null ? Double.POSITIVE_INFINITY : bound[1];
       double y0 = path.ys[run];
       double y1 = path.ys[run + 1];
-      obstacles.clear(true, origX, y0, y1, search);
-      double nodeBefore =
-          obstacles.lastClearHit ? Double.NEGATIVE_INFINITY : obstacles.lastClearBefore;
-      double nodeAfter =
-          obstacles.lastClearHit ? Double.POSITIVE_INFINITY : obstacles.lastClearAfter;
+      Clearance room = obstacles.clearVertical(origX, y0, y1, search, null);
+      double nodeBefore = room.hit ? Double.NEGATIVE_INFINITY : room.before;
+      double nodeAfter = room.hit ? Double.POSITIVE_INFINITY : room.after;
       double safeLeft = Math.max(
           lo, origCramped && origX < nodeBefore + margin ? nodeBefore : nodeBefore + margin);
       double safeRight =
@@ -1154,7 +1152,8 @@ final class Routing {
         double top = Math.min(y1, y2);
         double bottom = Math.max(y1, y2);
         if (through.hits == 0) {
-          double cleared = Math.clamp(obstacles.clear(true, middle, top, bottom, stub), lo, hi);
+          double cleared =
+              Math.clamp(obstacles.clearVertical(middle, top, bottom, stub, null).position, lo, hi);
           if (cleared != middle) {
             best = cheaper(
                 best, channel(fromSide, px, y1, toSide, qx, y2, cleared, lo, hi, obstacles, style));
@@ -1201,7 +1200,8 @@ final class Routing {
               }
             }
             for (int i = 0; i < u; i++) {
-              raw[i] = Math.clamp(obstacles.clear(true, raw[i], top, bottom, stub), lo, hi);
+              raw[i] = Math.clamp(
+                  obstacles.clearVertical(raw[i], top, bottom, stub, null).position, lo, hi);
             }
             Arrays.sort(raw, 0, u);
             int xCount = 0;
@@ -1572,7 +1572,8 @@ final class Routing {
     int leg3State =
         clearLeg(path, 3, xs[3] == c2 ? strip2 : null, obstacles, stub, margin, clearCoversMargin);
     double row = ys[2];
-    double cleared = obstacles.clearRow(rowIndex, xs[2], xs[3], stub);
+    Clearance room = obstacles.clearRow(rowIndex, xs[2], xs[3]);
+    double cleared = room.position;
     int skipMask = 0;
     if (cleared != row) {
       path.move(2, cleared);
@@ -1593,14 +1594,12 @@ final class Routing {
           path, 1, xs[1] == c1 ? strip1 : null, obstacles, stub, margin, clearCoversMargin);
       leg3State = clearLeg(
           path, 3, xs[3] == c2 ? strip2 : null, obstacles, stub, margin, clearCoversMargin);
-    } else if (obstacles.lastClearHit) {
+    } else if (room.hit) {
       if (cut < HIT) {
         return false;
       }
     } else if (clearCoversMargin) {
-      if (margin > 0
-          && (row - obstacles.lastClearBefore < margin
-              || obstacles.lastClearAfter - row < margin)) {
+      if (room.tooClose(row, margin)) {
         if (cut < CRAMPED) {
           return false;
         }
@@ -1669,18 +1668,14 @@ final class Routing {
     double[] bound = path.bounds[run];
     double y0 = path.ys[run];
     double y1 = path.ys[run + 1];
-    double cleared = strip != null
-        ? obstacles.clearOnVerticalStrip(strip, at, y0, y1, stub)
-        : obstacles.clear(true, at, y0, y1, stub);
-    double target = Math.clamp(cleared, bound[0], bound[1]);
+    Clearance room = obstacles.clearVertical(at, y0, y1, stub, strip);
+    double target = Math.clamp(room.position, bound[0], bound[1]);
     if (target == at) {
-      if (obstacles.lastClearHit) {
+      if (room.hit) {
         return CLEAR_HIT;
       }
       if (clearCoversMargin && y0 != y1) {
-        if (margin > 0
-            && (at - obstacles.lastClearBefore < margin
-                || obstacles.lastClearAfter - at < margin)) {
+        if (room.tooClose(at, margin)) {
           return CLEAR_CLOSE;
         }
         return CLEAR_FREE;
@@ -2092,6 +2087,42 @@ final class Routing {
     return count;
   }
 
+  /** A query result reused until the next run to avoid allocating for each candidate detour. */
+  private static final class Clearance {
+    private double before;
+    private double after;
+    private boolean hit;
+    private double position;
+
+    void start(double at) {
+      position = at;
+      before = Double.NEGATIVE_INFINITY;
+      after = Double.POSITIVE_INFINITY;
+      hit = false;
+    }
+
+    void consider(double start, double end) {
+      if (position > start && position < end) {
+        hit = true;
+      } else if (end <= position) {
+        if (end > before) before = end;
+      } else if (start < after) {
+        after = start;
+      }
+    }
+
+    void leaveRoom(double stub) {
+      double lo = before + stub;
+      double hi = after - stub;
+      // Math.max: lo = 0.0 and hi = -0.0 pass the check but make Math.clamp throw.
+      position = lo <= hi ? Math.clamp(position, lo, Math.max(lo, hi)) : (before + after) / 2;
+    }
+
+    boolean tooClose(double at, double margin) {
+      return margin > 0 && (at - before < margin || after - at < margin);
+    }
+  }
+
   /** Clearance, crossing costs and candidate rows for detours around the indexed nodes. */
   private static final class Obstacles {
     private final NodeIndex nodes;
@@ -2114,9 +2145,7 @@ final class Routing {
     private double lastMovedY;
     private final int[][] rowStrips; // lazily built horizontal node strips for baseRows[i]
     private final byte[] rowStripSeen; // builds rowStrips[i] on 2nd clear of base row i
-    boolean lastClearHit;
-    double lastClearBefore;
-    double lastClearAfter;
+    private final Clearance room = new Clearance();
 
     Obstacles(List<Node> nodes, double stub) {
       this(nodes, stub, -1);
@@ -2384,153 +2413,72 @@ final class Routing {
       return false;
     }
 
+    Clearance clearVertical(double at, double from, double to, double stub, int[] strip) {
+      return clear(true, at, from, to, stub, strip);
+    }
+
+    /** Cache a row's horizontal strip on the second query, or immediately for a moving row. */
+    Clearance clearRow(int rowIndex, double from, double to) {
+      double at = rows[rowIndex];
+      int base = movedIndex >= 0 ? baseRowIndex(rowIndex) : rowIndex;
+      int[] strip;
+      if (base < 0) {
+        int slot = rowIndex == ins0 ? 0 : 1;
+        if (insStrips[slot] == null) {
+          insStrips[slot] = nodes.rowStrip(at, stub);
+        }
+        strip = insStrips[slot];
+      } else {
+        if (rowStrips[base] == null && rowStripSeen[base] != 0) {
+          rowStrips[base] = nodes.rowStrip(at, stub);
+        }
+        rowStripSeen[base] = 1;
+        strip = rowStrips[base];
+      }
+      return clear(false, at, from, to, stub, strip);
+    }
+
     /**
-     * Where a vertical or horizontal run at {@code at}, reaching from {@code from} to {@code to}
-     * along it, keeps a stub from the nodes beside it where they leave room, or lies midway
-     * between them where they do not; {@code at} where it crosses a node.
+     * Leave a stub on either side of the run, center it in a narrower gap and keep it in place
+     * where it crosses a node. Use the same bounds with a cached strip or a fresh grid query.
      */
-    double clear(boolean vertical, double at, double from, double to, double stub) {
-      lastClearHit = false;
+    private Clearance clear(
+        boolean vertical, double at, double from, double to, double stub, int[] strip) {
+      room.start(at);
       double lo = Math.min(from, to);
       double hi = Math.max(from, to);
       double[] alongLo = vertical ? nodes.top : nodes.left;
       double[] alongHi = vertical ? nodes.bottom : nodes.right;
       double[] acrossLo = vertical ? nodes.left : nodes.top;
       double[] acrossHi = vertical ? nodes.right : nodes.bottom;
-      double before = Double.NEGATIVE_INFINITY;
-      double after = Double.POSITIVE_INFINITY;
-      int n = nodes.candidates(
-          vertical ? at - 2 * stub : lo,
-          vertical ? at + 2 * stub : hi,
-          vertical ? lo : at - 2 * stub,
-          vertical ? hi : at + 2 * stub);
-      for (int k = 0; k < n; k++) {
-        int i = nodes.candidate(k);
-        if (hi <= alongLo[i] || lo >= alongHi[i]) {
-          continue;
-        }
-        double ac = acrossLo[i];
-        double acEnd = acrossHi[i];
-        if (at > ac && at < acEnd) {
-          lastClearHit = true;
-          return at;
-        }
-        if (acEnd <= at) {
-          if (acEnd > before) before = acEnd;
-        } else {
-          if (ac < after) after = ac;
-        }
-      }
-      lastClearBefore = before;
-      lastClearAfter = after;
-      return clearBetween(at, before, after, stub);
-    }
-
-    /** Same as {@link #clear(boolean, double, double, double, double)} for a vertical strip. */
-    double clearOnVerticalStrip(int[] strip, double at, double y0, double y1, double stub) {
-      lastClearHit = false;
-      double lo = y0 <= y1 ? y0 : y1;
-      double hi = y0 <= y1 ? y1 : y0;
-      double before = Double.NEGATIVE_INFINITY;
-      double after = Double.POSITIVE_INFINITY;
-      for (int i : strip) {
-        if (hi <= nodes.top[i] || lo >= nodes.bottom[i]) {
-          continue;
-        }
-        double ac = nodes.left[i];
-        double acEnd = nodes.right[i];
-        if (at > ac && at < acEnd) {
-          lastClearHit = true;
-          return at;
-        }
-        if (acEnd <= at) {
-          if (acEnd > before) before = acEnd;
-        } else {
-          if (ac < after) after = ac;
-        }
-      }
-      lastClearBefore = before;
-      lastClearAfter = after;
-      return clearBetween(at, before, after, stub);
-    }
-
-    /**
-     * Same as {@link #clear(boolean, double, double, double, double)} for {@code rows[rowIndex]},
-     * lazily caching the horizontal strip of nodes near that row on repeated queries.
-     */
-    double clearRow(int rowIndex, double from, double to, double stub) {
-      double at = rows[rowIndex];
-      int baseIdx = movedIndex >= 0 ? baseRowIndex(rowIndex) : rowIndex;
-      int[] strip;
-      if (baseIdx < 0) {
-        int slot = rowIndex == ins0 ? 0 : 1;
-        strip = insStrips[slot];
-        if (strip == null) {
-          strip = nodes.rowStrip(at, stub);
-          insStrips[slot] = strip;
-        }
+      double start = at - 2 * stub;
+      double end = at + 2 * stub;
+      int count;
+      if (strip != null) {
+        count = strip.length;
       } else {
-        strip = rowStrips[baseIdx];
+        count =
+            vertical ? nodes.candidates(start, end, lo, hi) : nodes.candidates(lo, hi, start, end);
       }
-      if (strip == null) {
-        if (rowStripSeen[baseIdx] == 0) {
-          rowStripSeen[baseIdx] = 1;
-          return clear(false, at, from, to, stub);
-        }
-        strip = nodes.rowStrip(at, stub);
-        rowStrips[baseIdx] = strip;
-      }
-      lastClearHit = false;
-      double lo = from <= to ? from : to;
-      double hi = from <= to ? to : from;
-      double before = Double.NEGATIVE_INFINITY;
-      double after = Double.POSITIVE_INFINITY;
-      for (int i : strip) {
-        if (hi <= nodes.left[i] || lo >= nodes.right[i]) {
-          continue;
-        }
-        double ac = nodes.top[i];
-        double acEnd = nodes.bottom[i];
-        if (at > ac && at < acEnd) {
-          lastClearHit = true;
-          return at;
-        }
-        if (acEnd <= at) {
-          if (acEnd > before) before = acEnd;
-        } else {
-          if (ac < after) after = ac;
+      for (int k = 0; k < count; k++) {
+        int i = strip == null ? nodes.candidate(k) : strip[k];
+        if (hi > alongLo[i] && lo < alongHi[i]) {
+          room.consider(acrossLo[i], acrossHi[i]);
+          if (room.hit) return room;
         }
       }
-      if (movedIndex >= 0) {
-        int i = movedIndex;
-        // As if in the strip: only where it lies within two stubs of the row.
-        if (hi > nodes.left[i]
-            && lo < nodes.right[i]
-            && nodes.bottom[i] > at - 2 * stub
-            && nodes.top[i] < at + 2 * stub) {
-          double ac = nodes.top[i];
-          double acEnd = nodes.bottom[i];
-          if (at > ac && at < acEnd) {
-            lastClearHit = true;
-            return at;
-          }
-          if (acEnd <= at) {
-            if (acEnd > before) before = acEnd;
-          } else {
-            if (ac < after) after = ac;
-          }
-        }
+      // Cached horizontal strips exclude the moving node, whose position can change every step.
+      if (!vertical
+          && strip != null
+          && movedIndex >= 0
+          && hi > alongLo[movedIndex]
+          && lo < alongHi[movedIndex]
+          && acrossHi[movedIndex] > start
+          && acrossLo[movedIndex] < end) {
+        room.consider(acrossLo[movedIndex], acrossHi[movedIndex]);
       }
-      lastClearBefore = before;
-      lastClearAfter = after;
-      return clearBetween(at, before, after, stub);
-    }
-
-    private static double clearBetween(double at, double before, double after, double stub) {
-      double lo = before + stub;
-      double hi = after - stub;
-      // Math.max: lo = 0.0 and hi = -0.0 pass the check but make Math.clamp throw.
-      return lo <= hi ? Math.clamp(at, lo, Math.max(lo, hi)) : (before + after) / 2;
+      if (!room.hit) room.leaveRoom(stub);
+      return room;
     }
 
     /** How many nodes the run from one point to the other crosses. */
