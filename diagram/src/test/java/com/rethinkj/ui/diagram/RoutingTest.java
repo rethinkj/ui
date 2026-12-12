@@ -409,6 +409,8 @@ class RoutingTest {
     // Attached edges: self-loop C, same-port self-loop, shared port with different markers,
     // duplicate straight lines, and edges spanning across the grid.
     edges.add(edge("d_loop", "d", 20, "d", 60));
+    // A missing endpoint leaves an empty slot between the moving edges.
+    edges.add(edge("unloaded", "n0_0", 40, "missing", 30));
     edges.add(edge("d_self", "d", 40, "d", 40));
     edges.add(edge("d_straight1", "d", 30, "n1_2", 30));
     edges.add(edge("d_straight2", "d", 30, "n1_2", 30));
@@ -455,13 +457,12 @@ class RoutingTest {
       step.set(movedIdx, dragged.movedTo(pos[0], pos[1]));
       List<Routing.Route> reused = rerouter.reroute(step);
       List<Routing.Route> fresh = Routing.reroute(step, edges, STYLE, nodes, base, "d");
-      assertEquals(fresh.size(), reused.size());
+      assertEquals(fresh, reused);
       for (int i = 0; i < edges.size(); i++) {
         Edge edge = edges.get(i);
         if (!edge.from().node().equals("d") && !edge.to().node().equals("d")) {
           assertSame(base.get(i), reused.get(i));
         }
-        assertEquals(fresh.get(i).points(), reused.get(i).points());
       }
     }
   }

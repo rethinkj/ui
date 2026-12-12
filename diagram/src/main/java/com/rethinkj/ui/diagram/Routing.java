@@ -14,7 +14,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.RandomAccess;
 import java.util.Set;
 
@@ -210,6 +209,7 @@ final class Routing {
       this.keptNodes = keptNodes;
       this.edges = edges;
       this.style = style;
+      // Clear moving edges in our own copy. Every index built from it then sees only fixed lines.
       this.keptRoutes = kept.toArray(new Route[0]);
       int[] tmpMoved = new int[8];
       int m = 0;
@@ -221,6 +221,7 @@ final class Routing {
             tmpMoved = Arrays.copyOf(tmpMoved, m * 2);
           }
           tmpMoved[m++] = i;
+          keptRoutes[i] = null;
           touchedNodes.add(edge.from().node());
           touchedNodes.add(edge.to().node());
         }
@@ -265,38 +266,34 @@ final class Routing {
       Map<String, int[]> ends = new HashMap<>();
       KeptRunsBuilder vertBuilder = new KeptRunsBuilder();
       KeptRunsBuilder horizBuilder = new KeptRunsBuilder();
-      int mp = 0;
+      Markers.Builder markers =
+          style.marker() > 0 ? new Markers.Builder(Math.max(16, edges.size() - m), style) : null;
       for (int i = 0; i < edges.size(); i++) {
-        if (mp < m && movedEdges[mp] == i) {
-          mp++;
-          continue;
-        }
         Route route = keptRoutes[i];
-        if (route == null) {
-          continue;
-        }
+        if (route == null) continue;
         List<Point> points = route.points();
         int n = points.size();
+        if (n < 2) continue;
         Edge edge = edges.get(i);
-        String fn = edge.from().node();
-        String tn = edge.to().node();
-        if (touchedNodes.contains(fn) || touchedNodes.contains(tn)) {
-          int fromSide = n > 1 && points.get(1).x() < points.get(0).x() ? -1 : 1;
-          int toSide = n > 1 && points.get(n - 2).x() < points.get(n - 1).x() ? -1 : 1;
-          if (touchedNodes.contains(fn)) {
-            ends.computeIfAbsent(fn, k -> new int[2])[fromSide > 0 ? 1 : 0]++;
-          }
-          if (touchedNodes.contains(tn)) {
-            ends.computeIfAbsent(tn, k -> new int[2])[toSide > 0 ? 1 : 0]++;
-          }
+        Point start = points.getFirst();
+        Point end = points.getLast();
+        int fromSide = points.get(1).x() < start.x() ? -1 : 1;
+        int toSide = points.get(n - 2).x() < end.x() ? -1 : 1;
+        if (markers != null) {
+          markers.add(edge.fromMarker(), start.x(), start.y(), fromSide, i);
+          markers.add(edge.toMarker(), end.x(), end.y(), toSide, i);
+        }
+        if (touchedNodes.contains(edge.from().node())) {
+          countEnd(ends, edge.from().node(), fromSide);
+        }
+        if (touchedNodes.contains(edge.to().node())) {
+          countEnd(ends, edge.to().node(), toSide);
         }
         if (n == 2) {
-          double x0 = points.get(0).x();
-          double x1 = points.get(1).x();
-          straights.add(
-              new StraightLine(Math.min(x0, x1), Math.max(x0, x1), points.get(0).y()));
+          straights.add(new StraightLine(
+              Math.min(start.x(), end.x()), Math.max(start.x(), end.x()), start.y()));
         } else if (n >= 4) {
-          Path path = fixed(route);
+          Path path = fixed(points, fromSide, toSide);
           for (int run = 1; run + 2 < n; run++) {
             if ((run & 1) == 1) {
               double y0 = path.ys[run];
@@ -314,7 +311,7 @@ final class Routing {
       this.keptEnds = ends;
       this.keptVert = vertBuilder.build();
       this.keptHoriz = horizBuilder.build();
-      this.keptMarkers = Markers.forKept(keptRoutes, edges, movedEdges, style);
+      this.keptMarkers = markers == null ? Markers.EMPTY : markers.build(null);
     }
 
     List<Route> reroute(List<Node> nodes) {
@@ -499,14 +496,7 @@ final class Routing {
       double[] los = new double[cap];
       double[] his = new double[cap];
       int n = 0;
-      int mp = 0;
-      int m = movedEdges.length;
-      for (int i = 0; i < keptRoutes.length; i++) {
-        if (mp < m && movedEdges[mp] == i) {
-          mp++;
-          continue;
-        }
-        Route route = keptRoutes[i];
+      for (Route route : keptRoutes) {
         if (route == null) {
           continue;
         }
@@ -540,6 +530,9 @@ final class Routing {
     }
   }
 
+  // AbstractList compares the routes in iteration order, as List requires. The storage split
+  // between fixed and moving edges has no bearing on equality or the hash code.
+  @SuppressWarnings("java:S2160")
   private static final class ReroutedList extends AbstractList<Route> implements RandomAccess {
     private final Route[] kept;
     private final int[] movedEdges;
@@ -558,21 +551,11 @@ final class Routing {
 
     @Override
     public Route get(int index) {
-      Objects.checkIndex(index, kept.length);
-      int m = movedEdges.length;
-      if (m == 0 || index < movedEdges[0] || index > movedEdges[m - 1]) {
-        return kept[index];
-      }
-      if (m <= 8) {
-        for (int k = 0; k < m; k++) {
-          if (movedEdges[k] == index) {
-            return movedRoutes[k];
-          }
-        }
-        return kept[index];
-      }
-      int k = Arrays.binarySearch(movedEdges, index);
-      return k >= 0 ? movedRoutes[k] : kept[index];
+      Route route = kept[index];
+      if (route != null) return route;
+      // A missing endpoint also leaves a gap in kept, with no replacement in movedRoutes.
+      int slot = Arrays.binarySearch(movedEdges, index);
+      return slot < 0 ? null : movedRoutes[slot];
     }
   }
 
@@ -691,8 +674,7 @@ final class Routing {
   }
 
   /** A fixed path built from a kept route's points, with sides from its first and last runs. */
-  private static Path fixed(Route route) {
-    List<Point> points = route.points();
+  private static Path fixed(List<Point> points, int fromSide, int toSide) {
     int n = points.size();
     double[] xs = new double[n];
     double[] ys = new double[n];
@@ -700,8 +682,6 @@ final class Routing {
       xs[i] = points.get(i).x();
       ys[i] = points.get(i).y();
     }
-    int fromSide = n > 1 && xs[1] < xs[0] ? -1 : 1;
-    int toSide = n > 1 && xs[n - 2] < xs[n - 1] ? -1 : 1;
     return new Path(fromSide, toSide, xs, ys);
   }
 
@@ -993,8 +973,12 @@ final class Routing {
   }
 
   private static void count(Map<String, int[]> ends, Edge edge, Path path) {
-    ends.computeIfAbsent(edge.from().node(), k -> new int[2])[path.fromSide > 0 ? 1 : 0]++;
-    ends.computeIfAbsent(edge.to().node(), k -> new int[2])[path.toSide > 0 ? 1 : 0]++;
+    countEnd(ends, edge.from().node(), path.fromSide);
+    countEnd(ends, edge.to().node(), path.toSide);
+  }
+
+  private static void countEnd(Map<String, int[]> ends, String node, int side) {
+    ends.computeIfAbsent(node, ignored -> new int[2])[side > 0 ? 1 : 0]++;
   }
 
   private static int ends(Map<String, int[]> ends, Edge edge, int side) {
@@ -2410,37 +2394,6 @@ final class Routing {
           builder.add(edge.fromMarker(), path.xs[0], path.ys[0], path.fromSide, i);
           builder.add(edge.toMarker(), path.xs[last], path.ys[last], path.toSide, i);
         }
-      }
-      return builder.build(null);
-    }
-
-    static Markers forKept(
-        Route[] keptRoutes, List<Edge> edges, int[] movedEdges, EdgeStyle style) {
-      if (style.marker() <= 0) {
-        return EMPTY;
-      }
-      int m = movedEdges.length;
-      Builder builder = new Builder(Math.max(16, edges.size() - m), style);
-      int mp = 0;
-      for (int i = 0; i < edges.size(); i++) {
-        if (mp < m && movedEdges[mp] == i) {
-          mp++;
-          continue;
-        }
-        Route route = keptRoutes[i];
-        if (route == null) {
-          continue;
-        }
-        List<Point> points = route.points();
-        int n = points.size();
-        if (n < 2) {
-          continue;
-        }
-        Edge edge = edges.get(i);
-        int fromSide = points.get(1).x() < points.get(0).x() ? -1 : 1;
-        int toSide = points.get(n - 2).x() < points.get(n - 1).x() ? -1 : 1;
-        builder.add(edge.fromMarker(), points.get(0).x(), points.get(0).y(), fromSide, i);
-        builder.add(edge.toMarker(), points.get(n - 1).x(), points.get(n - 1).y(), toSide, i);
       }
       return builder.build(null);
     }
