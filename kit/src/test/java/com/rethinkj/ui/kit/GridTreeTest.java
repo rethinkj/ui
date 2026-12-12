@@ -61,7 +61,8 @@ class GridTreeTest {
     final Node events = new Node(21, "events", 4_200_000, "1.1 GB");
     final Node auditSchema = new Node(20, "audit", FOLDER, 4_200_000, "1.1 GB", List.of(events));
     final Node stagingSchema = new Node(30, "staging", FOLDER, 0, "—", List.of());
-    final Node archiveSchema = new Node(40, "archive", FOLDER, 0, "—", List.of());
+    // A real key just after the loading row must remain distinct from that placeholder.
+    final Node archiveSchema = new Node(Long.MIN_VALUE + 1, "archive", FOLDER, 0, "—", List.of());
     final Node shop = new Node(
         1,
         "shop",
@@ -217,10 +218,13 @@ class GridTreeTest {
     assertTrue(state.open.contains(state.auditSchema));
     assertEquals(5, state.selection.row());
 
-    // Select archive (now row 9), then close public above it: rowKey keeps selection on archive!
+    // Close public above archive and add a pending row below it. Falling back to the last row
+    // would now put the cursor on that placeholder.
     Script.run("size 460 260 scale 2\npress #cell-9-0\nframe", app, out);
     assertEquals(9, state.selection.row());
     state.open.remove(state.publicSchema); // removes 3 rows above archive
+    state.open.add(state.archiveSchema);
+    state.archiveFailed = true;
     app.invalidate();
     Script.run("size 460 260 scale 2\nframe", app, out);
     assertEquals(6, state.selection.row(), "selection follows archive from row 9 to row 6");

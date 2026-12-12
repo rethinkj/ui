@@ -47,7 +47,9 @@ All three commands also work in read-only editors, and pass their shortcut throu
 
 ### Background providers
 
-When symbol knowledge lives outside the process (such as a language server or database catalog), use `documentationInBackground(name, provider)`, `declarationInBackground(name, provider)`, and `usagesInBackground(name, provider)` instead so lookups run through `App.background` without stalling the frame. Setting a background provider replaces any plain provider of the same kind, and vice versa. The provider gets only the offset, so hand it the text the offset is in through its closure, and nothing else of the app's state that the app's thread changes; setting it on each build keeps its work running as long as the name stays the same.
+When symbol knowledge lives outside the process (such as a language server or database catalog), use `documentationInBackground(name, provider)`, `declarationInBackground(name, provider)`, and `usagesInBackground(name, provider)` instead so lookups run through `App.background` without stalling the frame. Setting a background provider replaces any plain provider of the same kind, and vice versa. The provider gets only the offset, so hand it the text the offset is in through its closure, and nothing else of the app's state that the app's thread changes. Within one app, setting the provider on each build keeps its work running as long as the name stays the same.
+
+When you move a tab to another `App` with the same `CodeEditor.State`, the editor cancels pending lookups from the old app. You can repeat a command at the same caret position in the new app.
 
 ```java snippet="code-editor-navigation-background"
 ```

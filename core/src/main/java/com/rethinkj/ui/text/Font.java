@@ -67,17 +67,6 @@ public final class Font implements AutoCloseable {
 
   private static final Font[] DEFAULT_FONTS = new Font[DEFAULT_FILES.length];
 
-  /**
-   * Shaped runs kept per font, the least recently used dropped first, except those of a thread's
-   * still-recent open frame or of any reachable atlas's last frame that shaped text: a view that
-   * shapes more texts than this finds them again in its next rebuild. Runs are dropped when a new
-   * one is added.
-   */
-  private static final int CACHED_RUNS = 1024;
-
-  /** Shaped runs kept per font at most, even when recent: a bound on the memory. */
-  private static final int MAX_RUNS = 16_384;
-
   /** Frames a run remembers at most: an app's last shaped frame and open frame each, of a few. */
   private static final int MAX_FRAMES = 8;
 
@@ -137,7 +126,7 @@ public final class Font implements AutoCloseable {
   private final float ascent;
   private final float descent;
   private final float lineGap;
-  private final Map<Key, Shaped> runs = new LinkedHashMap<>(16, 0.75f, true);
+  private final RunCache runs = new RunCache();
   private boolean closed;
   private long rasterSize; // the size last set on the FreeType face, in 1/64 pixels
   private int selectedStrike = -1; // the strike last selected on a bitmapColor face
@@ -655,15 +644,7 @@ public final class Font implements AutoCloseable {
     Key key = new Key(text, size, size * scale, List.of(features));
     synchronized (this) {
       checkOpen();
-      Shaped shaped = runs.get(key);
-      if (shaped == null) {
-        GlyphRun run = shape(key);
-        runs.put(key, new Shaped(run, openFrame()));
-        trim();
-        return run;
-      }
-      shaped.use(openFrame());
-      return shaped.run;
+      return runs.get(key);
     }
   }
 
@@ -702,22 +683,55 @@ public final class Font implements AutoCloseable {
   }
 
   /**
-   * Drops the least recently used runs beyond {@link #CACHED_RUNS}, but below {@link #MAX_RUNS}
-   * none that are recent.
+   * Per font, under its lock. Keep recent frames across windows up to the hard limits. Each glyph
+   * needs five array entries plus a possible fallback font, so a few long lines can cost more
+   * than thousands of labels.
    */
-  private void trim() {
-    Iterator<Shaped> eldest = runs.values().iterator();
-    while (runs.size() > CACHED_RUNS) {
-      if (eldest.next().recent() && runs.size() <= MAX_RUNS) {
-        return; // it keeps the runs after it, of other windows too, until MAX_RUNS
+  private final class RunCache {
+    private static final int CACHED_RUNS = 1024;
+    private static final int MAX_RUNS = 16_384;
+    private static final int CACHED_GLYPHS = 512 * 1024;
+    private static final int MAX_GLYPHS = 2 * CACHED_GLYPHS;
+
+    private final Map<Key, Shaped> entries = new LinkedHashMap<>(16, 0.75f, true);
+    private int glyphs;
+
+    GlyphRun get(Key key) {
+      Shaped cached = entries.get(key);
+      if (cached != null) {
+        cached.use(openFrame());
+        return cached.run;
       }
-      eldest.remove();
+      GlyphRun run = shape(key);
+      if (run.count() <= MAX_GLYPHS) {
+        entries.put(key, new Shaped(run, openFrame()));
+        glyphs += run.count();
+        trim();
+      }
+      return run;
+    }
+
+    private void trim() {
+      Iterator<Shaped> eldest = entries.values().iterator();
+      while (entries.size() > CACHED_RUNS || glyphs > CACHED_GLYPHS) {
+        Shaped entry = eldest.next();
+        if (entries.size() <= MAX_RUNS && glyphs <= MAX_GLYPHS && entry.recent()) {
+          return;
+        }
+        glyphs -= entry.run.count();
+        eldest.remove();
+      }
+    }
+
+    void clear() {
+      entries.clear();
+      glyphs = 0;
     }
   }
 
   /** For tests: whether the text of a cached run, at any size, contains {@code part}. */
   synchronized boolean shaped(String part) {
-    return runs.keySet().stream().anyMatch(key -> key.text.contains(part));
+    return runs.entries.keySet().stream().anyMatch(key -> key.text.contains(part));
   }
 
   private GlyphRun shape(Key key) {

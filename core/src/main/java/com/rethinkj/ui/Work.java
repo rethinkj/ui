@@ -1,8 +1,10 @@
 package com.rethinkj.ui;
 
+import java.util.function.Consumer;
+
 /**
- * A computation that {@link App#background} runs on a virtual thread of its own, until it hands
- * its result or failure to the app or is cancelled. Work started with a {@link Reporting}
+ * A computation that {@link App#background} runs on its own thread, virtual by default, until it
+ * hands its result or failure to the app or is cancelled. Work started with a {@link Reporting}
  * computation also reports its progress on the way, through a {@link Progress}. Work started on a
  * {@link Lane} begins once the work before it on that lane has ended.
  *
@@ -20,13 +22,15 @@ public final class Work {
   volatile boolean ended; // the delivery is posted: reports made from now on are dropped
   volatile boolean delivered; // a handler of the delivery ran: no report runs after it
   Thread thread; // set before the thread starts, which a lane does later
+  Consumer<? super Exception> onFailure; // also for a thread that fails to start on its lane
   private boolean over; // the computation returned or threw, or never will; guarded by this
   private Runnable onEnd; // guarded by this
 
-  Work(String name, Scheduler scheduler, Lane lane) {
+  Work(String name, Scheduler scheduler, Lane lane, Consumer<? super Exception> onFailure) {
     this.name = name;
     this.scheduler = scheduler;
     this.lane = lane;
+    this.onFailure = onFailure;
   }
 
   /** The name {@link App#background} was given, which {@link App#await} names while it runs. */
@@ -111,16 +115,22 @@ public final class Work {
 
   /** The computation has ended or never will: posts the {@link #onEnd} handlers, on any thread. */
   void end() {
+    end(true);
+  }
+
+  /** A lane holding its lock wakes the app itself once it has released the lock. */
+  void end(boolean wake) {
     try {
       boolean handled;
       synchronized (this) {
         over = true;
+        onFailure = null;
         handled = onEnd != null;
         if (handled) {
           scheduler.queue(onEnd); // before onEnd() and cancel() can see over: in order
         }
       }
-      if (handled) {
+      if (handled && wake) {
         scheduler.wake(); // outside the monitor: the wake may wait for the app's thread
       }
     } finally {

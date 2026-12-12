@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
@@ -83,6 +84,13 @@ class FindThreadsTest {
     App<Doc> app = app(doc);
     run(app, OPEN_AND_TYPE_NEEDLE);
     assertNotNull(doc.find.jump, "the jump takes longer than a frame");
+    var firstJump = doc.find.jump;
+    app.shutdown();
+    app = app(doc);
+    app.resize(640, 240, 1);
+    app.frame();
+    assertNotNull(doc.find.jump);
+    assertNotSame(firstJump, doc.find.jump, "the new app takes over the pending jump");
     String before = run(app, "focus #notes\ntype \"NEW\"");
     app.await(Duration.ofSeconds(10));
     app.frame();

@@ -608,6 +608,25 @@ class CodeNavigationTest {
   }
 
   @Test
+  void movingAnEditorLetsTheSameWordBeLookedUpAgain() throws IOException {
+    Doc doc = new Doc(false);
+    doc.editor
+        .documentationInBackground("docs", offset -> Markdown.parse("Documentation."))
+        .usagesInBackground("usages", offset -> List.of(new CodeEditor.Location(0, 4)));
+    App<Doc> first = app(doc);
+    String lookup = "size 520 260\nfocus #code\nkey Q control\nkey F7 alt\nframe\nawait";
+    Script.run(lookup, first, out);
+    assertNotNull(findOverlay(first, "usages"));
+    first.shutdown(); // the answers were queued, but never delivered
+
+    App<Doc> second = app(doc);
+    assertNull(findOverlay(second, "usages"), "the old loading row is gone");
+    Script.run(lookup + "\nframe", second, out);
+    assertNotNull(findOverlay(second, "documentation"));
+    assertTrue(second.tree().dump().contains("1: WITH paid_orders AS ("));
+  }
+
+  @Test
   void backgroundProvidersDropOutdatedResultsAndCancelSupersededWork() throws Exception {
     Duration timeout = Duration.ofSeconds(10);
     Doc doc = new Doc(false);

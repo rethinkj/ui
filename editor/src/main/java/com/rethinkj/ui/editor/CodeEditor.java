@@ -493,6 +493,7 @@ public final class CodeEditor {
     private int nextTo = -1;
     private boolean nextWords;
     // The editor of the last build, and what it was built with, for the commands.
+    private App<?> owner;
     private El editor;
     private String value;
     private String lineComment;
@@ -509,6 +510,7 @@ public final class CodeEditor {
     private List<Folded> folds = new ArrayList<>();
     private String builtValue;
     private String builtText;
+    private int[] lineStarts;
     private long builtRevision = -1;
     // The strings built while the field's edit log reaches back, newest first, for marks computed a
     // few builds ago; by a 64-bit hash and length, as their text would take too much memory.
@@ -1354,6 +1356,27 @@ public final class CodeEditor {
       usagesValue = null;
     }
 
+    private void showUsages(List<Location> found) {
+      usagesFound = List.copyOf(found);
+      usageLabels = usagesFound.stream().map(this::usageLabel).toList();
+      usagesValue = value;
+      usagesMenu.openByKey();
+    }
+
+    private String usageLabel(Location location) {
+      if (location.label() != null) {
+        return location.label();
+      }
+      if (location.document() != null) {
+        return location.document();
+      }
+      int[] starts = lineStarts();
+      int line = lineOf(starts, Math.min(location.from(), builtText.length()));
+      int end = line + 1 < starts.length ? starts[line + 1] - 1 : builtText.length();
+      String snippet = builtText.substring(starts[line], end).strip();
+      return snippet.isEmpty() ? String.valueOf(line + 1) : (line + 1) + ": " + snippet;
+    }
+
     /**
      * Removes the usages layer if it is still the one HIGHLIGHT_USAGES set, and stops highlighting
      * that is on its way; whether it did either.
@@ -1377,6 +1400,22 @@ public final class CodeEditor {
       navFrom = -1;
       navTo = -1;
       navTarget = null;
+    }
+
+    private void attach(App<?> app) {
+      if (owner == app) {
+        return;
+      }
+      // A lookup queued on the previous app may never deliver, even at the same text and caret.
+      cancelDocWork();
+      cancelDeclWork();
+      cancelUsagesWork();
+      clearNavigation();
+      hoverPos = hoverRestedPos = -1;
+      if (docHover) {
+        closeDocumentation();
+      }
+      owner = app;
     }
 
     private void fold(El.BracketFold pair) {
@@ -1450,6 +1489,7 @@ public final class CodeEditor {
         folds = reconcileFolds(folds, found, text);
       }
       if (revision != builtRevision || !text.equals(builtText)) {
+        lineStarts = null;
         recent.addFirst(new Built(hash(text), text.length(), revision));
         if (recent.size() > RECENT) {
           recent.removeLast();
@@ -1459,6 +1499,17 @@ public final class CodeEditor {
       builtText = text;
       builtRevision = revision;
       ranges = found.folds();
+    }
+
+    /** Shared by block anchors and usage labels, only when either needs line numbers. */
+    private int[] lineStarts() {
+      if (lineStarts == null) {
+        lineStarts = new int[lineCount(builtText)];
+        for (int i = 1; i < lineStarts.length; i++) {
+          lineStarts[i] = builtText.indexOf('\n', lineStarts[i - 1]) + 1;
+        }
+      }
+      return lineStarts;
     }
 
     /**
@@ -1921,6 +1972,7 @@ public final class CodeEditor {
       State state,
       Highlighter highlighter,
       Consumer<String> onChange) {
+    state.attach(app);
     Theme theme = Theme.CURRENT.get();
     Theme.Code code = theme.code();
     String extra = highlighter == null ? "" : highlighter.wordCharacters();
@@ -2288,21 +2340,21 @@ public final class CodeEditor {
     State.BlockPair blockPair = extra == null ? null : extra.pair();
     Map<Integer, Integer> markOrdinals = blockPair == null ? null : new HashMap<>();
     if (!markBlocks.isEmpty()) {
-      String text = state.builtText;
-      int len = text.length();
-      int lines = lineOf(text, len) + 1; // a restored fold may reach past the end
+      int len = state.builtText.length();
+      int[] starts = state.lineStarts();
       List<El.Fold> folds = state.folds();
       for (Block markBlock : markBlocks) {
         if (markBlock.at() > len) {
           continue;
         }
-        int line = lineOf(text, markBlock.at());
+        int line = lineOf(starts, markBlock.at());
         if (isFoldHidden(folds, line)) {
           continue;
         }
         DocRange doc = renderedDocAt(activeDocs, line);
         int insertLine = doc != null ? doc.lastLine() + 1 : line + 1;
-        while (insertLine < lines && isFoldHidden(folds, insertLine)) { // below a pill, not in it
+        // Place the block below the fold pill. A restored fold may extend past the end.
+        while (insertLine < starts.length && isFoldHidden(folds, insertLine)) {
           insertLine++;
         }
         El.Block block = El.Block.insert(insertLine).pinned(true);
@@ -4340,6 +4392,12 @@ public final class CodeEditor {
     return text.length();
   }
 
+  /** 0-based line of an offset in the displayed text, including its end. */
+  static int lineOf(int[] starts, int offset) {
+    int line = Arrays.binarySearch(starts, offset);
+    return line >= 0 ? line : -line - 2;
+  }
+
   static int lineOf(String text, int index) {
     int line = 0;
     int limit = Math.min(index, text.length());
@@ -4387,7 +4445,7 @@ public final class CodeEditor {
         double leftAt = app.time();
         state.docLeftAt = leftAt;
         Runnable close = () -> {
-          if (state.docLeftAt == leftAt) { // still away since this leave
+          if (state.owner == app && state.docLeftAt == leftAt) { // still away since this leave
             state.closeDocumentation();
           }
         };
@@ -4922,11 +4980,7 @@ public final class CodeEditor {
               state.closeUsagesMenu();
               return;
             }
-            state.usagesFound = List.copyOf(found);
-            state.usageLabels =
-                state.usagesFound.stream().map(l -> usageLabel(snapshotText, l)).toList();
-            state.usagesValue = snapshotValue;
-            state.usagesMenu.openByKey();
+            state.showUsages(found);
           },
           error -> {
             state.clearUsagesWorkFields();
@@ -4939,10 +4993,7 @@ public final class CodeEditor {
       state.closeUsagesMenu();
       return;
     }
-    state.usagesFound = List.copyOf(found);
-    state.usageLabels = state.usagesFound.stream().map(l -> usageLabel(text, l)).toList();
-    state.usagesValue = state.value;
-    state.usagesMenu.openByKey();
+    state.showUsages(found);
   }
 
   private static void highlightUsages(App<?> app, State state, El editor, String text, int caret) {
@@ -4999,23 +5050,5 @@ public final class CodeEditor {
       state.markup(USAGES_LAYER, text, highlights);
       state.usagesShown = state.layers.get(USAGES_LAYER);
     }
-  }
-
-  private static String usageLabel(String text, Location location) {
-    if (location.label() != null) {
-      return location.label();
-    }
-    if (location.document() != null) {
-      return location.document();
-    }
-    int at = Math.min(location.from(), text.length());
-    int line = lineOf(text, at) + 1;
-    int start = at == 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1;
-    int end = text.indexOf('\n', at);
-    if (end < 0) {
-      end = text.length();
-    }
-    String snippet = text.substring(start, end).strip();
-    return snippet.isEmpty() ? String.valueOf(line) : line + ": " + snippet;
   }
 }

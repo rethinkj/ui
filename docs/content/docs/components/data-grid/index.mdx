@@ -125,7 +125,7 @@ Enable features with `DataGrid.options()` (all features are off by default):
 | `select(Selection)` | Enables cursor and selection (required by most other features). See [Selection](/docs/components/data-grid/selection) |
 | `onSelect(Runnable)` | Called whenever the selection changes |
 | `onActivate(row -> …)` | Opens a row on Enter or double-click. See [Opening a row](#opening-a-row) |
-| `rowKey(row -> …)` | Gives each row a stable `long` key so the selection follows moved rows without scrolling back and the viewport stays anchored. See [Selection](/docs/components/data-grid/selection#selection-api) |
+| `rowKey(row -> …)` | Gives each row a stable, unique `long` key so the selection and open editor follow moved rows and the viewport stays anchored. See [Selection](/docs/components/data-grid/selection#selection-api) |
 | `rowNumbers()` | Adds a row-number gutter column that selects whole rows |
 | `columnLines(true)` | Draws a subtle vertical line between columns in the header, rows and footer |
 | `nullBadge(true)` | Shows `NULL` cells in a quiet rounded badge instead of plain muted text |

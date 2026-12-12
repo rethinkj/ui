@@ -1,5 +1,7 @@
 package com.rethinkj.ui.editor;
 
+import static com.rethinkj.ui.editor.CodeEditor.lineOf;
+
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.Cursor;
@@ -21,7 +23,6 @@ import com.rethinkj.ui.kit.Texts;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.kit.Tooltip;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -298,8 +299,8 @@ public final class DiffView {
       newDisplayed = CodeEditor.displayed(newText);
       oldLines = Diff.splitLines(oldDisplayed);
       newLines = Diff.splitLines(newDisplayed);
-      oldStarts = lineStarts(oldLines);
-      newStarts = lineStarts(newLines);
+      oldStarts = Diff.lineStarts(oldLines);
+      newStarts = Diff.lineStarts(newLines);
       diff = Diff.diffLines(oldLines, newLines);
       regionsDirty = true;
       expanded.clear();
@@ -946,15 +947,6 @@ public final class DiffView {
     out.add(new CodeEditor.Change(from, lineStart(starts, lineEndExclusive), kind));
   }
 
-  /** Where each of these lines starts in their text, and one past the text's end after them. */
-  private static int[] lineStarts(String[] lines) {
-    int[] starts = new int[lines.length + 1];
-    for (int i = 0; i < lines.length; i++) {
-      starts[i + 1] = starts[i] + lines[i].length() + 1;
-    }
-    return starts;
-  }
-
   /** Where {@code line} starts, or the text's end for a line past the last. */
   private static int lineStart(int[] starts, int line) {
     int end = Math.max(0, starts[starts.length - 1] - 1);
@@ -1126,15 +1118,6 @@ public final class DiffView {
       }
     }
     return counts == null ? Map.of() : counts;
-  }
-
-  /** 0-based line index of {@code offset} in {@code [0, displayed.length()]}. */
-  private static int lineOf(int[] starts, int offset) {
-    if (starts.length <= 1) {
-      return 0;
-    }
-    int idx = Arrays.binarySearch(starts, offset);
-    return idx >= 0 ? Math.min(idx, starts.length - 2) : -idx - 2;
   }
 
   /**

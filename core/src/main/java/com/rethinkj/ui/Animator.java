@@ -248,7 +248,9 @@ final class Animator {
         continue;
       }
       int index = 0;
-      if (parent != null) {
+      // Virtual rows always use their index. An ordinary keyed child needs no sibling walk.
+      boolean row = parent != null && parent.isVirtualList();
+      if (parent != null && (row || el.key() == null)) {
         for (El sibling : parent.children()) {
           if (sibling == el) {
             break;
@@ -258,11 +260,7 @@ final class Animator {
           }
         }
       }
-      id = new Id(
-          id,
-          parent != null && parent.isVirtualList()
-              ? Integer.valueOf(parent.firstRow() + index)
-              : part(el, index));
+      id = new Id(id, row ? Integer.valueOf(parent.firstRow() + index) : part(el, index));
       ids.add(id);
     }
     return ids;

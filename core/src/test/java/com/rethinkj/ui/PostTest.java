@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.lang.ref.Reference;
+import java.lang.ref.WeakReference;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -178,6 +180,32 @@ class PostTest {
     assertEquals(100, app.state().count, "all of the burst in one frame");
     app.post(() -> app.state().count++);
     assertEquals(2, wakes.get(), "a task after the app took the burst wakes again");
+  }
+
+  private static WeakReference<Runnable> postBeforeInput(App<Counter> app) {
+    Runnable task = () -> app.state().count++;
+    app.post(task);
+    app.keyDown(new Key("ArrowUp"));
+    return new WeakReference<>(task);
+  }
+
+  @Test
+  void aTaskBeforeInputCanBeCollectedAfterItRanOrShutdownDroppedIt() {
+    App<Counter> app = start();
+    WeakReference<Runnable> ran = postBeforeInput(app);
+    app.frame();
+    App<Counter> script = start();
+    script.scheduler.holdPosts = true;
+    WeakReference<Runnable> dropped = postBeforeInput(script);
+    script.shutdown();
+
+    for (int i = 0; i < 10 && (!ran.refersTo(null) || !dropped.refersTo(null)); i++) {
+      System.gc();
+    }
+    assertTrue(ran.refersTo(null));
+    assertTrue(dropped.refersTo(null));
+    Reference.reachabilityFence(app);
+    Reference.reachabilityFence(script);
   }
 
   @Test

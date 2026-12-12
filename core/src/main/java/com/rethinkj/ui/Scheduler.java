@@ -41,8 +41,8 @@ final class Scheduler {
   private boolean dispatching; // a handler runs
   // What post() took on any thread, until the app's thread moves it into queued; guarded by itself.
   private final ArrayDeque<BooleanSupplier> posted = new ArrayDeque<>();
-  // The newest posted entry when input last joined the queue; guarded by posted.
-  private BooleanSupplier sealed;
+  // Input joined the queue since the last report was posted; guarded by posted.
+  private boolean sealed;
   private final AtomicBoolean woken = new AtomicBoolean(); // wake ran for what posted holds
   private volatile Runnable wake;
   // App#shutdown ran: what is posted from now on is dropped, and what waits runs no handler.
@@ -75,7 +75,7 @@ final class Scheduler {
   /** Queues input for the next frame, or what a handler asks for right after that handler. */
   void enqueue(BooleanSupplier input) {
     synchronized (posted) {
-      sealed = posted.peekLast(); // a report that waits keeps its value: the next comes after this
+      sealed = true; // a report that waits keeps its value: the next comes after this
     }
     if (dispatching) {
       follow.add(input);
@@ -295,7 +295,7 @@ final class Scheduler {
     Objects.requireNonNull(name, "name");
     Objects.requireNonNull(onResult, "onResult");
     Objects.requireNonNull(onFailure, "onFailure");
-    Work work = new Work(name, this, lane);
+    Work work = new Work(name, this, lane, onFailure);
     if (shut) {
       work.cancelled = true;
       work.end();
@@ -310,27 +310,8 @@ final class Scheduler {
       } catch (Throwable t) {
         failure = t;
       }
-      T r = result;
-      Throwable f = failure;
-      work.ended = true; // before the delivery is posted: no report comes after it
       try {
-        offer(() -> {
-          if (work.cancelled || shut) {
-            return false; // costs no rebuild
-          }
-          work.delivered = true; // before the handlers: a report that waits does not run
-          handling.run();
-          if (f == null) {
-            onResult.accept(r);
-          } else if (f instanceof Exception e) {
-            onFailure.accept(e);
-          } else if (f instanceof Error e) {
-            throw e;
-          } else {
-            throw new IllegalStateException(name + " threw", f);
-          }
-          return true;
-        });
+        deliver(work, result, failure, onResult);
         wake();
       } finally {
         try {
@@ -349,12 +330,45 @@ final class Scheduler {
     synchronized (running) {
       running.add(work);
     }
-    if (lane == null) {
-      work.thread.start();
-    } else {
-      lane.submit(work);
+    try {
+      if (lane == null) {
+        work.thread.start();
+      } else {
+        lane.submit(work);
+      }
+    } catch (RuntimeException | Error failure) {
+      work.end(); // the caller gets the failure directly, and await has nothing to wait for
+      throw failure;
     }
     return work;
+  }
+
+  /** A queued piece failed to start. The lane wakes the app after releasing its lock. */
+  void rejected(Work work, Throwable failure) {
+    deliver(work, null, failure, null);
+    work.end(false);
+  }
+
+  private <T> void deliver(Work work, T result, Throwable failure, Consumer<? super T> onResult) {
+    Consumer<? super Exception> onFailure = work.onFailure;
+    work.ended = true; // before the delivery is posted: no report comes after it
+    offer(() -> {
+      if (work.cancelled || shut) {
+        return false; // costs no rebuild
+      }
+      work.delivered = true; // before the handlers: a report that waits does not run
+      handling.run();
+      if (failure == null) {
+        onResult.accept(result);
+      } else if (failure instanceof Exception e) {
+        onFailure.accept(e);
+      } else if (failure instanceof Error e) {
+        throw e;
+      } else {
+        throw new IllegalStateException(work.name() + " threw", failure);
+      }
+      return true;
+    });
   }
 
   /** The {@link Work.Progress} of one work, which posts its reports. */
@@ -379,11 +393,12 @@ final class Scheduler {
         if (shut) {
           return;
         }
-        if (last != null && posted.peekLast() == last && sealed != last) {
+        if (last != null && posted.peekLast() == last && !sealed) {
           last.value = value; // nothing joined the queue after it, and the app has not taken it
         } else {
           last = new Report(value);
           posted.add(last);
+          sealed = false;
           added = true;
         }
         reports.incrementAndGet();
