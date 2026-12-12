@@ -97,7 +97,8 @@ public final class AppShell {
               .child(ornament(theme, decoration).w(8 * height).hFull().shrink(0)));
       shell.background(
           Background.linear(Len.ZERO, Len.ZERO, Len.ZERO, Len.percent(0.7f), backing, window));
-      int cover = ORBIT_BEHIND_TABS.get() ? translucentCover(theme, backing) : backing;
+      boolean behindTabs = Boolean.TRUE.equals(ORBIT_BEHIND_TABS.get());
+      int cover = behindTabs ? translucentCover(theme, backing) : backing;
       controls.fill(cover);
       lead.child(fade(theme, cover, backing));
     } else if (decoration == Decoration.WAVE) {
