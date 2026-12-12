@@ -1,4 +1,4 @@
-size 448 224
+size 448 244
 frame
 press role=button label="Next"   # no name yet
 frame

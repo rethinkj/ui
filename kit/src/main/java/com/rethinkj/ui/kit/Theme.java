@@ -2352,6 +2352,16 @@ public record Theme(
     return mix(surface.panel(), accent.edge(), lightness(surface.panel()) < 0.5 ? 0.105 : 0.13);
   }
 
+  record StepColors(int completedLine, int pendingLine, int pendingCircle) {}
+
+  StepColors stepColors() {
+    int panel = surface.panel();
+    return new StepColors(
+        mix(panel, status.success(), 0.75),
+        mix(panel, text.muted(), 0.2),
+        mix(panel, text.muted(), 0.6));
+  }
+
   record TabTint(int active, int idle, int hover, int pressed) {}
 
   /** An opaque selected tab and translucent inactive tabs over the window background. */

@@ -299,7 +299,7 @@ class DocsExamplesTest {
     layouts(all, "title-bar-rail", Layouts::titleBarRail, 640, 240);
     layouts(all, "title-bar-wash", Layouts::titleBarWash, 640, 240);
     layouts(all, "details", Layouts::details, 520, 280);
-    all.put("stepper", new Example(t -> new App<>(new Wizard(), Wizard::view), 448, 224));
+    all.put("stepper", new Example(t -> new App<>(new Wizard(), Wizard::view), 448, 244));
     layouts(all, "properties-elements", Layouts::propertiesElements, 360, 150);
     layouts(all, "toolbar", Layouts::toolbar, 600, 100);
     layouts(all, "rail", Layouts::rail, 560, 260);

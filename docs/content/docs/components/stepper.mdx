@@ -3,7 +3,7 @@ title: Stepper
 description: Show progress through a wizard and let users revisit the steps your app allows.
 ---
 
-`Stepper.stepper` shows the pages of a wizard in order. Completed steps have check marks. A filled circle highlights the current step and outlined circles show what comes next.
+`Stepper.stepper` shows the pages of a wizard in order. Labels sit below the numbered circles. Check marks replace completed numbers, and a ring around the current number shows one arc per step. The thicker arc marks the current step.
 
 <Shot src="examples/docs/stepper/access-{theme}" alt="Workspace setup on the Access step. Workspace is complete, Review is pending, and Everyone on my team is selected." />
 
@@ -39,5 +39,5 @@ Use short labels. If a label gets cut off, hover over the step or focus it with 
 
 The navigation row contains a button per step. Each has a position and a label. The current button has `current`, the others have a localized status in `value`, and unavailable destinations have `disabled`.
 
-```text file="examples/src/test/resources/golden/docs/stepper/access.tree.txt" start="role=navigation" count="15"
+```text file="examples/src/test/resources/golden/docs/stepper/access.tree.txt" start="role=navigation" count="31"
 ```
