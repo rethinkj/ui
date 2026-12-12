@@ -573,8 +573,9 @@ public final class App<S> {
    * Like {@link #pointerDown(float, float)}, as the window reports it: with the number of presses
    * in quick succession at about the same place, and the modifiers held. A press handler gets the
    * number ({@link El#onPress(IntConsumer)}). On a text field ({@link El#editable}) a second
-   * press selects a word and a third the whole text, Shift extends the
-   * selection, and moving the pointer until it is up selects. Such a press goes to the field
+   * press selects a word. A third selects all text in a single-line field or a line in a multi-line
+   * field, where a fourth selects all text. Shift extends the selection. Moving the pointer while
+   * pressed selects text. Such a press goes to the field
    * alone: it is no press and no {@link El#onDrag drag} of an element around it, and until it is
    * up the field counts as the element under the pointer. A press on a scrollbar ({@link
    * El#scrollbars}) goes to the bar alone, before anything under it, and leaves the focus where it
@@ -627,76 +628,8 @@ public final class App<S> {
     }
     int fieldIndex = fieldPressIndex(hit);
     if (fieldIndex >= 0) {
-      El field = hit.get(fieldIndex);
       List<El> fieldPath = hit.subList(0, fieldIndex + 1);
-      Object fieldId = Animator.identities(fieldPath).getLast();
-      boolean shift = (modifiers & Key.SHIFT) != 0;
-      El scope = scopeField(field) ? scopeOf(fieldPath) : null;
-      Object scopeId = scope == null ? null : identityOn(fieldPath, scope);
-      if (shift && scope != null && scopeId != null) {
-        remapScopeSelection();
-        El list = scopeList(scope);
-        Object listId = list == null ? null : animator.identity(list);
-
-        ScopeAnchor anchor = null;
-        if (scopeSelection != null && scopeSelection.scopeId().equals(scopeId)) {
-          ScopeAnchor current = scopeSelection.anchor;
-          anchor = current.at(scopeSelection.forward() ? current.from() : current.to());
-        } else {
-          ScopePosition position = focusScopePosition(scope, scopeId, list, listId);
-          if (position != null) {
-            Object fieldKey = outsideFieldId(position, focus.element());
-            anchor = ScopeAnchor.in(scopeId, listId, list, position, position, fieldKey);
-          }
-        }
-        if (anchor != null) {
-          ScopeField targetSf = scopeFieldOf(scope, field);
-          boolean different =
-              targetSf == null || anchor.from().compareField(targetSf.row, targetSf.ordinal) != 0;
-          if (different || (scopeSelection != null && scopeSelection.hasSelection())) {
-            Selecting next = new Selecting(fieldId, anchor, 1, x, y);
-            selectAcrossScope(scope, next, field, x, y);
-            capture = next;
-            tellPointerDown(fieldPath, x, y, clicks, modifiers);
-            return true;
-          }
-        }
-      }
-      clearScopeSelection(null);
-      focus.set(field, false, time);
-      GlyphPoint at = glyphPoint(field, fieldPath, x, y);
-      Editor editor = field.editor();
-      Text.CaretPos caret = field.text().nearestCaret(at.x, at.y);
-      editor.press(
-          editor.fromShown(caret.index()),
-          caret.stop(),
-          editor.fromShown(field.text().hit(at.x, at.y)),
-          clicks,
-          shift);
-      if (scope != null && scopeId != null) {
-        int unit = shift ? 1 : Math.clamp(clicks, 1, field.text().multiline() ? 4 : 3);
-        int from = shift ? editor.anchor() : editor.start();
-        int to = shift ? editor.anchor() : editor.end();
-        ScopeField sf = scopeFieldOf(scope, field);
-        if (sf != null) {
-          El list = scopeList(scope);
-          Object listId = list == null ? null : animator.identity(list);
-
-          ScopePosition anchorFrom = new ScopePosition(sf.row, sf.ordinal, from);
-          ScopePosition anchorTo = new ScopePosition(sf.row, sf.ordinal, to);
-          ScopePosition end = new ScopePosition(sf.row, sf.ordinal, editor.caret());
-          ScopeAnchor anchor = ScopeAnchor.in(
-              scopeId, listId, list, anchorFrom, anchorTo, anchorFrom.fieldId(field, fieldId));
-          scopeSelection =
-              nested(new ScopeSelection(anchor, end, anchor.rowKey(), anchor.fieldId()), list);
-          keptScope = null;
-          capture = new Selecting(fieldId, anchor, unit, x, y);
-        } else {
-          capture = new Selecting(fieldId);
-        }
-      } else {
-        capture = new Selecting(fieldId);
-      }
+      capture = pressField(fieldPath, x, y, clicks, (modifiers & Key.SHIFT) != 0);
       tellPointerDown(fieldPath, x, y, clicks, modifiers);
       return true;
     }
@@ -714,6 +647,75 @@ public final class App<S> {
       changed = true;
     }
     return changed;
+  }
+
+  /** Starts a selection in one field, or extends a scope selection from its previous anchor. */
+  private Selecting pressField(List<El> path, float x, float y, int clicks, boolean shift) {
+    El field = path.getLast();
+    Object fieldId = Animator.identities(path).getLast();
+    El scope = scopeField(field) ? scopeOf(path) : null;
+    Object scopeId = scope == null ? null : identityOn(path, scope);
+    if (shift && scopeId != null) {
+      ScopeAnchor anchor = shiftAnchor(scope, scopeId, field);
+      if (anchor != null) {
+        Selecting next = new Selecting(fieldId, anchor, 1, x, y);
+        selectAcrossScope(scope, next, field, x, y);
+        return next;
+      }
+    }
+
+    clearScopeSelection(null);
+    focus.set(field, false, time);
+    GlyphPoint at = glyphPoint(field, path, x, y);
+    Editor editor = field.editor();
+    Text.CaretPos caret = field.text().nearestCaret(at.x, at.y);
+    int unit = editor.press(
+        editor.fromShown(caret.index()),
+        caret.stop(),
+        editor.fromShown(field.text().hit(at.x, at.y)),
+        clicks,
+        shift);
+
+    ScopeField target = scopeId == null ? null : scopeFieldOf(scope, field);
+    if (target == null) {
+      return new Selecting(fieldId);
+    }
+    El list = scopeList(scope);
+    Object listId = list == null ? null : animator.identity(list);
+    ScopePosition from = target.position(shift ? editor.anchor() : editor.start());
+    ScopePosition to = shift ? from : target.position(editor.end());
+    ScopeAnchor anchor =
+        ScopeAnchor.in(scopeId, listId, list, from, to, from.fieldId(field, fieldId));
+    ScopePosition end = target.position(editor.caret());
+    scopeSelection =
+        nested(new ScopeSelection(anchor, end, anchor.rowKey(), anchor.fieldId()), list);
+    keptScope = null;
+    return new Selecting(fieldId, anchor, unit, x, y);
+  }
+
+  /** A Shift press in the same field with no scope range is handled by that field's editor. */
+  private ScopeAnchor shiftAnchor(El scope, Object scopeId, El field) {
+    remapScopeSelection();
+    ScopeAnchor anchor;
+    if (scopeSelection != null && scopeSelection.scopeId().equals(scopeId)) {
+      ScopeAnchor current = scopeSelection.anchor;
+      anchor = current.at(scopeSelection.forward() ? current.from() : current.to());
+    } else {
+      El list = scopeList(scope);
+      Object listId = list == null ? null : animator.identity(list);
+      ScopePosition at = focusScopePosition(scope, scopeId, list, listId);
+      if (at == null) {
+        return null;
+      }
+      anchor = ScopeAnchor.in(scopeId, listId, list, at, at, outsideFieldId(at, focus.element()));
+    }
+    if (scopeSelection != null && scopeSelection.hasSelection()) {
+      return anchor;
+    }
+    ScopeField target = scopeFieldOf(scope, field);
+    return target == null || anchor.from().compareField(target.row, target.ordinal) != 0
+        ? anchor
+        : null;
   }
 
   /** A bar takes the press before the field or content under it, leaving the focus alone. */
@@ -1290,6 +1292,10 @@ public final class App<S> {
       float clipTop,
       float clipRight,
       float clipBottom) {
+    ScopePosition position(int offset) {
+      return new ScopePosition(row, ordinal, offset);
+    }
+
     boolean visible() {
       return clipLeft < clipRight && clipTop < clipBottom;
     }
@@ -6244,7 +6250,7 @@ public final class App<S> {
       if (pathTo(root, focus.element(), focusPath) && scopeOf(focusPath) == scope) {
         ScopeField sf = scopeFieldOf(scope, focus.element());
         if (sf != null) {
-          return new ScopePosition(sf.row, sf.ordinal, focus.element().editor().anchor());
+          return sf.position(focus.element().editor().anchor());
         }
       }
       return null;
@@ -6552,11 +6558,7 @@ public final class App<S> {
     El list = scopeList(scope);
     boolean spans = list != null && list.spansRows();
     Object listId = spans ? animator.identity(list) : null;
-    int targetOrdinal = spans && ScopePosition.inRows(targetSf.row)
-        ? listId == null || targetSf.id == null
-            ? -1
-            : scopes.rowOrdinals(list, listId, targetSf.row).ordinal(targetSf.id)
-        : targetSf.ordinal;
+    int targetOrdinal = selectionOrdinal(targetSf, list, listId);
     if (targetOrdinal < 0) {
       return false;
     }
@@ -6568,40 +6570,41 @@ public final class App<S> {
     ScopeAnchor anchor = s.anchor;
     int fieldCmp = anchor.from().compareField(targetSf.row, targetOrdinal);
     boolean changed = false;
+    int offset;
     if (fieldCmp == 0) {
-      changed |= targetEditor.dragFrom(
+      changed = targetEditor.dragFrom(
           anchor.from().offset(), anchor.to().offset(), s.unit, boundary, hit);
-      for (int i = 0; i < fields.size(); i++) {
-        if (i != targetIdx) {
-          changed |= fields.get(i).el.editor().collapse();
+      for (ScopeField field : fields) {
+        if (field != targetSf) {
+          changed |= field.el.editor().collapse();
         }
       }
-      ScopePosition endPos = new ScopePosition(targetSf.row, targetOrdinal, targetEditor.caret());
-      ScopeSelection next =
-          new ScopeSelection(anchor, endPos, endPos.rowKey(list), outsideFieldId(endPos, target));
-      changed |= !next.sameEndpoints(scopeSelection);
-      scopeSelection = nested(next, list);
-      keptScope = null;
-      changed |= focus.set(target, false, time);
-      return changed;
+      offset = targetEditor.caret();
+    } else {
+      offset = targetEditor.dragEnd(boundary, hit, s.unit, fieldCmp > 0);
     }
-    boolean forward = fieldCmp > 0;
-    int endOffset = targetEditor.dragEnd(boundary, hit, s.unit, forward);
-    ScopePosition endPos = new ScopePosition(targetSf.row, targetOrdinal, endOffset);
+    ScopePosition end = new ScopePosition(targetSf.row, targetOrdinal, offset);
     ScopeSelection next =
-        new ScopeSelection(anchor, endPos, endPos.rowKey(list), outsideFieldId(endPos, target));
-    boolean scopeChanged = !next.sameEndpoints(scopeSelection);
+        new ScopeSelection(anchor, end, end.rowKey(list), outsideFieldId(end, target));
+    changed |= !next.sameEndpoints(scopeSelection);
     scopeSelection = nested(next, list);
     keptScope = null;
+    if (fieldCmp != 0) {
+      changed |= applyScopeRanges(fields, list, listId, target);
+    }
+    changed |= focus.set(target, false, time);
+    return changed;
+  }
+
+  /** Only the first and last rows of a range need whole-width ordinals. */
+  private boolean applyScopeRanges(List<ScopeField> fields, El list, Object listId, El target) {
+    boolean changed = false;
     ScopePosition start = scopeSelection.start();
     ScopePosition finish = scopeSelection.finish();
     for (ScopeField sf : fields) {
-      int ordinal =
-          spans && ScopePosition.inRows(sf.row) && (sf.row == start.row() || sf.row == finish.row())
-              ? listId == null || sf.id == null
-                  ? -1
-                  : scopes.rowOrdinals(list, listId, sf.row).ordinal(sf.id)
-              : sf.ordinal;
+      int ordinal = sf.row == start.row() || sf.row == finish.row()
+          ? selectionOrdinal(sf, list, listId)
+          : sf.ordinal;
       Editor editor = sf.el.editor();
       ScopeSelection.Range range =
           scopeSelection.rangeFor(sf.row, ordinal, editor.text().length());
@@ -6612,9 +6615,16 @@ public final class App<S> {
         changed |= editor.collapse();
       }
     }
-    changed |= scopeChanged;
-    changed |= focus.set(target, false, time);
     return changed;
+  }
+
+  private int selectionOrdinal(ScopeField field, El list, Object listId) {
+    if (list == null || !list.spansRows() || !ScopePosition.inRows(field.row)) {
+      return field.ordinal;
+    }
+    return listId == null || field.id == null
+        ? -1
+        : scopes.rowOrdinals(list, listId, field.row).ordinal(field.id);
   }
 
   /**
