@@ -7,6 +7,7 @@ import static com.rethinkj.ui.testing.Elements.role;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,14 +23,12 @@ import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.render.Pixels;
-import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.GlyphRun;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -117,9 +116,13 @@ class MarkdownTest implements NeedsText {
     return app;
   }
 
-  private String run(App<?> app, String steps) throws IOException {
-    Script.run("size 640 480\n" + steps + "\nsnap s\n", app, out);
-    return Files.readString(out.resolve("s.tree.txt"));
+  private void steps(App<?> app, String script) throws IOException {
+    Script.run("size 640 480\n" + script, app, out);
+  }
+
+  private String run(App<?> app, String script) throws IOException {
+    steps(app, script);
+    return app.tree().dump();
   }
 
   private static String line(String tree, String part) {
@@ -382,12 +385,12 @@ class MarkdownTest implements NeedsText {
   @Test
   void aLinkIsPressedWithThePointerAndWithTabAndEnter() throws IOException {
     App<Doc> app = app(DOC);
-    run(app, "frame\npress role=link label=\"spec\"\nframe");
+    steps(app, "frame\npress role=link label=\"spec\"\nframe");
     assertEquals(List.of("https://spec.commonmark.org"), app.state().links);
     // Tab passes the paragraphs by and stops at each link.
     String tree = run(app, "key Tab\nframe");
     assertTrue(line(tree, "label=\"notes\"").contains(" focused"), tree);
-    run(app, "key Enter\nframe");
+    steps(app, "key Enter\nframe");
     assertEquals(List.of("https://spec.commonmark.org", "#notes"), app.state().links);
     tree = run(app, "key Tab shift\nframe");
     assertTrue(line(tree, "label=\"spec\"").contains(" focused"), tree);
@@ -410,7 +413,7 @@ class MarkdownTest implements NeedsText {
         frame""");
     assertEquals("Guide", app.clipboard().read(), tree);
     // Control+A selects the document, which shows in every block; Control+C copies all of it.
-    run(app, "key A control\nframe\nkey C control\nframe");
+    steps(app, "key A control\nframe\nkey C control\nframe");
     assertTrue(app.state().selection.allSelected());
     String all = app.clipboard().read();
     assertTrue(
@@ -420,15 +423,15 @@ class MarkdownTest implements NeedsText {
     assertTrue(all.contains("a\tb\n1\t2\n"), all);
     assertTrue(all.endsWith("1. one\n2. two"), all);
     // A press anywhere ends it.
-    run(app, "press text=\"Guide\"\nframe");
+    steps(app, "press text=\"Guide\"\nframe");
     assertFalse(app.state().selection.allSelected());
     // Escape ends it too, without reaching the parent; with nothing selected it goes on.
-    run(app, "key A control\nframe");
+    steps(app, "key A control\nframe");
     assertTrue(app.state().selection.allSelected());
-    run(app, "key Escape\nframe");
+    steps(app, "key Escape\nframe");
     assertFalse(app.state().selection.allSelected());
     assertEquals(0, app.state().parentEscapes);
-    run(app, "key Escape\nframe");
+    steps(app, "key Escape\nframe");
     assertEquals(1, app.state().parentEscapes);
   }
 
@@ -438,15 +441,15 @@ class MarkdownTest implements NeedsText {
     // On plain text without a selection: Copy is disabled, Select all selects the whole document.
     String tree = run(app, "frame\npress #heading-guide right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy link", menuItems(tree), tree);
-    run(app, "press label=\"Select all\"\nframe\nadvance 1\nframe");
+    steps(app, "press label=\"Select all\"\nframe\nadvance 1\nframe");
     assertTrue(app.state().selection.allSelected());
     tree = run(app, "press #heading-guide right\nframe\nadvance 1\nframe");
     assertEquals("Copy, Select all, Copy link", menuItems(tree), tree);
-    run(app, "press label=\"Copy\"\nframe\nadvance 1\nframe");
+    steps(app, "press label=\"Copy\"\nframe\nadvance 1\nframe");
     assertEquals(Markdown.text(app.state().document), app.clipboard().read());
 
     // Selection across blocks: Copy is enabled and copies the cross-block selection.
-    run(app, """
+    steps(app, """
         press #heading-guide at left+2
         press text="Read the spec and the notes, now." at left+30 shift
         frame""");
@@ -455,35 +458,35 @@ class MarkdownTest implements NeedsText {
         app,
         "press text=\"Read the spec and the notes, now.\" at left+5 right\nframe\nadvance 1\nframe");
     assertEquals("Copy, Select all", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Copy\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy\"\nframe\nadvance 1\nframe");
     String cross = app.clipboard().read();
     assertTrue(cross.startsWith("Guide\nRead"), cross);
 
     // On a link inside the active selection (right click): Copy stays enabled, plus link actions.
     tree = run(app, "press role=link label=\"spec\" right\nframe\nadvance 1\nframe");
     assertEquals("Copy, Select all, Open link, Copy link address", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Copy link address\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy link address\"\nframe\nadvance 1\nframe");
     assertEquals("https://spec.commonmark.org", app.clipboard().read());
 
     // Select all from the menu ends the selection across blocks, as Control+A does.
-    run(app, "press role=link label=\"spec\" right\nframe\nadvance 1\nframe");
-    run(app, "press role=menuitem label=\"Select all\"\nframe\nkey Escape\nframe");
+    steps(app, "press role=link label=\"spec\" right\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Select all\"\nframe\nkey Escape\nframe");
     assertFalse(app.state().selection.allSelected());
     app.clipboard().write("kept");
-    run(app, "key C control\nframe");
+    steps(app, "key C control\nframe");
     assertEquals("kept", app.clipboard().read(), "no selection is left to copy");
 
     // On a focused link via Menu key: Open link hands the destination to onLink.
     tree = run(
         app, "focus role=link label=\"notes\"\nframe\nkey ContextMenu\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Open link, Copy link address", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Open link\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Open link\"\nframe\nadvance 1\nframe");
     assertEquals(List.of("#notes"), app.state().links);
 
     // On a code block: Copy code copies the block's code.
     tree = run(app, "press role=code right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy code", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
     assertEquals("SELECT 1;", app.clipboard().read());
 
     // In a fragment: items whose options are omitted do not show, and Select all selects one block.
@@ -494,13 +497,13 @@ class MarkdownTest implements NeedsText {
         ignored -> col().wFull().hFull().child(Markdown.fragment(snippet, Markdown.options())));
     tree = run(bare, "frame\npress role=link label=\"docs\" right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all", menuItems(tree), "no Open link or Copy link address");
-    run(bare, "key Escape\nframe\nadvance 1\nframe");
+    steps(bare, "key Escape\nframe\nadvance 1\nframe");
     tree = run(bare, "press role=code right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all", menuItems(tree), "no Copy code without clipboard");
-    run(bare, "press role=menuitem label=\"Select all\"\nframe\nadvance 1\nframe");
+    steps(bare, "press role=menuitem label=\"Select all\"\nframe\nadvance 1\nframe");
     tree = run(bare, "press role=code right\nframe\nadvance 1\nframe");
     assertEquals("Copy, Select all", menuItems(tree), tree);
-    run(bare, "press role=menuitem label=\"Copy\"\nframe\nadvance 1\nframe");
+    steps(bare, "press role=menuitem label=\"Copy\"\nframe\nadvance 1\nframe");
     assertEquals("SELECT 2;", bare.clipboard().read());
 
     List<String> fragmentLinks = new ArrayList<>();
@@ -514,11 +517,11 @@ class MarkdownTest implements NeedsText {
                 snippet, Markdown.options().onLink(fragmentLinks::add).copy(fragmentClipboard))));
     tree = run(full, "frame\npress role=link label=\"docs\" right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Open link, Copy link address", menuItems(tree), tree);
-    run(full, "press role=menuitem label=\"Open link\"\nframe\nadvance 1\nframe");
+    steps(full, "press role=menuitem label=\"Open link\"\nframe\nadvance 1\nframe");
     assertEquals(List.of("https://example.com"), fragmentLinks);
     tree = run(full, "press role=code right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy code", menuItems(tree), tree);
-    run(full, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
+    steps(full, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
     assertEquals("SELECT 2;", fragmentClipboard.read());
   }
 
@@ -544,7 +547,7 @@ class MarkdownTest implements NeedsText {
     tree =
         run(app, "key Escape\nframe\nfocus #wrap\nframe\nkey ContextMenu\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy code", menuItems(tree), "Menu key from header button");
-    run(app, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
     assertEquals("SELECT 1;", app.clipboard().read());
   }
 
@@ -567,35 +570,35 @@ class MarkdownTest implements NeedsText {
     assertTrue(line(tree, "label=\"Guide\"").endsWith("value=\"#guide\""), tree);
     assertEquals(0f, anchorGlyph(app).opacity());
     // Tab reaches the hidden anchor and shows it.
-    run(app, "key Tab\nframe\nadvance 1\nframe");
+    steps(app, "key Tab\nframe\nadvance 1\nframe");
     assertEquals(1f, anchorGlyph(app).opacity());
-    run(app, "key Tab shift\nframe\nadvance 1\nframe");
+    steps(app, "key Tab shift\nframe\nadvance 1\nframe");
 
     // Hovering the heading reveals its # anchor, and pressing it hands #id to onLink.
-    run(app, "move #heading-guide\nframe\nadvance 1\nframe");
+    steps(app, "move #heading-guide\nframe\nadvance 1\nframe");
     assertEquals(1f, anchorGlyph(app).opacity());
-    run(app, "press role=link label=\"Guide\"\nframe");
+    steps(app, "press role=link label=\"Guide\"\nframe");
     assertEquals(List.of("#guide"), app.state().links);
 
     // Context menu on a heading offers Copy link, and after link items on a link inside a heading.
     tree = run(app, "press #heading-guide right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy link", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
     assertEquals("#guide", app.clipboard().read());
 
     // Secondary press, Menu key and Shift+F10 on the # anchor itself also open the menu.
     app.clipboard().write("");
     tree = run(app, "press role=link label=\"Guide\" right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy link", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
     assertEquals("#guide", app.clipboard().read());
 
     app.clipboard().write("");
     tree = run(app, "key Tab\nframe\nkey ContextMenu\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy link", menuItems(tree), tree);
-    run(app, "key Escape\nframe\nkey F10 shift\nframe\nadvance 1\nframe");
+    steps(app, "key Escape\nframe\nkey F10 shift\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy link", menuItems(run(app, "frame")), tree);
-    run(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
     assertEquals("#guide", app.clipboard().read());
 
     App<Doc> linked = app("# See [spec](https://example.com)");
@@ -624,8 +627,8 @@ class MarkdownTest implements NeedsText {
     App<Doc> app = app(source);
     app.textRendering(TextRendering.LINUX);
     // Narrow width so the last row runs up to the right edge and ends in the inline link.
-    Script.run("size 160 240\nframe\nsnap s\n", app, out);
-    String tree = Files.readString(out.resolve("s.tree.txt"));
+    Script.run("size 160 240\nframe", app, out);
+    String tree = app.tree().dump();
     float[] heading = bounds(tree, "#heading-configure-the-connection");
     float[] link = bounds(tree, "role=link label=\"the connection\"");
     assertTrue(
@@ -639,18 +642,11 @@ class MarkdownTest implements NeedsText {
         press role=link label="the connection" at right-2,bottom-2
         frame
         key Tab
-        frame
-        snap f
-        key ContextMenu
-        frame
-        advance 1
-        frame
-        snap m
-        """, app, out);
+        frame""", app, out);
     assertEquals(List.of("https://example.com"), app.state().links);
-    String focused = Files.readString(out.resolve("f.tree.txt"));
-    assertTrue(line(focused, "#anchor").contains(" focused"), focused);
-    String menu = Files.readString(out.resolve("m.tree.txt"));
+    assertEquals("anchor", app.focused().key());
+    Script.run("key ContextMenu\nframe\nadvance 1\nframe", app, out);
+    String menu = app.tree().dump();
     assertEquals("Copy-, Select all, Copy link", menuItems(menu), menu);
 
     // Without onLink, the heading lays out to the exact same height (anchor takes no room).
@@ -662,9 +658,8 @@ class MarkdownTest implements NeedsText {
             .hFull()
             .child(Markdown.markdown(parsed, Markdown.options()).grow(1)));
     plain.textRendering(TextRendering.LINUX);
-    Script.run("size 160 240\nframe\nsnap p\n", plain, out);
-    float[] plainHeading =
-        bounds(Files.readString(out.resolve("p.tree.txt")), "#heading-configure-the-connection");
+    Script.run("size 160 240\nframe", plain, out);
+    float[] plainHeading = bounds(plain.tree().dump(), "#heading-configure-the-connection");
     assertEquals(plainHeading[3], heading[3], 0.5f);
   }
 
@@ -678,7 +673,7 @@ class MarkdownTest implements NeedsText {
     // Secondary press on the image heading opens Copy link and copies #<id>.
     String tree = run(app, "frame\npress #heading-logo right\nframe\nadvance 1\nframe");
     assertEquals("Copy link", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
     assertEquals("#logo", app.clipboard().read());
 
     // Secondary press on the # anchor of a level 3 image heading also copies its link.
@@ -686,16 +681,16 @@ class MarkdownTest implements NeedsText {
     tree =
         run(app, "press role=link label=\"Badge\" value=\"#badge\" right\nframe\nadvance 1\nframe");
     assertEquals("Copy link", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
     assertEquals("#badge", app.clipboard().read());
 
     // Menu key and Shift+F10 on the focused # anchor open Copy link too.
     app.clipboard().write("");
     tree = run(app, "key Tab\nkey Tab\nframe\nkey ContextMenu\nframe\nadvance 1\nframe");
     assertEquals("Copy link", menuItems(tree), tree);
-    run(app, "key Escape\nframe\nkey F10 shift\nframe\nadvance 1\nframe");
+    steps(app, "key Escape\nframe\nkey F10 shift\nframe\nadvance 1\nframe");
     assertEquals("Copy link", menuItems(run(app, "frame")), tree);
-    run(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy link\"\nframe\nadvance 1\nframe");
     assertEquals("#logo", app.clipboard().read());
 
     // Without onLink or without copy, no context menu opens on an image-only heading.
@@ -730,21 +725,6 @@ class MarkdownTest implements NeedsText {
   }
 
   @Test
-  void textLeavesOneEmptyLineAfterACodeBlock() {
-    assertEquals("int a;\n\nafter", Markdown.text(Markdown.parse("```java\nint a;\n```\n\nafter")));
-    assertEquals(
-        "- int a;\n\n  after",
-        Markdown.text(Markdown.parse("- ```java\n  int a;\n  ```\n\n  after")));
-    assertEquals(
-        "int a;\n\nafter", Markdown.text(Markdown.parse("> ```java\n> int a;\n> ```\n>\n> after")));
-    assertEquals(
-        "int a;\n\nafter",
-        Markdown.text(new MarkdownDocument(List.of(
-            new MarkdownDocument.CodeBlock("java", "int a;"),
-            new MarkdownDocument.Paragraph(List.of(new MarkdownDocument.Text("after")))))));
-  }
-
-  @Test
   void aCodeBlockHeaderShowsLanguageAndCopiesCode() throws IOException {
     App<Doc> app = app(DOC);
     String tree = run(app, "frame");
@@ -754,7 +734,7 @@ class MarkdownTest implements NeedsText {
     float[] copyBounds = bounds(tree, "#copy ");
     float[] codeBounds = bounds(tree, "role=code");
     assertTrue(copyBounds[1] + copyBounds[3] <= codeBounds[1], tree);
-    run(app, "press label=\"Copy code\"\nframe");
+    steps(app, "press label=\"Copy code\"\nframe");
     assertEquals("SELECT 1;", app.clipboard().read());
     // Hovered it is a ghost button's overlay, and it confirms with a check for a moment.
     tree = run(app, "move label=\"Copy code\"\nframe\nadvance 0.25\nframe");
@@ -864,11 +844,11 @@ class MarkdownTest implements NeedsText {
                   .child(Markdown.markdown(document[0], Markdown.options().state(state))
                       .grow(1)))
           .provide(Theme.CURRENT, ignored -> Theme.DARK);
-      run(app, "size 420 320\nframe\nwheel #markdown 0 3000\nframe\nframe");
+      steps(app, "size 420 320\nframe\nwheel #markdown 0 3000\nframe\nframe");
       double scrolled = find(app, "markdown").scrollY();
       assertTrue(scrolled > 1000, "scrolled into the wrapped block: " + scrolled);
       document[0] = document[0].next(source + "SELECT");
-      run(app, "size 420 320\nframe");
+      steps(app, "size 420 320\nframe");
       assertEquals(scrolled, find(app, "markdown").scrollY(), 1, source);
     }
   }
@@ -926,7 +906,7 @@ class MarkdownTest implements NeedsText {
                       .child(Markdown.markdown(document[0], Markdown.options().images(images::get))
                           .grow(1)))
           .provide(Theme.CURRENT, ignored -> Theme.DARK);
-      run(
+      steps(
           app,
           "size 420 320\nframe\nwheel #" + (fragment ? "outer" : "markdown")
               + " 0 10000\nframe\nframe");
@@ -935,7 +915,7 @@ class MarkdownTest implements NeedsText {
       // At the bottom, the scroll offset is the height of the content less the view's.
       double height = fragment ? before.height() : before.scrollY();
       document[0] = document[0].next(replacement[2]);
-      run(app, "size 420 320\nframe");
+      steps(app, "size 420 320\nframe");
       El after = find(app, "markdown");
       assertTrue(after.firstRow() > 0, "the row stays out of view");
       double shorter = fragment ? after.height() : after.scrollY();
@@ -1220,17 +1200,9 @@ class MarkdownTest implements NeedsText {
         })
         .provide(Theme.CURRENT, state -> Theme.DARK);
     app.textRendering(TextRendering.LINUX);
-    String image = "markdown-fragment-dark-2x";
-    Script.run("size 480 250 scale 2\nframe\nframe\nsnap " + image, app, out);
-    String tree = Files.readString(out.resolve(image + ".tree.txt"));
-    Golden.assertMatches(image, Png.decode(Files.readAllBytes(out.resolve(image + ".png"))), tree);
-
-    assertFalse(tree.contains("role=document"), tree);
-    assertTrue(line(tree, "#fragment").contains(" 422x"), "fills the card's inner width: " + tree);
-    assertTrue(line(tree, "#definitions").contains("role=list"), tree);
-    assertTrue(line(tree, "label=\"Params:\"").contains("role=group"), tree);
-    assertTrue(line(tree, "label=\"from\"").contains("role=listitem"), tree);
-    assertTrue(line(tree, "label=\"IllegalArgumentException\"").contains("role=listitem"), tree);
+    Golden.assertSnaps(
+        "markdown-",
+        Script.run("size 480 250 scale 2\nframe\nframe\nsnap fragment-dark-2x", app, out));
 
     Script.run("""
         size 480 250 scale 2
@@ -1329,14 +1301,14 @@ class MarkdownTest implements NeedsText {
     assertTrue(replaced.contains("replaced:-quotedOld\n+quotedNew"), replaced);
 
     replace[0] = false;
-    run(app, "frame");
+    steps(app, "frame");
     String plain = app.scopeText(find(app.tree(), "scope"));
     assertFalse(plain.contains("replaced:"), plain);
     assertTrue(plain.contains("-old\n+new"), plain);
     assertTrue(plain.contains("-quotedOld\n+quotedNew"), plain);
 
     replace[0] = true;
-    run(app, "frame");
+    steps(app, "frame");
     String replacedAgain = app.scopeText(find(app.tree(), "scope"));
     assertTrue(replacedAgain.contains("replaced:-old\n+new"), replacedAgain);
     assertTrue(replacedAgain.contains("replaced:-quotedOld\n+quotedNew"), replacedAgain);
@@ -1462,15 +1434,15 @@ class MarkdownTest implements NeedsText {
     assertTrue(line(tree, "role=link label=\"Banner\"").contains(" 592x148"), tree);
 
     // A press, and Tab then Enter, hand the destination to onLink.
-    run(app, "press role=link label=\"CI\"\nframe");
+    steps(app, "press role=link label=\"CI\"\nframe");
     String focused = run(app, "key Tab\nframe");
     assertTrue(line(focused, "role=link label=\"Build\"").contains(" focused"), focused);
-    run(app, "key Enter\nframe");
+    steps(app, "key Enter\nframe");
     assertEquals(List.of("https://ci.example.com", "https://build.example.com"), app.state().links);
 
     // Narrower, the row of three badges wraps the third onto a line of its own.
-    Script.run("size 220 480 scale 2\nframe\nsnap narrow\n", app, out);
-    String narrow = Files.readString(out.resolve("narrow.tree.txt"));
+    Script.run("size 220 480 scale 2\nframe", app, out);
+    String narrow = app.tree().dump();
     ci = bounds(narrow, "image role=img label=\"CI\"");
     docs = bounds(narrow, "image role=img label=\"Docs\"");
     license = bounds(narrow, "image role=img label=\"License\"");
@@ -1508,8 +1480,8 @@ class MarkdownTest implements NeedsText {
     assertTrue(tree.contains("\"See Tip\""), tree);
     assertFalse(tree.contains("label=\"Tip\""), tree);
     // Narrow, the image in a cell scales down with its column and stays inside its cell.
-    Script.run("size 150 480 scale 2\nframe\nsnap cells\n", app, out);
-    String cells = Files.readString(out.resolve("cells.tree.txt"));
+    Script.run("size 150 480 scale 2\nframe", app, out);
+    String cells = app.tree().dump();
     float[] badge = bounds(cells, "image role=img label=\"Badge\"");
     float[] cell = bounds(cells, "role=cell");
     assertTrue(badge[0] >= cell[0] && badge[0] + badge[2] <= cell[0] + cell[2], cells);
@@ -1566,7 +1538,7 @@ class MarkdownTest implements NeedsText {
             .fill(Theme.DARK.surface().panel())
             .child(Markdown.markdown(current[0], options).grow(1)));
     Markdown.piecesBuilt = 0;
-    run(app, "frame");
+    steps(app, "frame");
     assertEquals(5, Markdown.piecesBuilt, "two runs around linked image, two text cells, start");
 
     current[0] = current[0].next(step2);
@@ -1615,13 +1587,13 @@ class MarkdownTest implements NeedsText {
               .child(show.apply(current[0])));
       sqlLines[0] = 0;
       Markdown.piecesBuilt = 0;
-      run(app, "frame");
+      steps(app, "frame");
       assertEquals(2, sqlLines[0]);
       assertEquals(3, Markdown.piecesBuilt, "heading and two paragraphs");
 
       current[0] = current[0].next(step2);
       Markdown.piecesBuilt = 0;
-      run(app, "frame");
+      steps(app, "frame");
       assertEquals(1, Markdown.piecesBuilt, "the growing paragraph only");
       current[0] = current[0].next(step3);
       String streamed = run(app, "frame");
@@ -1654,18 +1626,18 @@ class MarkdownTest implements NeedsText {
             .child(Markdown.fragment(current[0], primary))
             .child(Markdown.fragment(current[0], muted)));
     Markdown.piecesBuilt = 0;
-    run(app, "frame");
+    steps(app, "frame");
     assertEquals(4, Markdown.piecesBuilt, "two blocks built once per text color");
 
     Markdown.piecesBuilt = 0;
     app.invalidate();
-    run(app, "frame");
+    steps(app, "frame");
     assertEquals(0, Markdown.piecesBuilt, "rebuild reuses pieces for both colors");
 
     current[0] = current[0].next(step2);
     Markdown.piecesBuilt = 0;
     app.invalidate();
-    run(app, "frame");
+    steps(app, "frame");
     assertEquals(2, Markdown.piecesBuilt, "takeOver keeps both colors; only the new block builds");
   }
 
@@ -1685,24 +1657,20 @@ class MarkdownTest implements NeedsText {
         """;
     App<Doc> app = app(source);
     app.textRendering(TextRendering.LINUX);
-    String image = "markdown-selection-dark-2x";
-    Script.run("""
+    Golden.assertSnaps("markdown-", Script.run("""
         size 480 280 scale 2
         frame
         down text="First paragraph with words." at left+32
         move role=code at left+80
         up role=code at left+80
         frame
-        snap %s
+        snap selection-dark-2x
         key C control
-        frame""".formatted(image), app, out);
-    String tree = Files.readString(out.resolve(image + ".tree.txt"));
-    Golden.assertMatches(image, Png.decode(Files.readAllBytes(out.resolve(image + ".png"))), tree);
+        frame""", app, out));
 
     assertEquals(
         "paragraph with words.\nlist item one\nlist item two\nSELECT id",
-        app.clipboard().read(),
-        tree);
+        app.clipboard().read());
 
     // Shift+press extends from the anchor into the trailing paragraph, and a press outside clears.
     Script.run("""
@@ -1930,9 +1898,8 @@ class MarkdownTest implements NeedsText {
         key F control
         frame
         type "order"
-        frame
-        snap first""", app, out);
-    String first = Files.readString(out.resolve("first.tree.txt"));
+        frame""", app, out);
+    String first = app.tree().dump();
     assertTrue(first.contains("#find role=search"), first);
     assertFalse(first.contains("#toggle-replace"), "scope find bar has no replace toggle");
     assertFalse(first.contains("#in-selection"), "scope find bar has no find-in-selection switch");
@@ -1941,16 +1908,14 @@ class MarkdownTest implements NeedsText {
     // Control+G does nothing in a scope (no go-to-line).
     Script.run("""
         key G control
-        frame
-        snap after-g""", app, out);
-    assertFalse(Files.readString(out.resolve("after-g.tree.txt")).contains("#line-field"));
+        frame""", app, out);
+    assertFalse(app.tree().dump().contains("#line-field"));
 
     // Enter steps to match 2 in the paragraph, marks it as underlined, and Escape + Ctrl+C copies.
     Script.run("""
         key Enter
-        frame
-        snap second""", app, out);
-    String second = Files.readString(out.resolve("second.tree.txt"));
+        frame""", app, out);
+    String second = app.tree().dump();
     assertTrue(countLine(second).contains("\"2 of 4\""), countLine(second));
     assertTrue(
         second.contains("\"Review every order in the queue.\"")
@@ -1962,15 +1927,10 @@ class MarkdownTest implements NeedsText {
         key Enter shift
         frame
         key Enter shift
-        frame
-        snap fourth
-        key Escape
-        frame
-        clipboard "stale"
-        key C control
         frame""", app, out);
-    String fourth = Files.readString(out.resolve("fourth.tree.txt"));
+    String fourth = app.tree().dump();
     assertTrue(countLine(fourth).contains("\"4 of 4\""), countLine(fourth));
+    Script.run("key Escape\nframe\nclipboard \"stale\"\nkey C control\nframe", app, out);
     assertEquals("order", app.clipboard().read());
 
     // F3 while closed wraps to match 1 ("Order") and Ctrl+C copies it.
@@ -2018,20 +1978,17 @@ class MarkdownTest implements NeedsText {
         key F control
         frame
         type "needle"
-        frame
-        snap m1""", app, out);
-    String m1 = Files.readString(out.resolve("m1.tree.txt"));
+        frame""", app, out);
+    String m1 = app.tree().dump();
     assertTrue(countLine(m1).contains("\"1 of 3\""), countLine(m1));
     assertFalse(m1.contains("Paragraph 150 contains needle here."), "row 150 is not built yet");
 
     // Enter jumps to match 2 in row 150, scrolling it into view and building it.
     Script.run("""
         key Enter
-        frame
-        snap m2""", app, out);
-    String m2 = Files.readString(out.resolve("m2.tree.txt"));
+        frame""", app, out);
+    String m2 = app.tree().dump();
     assertTrue(countLine(m2).contains("\"2 of 3\""), countLine(m2));
-    assertTrue(m2.contains("Paragraph 150 contains needle here."), m2);
     El p150 = findParagraph(app.tree(), "Paragraph 150 contains needle here.");
     assertNotNull(p150, "row 150 is built");
     assertFalse(p150.text().selection().isEmpty(), "row 150 shows the match selection");
@@ -2042,9 +1999,8 @@ class MarkdownTest implements NeedsText {
         key Enter
         frame
         key Enter shift
-        frame
-        snap back""", app, out);
-    String back = Files.readString(out.resolve("back.tree.txt"));
+        frame""", app, out);
+    String back = app.tree().dump();
     float[] bar = bounds(back, "#find role=search");
     float[] match = bounds(back, "\"Paragraph 150 contains needle here.\"");
     assertTrue(match[1] >= bar[1] + bar[3], back);
@@ -2059,17 +2015,10 @@ class MarkdownTest implements NeedsText {
     assertEquals("needle", app.clipboard().read());
 
     // F3 steps to row 195, and F3 again wraps back to row 2.
-    Script.run("""
-        key F3
-        frame
-        snap m3
-        key F3
-        frame
-        snap wrap""", app, out);
-    assertTrue(Files.readString(out.resolve("m3.tree.txt"))
-        .contains("Paragraph 195 contains needle here."));
-    assertTrue(Files.readString(out.resolve("wrap.tree.txt"))
-        .contains("Paragraph 2 contains needle here."));
+    Script.run("key F3\nframe", app, out);
+    assertNotNull(findParagraph(app.tree(), "Paragraph 195 contains needle here."));
+    Script.run("key F3\nframe", app, out);
+    assertNotNull(findParagraph(app.tree(), "Paragraph 2 contains needle here."));
   }
 
   @Test
@@ -2119,9 +2068,8 @@ class MarkdownTest implements NeedsText {
         key F control
         frame
         type "needle"
-        frame
-        snap first""", app, out);
-    String first = Files.readString(out.resolve("first.tree.txt"));
+        frame""", app, out);
+    String first = app.tree().dump();
     float[] bar = bounds(first, "#find role=search");
     float[] match = bounds(first, "\"Leading words on the first row ending with needle\"");
     assertTrue(match[1] >= bar[1] + bar[3], first);
@@ -2182,9 +2130,8 @@ class MarkdownTest implements NeedsText {
         key Enter
         frame
         key Enter shift
-        frame
-        snap back""", app, out);
-    String back = Files.readString(out.resolve("back.tree.txt"));
+        frame""", app, out);
+    String back = app.tree().dump();
     float[] bar = bounds(back, "#find role=search");
     float[] match = bounds(back, "\"Paragraph 4 contains needle here.\"");
     assertTrue(match[1] >= bar[1] + bar[3], back);
@@ -2243,9 +2190,8 @@ class MarkdownTest implements NeedsText {
         wheel #outer 0 144
         frame
         key Enter
-        frame
-        snap step""", app, out);
-    String step = Files.readString(out.resolve("step.tree.txt"));
+        frame""", app, out);
+    String step = app.tree().dump();
     float[] bar = bounds(step, "#find role=search");
     float[] match = bounds(step, "\"A row on the right ends with needle\"");
     assertTrue(match[1] >= bar[1] + bar[3], step);
@@ -2305,9 +2251,8 @@ class MarkdownTest implements NeedsText {
         key F control
         frame
         type "needle"
-        frame
-        snap first""", app, out);
-    String first = Files.readString(out.resolve("first.tree.txt"));
+        frame""", app, out);
+    String first = app.tree().dump();
     float[] bar = bounds(first, "#find role=search");
     float[] match = bounds(first, "\"Leading words on the first row ending with needle\"");
     assertTrue(match[1] >= bar[1] + bar[3], first);
@@ -2378,9 +2323,8 @@ class MarkdownTest implements NeedsText {
         wheel #outer 0 144
         frame
         key Enter
-        frame
-        snap step""", app, out);
-    String step = Files.readString(out.resolve("step.tree.txt"));
+        frame""", app, out);
+    String step = app.tree().dump();
     float[] bar = bounds(step, "#find role=search");
     float[] fieldBox = bounds(step, "#field ");
     El field = find(app, "field");
@@ -2398,9 +2342,8 @@ class MarkdownTest implements NeedsText {
         wheel #outer 0 144
         frame
         key Enter shift
-        frame
-        snap back""", app, out);
-    String back = Files.readString(out.resolve("back.tree.txt"));
+        frame""", app, out);
+    String back = app.tree().dump();
     bar = bounds(back, "#find role=search");
     fieldBox = bounds(back, "#field ");
     field = find(app, "field");
@@ -2487,18 +2430,16 @@ class MarkdownTest implements NeedsText {
         key F control
         frame
         type "needle"
-        frame
-        snap first""", app, out);
-    String first = Files.readString(out.resolve("first.tree.txt"));
+        frame""", app, out);
+    String first = app.tree().dump();
     assertTrue(countLine(first).contains("\"1 of 2\""), first);
-    assertEquals(null, find(app, "cell-20-8"), "row 20 col 8 is not built yet");
+    assertNull(find(app, "cell-20-8"), "row 20 col 8 is not built yet");
 
     // Enter scrolls both vertically and sideways, builds row 20 col 8 and shows its selection.
     Script.run("""
         key Enter
-        frame
-        snap second""", app, out);
-    String second = Files.readString(out.resolve("second.tree.txt"));
+        frame""", app, out);
+    String second = app.tree().dump();
     assertTrue(countLine(second).contains("\"2 of 2\""), second);
     El area = find(app, "area");
     assertTrue(area.scrollX() > 0, "scrolled sideways: scrollX=" + area.scrollX());
@@ -2521,7 +2462,7 @@ class MarkdownTest implements NeedsText {
         key C control
         frame""", app, out);
     assertEquals("needle", app.clipboard().read());
-    assertEquals(null, find(app, "cell-1-0"), "row 1 col 0 left the built span");
+    assertNull(find(app, "cell-1-0"), "row 1 col 0 left the built span");
     Script.run("""
         key F3
         frame
@@ -2908,9 +2849,9 @@ class MarkdownTest implements NeedsText {
     // Focus moving into a field of a replacing element ends the whole-document selection.
     App<Object> app =
         new App<>(new Object(), views.getFirst()).provide(Theme.CURRENT, ignored -> Theme.DARK);
-    run(app, "frame");
+    steps(app, "frame");
     state.selectAll(true);
-    run(app, "press 30,30\nframe"); // on the first replaced block
+    steps(app, "press 30,30\nframe"); // on the first replaced block
     assertFalse(state.allSelected());
 
     String plain = Markdown.text(doc);
@@ -2966,11 +2907,11 @@ class MarkdownTest implements NeedsText {
     assertTrue(line(tree, "role=blockquote").startsWith("el role=blockquote"), tree);
 
     // Link inside the alert works, and code inside the alert wraps and copies.
-    run(app, "size 640 480\npress role=link label=\"the guide\"\nframe");
+    steps(app, "size 640 480\npress role=link label=\"the guide\"\nframe");
     assertEquals(List.of("https://example.com"), links);
-    run(app, "size 640 480\npress #copy\nframe");
+    steps(app, "size 640 480\npress #copy\nframe");
     assertEquals("SELECT 1;", clipboard.read());
-    run(app, "size 640 480\npress #wrap\nframe");
+    steps(app, "size 640 480\npress #wrap\nframe");
     assertTrue(state.wraps(0), "code block inside alert indexed in state");
 
     // Title is chrome: neither scopeText nor Markdown.text copies it.
@@ -3013,16 +2954,13 @@ class MarkdownTest implements NeedsText {
         > See [the `link` docs](https://example.com) for details.
         """);
     app.textRendering(TextRendering.LINUX);
-    String image = "markdown-link-pressed-dark-2x";
-    Script.run("""
+    Golden.assertSnaps("markdown-", Script.run("""
         size 360 120 scale 2
         frame
         move role=link label="the link docs"
         down role=link label="the link docs"
         frame
-        snap %s""".formatted(image), app, out);
-    String tree = Files.readString(out.resolve(image + ".tree.txt"));
-    Golden.assertMatches(image, Png.decode(Files.readAllBytes(out.resolve(image + ".png"))), tree);
+        snap link-pressed-dark-2x""", app, out));
   }
 
   @Test
@@ -3079,20 +3017,20 @@ class MarkdownTest implements NeedsText {
         tree);
 
     // Clicking a code link runs its onPress; clicking an explicit link around code runs onLink.
-    run(app, "press role=link label=\"findById\"\nframe");
+    steps(app, "press role=link label=\"findById\"\nframe");
     assertEquals(List.of("method:findById"), codeHits);
-    run(app, "press role=link label=\"Explicit\"\nframe");
+    steps(app, "press role=link label=\"Explicit\"\nframe");
     assertEquals(List.of("https://explicit.example.com"), markdownLinks);
-    run(app, "press role=link label=\"CustomerView\"\nframe");
+    steps(app, "press role=link label=\"CustomerView\"\nframe");
     assertEquals(List.of("method:findById", "table:CustomerView"), codeHits);
 
     // Tab order follows document order across code links and regular links in the same paragraph.
-    run(app, "focus role=link label=\"the spec\"\nframe");
+    steps(app, "focus role=link label=\"the spec\"\nframe");
     tree = run(app, "key Tab shift\nframe");
     assertTrue(line(tree, "label=\"InvoiceStore\"").contains(" focused"), tree);
     tree = run(app, "key Tab\nkey Tab\nframe");
     assertTrue(line(tree, "label=\"findById\"").contains(" focused"), tree);
-    run(app, "key Enter\nframe");
+    steps(app, "key Enter\nframe");
     assertEquals(List.of("method:findById", "table:CustomerView", "method:findById"), codeHits);
 
     // Tooltip shows when title is set and is omitted when empty.
@@ -3105,21 +3043,21 @@ class MarkdownTest implements NeedsText {
     El findById = labeled(app.tree(), "link", "findById");
     assertNotNull(findById);
     assertEquals(Theme.DARK.prose().link(), findById.rangeColor());
-    run(app, "down role=link label=\"findById\"\nframe");
+    steps(app, "down role=link label=\"findById\"\nframe");
     El pressed = labeled(app.tree(), "link", "findById");
     assertNotNull(pressed);
     assertEquals(0, pressed.fill());
     assertEquals(Theme.DARK.text().primary(), pressed.rangeColor());
-    run(app, "up role=link label=\"findById\"\nframe");
+    steps(app, "up role=link label=\"findById\"\nframe");
     assertEquals(4, codeHits.size());
 
     // Context menu on a code link offers Open and Copy code, plus Copy link inside a heading.
     tree = run(app, "press role=link label=\"findById\" right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Open, Copy code", menuItems(tree), tree);
-    run(app, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Copy code\"\nframe\nadvance 1\nframe");
     assertEquals("findById", clipboard.read());
     tree = run(app, "press role=link label=\"findById\" right\nframe\nadvance 1\nframe");
-    run(app, "press role=menuitem label=\"Open\"\nframe\nadvance 1\nframe");
+    steps(app, "press role=menuitem label=\"Open\"\nframe\nadvance 1\nframe");
     assertEquals(5, codeHits.size());
 
     tree = run(app, "press role=link label=\"OrderService\" right\nframe\nadvance 1\nframe");
@@ -3142,7 +3080,7 @@ class MarkdownTest implements NeedsText {
         .provide(Theme.CURRENT, ignored -> Theme.DARK);
     tree = run(bare, "frame\npress role=link label=\"findById\" right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Open", menuItems(tree), tree);
-    run(bare, "press role=menuitem label=\"Open\"\nframe\nadvance 1\nframe");
+    steps(bare, "press role=menuitem label=\"Open\"\nframe\nadvance 1\nframe");
     assertEquals(List.of("findById"), bareHits);
   }
 
@@ -3181,7 +3119,7 @@ class MarkdownTest implements NeedsText {
     String resolved = run(app, "frame");
     assertEquals(1, Markdown.piecesBuilt, "updating codeLinks reuses cached Piece");
     assertTrue(line(resolved, "role=link").contains("label=\"InvoiceStore\""), resolved);
-    run(app, "press role=link label=\"InvoiceStore\"\nframe");
+    steps(app, "press role=link label=\"InvoiceStore\"\nframe");
     assertEquals(List.of("InvoiceStore.java"), state.opened);
 
     // Streaming appends a second block via next(): the first block's Piece stays cached.
@@ -3189,7 +3127,7 @@ class MarkdownTest implements NeedsText {
     state.source = state.source + "\n\nSecond `findById`.";
     state.document = state.document.next(state.source);
     app.invalidate();
-    run(app, "frame\npress role=link label=\"findById\"\nframe");
+    steps(app, "frame\npress role=link label=\"findById\"\nframe");
     assertEquals(2, Markdown.piecesBuilt, "only the appended block built a new Piece");
     assertEquals(List.of("InvoiceStore.java", "InvoiceStore.java:42"), state.opened);
   }

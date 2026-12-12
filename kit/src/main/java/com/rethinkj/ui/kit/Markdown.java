@@ -48,13 +48,13 @@ import java.util.function.Function;
  * <p>Every block of text is a read-only multi-line field ({@link El#fitLines}), as high as its
  * rows, and the document's list is a {@link El#selectionScope selection scope}, so a press and a
  * drag—or Shift+press—selects across blocks, including rows out of view, and Control+C copies the
- * selected text of all of them in order with a line break between blocks; Tab passes the fields by
- * ({@link El#skipTab}) and reaches the links. Control+A selects the whole document, which then
- * shows as selected, and Control+C copies all of it as text ({@link #text}); a press on the text
- * or outside the document, or Escape, ends that, while a secondary press for its menu and one on
- * its scrollbar keep it, as in a browser. {@link #fragment} marks its column as a selection scope too, and several
- * fragments in one container (such as a list of chat messages) join into one selection when the
- * app marks the container {@link El#selectionScope}. A secondary press, the Menu key or Shift+F10
+ * selected text in order with a line break between fields. Tab passes the fields by
+ * ({@link El#skipTab}) and reaches the links. With {@link Options#state}, Control+A selects the
+ * whole document. With {@link Options#copy} too, Control+C then copies it as text ({@link #text}).
+ * A press on the text or outside the document, or Escape, clears this selection. A secondary press
+ * for its menu and a press on its scrollbar keep it. {@link #fragment} marks its column as a
+ * selection scope too. To select across several fragments, such as a list of chat messages, mark
+ * their container with {@link El#selectionScope}. A secondary press, the Menu key or Shift+F10
  * opens a context menu ({@link El#fieldMenu}) with Copy and Select all on text, Open link and Copy
  * link address on a link, Copy link on a heading, and Copy code anywhere on a code block's panel
  * (including its header), omitting items whose option is not set.
@@ -433,8 +433,8 @@ public final class Markdown {
    * The document as a scroll area of its blocks, {@code role=document}, with the theme's spaces
    * between them and {@link Theme.Spacing#xxl} around them, each as wide as the area up to {@link
    * Theme.Prose#measure} and centered in it: a virtual list ({@link El#rows(int, RowHeights,
-   * java.util.function.IntFunction)}) whose rows are the document's top-level blocks, so that only
-   * the blocks in view and a few around them are built and laid out, however long the document.
+   * java.util.function.IntFunction)}) with one row per top-level block or item of a top-level
+   * list. Layout builds the rows in view and a few around them.
    * Give it a height, or let it {@link El#grow} in a column, as any scroll area.
    */
   public static El markdown(MarkdownDocument document, Options options) {

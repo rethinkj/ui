@@ -36,29 +36,29 @@ import java.util.regex.PatternSyntaxException;
  * Find.find(app, area, state.find);
  * }</pre>
  *
- * <p>Control+F opens it with the selected text, or the word at the caret, as the text to find,
- * Control+H with the replacement too, Control+G with the line to go to; Escape closes it and gives
- * the focus back to the field, with the last match selected. A match the bar goes to scrolls into
- * view below it, also in the first lines, for which the field or scope scrolls above its first row
- * while the bar shows ({@link El#coveredTop}). While it shows, every match in view
- * has {@code code().match()} behind it and the current one, the selection, {@code
- * code().current()} with a line of {@code accent().edge()} under it. Enter and F3 go to the next
- * match, Shift+Enter and Shift+F3 to the previous,
- * round at the ends, F3 also while the bar is closed. Alt+C, Alt+W, Alt+R and Alt+L switch case,
- * whole words, regular expressions and the search in the selection, which is the selection of
- * several lines the bar opened with. In the replacement Enter replaces the current match and goes
- * to the next; Control+Alt+Enter replaces all, as one step of the undo history; a regular
- * expression's replacement takes {@code $1} and {@code ${name}} for its groups. A read-only field
- * has no replacement; a selection scope is read-only and has no replacement, find-in-selection
- * switch or go-to-line, and searches across all its read-only fields in order, including virtual
- * list rows not built yet.
+ * <p>Control+F opens the bar. A field uses a single-line selection or the word at the caret as
+ * the query. A selection scope keeps the query. Control+H opens the replacement row in editable
+ * fields and Find alone elsewhere. Control+G goes to a line in a multi-line field. Escape closes
+ * the bar and keeps the current selection. To copy a match in a scope, go to the match, close
+ * the bar and press Control+C. The scope includes read-only fields in virtual rows outside the
+ * viewport.
+ *
+ * <p>Enter and F3 move to the next match. Shift+Enter and Shift+F3 move to the previous one.
+ * Both directions wrap, and F3 also works with the bar closed. The field or scope can scroll
+ * above its first row ({@link El#coveredTop}) to keep matches visible below the bar. The current
+ * match has a {@code code().current()} background and an {@code accent().edge()} underline.
+ * Other matches have a {@code code().match()} background.
+ *
+ * <p>Alt+C, Alt+W and Alt+R toggle case, whole words and regular expressions. In a field, Alt+L
+ * limits the search to the multi-line selection the bar opened with. In the replacement field,
+ * Enter replaces the current match and advances. Control+Alt+Enter replaces all matches in one
+ * undo step. Regex replacements accept groups such as {@code $1} and {@code ${name}}.
  *
  * <p>The matches are counted up to {@link #LIMIT}. A text of up to {@link #SYNC_CHARS}
- * characters is searched whole whenever the text or the query changes, which takes a few
- * milliseconds at most; a longer one marks the matches of the lines in view at once and is
- * searched on another thread ({@link App#background}), whose answer the next search cancels; a
- * jump to a match far away does the same when it takes longer than a frame. A search that runs
- * past its time, such as a regular expression that backtracks without end, stops and says so.
+ * UTF-16 code units is searched whole whenever the text or the query changes. For longer texts,
+ * Find marks visible matches immediately and counts in the background ({@link App#background}).
+ * A jump that takes too long for a frame also continues in the background. A new search cancels
+ * the last one. A search that exceeds its time limit stops and reports a timeout.
  *
  * <p>In a tree dump the bar is {@code role=search} with the key {@code find}, its fields {@code
  * label="Find"}, {@code "Replace"} and {@code "Go to line"}, its switches {@code role=button}
