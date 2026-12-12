@@ -218,7 +218,7 @@ class TextAreaTest {
   }
 
   @Test
-  void wrappedLinesMoveByRows() {
+  void wrappedLinesMoveByRowsAndSelectTheSpaceAtTheWrap() {
     // 22 characters a row: "the quick brown fox ", "and jumps over the dog ", "and the lazy cat
     // today".
     String text = "the quick brown fox and jumps over the dog and the lazy cat today\nend";
@@ -245,7 +245,12 @@ class TextAreaTest {
     key(app, "Home");
     assertEquals(text.indexOf("and jumps"), editor.caret(), "a row inside a line has no indent");
     assertTrue(Areas.line(app).contains(" lines 1-2/2 "), Areas.line(app));
-    assertEquals(0, field(app).horizontalBar() == null ? 0 : 1, "no scrolling sideways");
+    assertNull(field(app).horizontalBar(), "no scrolling sideways");
+
+    // End stops before the space, but a double-click on the space still selects it.
+    float space = field(app).text().x(text.indexOf(" and jumps"));
+    Fields.press(app, 14 + space + 2, 23, 2, 0);
+    assertEquals(" ", field(app).editor().selectedText());
   }
 
   @Test

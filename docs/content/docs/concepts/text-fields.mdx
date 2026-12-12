@@ -173,7 +173,8 @@ When the field's highlighter marks code brackets with `Spans.bracket(at)`, brack
 ## Built-in keyboard and mouse shortcuts
 
 - Use the arrow keys, Home, End, Page Up, and Page Down to move. Hold **Shift** to select. **Ctrl+Left** goes to the start of the current or previous word. **Ctrl+Right** goes to the end of the current or next word on Linux and the start of the next word on Windows.
-- Double-click to select a word. Triple-click to select a single-line field or a line with its line feed in a multi-line field. Four clicks select the entire multi-line field. Drag after a double- or triple-click to select whole words or lines.
+- Double-click to select a word. At a soft wrap, a double-click on the last character uses that character, including a space that ends the row.
+- Triple-click to select a single-line field or a logical line with its line feed, if present, in a multi-line field. Four clicks select the entire multi-line field. Drag after a double- or triple-click to select whole words or lines.
 - **Editing:** Backspace, Delete, **Ctrl+A** (select all), **Ctrl+C/X/V** (copy/cut/paste), **Ctrl+Z** (undo), **Ctrl+Y** / **Ctrl+Shift+Z** (redo).
 - **Multi-line:** **Enter** inserts a newline (auto-indenting when `tabIndents` is enabled). **Ctrl+Enter** bubbles to your app's `onKey` handlers, and **Enter** also bubbles in a read-only field.
 - **Read-only text:** A focused read-only field without a selection shows no caret and blinks none; with a selection, its caret shows and blinks. In a read-only multi-line field, **Home** and **End** without **Shift** (alone or with **Ctrl**) scroll the field, or the area around it, to its start or end, as in a browser, and the arrow keys without modifiers scroll it by a line (**Left** and **Right** only where it scrolls sideways), while **Shift** with an arrow key selects from where the hidden caret is; in a read-only `fitLines()` field, **Page Up/Down** scroll the area around it.

@@ -2591,7 +2591,7 @@ public final class Text implements Measure {
     if (para.chunks != null) {
       return start + para.chunks.hit(x);
     }
-    List<Integer> bounds = rowBounds(para, row);
+    List<Integer> bounds = para.boundaries(para.rowStart(row), para.rowEnd(row));
     int found = bounds.getFirst();
     float left = para.pen(para.rowStart(row));
     float localX = x - rowX(para, row);
