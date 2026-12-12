@@ -115,7 +115,8 @@ public final class GitLog {
     boolean filterBelow;
     float filterFitWidth;
     String jumped = ""; // the filter the last jump was for
-    El list; // the commit list of the last build, null while it is empty
+    private El list; // the commit list of the last build, null while it is empty
+    private float rowHeight;
     private int askedAt = -1;
     private Runnable onMore; // of the last build, which a queued onRowsBuilt may outlive
     private int loaded;
@@ -259,6 +260,25 @@ public final class GitLog {
       }
       if (hoveredRow >= count) {
         hoveredRow = -1;
+      }
+    }
+
+    /** Moves to a match, a ref or a keyboard target, even if the cursor is already there. */
+    void jumpTo(int row, boolean extendRange) {
+      if (row < 0) {
+        return;
+      }
+      int previous = cursor;
+      if (extendRange) {
+        extend(row);
+      } else {
+        select(row);
+      }
+      // revealRow only follows changes. A user may have scrolled the current row out of view.
+      if (row == previous && list != null) {
+        double top = row * (double) rowHeight;
+        double y = Math.clamp(list.scrollY(), Math.min(top, top + rowHeight - list.height()), top);
+        scroll.scrollTo(list.scrollX(), y);
       }
     }
 
@@ -594,7 +614,7 @@ public final class GitLog {
 
     String needle = GitLogFind.normalize(state.filter());
     int matchCount = needle.isEmpty() ? count : GitLogFind.countMatches(commits, needle);
-    float rowHeight = style.rowHeight();
+    state.rowHeight = style.rowHeight();
 
     state.onMore = options.onMore;
     state.loaded = count;
@@ -605,8 +625,7 @@ public final class GitLog {
     El countBadge = Badge.badge(
             countText(texts, count, options.total), Badge.options().toolbar())
         .radius(theme.badge().toolbar() / 2);
-    El filterControl =
-        GitLogFind.filterControl(state, commits, needle, matchCount, rowHeight, theme, texts);
+    El filterControl = GitLogFind.filterControl(state, commits, needle, matchCount, theme, texts);
     El filterBox = filterControl.children().getFirst();
     float minFilterWidth = theme.size().minTabGroup();
     El tools = viewTools(state, localBranches, options, texts);
@@ -646,7 +665,7 @@ public final class GitLog {
     }
 
     GitLogTable layout = new GitLogTable(state, theme, texts, style, needle, state.hoveredRow);
-    state.list = rows(state, commits, refsByCommit, options, layout, rowHeight);
+    state.list = rows(state, commits, refsByCommit, options, layout);
     El table = layout.build(state.list, state.tableScroll);
 
     El statusEl = options.status != null && !options.status.isEmpty()
@@ -658,7 +677,7 @@ public final class GitLog {
     El footer = Card.footer(statusEl, countsEl);
 
     El card = Card.flush(header, filters, table, footer)
-        .onKey(key -> GitLogFind.handleCardKey(key, state, commits, refs, needle, rowHeight, texts))
+        .onKey(key -> GitLogFind.handleCardKey(key, state, commits, refs, needle, texts))
         .overlay(CommandPalette.palette(state.palette, List.of(), List.of()));
     if (options.details == null) {
       return card;
@@ -689,8 +708,7 @@ public final class GitLog {
       List<Commit> commits,
       Map<String, List<Ref>> refsByCommit,
       Options options,
-      GitLogTable layout,
-      float rowHeight) {
+      GitLogTable layout) {
     int count = commits.size();
     boolean hasMore = options.onMore != null;
     if (count == 0 && !hasMore) {
@@ -698,9 +716,9 @@ public final class GitLog {
       return null;
     }
     El list = layout.list(state).onHover(state::hoverList).onRowsBuilt(state::rowsBuilt);
-    list.onKey(key -> handleKey(key, state, commits, options.onOpen, list, rowHeight));
+    list.onKey(key -> handleKey(key, state, commits, options.onOpen, list));
     attachMenus(list, state, commits, refsByCommit, options);
-    return list.rows(count + (hasMore ? 1 : 0), rowHeight, index -> {
+    return list.rows(count + (hasMore ? 1 : 0), state.rowHeight, index -> {
       if (index == count) {
         return layout.loadingRow();
       }
@@ -737,12 +755,7 @@ public final class GitLog {
   }
 
   private static boolean handleKey(
-      Key key,
-      State state,
-      List<Commit> commits,
-      Consumer<Commit> onOpen,
-      El list,
-      float rowHeight) {
+      Key key, State state, List<Commit> commits, Consumer<Commit> onOpen, El list) {
     int count = commits.size();
     if (count == 0 || (key.modifiers() & ~Key.SHIFT) != 0) {
       return false;
@@ -755,7 +768,7 @@ public final class GitLog {
       }
       return false;
     }
-    int page = Math.max(1, (int) (list.height() / rowHeight));
+    int page = Math.max(1, (int) (list.height() / state.rowHeight));
     int from = state.cursor;
     int next = switch (key.name()) {
       case "ArrowUp" -> from < 0 ? count - 1 : Math.max(0, from - 1);
@@ -769,16 +782,7 @@ public final class GitLog {
     if (next < 0) {
       return false;
     }
-    if (shift) {
-      state.extend(next);
-    } else {
-      state.select(next);
-    }
-    if (next == from) { // revealRow shows only another row; bring this one back if scrolled away
-      double top = next * (double) rowHeight;
-      double y = Math.clamp(list.scrollY(), Math.min(top, top + rowHeight - list.height()), top);
-      state.scroll.scrollTo(list.scrollX(), y);
-    }
+    state.jumpTo(next, shift);
     return true;
   }
 

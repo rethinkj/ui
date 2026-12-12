@@ -111,28 +111,12 @@ final class GitLogFind {
     return findNext(commits, needle, state.cursor(), direction);
   }
 
-  /** Selects {@code row} and ensures the list scrolls it into view, also when already selected. */
-  static void jumpTo(GitLog.State state, int row, float rowHeight) {
-    El list = state.list;
-    if (row < 0) {
-      return;
-    }
-    int prev = state.cursor();
-    state.select(row);
-    if (row == prev && list != null) {
-      double top = row * (double) rowHeight;
-      double y = Math.clamp(list.scrollY(), Math.min(top, top + rowHeight - list.height()), top);
-      state.scroll().scrollTo(list.scrollX(), y);
-    }
-  }
-
   /** Builds the header's filter field and, while active, its match count label. */
   static El filterControl(
       GitLog.State state,
       List<Commit> commits,
       String needle,
       int matchCount,
-      float rowHeight,
       Theme theme,
       DiagramTexts texts) {
     El box = TextField.searchField(state.filter(), texts.filterCommits(), state::filter)
@@ -142,7 +126,7 @@ final class GitLogFind {
     field
         .fieldState(state.filterField)
         .takeFocus(state.filterFocus == 0 ? null : state.filterFocus)
-        .onKeyFirst(key -> handleFieldKey(key, state, commits, needle, rowHeight));
+        .onKeyFirst(key -> handleFieldKey(key, state, commits, needle));
     El group = row().gap(theme.space().s()).align(Style.Align.CENTER).child(box);
     if (!needle.isEmpty()) {
       String text =
@@ -157,7 +141,7 @@ final class GitLogFind {
 
   /** Handles Enter / Shift+Enter inside the filter field to jump between matches. */
   private static boolean handleFieldKey(
-      Key key, GitLog.State state, List<Commit> commits, String needle, float rowHeight) {
+      Key key, GitLog.State state, List<Commit> commits, String needle) {
     if (needle.isEmpty()) {
       return false;
     }
@@ -168,7 +152,7 @@ final class GitLogFind {
       return false;
     }
     int target = next(state, commits, needle, mods == Key.SHIFT ? -1 : 1);
-    jumpTo(state, target, rowHeight);
+    state.jumpTo(target, false);
     return true;
   }
 
@@ -179,7 +163,6 @@ final class GitLogFind {
       List<Commit> commits,
       List<Ref> refs,
       String needle,
-      float rowHeight,
       DiagramTexts texts) {
     int mods = key.modifiers();
     switch (key.name()) {
@@ -197,7 +180,7 @@ final class GitLogFind {
         if (mods != Key.CONTROL) {
           return false;
         }
-        openRefPalette(state, commits, refs, rowHeight, texts);
+        openRefPalette(state, commits, refs, texts);
         return true;
       }
       case "F3" -> {
@@ -205,7 +188,7 @@ final class GitLogFind {
           return false;
         }
         int target = next(state, commits, needle, mods == Key.SHIFT ? -1 : 1);
-        jumpTo(state, target, rowHeight);
+        state.jumpTo(target, false);
         return true;
       }
       default -> {
@@ -216,11 +199,7 @@ final class GitLogFind {
 
   /** Opens the fuzzy "Go to ref" command palette for refs pointing at loaded commits. */
   private static void openRefPalette(
-      GitLog.State state,
-      List<Commit> commits,
-      List<Ref> refs,
-      float rowHeight,
-      DiagramTexts texts) {
+      GitLog.State state, List<Commit> commits, List<Ref> refs, DiagramTexts texts) {
     Set<String> loaded = HashSet.newHashSet(commits.size());
     for (Commit commit : commits) {
       loaded.add(commit.id());
@@ -245,18 +224,18 @@ final class GitLogFind {
     List<FilterList.Entry> entries =
         new ArrayList<>(heads.size() + branches.size() + remotes.size() + tags.size());
     for (Ref ref : heads) {
-      entries.add(refEntry(ref, state, rowHeight, texts));
+      entries.add(refEntry(ref, state, texts));
     }
     for (Ref ref : branches) {
       if (!isHeadBranch(ref, heads)) {
-        entries.add(refEntry(ref, state, rowHeight, texts));
+        entries.add(refEntry(ref, state, texts));
       }
     }
     for (Ref ref : remotes) {
-      entries.add(refEntry(ref, state, rowHeight, texts));
+      entries.add(refEntry(ref, state, texts));
     }
     for (Ref ref : tags) {
-      entries.add(refEntry(ref, state, rowHeight, texts));
+      entries.add(refEntry(ref, state, texts));
     }
     state.palette.ask(CommandPalette.Stage.choose(texts.goToRef(), entries, -1));
   }
@@ -272,8 +251,7 @@ final class GitLogFind {
     return false;
   }
 
-  private static FilterList.Entry refEntry(
-      Ref ref, GitLog.State state, float rowHeight, DiagramTexts texts) {
+  private static FilterList.Entry refEntry(Ref ref, GitLog.State state, DiagramTexts texts) {
     Symbol symbol = switch (ref.kind()) {
       case HEAD, BRANCH -> Symbol.BRANCH;
       case REMOTE -> Symbol.CLOUD;
@@ -285,7 +263,7 @@ final class GitLogFind {
       case BRANCH, REMOTE, TAG -> ref.name();
     };
     // the row anew on choosing, as the history may have changed while the popup was open
-    return FilterList.entry(text, () -> jumpTo(state, state.row(ref.commit()), rowHeight))
+    return FilterList.entry(text, () -> state.jumpTo(state.row(ref.commit()), false))
         .symbol(symbol)
         .detail(texts.refKind(ref.kind()))
         .key(ref.kind() + ":" + ref.name() + ":" + ref.commit());
