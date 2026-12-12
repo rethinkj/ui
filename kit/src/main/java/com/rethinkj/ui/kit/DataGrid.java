@@ -16,7 +16,6 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Scrollbars;
-import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.WindowState;
@@ -777,7 +776,7 @@ public final class DataGrid {
       return actions(new ReservedActions(width, Objects.requireNonNull(actions, "actions")));
     }
 
-    private float actionSpace(Theme theme) {
+    float actionSpace(Theme theme) {
       return actions instanceof ReservedActions slot
           ? slot.width + theme.space().s()
           : 0;
@@ -3348,7 +3347,7 @@ public final class DataGrid {
     // in view: scrolled to the end, the last column is clear of it.
     final float room;
     final float headerHeight; // excluding its border
-    final boolean[] focused = {false}; // the grid has the focus, as its focus look found
+    boolean focused; // the grid has the focus, as its focus look found
     El grid;
     El body;
     El probe; // a header's title, whose text tells how the window shapes text after layout
@@ -3401,7 +3400,7 @@ public final class DataGrid {
     }
 
     int selectionFill() {
-      return focused[0] ? g.selected() : g.selectedInactive();
+      return focused ? g.selected() : g.selectedInactive();
     }
 
     /** Whether {@code row} stands for children loading or failed in a tree grid. */
@@ -3500,7 +3499,7 @@ public final class DataGrid {
     El body = col()
         .key("rows")
         .grow(1)
-        .rows(b.rows, g.rowHeight(), (i, from, to) -> dataRow(b, i, from, to))
+        .rows(b.rows, g.rowHeight(), (i, from, to) -> new GridRow(b, i).draw(from, to))
         .scrollbars(theme.scrollbars());
     b.body = body;
     if (sel != null) {
@@ -3654,7 +3653,7 @@ public final class DataGrid {
     }
     return grid.focusable()
         .focusRing(theme.accent().edge())
-        .whenFocused(e -> b.focused[0] = true)
+        .whenFocused(e -> b.focused = true)
         .onKey(k -> key(b, k));
   }
 
@@ -4048,7 +4047,7 @@ public final class DataGrid {
   }
 
   /** A column's index among all columns, which a {@link Layout} may hide some of. */
-  private static int full(Build b, int c) {
+  static int full(Build b, int c) {
     return b.o.full == null ? c : b.o.full[c];
   }
 
@@ -4347,585 +4346,14 @@ public final class DataGrid {
     return TextSizing.natural(text);
   }
 
-  // Rows
-
-  private static El dataRow(Build b, int i, float from, float to) {
-    Theme theme = b.theme;
-    Theme.Grid g = b.g;
-    Selection sel = b.sel;
-    if (sel != null && b.o.rowKey != null) {
-      sel.recordKey(i, b.o.keyAt(b.rowCount, i));
-    }
-    boolean append = i >= b.rowCount; // the empty row after the last, to add one
-    boolean pending = b.pending(i);
-    boolean loaded = append || pending || b.o.loaded == null || b.o.loaded.test(i);
-    boolean rowSelected = sel != null && !b.cells && sel.isRowSelected(i);
-    boolean showActions = sel != null && (rowSelected || b.cells && sel.hasSelectedRow(i));
-    Status status =
-        append || pending || b.o.rowStatus == null ? Status.UNCHANGED : b.o.rowStatus.apply(i);
-    RowStyle style =
-        !loaded || append || pending || b.o.rowStyle == null ? null : b.o.rowStyle.apply(i);
-    int fill = rowSelected ? b.selectionFill() : i % 2 == 0 ? g.row() : g.stripe();
-    if (!rowSelected && style == RowStyle.CATEGORY) {
-      fill = g.header();
-    } else if (!rowSelected && style == RowStyle.GROUP) {
-      fill = over(fill, theme.surface().hover());
-    }
-    if (!rowSelected && (status == Status.NEW || status == Status.DELETED)) {
-      fill = over(fill, status == Status.NEW ? g.added() : g.deleted()); // the selection wins
-    }
-    float stroke = theme.size().stroke();
-    // A hairline along the bottom, its border, which the cells end above.
-    El r = row()
-        .key("row-" + i)
-        .role("row")
-        .fill(fill)
-        .selected(rowSelected)
-        .current(sel != null && !b.cells && sel.row() == i)
-        .border(
-            0,
-            0,
-            stroke,
-            0,
-            style == null ? theme.border().row() : theme.border().strong());
-    if (b.o.tree != null && !append) {
-      Tree.Rows<?> tree = b.o.tree;
-      r.level(tree.depth(i) + 1);
-      if (tree.pending(i) instanceof Tree.Children.Failed<?>) {
-        r.position(1, 1);
-      } else if (!pending) {
-        r.position(tree.positions[i], tree.sizes[i]);
-        if (!tree.isLeaf(i)) {
-          r.expanded(tree.isOpen(i));
-        }
-      }
-    }
-    if (status != Status.UNCHANGED) {
-      r.value(statusName(status));
-    }
-    int n = b.columns.size();
-    int first = n;
-    int last = -1;
-    for (int c = b.frozen; c < n; c++) {
-      if (b.xs[c + 1] > from && b.xs[c] < to) {
-        first = Math.min(first, c);
-        last = c;
-      }
-    }
-    if (first < n) {
-      r.padding(0, 0, 0, b.xs[first]);
-    }
-    List<El> pinned = new ArrayList<>(); // with the row's fill, which hovering changes
-    List<El> hiddenActions =
-        new ArrayList<>(); // actions of an unselected row, shown on hover/focus
-    for (int c = first; c <= last; c++) {
-      r.children(
-          cell(b, i, c, loaded, fill, status, style, showActions, pinned, hiddenActions),
-          line(theme, b.o.columnLines));
-    }
-    // The editor lies over the cells, and the frozen ones over it unless it is one of them; it is
-    // there wherever its cell is, also scrolled out of the part the row was built for.
-    boolean editing = sel != null && sel.edit.row == i && b.edits;
-    if (editing && sel.edit.column >= b.frozen) {
-      r.child(GridEdit.editor(b, sel.edit.column));
-    }
-    if (b.numbers > 0) {
-      // The numbers lie on the row's fill, which they need over the cells scrolled under them.
-      String shown = append ? "*" : status == Status.NEW ? "+" : String.valueOf(i + 1);
-      El number = cellBox(theme, Align.RIGHT, b.numbers)
-          .key("number-" + i)
-          .role("rowheader")
-          .fill(fill)
-          .child(number(theme, shown));
-      pinned.add(number);
-      if (sel != null) {
-        number.onPointerDown(
-            (clicks, modifiers) -> down(b, i, Math.max(sel.column(), 0), true, clicks, modifiers));
-        if (b.o.menu != null) {
-          Menu.State menu = b.o.menu;
-          number.onSecondaryPress((x, y) -> {
-            sel.menuAt(b, i, -1);
-            menu.openAt(x, y);
-          });
-        }
-      }
-      // The lines in the frozen part are filled, so that nothing scrolled under it shows.
-      El after = line(theme, b.o.columnLines);
-      if (!b.o.columnLines) {
-        after.fill(fill);
-        pinned.add(after);
-      }
-      r.children(pinRow(b, number, 0), pinRow(b, after, b.numbers - stroke));
-    }
-    for (int c = 0; c < b.frozen; c++) {
-      El cell = cell(b, i, c, loaded, fill, status, style, showActions, pinned, hiddenActions);
-      if (cell.fill() == 0) {
-        cell.fill(fill);
-        pinned.add(cell);
-      }
-      boolean showLine = c == b.frozen - 1 || b.o.columnLines;
-      El after = line(theme, showLine);
-      if (c < b.frozen - 1 && !showLine) {
-        after.fill(fill);
-        pinned.add(after);
-      }
-      r.children(pinRow(b, cell, b.xs[c]), pinRow(b, after, b.xs[c + 1] - stroke));
-    }
-    if (editing && sel.edit.column < b.frozen) {
-      r.child(GridEdit.editor(b, sel.edit.column));
-    }
-    if (status != Status.UNCHANGED) { // the mark at the start, over the numbers or first cell
-      r.child(pinRow(
-          b, el().key("mark").w(theme.size().indicator()).fill(markColor(theme, status)), 0));
-    }
-    if (style == RowStyle.CATEGORY && status == Status.UNCHANGED) {
-      r.child(
-          pinRow(b, el().w(theme.size().indicator()).fill(theme.accent().edge()).inert(), 0));
-    }
-    if (rowSelected) {
-      return r;
-    }
-    int hovered = over(fill, theme.surface().hover());
-    r.whenHovered(e -> {
-      e.fill(hovered);
-      pinned.forEach(p -> p.fill(hovered));
-      hiddenActions.forEach(a -> a.opacity(1));
-    });
-    if (!hiddenActions.isEmpty()) {
-      r.whenFocusWithin(e -> hiddenActions.forEach(a -> a.opacity(1)));
-    }
-    return r;
-  }
-
-  /** The tint behind a match of the find bar: the current one's, or the others'. */
-  private static int findTint(Theme theme, boolean current) {
-    return current ? theme.code().current() : theme.code().match();
-  }
-
-  private static El cell(
-      Build b,
-      int i,
-      int c,
-      boolean loaded,
-      int rowFill,
-      Status row,
-      RowStyle style,
-      boolean showActions,
-      List<El> pinned,
-      List<El> hiddenActions) {
-    Theme theme = b.theme;
-    Selection sel = b.sel;
-    Column column = b.columns.get(c);
-    El box = cellBox(theme, column.align(), column.width())
-        .key("cell-" + i + "-" + c)
-        .role("gridcell")
-        .position(c + 1, b.columns.size());
-    boolean append = i >= b.rowCount;
-    boolean pending = b.pending(i);
-    boolean treeCell = c == 0 && b.o.tree != null && !append;
-    Status status = append || pending || b.o.cellStatus == null || row == Status.DELETED
-        ? Status.UNCHANGED
-        : b.o.cellStatus.status(i, c);
-    if (row == Status.NEW && status != Status.ERROR) {
-      status = Status.UNCHANGED; // the new row's tint covers its cells; a failed one shows
-    }
-    String value = loaded && !append && !pending ? column.cell().apply(i) : null;
-    boolean cursorCell = sel != null && sel.row() == i && sel.column() == c;
-    Search.Matches findMatches = GridFind.cellMatches(b, loaded, append, value, cursorCell);
-    boolean currentMatch = findMatches != null && cursorCell;
-    boolean selected = b.cells && sel.contains(i, c);
-    boolean ring = b.cells && sel.row() == i && sel.column() == c && b.focused[0];
-    float border = 0;
-    if (b.cells) {
-      boolean cursor = sel.row() == i && sel.column() == c;
-      box.selected(selected).current(cursor);
-      if (selected) {
-        box.fill(b.selectionFill());
-      }
-    }
-    if (b.cells
-        && b.o.highlightCrosshair
-        && !selected
-        && sel.row() >= 0
-        && sel.row() < b.rows
-        && sel.column() >= 0
-        && sel.column() < b.columns.size()
-        && (sel.row() == i || sel.column() == c)
-        && row == Status.UNCHANGED
-        && status == Status.UNCHANGED) {
-      box.fill(over(rowFill, theme.surface().hover()));
-    }
-    if (ring || currentMatch) {
-      border = b.g.cursorWidth();
-      box.border(border, ring ? b.g.cursor() : theme.accent().edge())
-          .radius(theme.radius().small())
-          .padding(0, Math.max(theme.space().s() - border, 0));
-    }
-    if (status == Status.CHANGED || status == Status.ERROR) {
-      box.value(statusName(status));
-      if (!selected && (b.cells || sel == null || !sel.isRowSelected(i))) { // the selection wins
-        box.fill(over(rowFill, status == Status.CHANGED ? b.g.changed() : b.g.error()));
-      }
-      if (status == Status.ERROR) {
-        box.invalid(true);
-        // A line of the danger color inside the cell, where the cursor's or the match's would be.
-        if (!ring && !currentMatch) {
-          border = theme.size().stroke();
-          box.border(border, theme.status().danger())
-              .radius(theme.radius().small())
-              .padding(0, Math.max(theme.space().s() - border, 0));
-        }
-      }
-    }
-    if (sel != null
-        && sel.edit.refused != null
-        && sel.edit.refusedRow == i
-        && sel.edit.refusedColumn == c) {
-      // A switch that was refused: the edge and the message of a refused editor.
-      border = b.g.cursorWidth();
-      box.invalid(true)
-          .border(border, theme.status().danger())
-          .radius(theme.radius().small())
-          .padding(0, Math.max(theme.space().s() - border, 0))
-          .overlay(GridEdit.alert(theme, sel.edit.refused)
-              .side(Side.BOTTOM, Style.Align.START, theme.space().xs()));
-    }
-    if (value != null
-        && !b.o.fills.isEmpty()
-        && status == Status.UNCHANGED
-        && row == Status.UNCHANGED) {
-      GridFill fill = b.o.fills.get(full(b, c));
-      if (fill != null) {
-        fill.draw(
-            theme,
-            box,
-            i,
-            box.fill() != 0 ? box.fill() : rowFill,
-            selected || !b.cells && sel != null && sel.isRowSelected(i));
-      }
-    }
-    float pad = theme.space().s();
-    float treeBefore = 0;
-    if (!treeCell && c == 0 && b.o.indent != null && loaded && !append && !pending) {
-      int depth = Math.clamp(b.o.indent.applyAsInt(i), 0, Tree.deepest(theme, column.width()));
-      treeBefore = depth * theme.space().l();
-      float edge = Math.max(pad - border, 0);
-      box.padding(0, edge, 0, edge + treeBefore).justify(Style.Content.START);
-    }
-    if (treeCell) {
-      Tree.Rows<?> tree = b.o.tree;
-      float rowHeight = b.g.rowHeight() - theme.size().stroke();
-      float cellWidth = Math.max(column.width() - theme.size().stroke(), 0);
-      float indent = theme.space().l();
-      float mark = theme.space().xl();
-      int shown = Math.min(tree.depth(i), Tree.deepest(theme, cellWidth));
-      float edge = Math.max(pad - border, 0);
-      box.padding(0, edge, 0, edge + shown * indent).gap(pad).justify(Style.Content.START);
-      if (shown > 0) {
-        box.child(Tree.guides(theme, shown, edge, mark, indent, rowHeight));
-      }
-      if (pending) {
-        box.child(el().w(mark).shrink(0));
-        Tree.Children<?> children = tree.pending(i);
-        if (children instanceof Tree.Children.Failed<?> failure) {
-          Tree.failed(theme, box, failure, rowHeight, 0);
-          if (failure.action() != null && failure.onAction() != null) {
-            // The action takes its own pointer down: selecting the cell could scroll it away.
-            box.children().getLast().onPointerDown((clicks, modifiers) -> {});
-          }
-        } else {
-          Tree.loading(theme, box, (Tree.Children.Loading<?>) children, rowHeight);
-        }
-      } else {
-        boolean leaf = tree.isLeaf(i);
-        boolean open = tree.isOpen(i);
-        Runnable toggle = leaf || b.o.onToggle == null
-            ? null
-            : () -> {
-              if (sel != null && sel.isEditing()) {
-                return;
-              }
-              if (sel != null) {
-                change(b, () -> sel.select(i, 0, false));
-              }
-              b.o.onToggle.toggle(i, !open);
-            };
-        El handle = Tree.handle(theme, leaf, open, Integer.toString(i), rowHeight, toggle);
-        if (toggle != null) {
-          handle.onPointerDown((clicks, modifiers) -> {
-            if (sel != null) {
-              sel.edit.clearRefused();
-              sel.pressedCell = false;
-            }
-          });
-        }
-        box.child(handle);
-        treeBefore = shown * indent + mark + pad;
-      }
-    }
-    El view =
-        loaded && !append && !pending && column.view() != null ? column.view().apply(i) : null;
-    CellIcon icon = view == null && loaded && !append && !pending && column.cellIcon() != null
-        ? column.cellIcon().apply(i)
-        : null;
-    String detail = view == null && loaded && !append && !pending && column.detail() != null
-        ? column.detail().apply(i)
-        : null;
-    if (detail != null && status != Status.CHANGED && status != Status.ERROR) {
-      box.value(tip(detail)); // a change says itself there, and the detail's text alone says it
-    }
-    boolean alone = icon != null && icon.alone();
-    boolean right = !treeCell && column.align() == Align.RIGHT;
-    float actionSpace = column.actionSpace(theme);
-    boolean hideActions =
-        actionSpace > 0 && column.width() - treeBefore < b.g.minColumn() + actionSpace;
-    if (hideActions) {
-      actionSpace = 0;
-    } else if (actionSpace > 0) {
-      box.style().paddingRight = Len.px(Math.max(pad - border, 0) + actionSpace);
-    }
-    // The room of the value and the detail after padding, actions, tree chrome and an icon.
-    float room = column.width()
-        - theme.size().stroke()
-        - 2 * pad
-        - actionSpace
-        - treeBefore
-        - (icon == null ? 0 : theme.size().icon() + pad);
-    El valueText = null;
-    boolean[] onActions = {false}; // whether the pointer is on the row's actions
-    float detailWidth = 0; // the detail's with its gap, 0 where it gives way
-    if (!loaded) {
-      box.child(text(theme, false, Text.ELLIPSIS, theme.text().muted()));
-    } else if (!append && !pending) {
-      if (view != null) {
-        // What the view stands for, in a dump.
-        box.label(value == null ? nullText(b, i, c) : tip(value));
-        if (findMatches != null) {
-          box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
-        }
-        shieldControls(view, sel);
-        box.child(view);
-      } else {
-        String shown = shown(value == null ? nullText(b, i, c) : value);
-        El more = null;
-        if (detail != null) {
-          more = text(theme, column.mono(), shown(detail), theme.text().muted()).shrink(0);
-          float least =
-              alone ? 0 : natural(text(theme, column.mono(), TextSizing.least(shown), 0)) + pad;
-          // Whole beside the icon, or the value's first character and an ellipsis, or not at all.
-          detailWidth = natural(more) + pad;
-          if (room < detailWidth - pad + least) {
-            more = null;
-            detailWidth = 0;
-          }
-        }
-        if (more != null) {
-          box.gap(pad);
-          if (right) {
-            box.child(more);
-          }
-        }
-        if (icon != null) {
-          box.gap(pad).child(Icon.icon(icon.symbol(), icon.variant()));
-        }
-        if (!alone) {
-          El text;
-          if (b.o.nullBadge && value == null) {
-            text = El.text(shown)
-                .font(theme.badge().text().font().get())
-                .fontSize(theme.badge().text().size())
-                .color(theme.text().muted())
-                .ellipsis()
-                .minSize(0, 0);
-            float pillH =
-                Math.min(theme.badge().row(), b.g.rowHeight() - theme.space().s());
-            El pill = row()
-                .h(pillH)
-                .padding(0, theme.space().s())
-                .align(Style.Align.CENTER)
-                .radius(theme.radius().small())
-                .fill(theme.badge().neutral().soft())
-                .minSize(0, 0)
-                .clip()
-                .child(text);
-            valueText = text;
-            box.child(pill);
-          } else {
-            text = text(
-                theme,
-                column.mono(),
-                shown,
-                value == null || row == Status.DELETED
-                    ? theme.text().muted()
-                    : theme.text().primary());
-            if (c == 0 && (style == RowStyle.CATEGORY || style == RowStyle.GROUP)) {
-              text.font(theme.type().strong().font().get())
-                  .fontSize(theme.type().strong().size());
-            }
-            if (findMatches != null) {
-              GridFind.mark(text, findMatches, findTint(theme, currentMatch), currentMatch);
-            }
-            valueText = text;
-            box.child(text);
-          }
-          if (row == Status.DELETED) { // struck through, a line as the text is wide
-            float before = treeBefore + (icon == null ? 0 : theme.size().icon() + pad);
-            float width = Math.min(natural(text), room - detailWidth);
-            float x = right
-                ? column.width() - theme.size().stroke() - pad - actionSpace - width
-                : pad + before;
-            box.child(
-                el().absolute(x, Math.round((b.g.rowHeight() - theme.size().stroke()) / 2))
-                    .size(Math.max(width, 0), theme.size().stroke())
-                    .fill(theme.text().muted()));
-          }
-        } else {
-          // What the icon stands for, in a dump.
-          box.label(value == null ? nullText(b, i, c) : tip(value));
-          if (findMatches != null) {
-            box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
-          }
-        }
-        if (more != null && !right) {
-          box.child(more);
-        }
-      }
-      El actions =
-          hideActions || column.actions() == null ? null : column.actions().apply(i);
-      if (actions != null) {
-        shieldControls(actions, sel);
-        int actionFill = box.fill() != 0 ? box.fill() : rowFill;
-        El slot = row()
-            .key("actions")
-            .align(Style.Align.CENTER)
-            .padding(0, theme.space().xs(), 0, theme.space().s())
-            .fill(actionFill)
-            .opacity(showActions ? 1 : HIDDEN_ACTIONS)
-            .child(actions);
-        if (actionSpace > 0) {
-          slot.padding(0, pad, 0, 0).w(actionSpace).clip();
-        }
-        // Hover looks run before the cell's tooltip look: on the actions, theirs stand alone.
-        slot.whenHovered(e -> onActions[0] = true);
-        if (sel != null) { // a press between the actions or on a disabled one acts on nothing
-          slot.onPointerDown((clicks, modifiers) -> sel.pressedCell = false);
-        }
-        slot.style().position = Style.Position.ABSOLUTE;
-        slot.style().right = Len.ZERO;
-        slot.style().top = Len.ZERO;
-        slot.style().bottom = Len.ZERO;
-        if (box.fill() == 0) {
-          pinned.add(slot);
-        }
-        if (!showActions) {
-          hiddenActions.add(slot);
-        }
-        box.child(slot);
-      }
-    }
-    if (sel != null) {
-      box.onPointerDown((clicks, modifiers) -> down(b, i, c, false, clicks, modifiers));
-      if (b.o.menu != null) {
-        Menu.State menu = b.o.menu;
-        box.onSecondaryPress((x, y) -> {
-          sel.menuAt(b, i, c); // before onSelect, which may change the rows
-          if (!sel.contains(i, c)) {
-            change(b, () -> sel.select(i, c, false));
-          }
-          menu.openAt(x, y);
-        });
-      }
-    }
-    String error =
-        status == Status.ERROR && b.o.cellError != null ? b.o.cellError.message(i, c) : null;
-    String told = icon == null ? null : icon.tooltip();
-    // What is wrong first, then what the icon says, then what the column says once it is due.
-    String own = lines(error, told);
-    IntFunction<String> tooltips = loaded && !append && !pending ? column.cellTooltip() : null;
-    if (valueText != null || alone || own != null || tooltips != null) {
-      // The icon's own tooltip, else the text an icon alone stands for, and the bounded text where
-      // the column or SHOWN cuts it short, with the detail where that or the detail is cut.
-      String whole = value == null ? nullText(b, i, c) : value;
-      boolean hidden = detail != null && detailWidth == 0;
-      boolean clipped =
-          valueText != null && whole.length() > SHOWN || detail != null && detail.length() > SHOWN;
-      El shownText = valueText;
-      Tooltip.whenHovered(theme, box, () -> {
-        if (onActions[0]) {
-          return null;
-        }
-        boolean shortened = shownText != null && shownText.text().shortened();
-        String bounded = tip(whole);
-        String named = detail == null ? bounded : bounded + " " + tip(detail);
-        String cut = shortened || clipped || hidden ? named : null;
-        String said = lines(own, tooltips == null ? null : tooltips.apply(i));
-        return said == null ? (alone && cut == null ? bounded : cut) : lines(said, cut);
-      });
-    }
-    return box;
-  }
-
-  /**
-   * Keeps presses on the controls inside a cell's view or actions from the cell's pointer-down
-   * handler, as a press beside the cells is: pressing or double-clicking a checkbox or button acts
-   * on it alone, without selecting, editing or dragging a selection.
-   */
-  private static void shieldControls(El el, Selection sel) {
-    El.PressAtHandler own = el.onPointerDown();
-    if (own != null || el.onPress() != null || el.onDrag() != null) {
-      el.onPointerDown((clicks, modifiers, x, y) -> {
-        if (sel != null) {
-          sel.pressedCell = false;
-        }
-        if (own != null) {
-          own.press(clicks, modifiers, x, y);
-        }
-      });
-    }
-    for (El child : el.children()) {
-      shieldControls(child, sel);
-    }
-  }
-
-  /** Both texts on lines of their own, or the one that is not null. */
-  private static String lines(String first, String second) {
-    return first == null ? second : second == null ? first : first + "\n" + second;
-  }
-
-  /** A status as a tree dump says it: {@code changed}, {@code new}, {@code deleted}, {@code error}. */
-  static String statusName(Status status) {
-    return status.name().toLowerCase(Locale.ROOT);
-  }
-
-  /** The color of the mark at the start of a row in this status. */
-  private static int markColor(Theme theme, Status status) {
-    return switch (status) {
-      case CHANGED -> theme.accent().edge();
-      case NEW -> theme.status().success();
-      default -> theme.status().danger();
-    };
-  }
-
-  /**
-   * The opacity of the actions of a row that does not show them. Not 0, which the pointer and the
-   * focus pass by: as CSS's {@code opacity: 0}, they stay under the pointer and in the focus order,
-   * so that the row's looks show them and their own looks and tooltips work from the first frame.
-   */
-  static final float HIDDEN_ACTIONS = 0.001f;
-
   /** Places an element of a frozen column: at {@code x}, as tall as the row, kept from scrolling. */
-  private static El pin(Build b, El el, float x) {
+  static El pin(Build b, El el, float x) {
     return el.absolute(x, 0).h(b.g.rowHeight()).fixedX();
-  }
-
-  /** {@link #pin} in a row, above the row's hairline. */
-  private static El pinRow(Build b, El el, float x) {
-    return pin(b, el, x).h(b.g.rowHeight() - b.theme.size().stroke());
   }
 
   // Selection by pointer
 
-  private static void down(Build b, int row, int column, boolean rows, int clicks, int modifiers) {
+  static void down(Build b, int row, int column, boolean rows, int clicks, int modifiers) {
     Selection sel = b.sel;
     sel.edit.clearRefused();
     sel.pressedCell = true;
@@ -5524,7 +4952,7 @@ public final class DataGrid {
   }
 
   /** {@code value} for a tooltip: keeps its line breaks, cut to {@link #SHOWN} with an ellipsis. */
-  private static String tip(String value) {
+  static String tip(String value) {
     return value.length() <= SHOWN ? value : cut(value) + Text.ELLIPSIS;
   }
 
@@ -5554,7 +4982,7 @@ public final class DataGrid {
   }
 
   /** A cell's box: its column's width less the line, which clips what is wider. */
-  private static El cellBox(Theme theme, Align align, float width) {
+  static El cellBox(Theme theme, Align align, float width) {
     return row()
         .w(Math.max(width - theme.size().stroke(), 0))
         .padding(0, theme.space().s())
@@ -5567,7 +4995,7 @@ public final class DataGrid {
    * The line after a column, as tall as the row: a hairline after the frozen columns, elsewhere
    * room that shows a line only while a header's edge is under the pointer or dragged.
    */
-  private static El line(Theme theme, boolean visible) {
+  static El line(Theme theme, boolean visible) {
     return el().w(theme.size().stroke()).fill(visible ? theme.border().subtle() : 0);
   }
 
@@ -5578,16 +5006,6 @@ public final class DataGrid {
         .font(style.font().get())
         .fontSize(style.size())
         .color(theme.text().primary());
-  }
-
-  /** A row's number, which keeps its width and never ends in an ellipsis. */
-  private static El number(Theme theme, String shown) {
-    Theme.TextStyle mono = theme.type().mono();
-    return El.text(shown)
-        .font(mono.font().get())
-        .fontSize(mono.size())
-        .color(theme.text().muted())
-        .shrink(0);
   }
 
   /**
