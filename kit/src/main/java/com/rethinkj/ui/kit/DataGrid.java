@@ -92,10 +92,10 @@ import java.util.regex.Pattern;
  * <p>A press on a header cell sorts by its column ({@link Options#sort}), Shift with a press adds
  * it as a further key; dragging the right edge of a header cell resizes its column, and a double
  * press on it fits the column to its header and the cells of its rows that exist, icons
- * included. A cell shows and fits by at most its first 1,024 characters on one line, with {@link
- * #LINE_BREAK} for each line break and {@link #TAB} for each tab; where it is wider than its
- * column or longer than that bound it shows that start in a tooltip while {@link #copyText} keeps
- * the whole text, and a {@link Column#detail} beside it keeps its width. {@link
+ * included. A text cell displays and measures the first 1,024 UTF-16 code units without splitting
+ * a surrogate pair. Each line break appears as {@link #LINE_BREAK} and each tab as {@link #TAB}.
+ * A tooltip shows that prefix if the value is longer or wider than its column. {@link #copyText}
+ * keeps the whole text. A {@link Column#detail} beside it keeps its width when it fits. {@link
  * Options#fitColumns} makes the columns as wide as their content once per result. Scrollbars ({@link
  * Theme#scrollbars}) show where the rows and columns in view are: one along the right edge of the
  * rows, below the header, and one along the bottom of the grid. They lie over the rows, and the
@@ -705,10 +705,11 @@ public final class DataGrid {
     }
 
     /**
-     * This column with a custom element in place of its text and icon for each loaded row for
-     * which {@code views} returns one (a null return shows the cell's text as usual); not called
-     * for unloaded rows or the append row. {@link #cell} still supplies the text for copying,
-     * sorting, filtering, tooltips, column fitting, editing and the cell's label in a tree dump.
+     * Uses a custom element in place of the text, icon and detail for each loaded row where
+     * {@code views} returns one. A null result keeps the usual cell. Unloaded rows, tree
+     * placeholders and the append row skip the callback. {@link #cell} still supplies the text
+     * for copying, sorting, filtering, column fitting, editing and the cell's label in a tree dump.
+     * Use {@link #cellTooltip} for a tooltip on the custom element.
      * A press on a control inside the view acts on that control alone: it neither selects the
      * cell, nor opens its editor, nor starts a selection drag.
      */
@@ -2889,10 +2890,10 @@ public final class DataGrid {
     }
 
     /**
-     * For rows that the app fetches in pages: a row that is not {@code loaded} shows a muted
-     * placeholder in each cell and asks no cell function, and {@code onRows} is told the rows the
-     * grid has built whenever they change ({@link El#onRowsBuilt}), so that the app fetches them.
-     * The app changes its state when they arrive, and the next frame shows them.
+     * Lets the app fetch rows in pages. Unloaded rows show placeholders and skip the value,
+     * view, icon, detail, action and cell tooltip callbacks. Status and error callbacks can still
+     * run. When the built range changes, {@code onRows} receives its first and last row, inclusive
+     * ({@link El#onRowsBuilt}). Update the app's state when the data arrives.
      */
     public Options loading(IntPredicate loaded, El.RowsHandler onRows) {
       this.loaded = loaded;
@@ -3105,11 +3106,11 @@ public final class DataGrid {
     }
 
     /**
-     * Shows what the rows and cells hold against the database: a mark at the start of each row
-     * that is not {@link Status#UNCHANGED}, a tint over it or over its cells, a {@code +} for the
-     * number of a new row, and the text of a deleted row muted and struck through. In a tree dump a row and
-     * a cell say it as {@code value="changed"}, {@code "new"}, {@code "deleted"} or {@code
-     * "error"}, and a failed cell is {@code invalid}.
+     * Marks each modified row at its start and tints new and deleted rows. A new row has a
+     * {@code +} for its number. Deleted rows have muted, struck-through text. A tree dump reports
+     * the row's status as {@code value="changed"}, {@code "new"}, {@code "deleted"} or
+     * {@code "error"}. Individual cells report {@code "changed"} or {@code "error"}. A failed
+     * cell is also {@code invalid}. New rows show only cell errors, deleted rows no cell status.
      */
     public Options status(IntFunction<Status> rows, CellStatus cells) {
       this.rowStatus = Objects.requireNonNull(rows, "rows");
