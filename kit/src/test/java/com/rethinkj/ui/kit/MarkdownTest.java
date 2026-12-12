@@ -1,6 +1,9 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.labeled;
+import static com.rethinkj.ui.testing.Elements.role;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -726,19 +729,6 @@ class MarkdownTest implements NeedsText {
     return labeled(app.tree(), "link", "Guide").children().getFirst();
   }
 
-  private static El labeled(El el, String role, String label) {
-    if (role.equals(el.role()) && label.equals(el.label())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = labeled(child, role, label);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
   @Test
   void textLeavesOneEmptyLineAfterACodeBlock() {
     assertEquals("int a;\n\nafter", Markdown.text(Markdown.parse("```java\nint a;\n```\n\nafter")));
@@ -771,7 +761,7 @@ class MarkdownTest implements NeedsText {
     assertTrue(line(tree, "#copy").endsWith(" hovered"), tree);
     assertTrue(tree.contains("text label=\"checkmark\""), tree);
     assertTrue(tree.contains("role=tooltip label=\"Copied\""), tree);
-    El copy = CellEditorTest.find(app, "copy");
+    El copy = find(app, "copy");
     assertEquals(Theme.DARK.surface().hover(), copy.fill(), "the hover overlay");
     tree = run(app, "advance 2\nframe\nadvance 1\nframe");
     assertFalse(tree.contains("label=\"checkmark\""), "the copy icon back");
@@ -875,11 +865,11 @@ class MarkdownTest implements NeedsText {
                       .grow(1)))
           .provide(Theme.CURRENT, ignored -> Theme.DARK);
       run(app, "size 420 320\nframe\nwheel #markdown 0 3000\nframe\nframe");
-      double scrolled = CellEditorTest.find(app, "markdown").scrollY();
+      double scrolled = find(app, "markdown").scrollY();
       assertTrue(scrolled > 1000, "scrolled into the wrapped block: " + scrolled);
       document[0] = document[0].next(source + "SELECT");
       run(app, "size 420 320\nframe");
-      assertEquals(scrolled, CellEditorTest.find(app, "markdown").scrollY(), 1, source);
+      assertEquals(scrolled, find(app, "markdown").scrollY(), 1, source);
     }
   }
 
@@ -940,13 +930,13 @@ class MarkdownTest implements NeedsText {
           app,
           "size 420 320\nframe\nwheel #" + (fragment ? "outer" : "markdown")
               + " 0 10000\nframe\nframe");
-      El before = CellEditorTest.find(app, "markdown");
+      El before = find(app, "markdown");
       assertTrue(before.firstRow() > 0, "the row is out of view");
       // At the bottom, the scroll offset is the height of the content less the view's.
       double height = fragment ? before.height() : before.scrollY();
       document[0] = document[0].next(replacement[2]);
       run(app, "size 420 320\nframe");
-      El after = CellEditorTest.find(app, "markdown");
+      El after = find(app, "markdown");
       assertTrue(after.firstRow() > 0, "the row stays out of view");
       double shorter = fragment ? after.height() : after.scrollY();
       assertTrue(shorter < height - 20, replacement[2] + ": " + height + " -> " + shorter);
@@ -1290,7 +1280,7 @@ class MarkdownTest implements NeedsText {
     String tree = run(app, "frame");
     long built = tree.lines().filter(l -> l.contains("role=paragraph")).count();
     assertTrue(built > 0 && built < 60, "built " + built + " of 300 blocks");
-    String all = app.scopeText(CellEditorTest.find(app.tree(), "scope"));
+    String all = app.scopeText(find(app.tree(), "scope"));
     assertTrue(all.startsWith("Paragraph 0 of the answer.\nParagraph 1 "), all);
     assertTrue(all.endsWith("Paragraph 299 of the answer."), all);
   }
@@ -1334,20 +1324,20 @@ class MarkdownTest implements NeedsText {
     long built = tree.lines().filter(l -> l.contains("role=paragraph")).count();
     assertTrue(built > 0 && built < 60, "built " + built + " of 300 blocks");
 
-    String replaced = app.scopeText(CellEditorTest.find(app.tree(), "scope"));
+    String replaced = app.scopeText(find(app.tree(), "scope"));
     assertTrue(replaced.contains("replaced:-old\n+new"), replaced);
     assertTrue(replaced.contains("replaced:-quotedOld\n+quotedNew"), replaced);
 
     replace[0] = false;
     run(app, "frame");
-    String plain = app.scopeText(CellEditorTest.find(app.tree(), "scope"));
+    String plain = app.scopeText(find(app.tree(), "scope"));
     assertFalse(plain.contains("replaced:"), plain);
     assertTrue(plain.contains("-old\n+new"), plain);
     assertTrue(plain.contains("-quotedOld\n+quotedNew"), plain);
 
     replace[0] = true;
     run(app, "frame");
-    String replacedAgain = app.scopeText(CellEditorTest.find(app.tree(), "scope"));
+    String replacedAgain = app.scopeText(find(app.tree(), "scope"));
     assertTrue(replacedAgain.contains("replaced:-old\n+new"), replacedAgain);
     assertTrue(replacedAgain.contains("replaced:-quotedOld\n+quotedNew"), replacedAgain);
   }
@@ -1392,12 +1382,12 @@ class MarkdownTest implements NeedsText {
     long built = tree.lines().filter(l -> l.contains("role=paragraph")).count();
     assertTrue(built > 0 && built < 120, "built " + built + " paragraphs across two panes");
 
-    El plain = CellEditorTest.find(app.tree(), "plain");
+    El plain = find(app.tree(), "plain");
     El inView = role(plain, "code");
     assertNotNull(inView, tree);
     assertEquals("-topOld\n+topNew", inView.text().string());
 
-    String replaced = app.scopeText(CellEditorTest.find(app.tree(), "comparing"));
+    String replaced = app.scopeText(find(app.tree(), "comparing"));
     assertTrue(replaced.contains("replaced:-topOld\n+topNew"), replaced);
     assertTrue(replaced.contains("replaced:-old\n+new"), replaced);
 
@@ -2140,7 +2130,7 @@ class MarkdownTest implements NeedsText {
     Script.run("""
         key Escape
         frame""", app, out);
-    assertEquals(0, CellEditorTest.find(app, "list").scrollY());
+    assertEquals(0, find(app, "list").scrollY());
   }
 
   @Test
@@ -2326,7 +2316,7 @@ class MarkdownTest implements NeedsText {
     Script.run("""
         key Escape
         frame""", app, out);
-    assertEquals(0, CellEditorTest.find(app, "inner").scrollY());
+    assertEquals(0, find(app, "inner").scrollY());
   }
 
   @Test
@@ -2393,7 +2383,7 @@ class MarkdownTest implements NeedsText {
     String step = Files.readString(out.resolve("step.tree.txt"));
     float[] bar = bounds(step, "#find role=search");
     float[] fieldBox = bounds(step, "#field ");
-    El field = CellEditorTest.find(app, "field");
+    El field = find(app, "field");
     assertFalse(field.text().selection().isEmpty(), step);
     Text.Box sel = field.text().selection().getFirst();
     float matchY = fieldBox[1]
@@ -2413,7 +2403,7 @@ class MarkdownTest implements NeedsText {
     String back = Files.readString(out.resolve("back.tree.txt"));
     bar = bounds(back, "#find role=search");
     fieldBox = bounds(back, "#field ");
-    field = CellEditorTest.find(app, "field");
+    field = find(app, "field");
     assertFalse(field.text().selection().isEmpty(), back);
     sel = field.text().selection().getFirst();
     matchY = fieldBox[1]
@@ -2501,7 +2491,7 @@ class MarkdownTest implements NeedsText {
         snap first""", app, out);
     String first = Files.readString(out.resolve("first.tree.txt"));
     assertTrue(countLine(first).contains("\"1 of 2\""), first);
-    assertEquals(null, CellEditorTest.find(app, "cell-20-8"), "row 20 col 8 is not built yet");
+    assertEquals(null, find(app, "cell-20-8"), "row 20 col 8 is not built yet");
 
     // Enter scrolls both vertically and sideways, builds row 20 col 8 and shows its selection.
     Script.run("""
@@ -2510,9 +2500,9 @@ class MarkdownTest implements NeedsText {
         snap second""", app, out);
     String second = Files.readString(out.resolve("second.tree.txt"));
     assertTrue(countLine(second).contains("\"2 of 2\""), second);
-    El area = CellEditorTest.find(app, "area");
+    El area = find(app, "area");
     assertTrue(area.scrollX() > 0, "scrolled sideways: scrollX=" + area.scrollX());
-    El target = CellEditorTest.find(app, "cell-20-8");
+    El target = find(app, "cell-20-8");
     assertNotNull(target, "row 20 col 8 is built");
     assertFalse(target.text().selection().isEmpty(), "cell-20-8 shows its selection");
     assertTrue(second.contains("underline 6-12"), second);
@@ -2531,18 +2521,18 @@ class MarkdownTest implements NeedsText {
         key C control
         frame""", app, out);
     assertEquals("needle", app.clipboard().read());
-    assertEquals(null, CellEditorTest.find(app, "cell-1-0"), "row 1 col 0 left the built span");
+    assertEquals(null, find(app, "cell-1-0"), "row 1 col 0 left the built span");
     Script.run("""
         key F3
         frame
         clipboard "stale"
         key C control
         frame""", app, out);
-    El back = CellEditorTest.find(app, "cell-1-0");
+    El back = find(app, "cell-1-0");
     assertNotNull(back, "row 1 col 0 was scrolled back into view and built");
     assertFalse(back.text().selection().isEmpty(), "cell-1-0 shows its selection");
     assertEquals("needle", app.clipboard().read());
-    assertEquals(0, CellEditorTest.find(app, "area").scrollX(), 0.5);
+    assertEquals(0, find(app, "area").scrollX(), 0.5);
   }
 
   @Test
@@ -2588,7 +2578,7 @@ class MarkdownTest implements NeedsText {
         frame""", app, out);
     String first = app.tree().dump();
     assertTrue(countLine(first).contains("\"1 of 3\""), first);
-    assertTrue(CellEditorTest.find(app, "f0").text().selection().isEmpty());
+    assertTrue(find(app, "f0").text().selection().isEmpty());
 
     // Empty the first field: the kept position collapses before the second field (which now starts
     // at 0), so Enter selects the second field (1 of 2) instead of skipping to the third.
@@ -2601,8 +2591,8 @@ class MarkdownTest implements NeedsText {
     Script.run("key Enter\nframe", app, out);
     String next = app.tree().dump();
     assertTrue(countLine(next).contains("\"1 of 2\""), next);
-    assertFalse(CellEditorTest.find(app, "f1").text().selection().isEmpty(), next);
-    assertTrue(CellEditorTest.find(app, "f2").text().selection().isEmpty(), next);
+    assertFalse(find(app, "f1").text().selection().isEmpty(), next);
+    assertTrue(find(app, "f2").text().selection().isEmpty(), next);
   }
 
   @Test
@@ -2755,7 +2745,7 @@ class MarkdownTest implements NeedsText {
     app.frame();
 
     assertEquals(0, Markdown.current(document, headings, state.scroll));
-    app.focus(CellEditorTest.find(app, "outline"));
+    app.focus(find(app, "outline"));
     app.frame();
 
     // Two ArrowDown keys in the same frame step from First through Second to Third.
@@ -2823,18 +2813,11 @@ class MarkdownTest implements NeedsText {
   }
 
   private static El findParagraph(El el, String value) {
-    if ("paragraph".equals(el.role())
-        && el.text() != null
-        && value.equals(el.text().string())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = findParagraph(child, value);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
+    return find(
+        el,
+        child -> "paragraph".equals(child.role())
+            && child.text() != null
+            && value.equals(child.text().string()));
   }
 
   private static El paragraph(El el) {
@@ -2991,7 +2974,7 @@ class MarkdownTest implements NeedsText {
     assertTrue(state.wraps(0), "code block inside alert indexed in state");
 
     // Title is chrome: neither scopeText nor Markdown.text copies it.
-    String copied = app.scopeText(CellEditorTest.find(app.tree(), "frag"));
+    String copied = app.scopeText(find(app.tree(), "frag"));
     assertTrue(copied.contains("Check the guide first."), copied);
     assertTrue(copied.contains("SELECT 1;"), copied);
     assertFalse(copied.contains("Warning"), copied);
@@ -3218,18 +3201,5 @@ class MarkdownTest implements NeedsText {
     for (El child : el.children()) {
       collectRole(child, role, into);
     }
-  }
-
-  private static El role(El el, String role) {
-    if (role.equals(el.role())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = role(child, role);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

@@ -3,8 +3,8 @@ package com.rethinkj.ui.editor;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
 import static com.rethinkj.ui.editor.EditorTree.cell;
-import static com.rethinkj.ui.editor.EditorTree.findByKey;
 import static com.rethinkj.ui.editor.EditorTree.lineNumberX;
+import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -151,7 +151,7 @@ class CodeEditorLineActionTest implements NeedsText {
     assertEquals(List.of(new CodeEditor.Lines(1, 1)), doc.triggered);
     String afterPress = Files.readString(out.resolve("afterPress.tree.txt"));
     assertTrue(afterPress.contains("text #code ") && afterPress.contains(" focused "), afterPress);
-    assertFalse(findByKey(app.tree(), "action-line-1").isFocusable(), "button is not a Tab stop");
+    assertFalse(require(app.tree(), "action-line-1").isFocusable(), "button is not a Tab stop");
 
     // 3. Multi-line selection (lines 1..3): pressing inside reports (1, 3), outside reports its
     // own line, and a selection ending at column 0 of line 3 leaves line 3 out.
@@ -359,8 +359,8 @@ class CodeEditorLineActionTest implements NeedsText {
         """, app, out);
 
     El root = app.tree();
-    El action = findByKey(root, "action-line-1");
-    El fold = findByKey(root, "fold-line-1");
+    El action = require(root, "action-line-1");
+    El fold = require(root, "fold-line-1");
     assertNotEquals(null, action, "action button present on foldable line");
     assertNotEquals(null, fold, "fold chevron present on foldable line");
     assertEquals(1f, action.opacity(), "line action visible on hover");

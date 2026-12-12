@@ -2,6 +2,7 @@ package com.rethinkj.ui;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
@@ -41,10 +42,10 @@ class WheelHandlerTest {
         frame
         """, app, out);
     assertEquals(List.of("0.0 30.0 " + Key.CONTROL + " at 50.0,20.0"), calls);
-    assertEquals(0, ScrollTest.find(app, "area").scrollY(), "taken: nothing scrolls");
+    assertEquals(0, find(app, "area").scrollY(), "taken: nothing scrolls");
 
     Script.run("wheel 50,20 0 30 shift\nframe\nwheel 50,20 0 -10 control alt\nframe\n", app, out);
-    assertEquals(30, ScrollTest.find(app, "area").scrollY(), "declined: it scrolls as before");
+    assertEquals(30, find(app, "area").scrollY(), "declined: it scrolls as before");
     assertEquals("0.0 30.0 " + Key.SHIFT + " at 50.0,20.0", calls.get(1), "asked first");
     assertEquals(
         "0.0 -10.0 " + (Key.CONTROL | Key.ALT) + " at 50.0,50.0",
@@ -64,7 +65,7 @@ class WheelHandlerTest {
     app.frame();
     app.wheel(50, 25, 0, 100, Key.CONTROL);
     app.frame();
-    assertEquals(30, ScrollTest.find(app, "inner").scrollY());
+    assertEquals(30, find(app, "inner").scrollY());
     assertEquals(List.of(), calls, "the handler is not asked while the area inside can move");
 
     app.wheel(50, 25, 0, 10, Key.CONTROL);

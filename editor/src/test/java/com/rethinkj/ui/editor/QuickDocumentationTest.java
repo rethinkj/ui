@@ -2,8 +2,8 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
-import static com.rethinkj.ui.editor.EditorTree.findByKey;
 import static com.rethinkj.ui.editor.EditorTree.findOverlay;
+import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -86,7 +86,7 @@ class QuickDocumentationTest implements NeedsText {
   }
 
   private static float[] wordPoint(App<?> app, String text, String word) {
-    El editor = findByKey(app.tree(), "code");
+    El editor = require(app.tree(), "code");
     int offset = text.indexOf(word) + 1;
     // Use the word's bounding box via textPositionAt scan along the editor's rows.
     for (float y = 4; y < editor.height() - 4; y += 6) {
@@ -188,7 +188,7 @@ class QuickDocumentationTest implements NeedsText {
     App<Doc> app = app(doc).provide(Texts.CURRENT, s -> german);
     app.frame();
 
-    El editor = findByKey(app.tree(), "code");
+    El editor = require(app.tree(), "code");
     app.focus(editor);
     int ordersAt = doc.text.indexOf("orders") + 2;
     app.select(editor, ordersAt, ordersAt);
@@ -215,7 +215,7 @@ class QuickDocumentationTest implements NeedsText {
     // Without a documentation provider, Control+Q bubbles to the parent.
     Doc plain = new Doc(false);
     App<Doc> plainApp = app(plain);
-    plainApp.focus(findByKey(plainApp.tree(), "code"));
+    plainApp.focus(require(plainApp.tree(), "code"));
     plainApp.frame();
     plainApp.keyDown(new Key("Q", Key.CONTROL, false));
     plainApp.keyUp(new Key("Q", Key.CONTROL, false));

@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.StructureTest.line;
 import static com.rethinkj.ui.kit.StructureTest.rect;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -101,14 +102,14 @@ class MeterTest implements NeedsText {
     assertTrue(line(tree, "#full").endsWith(" value=\"100%\""), tree);
 
     // Wide meter keeps trailing badges inside its track; narrow meter drops them below its clip.
-    El single = findByKey(app.tree(), "single");
-    El singleTrailing = findByKey(single, "trailing");
+    El single = find(app.tree(), "single");
+    El singleTrailing = find(single, "trailing");
     assertTrue(singleTrailing.y() >= 0 && singleTrailing.y() < single.height(), tree);
 
-    El narrow = findByKey(app.tree(), "narrow");
-    El narrowText = findByKey(narrow, "segment-0").children().getFirst();
+    El narrow = find(app.tree(), "narrow");
+    El narrowText = find(narrow, "segment-0").children().getFirst();
     assertTrue(narrowText.text().shortened(), "narrow segment text ellipsizes");
-    El narrowTrailing = findByKey(narrow, "trailing");
+    El narrowTrailing = find(narrow, "trailing");
     assertTrue(
         narrowTrailing.y() >= narrow.height(),
         "narrow meter hides trailing badges as a whole: y="
@@ -160,13 +161,12 @@ class MeterTest implements NeedsText {
     assertEquals(0, rect(line(dump, "#segment-1"))[2], dump);
 
     // Custom segment colors pick readable ink by WCAG contrast.
-    El brightText = findByKey(app.tree(), "segment-2").children().getFirst();
-    El darkText = findByKey(app.tree(), "segment-3").children().getFirst();
+    El brightText = find(app.tree(), "segment-2").children().getFirst();
+    El darkText = find(app.tree(), "segment-3").children().getFirst();
     assertTrue(Colors.contrast(brightText.text().color(), brightYellow) >= 4.5);
     assertTrue(Colors.contrast(darkText.text().color(), darkNavy) >= 4.5);
     assertEquals(Theme.DARK.series().text(), darkText.text().color());
-    El grayText =
-        findByKey(findByKey(app.tree(), "whole"), "segment-0").children().getFirst();
+    El grayText = find(find(app.tree(), "whole"), "segment-0").children().getFirst();
     assertTrue(Colors.contrast(grayText.text().color(), midGray) >= 4.5);
   }
 
@@ -182,8 +182,8 @@ class MeterTest implements NeedsText {
                     Meter.options().marker(state[1]))
                 .key("meter")));
     Script.run("size 400 80\nframe", app, out);
-    float startWidth = findByKey(app.tree(), "segment-0").width();
-    float startMarkerX = findByKey(app.tree(), "marker").x();
+    float startWidth = find(app.tree(), "segment-0").width();
+    float startMarkerX = find(app.tree(), "marker").x();
     assertFalse(app.isMoving());
 
     values[0] = 0.7;
@@ -191,14 +191,14 @@ class MeterTest implements NeedsText {
     app.invalidate();
     Script.run("frame\nadvance 0.05\nframe", app, out);
     assertTrue(app.isMoving(), "segment and marker spring to new values");
-    float midWidth = findByKey(app.tree(), "segment-0").width();
-    float midMarkerX = findByKey(app.tree(), "marker").x();
+    float midWidth = find(app.tree(), "segment-0").width();
+    float midMarkerX = find(app.tree(), "marker").x();
     assertTrue(midWidth > startWidth && midWidth < 280, "width mid-spring: " + midWidth);
     assertTrue(midMarkerX > startMarkerX && midMarkerX < 318, "marker mid-spring: " + midMarkerX);
 
     Script.run("advance 1\nframe", app, out);
     assertFalse(app.isMoving(), "settled");
-    assertEquals(280f, findByKey(app.tree(), "segment-0").width(), 1f);
+    assertEquals(280f, find(app.tree(), "segment-0").width(), 1f);
   }
 
   @Test
@@ -217,8 +217,7 @@ class MeterTest implements NeedsText {
                 .w(400)));
     Script.run("size 400 80\nframe", app, out);
     assertTrue(
-        findByKey(app.tree(), "trailing").y() >= findByKey(app.tree(), "meter").height(),
-        "initially hidden");
+        find(app.tree(), "trailing").y() >= find(app.tree(), "meter").height(), "initially hidden");
 
     shares[0] = 0.30;
     shares[1] = 0.69;
@@ -227,10 +226,10 @@ class MeterTest implements NeedsText {
     assertTrue(app.isMoving(), "segments and trailing badges spring");
 
     for (int step = 0; step < 100; step++) {
-      El meter = findByKey(app.tree(), "meter");
+      El meter = find(app.tree(), "meter");
       float badgeLeft = badgeX(meter);
       float badgeTop = badgeY(meter);
-      El storage = findByKey(meter, "segment-1");
+      El storage = find(meter, "segment-1");
       El label = storage.children().getFirst();
       float labelRight = Math.min(
           storage.x() + storage.width(), storage.x() + label.x() + TextSizing.measured(label));
@@ -245,7 +244,7 @@ class MeterTest implements NeedsText {
     }
 
     assertFalse(app.isMoving(), "settled");
-    El meter = findByKey(app.tree(), "meter");
+    El meter = find(app.tree(), "meter");
     float badgeLeft = badgeX(meter);
     float badgeTop = badgeY(meter);
     assertTrue(
@@ -294,20 +293,20 @@ class MeterTest implements NeedsText {
 
     // Tiny last segments draw no glyphs, so their trailing badges stay inside the track.
     for (String key : List.of("tiny-400", "tiny-320", "three-segments")) {
-      El meter = findByKey(app.tree(), key);
-      El trailing = findByKey(meter, "trailing");
+      El meter = find(app.tree(), key);
+      El trailing = find(meter, "trailing");
       assertTrue(
           trailing.y() >= 0 && trailing.y() < meter.height(),
           key + " keeps trailing badge inside track: y=" + trailing.y() + ", h=" + meter.height());
     }
 
     // When the rightmost drawing segment leaves too little room, the badge hides.
-    El crowded = findByKey(app.tree(), "drawing-middle-hides");
-    El drawingText = findByKey(crowded, "segment-1").children().getFirst();
+    El crowded = find(app.tree(), "drawing-middle-hides");
+    El drawingText = find(crowded, "segment-1").children().getFirst();
     assertTrue(
         drawingText.text().lines().stream().anyMatch(line -> line.glyphs().count() > 0),
         "segment-1 draws glyphs");
-    El crowdedTrailing = findByKey(crowded, "trailing");
+    El crowdedTrailing = find(crowded, "trailing");
     assertTrue(
         crowdedTrailing.y() >= crowded.height(),
         "hides trailing badge: y=" + crowdedTrailing.y() + ", h=" + crowded.height());
@@ -330,8 +329,8 @@ class MeterTest implements NeedsText {
                 .minSize(0, 0)
                 .size(400, 20)));
     Script.run("size 420 80\nframe", app, out);
-    El meter = findByKey(app.tree(), "meter");
-    El badge = findByKey(meter, "trailing").children().getFirst();
+    El meter = find(app.tree(), "meter");
+    El badge = find(meter, "trailing").children().getFirst();
     assertTrue(badge.height() > meter.height(), "badge taller than track: " + badge.height());
     assertTrue(badgeX(meter) < meter.width(), "fitting badge shows: x=" + badgeX(meter));
     assertEquals((meter.height() - badge.height()) / 2f, badgeY(meter), 0.5f, "centered");
@@ -342,7 +341,7 @@ class MeterTest implements NeedsText {
     app.invalidate();
     Script.run("frame", app, out);
     for (int step = 0; step < 100; step++) {
-      meter = findByKey(app.tree(), "meter");
+      meter = find(app.tree(), "meter");
       assertTrue(badgeY(meter) >= meter.height(), "step " + step + ": badge top " + badgeY(meter));
       if (!app.isMoving()) {
         break;
@@ -354,30 +353,17 @@ class MeterTest implements NeedsText {
 
   /** The first trailing badge's left edge relative to the meter. */
   private static float badgeX(El meter) {
-    El layer = findByKey(meter, "trailing-layer");
+    El layer = find(meter, "trailing-layer");
     El row = layer.children().get(1);
-    El trailing = findByKey(row, "trailing");
+    El trailing = find(row, "trailing");
     return layer.x() + row.x() + trailing.x() + trailing.children().getFirst().x();
   }
 
   /** The first trailing badge's top edge relative to the meter. */
   private static float badgeY(El meter) {
-    El layer = findByKey(meter, "trailing-layer");
+    El layer = find(meter, "trailing-layer");
     El row = layer.children().get(1);
-    El trailing = findByKey(row, "trailing");
+    El trailing = find(row, "trailing");
     return layer.y() + row.y() + trailing.y() + trailing.children().getFirst().y();
-  }
-
-  private static El findByKey(El root, String key) {
-    if (key.equals(root.key())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = findByKey(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

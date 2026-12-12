@@ -1,6 +1,6 @@
 package com.rethinkj.ui.kit;
 
-import static com.rethinkj.ui.kit.Workbench.dumpLine;
+import static com.rethinkj.ui.testing.Elements.dumpLine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;

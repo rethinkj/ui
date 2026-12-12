@@ -2,8 +2,8 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
-import static com.rethinkj.ui.editor.EditorTree.findByKey;
-import static com.rethinkj.ui.editor.EditorTree.findByKeyOrNull;
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -549,25 +549,25 @@ class DiffViewTest implements NeedsText {
     app.resize(640, 420, 1);
     app.frame();
 
-    El oldPane = findByKey(app.tree(), "old");
-    El newPane = findByKey(app.tree(), "new");
+    El oldPane = require(app.tree(), "old");
+    El newPane = require(app.tree(), "new");
     assertEquals(
-        40, findByKey(oldPane, "spacer-2-2").height(), 0.5f, "spacer matches thread initially");
+        40, require(oldPane, "spacer-2-2").height(), 0.5f, "spacer matches thread initially");
     assertEquals(
         elementTop(oldPane, "line-2"),
         elementTop(newPane, "line-2"),
         0.5f,
         "line after thread aligns on both sides");
     // Blocks on both sides at line 2 pair with each other (taller side wins, no spacer).
-    assertEquals(60, findByKey(oldPane, "old-shared").height(), 0.5f);
-    assertEquals(60, findByKey(newPane, "new-shared").height(), 0.5f);
-    assertNull(findByKeyOrNull(oldPane, "spacer-3-3"));
-    assertNull(findByKeyOrNull(newPane, "spacer-3-3"));
+    assertEquals(60, require(oldPane, "old-shared").height(), 0.5f);
+    assertEquals(60, require(newPane, "new-shared").height(), 0.5f);
+    assertNull(find(oldPane, "spacer-3-3"));
+    assertNull(find(newPane, "spacer-3-3"));
     // Spacer inside split filler aligns added lines and trailing unchanged line 4 / line 7.
-    El fillerSpacer = findByKey(oldPane, "spacer-4-6");
+    El fillerSpacer = require(oldPane, "spacer-4-6");
     assertEquals(50, fillerSpacer.height(), 0.5f, "spacer inside filler matches added thread");
     assertEquals(
-        findByKey(newPane, "added-thread").y(),
+        require(newPane, "added-thread").y(),
         fillerSpacer.y(),
         0.5f,
         "spacer sits at the exact row of the thread inside the filler");
@@ -584,21 +584,20 @@ class DiffViewTest implements NeedsText {
     app.invalidate();
     app.frame();
 
-    oldPane = findByKey(app.tree(), "old");
-    newPane = findByKey(app.tree(), "new");
-    assertEquals(
-        110, findByKey(oldPane, "spacer-2-2").height(), 0.5f, "spacer grew with the thread");
+    oldPane = require(app.tree(), "old");
+    newPane = require(app.tree(), "new");
+    assertEquals(110, require(oldPane, "spacer-2-2").height(), 0.5f, "spacer grew with the thread");
     assertEquals(
         elementTop(oldPane, "line-2"),
         elementTop(newPane, "line-2"),
         0.5f,
         "line after grown thread stays aligned");
-    assertEquals(95, findByKey(oldPane, "old-shared").height(), 0.5f);
-    assertEquals(95, findByKey(newPane, "new-shared").height(), 0.5f);
-    assertEquals(85, findByKey(oldPane, "spacer-4-6").height(), 0.5f);
+    assertEquals(95, require(oldPane, "old-shared").height(), 0.5f);
+    assertEquals(95, require(newPane, "new-shared").height(), 0.5f);
+    assertEquals(85, require(oldPane, "spacer-4-6").height(), 0.5f);
     assertEquals(
-        findByKey(newPane, "added-thread").y(),
-        findByKey(oldPane, "spacer-4-6").y(),
+        require(newPane, "added-thread").y(),
+        require(oldPane, "spacer-4-6").y(),
         0.5f,
         "spacer inside filler stays aligned after growth");
     assertEquals(
@@ -615,9 +614,9 @@ class DiffViewTest implements NeedsText {
     for (int step = 0; step < 12; step++) {
       app.wheel(480, 200, 0, 30);
       app.frame();
-      El thread = findByKeyOrNull(findByKey(app.tree(), "new"), "added-thread");
+      El thread = find(require(app.tree(), "new"), "added-thread");
       if (thread != null) {
-        El spacer = findByKey(findByKey(app.tree(), "old"), "spacer-4-6");
+        El spacer = require(require(app.tree(), "old"), "spacer-4-6");
         assertEquals(thread.y(), spacer.y(), 0.5f, "spacer beside the thread, step " + step);
         compared++;
       }
@@ -693,8 +692,8 @@ class DiffViewTest implements NeedsText {
     app.frame();
 
     // Press line 1 action button on OLD side.
-    El oldPane = findByKey(app.tree(), "old");
-    El oldAction = findByKey(oldPane, "action-line-1");
+    El oldPane = require(app.tree(), "old");
+    El oldAction = require(oldPane, "action-line-1");
     float[] oldCenter = absCenter(app.tree(), oldAction);
     app.pointerMove(oldCenter[0], oldCenter[1]);
     app.frame();
@@ -703,9 +702,9 @@ class DiffViewTest implements NeedsText {
     app.frame();
 
     // Drag across lines 1..2 on NEW side's gutter.
-    El newPane = findByKey(app.tree(), "new");
-    El newAction1 = findByKey(newPane, "action-line-1");
-    El newLine2 = findByKey(newPane, "line-2");
+    El newPane = require(app.tree(), "new");
+    El newAction1 = require(newPane, "action-line-1");
+    El newLine2 = require(newPane, "line-2");
     float[] start = absCenter(app.tree(), newAction1);
     float[] end = absCenter(app.tree(), newLine2);
     app.pointerMove(start[0], start[1]);
@@ -776,10 +775,10 @@ class DiffViewTest implements NeedsText {
     app.frame();
 
     El tree = app.tree();
-    El chunk1 = findByKey(tree, "deleted-1");
-    El removedThread = findByKey(tree, "removed-block-1-removed-thread");
-    findByKey(tree, "removed-block-3-removed-thread"); // the same app key, on removed c
-    El chunk2 = findByKey(tree, "deleted-2");
+    El chunk1 = require(tree, "deleted-1");
+    El removedThread = require(tree, "removed-block-1-removed-thread");
+    require(tree, "removed-block-3-removed-thread"); // the same app key, on removed c
+    El chunk2 = require(tree, "deleted-2");
     assertEquals(
         chunk1.y() + chunk1.height(),
         removedThread.y(),
@@ -792,22 +791,22 @@ class DiffViewTest implements NeedsText {
         "remaining removed lines follow the thread");
 
     // NOTE stripes and markers on removed rows; unchanged OLD marks mapped onto NEW line 2.
-    El oldRow1 = findByKey(tree, "old-line-1");
-    El oldRow2 = findByKey(tree, "old-line-2");
-    El oldRow3 = findByKey(tree, "old-line-3");
-    assertNotNull(findByKeyOrNull(oldRow1, "note"), "removed a carries note stripe");
-    assertNotNull(findByKeyOrNull(oldRow2, "note"), "removed b carries note stripe");
-    assertNull(findByKeyOrNull(oldRow3, "note"), "removed c has no note stripe");
-    assertNotNull(findByKeyOrNull(oldRow2, "marker-1"), "removed b carries marker");
+    El oldRow1 = require(tree, "old-line-1");
+    El oldRow2 = require(tree, "old-line-2");
+    El oldRow3 = require(tree, "old-line-3");
+    assertNotNull(find(oldRow1, "note"), "removed a carries note stripe");
+    assertNotNull(find(oldRow2, "note"), "removed b carries note stripe");
+    assertNull(find(oldRow3, "note"), "removed c has no note stripe");
+    assertNotNull(find(oldRow2, "marker-1"), "removed b carries marker");
 
-    El newLine2 = findByKey(tree, "line-2");
-    assertNotNull(findByKeyOrNull(newLine2, "note"), "unchanged OLD note maps to NEW line 2");
-    assertNotNull(findByKeyOrNull(newLine2, "marker-1"), "unchanged OLD marker maps to NEW line 2");
-    El unchangedThread = findByKey(tree, "unchanged-thread");
+    El newLine2 = require(tree, "line-2");
+    assertNotNull(find(newLine2, "note"), "unchanged OLD note maps to NEW line 2");
+    assertNotNull(find(newLine2, "marker-1"), "unchanged OLD marker maps to NEW line 2");
+    El unchangedThread = require(tree, "unchanged-thread");
     assertTrue(unchangedThread.y() > newLine2.y(), "unchanged OLD block sits below NEW line 2");
 
     // Gutter columns stay aligned between new and removed rows with marker + action slots.
-    El newLine0 = findByKey(tree, "line-0");
+    El newLine0 = require(tree, "line-0");
     assertEquals(
         newLine0.children().get(newLine0.children().size() - 4).x(),
         oldRow1.children().get(oldRow1.children().size() - 5).x(),
@@ -815,7 +814,7 @@ class DiffViewTest implements NeedsText {
         "old line numbers align across new and removed rows");
 
     // Press the action on removed line 1 -> Side.OLD (1..1).
-    float[] action1 = absCenter(tree, findByKey(tree, "action-old-line-1"));
+    float[] action1 = absCenter(tree, require(tree, "action-old-line-1"));
     app.pointerMove(action1[0], action1[1]);
     app.frame();
     app.pointerDown(action1[0], action1[1]);
@@ -824,8 +823,8 @@ class DiffViewTest implements NeedsText {
 
     // Drag from removed line 1 across its thread to removed line 3 -> Side.OLD (1..3).
     tree = app.tree();
-    float[] acrossStart = absCenter(tree, findByKey(tree, "action-old-line-1"));
-    float[] dragEnd = absCenter(tree, findByKey(tree, "old-line-3"));
+    float[] acrossStart = absCenter(tree, require(tree, "action-old-line-1"));
+    float[] dragEnd = absCenter(tree, require(tree, "old-line-3"));
     app.pointerMove(acrossStart[0], acrossStart[1]);
     app.frame();
     app.pointerDown(acrossStart[0], acrossStart[1]);
@@ -833,11 +832,11 @@ class DiffViewTest implements NeedsText {
     app.frame();
     app.pointerUp(acrossStart[0], dragEnd[1]);
     app.frame();
-    float[] dragStart = absCenter(app.tree(), findByKey(app.tree(), "action-old-line-2"));
+    float[] dragStart = absCenter(app.tree(), require(app.tree(), "action-old-line-2"));
 
     // Dragging past the removed run into NEW line 1 stays clamped to the removed run (2..3).
     tree = app.tree();
-    float[] newLine1Center = absCenter(tree, findByKey(tree, "line-1"));
+    float[] newLine1Center = absCenter(tree, require(tree, "line-1"));
     app.pointerMove(dragStart[0], dragStart[1]);
     app.frame();
     app.pointerDown(dragStart[0], dragStart[1]);
@@ -848,7 +847,7 @@ class DiffViewTest implements NeedsText {
 
     // Press the action on added NEW line 1 -> Side.NEW (1..1).
     tree = app.tree();
-    float[] newAction1 = absCenter(tree, findByKey(tree, "action-line-1"));
+    float[] newAction1 = absCenter(tree, require(tree, "action-line-1"));
     app.pointerMove(newAction1[0], newAction1[1]);
     app.frame();
     app.pointerDown(newAction1[0], newAction1[1]);
@@ -865,7 +864,7 @@ class DiffViewTest implements NeedsText {
   }
 
   private static float elementTop(El pane, String key) {
-    return findByKey(pane, key).y();
+    return require(pane, key).y();
   }
 
   private static float[] absCenter(El root, El target) {

@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -199,15 +200,15 @@ class ChatTest implements NeedsText {
     app.textRendering(TextRendering.LINUX);
 
     Script.run("size 500 300\nframe", app, out);
-    El tool = findByKey(app.tree(), "tool");
-    El group = findByKey(app.tree(), "group");
-    El prose = findByKey(app.tree(), "prose");
+    El tool = find(app.tree(), "tool");
+    El group = find(app.tree(), "group");
+    El prose = find(app.tree(), "prose");
     assertEquals(tool.y() + tool.height(), group.y(), 0.5f);
     assertEquals(group.y() + group.height() + theme.space().m(), prose.y(), 0.5f);
     // Outside a message too, a tool row spans its column and reaches s past it on each side.
     assertEquals(
         500 - 2 * theme.space().xl() + 2 * theme.space().s(),
-        findByKey(app.tree(), "alone").width(),
+        find(app.tree(), "alone").width(),
         0.5f);
   }
 
@@ -354,7 +355,7 @@ class ChatTest implements NeedsText {
     assertTrue(failedHead.contains(" invalid"), failedHead);
     assertTrue(failedHead.contains(" disabled"), failedHead);
     assertFalse(failedHead.contains(" busy"), failedHead);
-    El failedGroup = findByKey(app.tree(), "failed");
+    El failedGroup = find(app.tree(), "failed");
     assertEquals("Done", failedGroup.children().get(0).children().get(0).label());
     assertTrue(
         StructureTest.line(dump, "label=\"Show 2 earlier steps\"").contains(" disabled"), dump);
@@ -419,12 +420,12 @@ class ChatTest implements NeedsText {
 
     Script.run("size 500 320\nframe", app, out);
     float expectedWidth = 500f * Theme.DARK.chat().bubbleWidth();
-    El bubble = findByKey(app.tree(), "with-copy").children().get(0);
+    El bubble = find(app.tree(), "with-copy").children().get(0);
     assertEquals(expectedWidth, bubble.width(), 1.5f);
     assertEquals(500f, bubble.x() + bubble.width(), 1.5f);
 
     // Without explicit copy text, composed user messages omit the copy button.
-    El withoutCopy = findByKey(app.tree(), "without-copy");
+    El withoutCopy = find(app.tree(), "without-copy");
     assertEquals(1, withoutCopy.children().size(), "no footer when copy text is null");
 
     // Pressing the copy button writes the explicit raw prompt; opening the block keeps width.
@@ -435,7 +436,7 @@ class ChatTest implements NeedsText {
         frame""", app, out);
     assertEquals(rawPrompt, clipboard.read());
     assertTrue(open[0]);
-    El openedBubble = findByKey(app.tree(), "with-copy").children().get(0);
+    El openedBubble = find(app.tree(), "with-copy").children().get(0);
     assertEquals(expectedWidth, openedBubble.width(), 1.5f);
     assertEquals(500f, openedBubble.x() + openedBubble.width(), 1.5f);
   }
@@ -472,7 +473,7 @@ class ChatTest implements NeedsText {
 
     Script.run("size 160 300\nframe", app, out);
     // Long metadata gives way to the title and keeps the chevron inside a narrow block.
-    El longMeta = findByKey(app.tree(), "long-meta");
+    El longMeta = find(app.tree(), "long-meta");
     El chevron = longMeta.children().get(0).children().getLast();
     assertTrue(
         chevron.x() + chevron.width() <= longMeta.x() + longMeta.width(),
@@ -573,23 +574,10 @@ class ChatTest implements NeedsText {
   }
 
   private static El rowContaining(El root, String key) {
-    El list = findByKey(root, "list");
+    El list = find(root, "list");
     for (El row : list.children()) {
-      if (findByKey(row, key) != null) {
+      if (find(row, key) != null) {
         return row;
-      }
-    }
-    return null;
-  }
-
-  private static El findByKey(El root, String key) {
-    if (key.equals(root.key())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = findByKey(child, key);
-      if (found != null) {
-        return found;
       }
     }
     return null;
@@ -622,7 +610,7 @@ class ChatTest implements NeedsText {
     assertEquals(0, state.olderRequests, "does not ask for older messages at bottom");
     String initialDump = app.tree().dump();
     assertFalse(initialDump.contains("label=\"Jump to newest\""), initialDump);
-    El lastMessage = findByKey(app.tree(), "msg-13");
+    El lastMessage = find(app.tree(), "msg-13");
     assertEquals(
         Theme.DARK.prose().measure(), lastMessage.width(), 1.0f, "capped to prose measure");
     assertTrue(lastMessage.x() > 20f, "centered in 820px viewport: x=" + lastMessage.x());
@@ -936,7 +924,7 @@ class ChatTest implements NeedsText {
     builtRows.clear();
     app.invalidate();
     Script.run("frame", app, out);
-    El list = findByKey(app.tree(), "list");
+    El list = find(app.tree(), "list");
     int first = list.firstRow();
     int last = first + list.children().size();
     assertTrue(last < 30 && list.children().size() < messages.size(), "most rows are unbuilt");

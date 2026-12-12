@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
-import static com.rethinkj.ui.kit.Workbench.dumpLine;
+import static com.rethinkj.ui.testing.Elements.dumpLine;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -279,7 +280,7 @@ class GridCellsTest implements NeedsText {
                 .key("grid")
                 .grow(1)));
     run(app, "frame\npress #cell-0-0\nkey C control\nframe");
-    El cell = Workbench.find(app, "cell-0-0");
+    El cell = find(app, "cell-0-0");
     Text text = cell.children().getFirst().text();
     assertEquals("say \"hi\"⇥then⏎break⏎here", text.string());
     assertEquals(1, text.lines().size(), "one line, as tall as the row");
@@ -853,23 +854,6 @@ class GridCellsTest implements NeedsText {
     }
     for (El child : el.children()) {
       float[] found = at(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
-  private static El find(App<?> app, String key) {
-    return find(app.tree(), key);
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
       if (found != null) {
         return found;
       }

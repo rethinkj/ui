@@ -3,6 +3,7 @@ package com.rethinkj.ui;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -248,22 +249,5 @@ class DragTest {
     assertEquals(List.of("START 65.0,0.0", "END 65.0,0.0"), app.state().log);
     assertEquals(165, find(app, "bar").width());
     assertNull(app.pressed());
-  }
-
-  private static El find(App<?> app, String key) {
-    return find(app.tree(), key);
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

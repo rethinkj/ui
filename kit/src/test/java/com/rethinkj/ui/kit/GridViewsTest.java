@@ -3,12 +3,12 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.DataGrid.dataGrid;
-import static com.rethinkj.ui.kit.Workbench.dumpLine;
-import static com.rethinkj.ui.kit.Workbench.find;
+import static com.rethinkj.ui.testing.Elements.dumpLine;
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -243,7 +243,7 @@ class GridViewsTest implements NeedsText {
     assertTrue(selection.ranges().isEmpty());
     assertFalse(selection.isEditing());
     run(app, "move 0,0\nfocus #copy-1\nframe");
-    assertEquals(1f, findIn(find(app, "cell-1-0"), "actions").opacity());
+    assertEquals(1f, require(find(app, "cell-1-0"), "actions").opacity());
     run(app, "press #cell-0-0\nkey C control\nframe");
     assertEquals("12345670", clipboard.read());
     run(app, "press #cell-0-0 clicks 2\nframe");
@@ -281,11 +281,11 @@ class GridViewsTest implements NeedsText {
     assertEquals("839", app.clipboard().read());
     assertFalse(reads.isEmpty());
     assertTrue(reads.stream().allMatch(row -> row != 1 && row < 20), reads::toString);
-    El bins = findIn(find(app, "column-0"), "distribution");
+    El bins = require(find(app, "column-0"), "distribution");
     assertEquals(4, bins.children().size());
     assertEquals(0, bins.children().get(2).height());
     assertTrue(bins.children().get(0).height() < bins.children().get(1).height());
-    assertTrue(findIn(find(app, "cell-2-0"), "bar").width() > 0);
+    assertTrue(require(find(app, "cell-2-0"), "bar").width() > 0);
     assertEquals(T.grid().selected(), find(app, "cell-2-0").fill());
     assertTrue(find(app, "cell-3-0").fill() != 0 && find(app, "cell-2-1").fill() != 0);
     assertEquals(0, find(app, "cell-3-1").fill());
@@ -300,12 +300,12 @@ class GridViewsTest implements NeedsText {
     fixture.selection.select(1, 0);
     App<Fixture> app = fixture.app();
     run(app, "frame");
-    assertEquals(1f, findIn(find(app, "cell-1-0"), "actions").opacity());
+    assertEquals(1f, require(find(app, "cell-1-0"), "actions").opacity());
     assertEquals(
-        DataGrid.HIDDEN_ACTIONS, findIn(find(app, "cell-2-0"), "actions").opacity());
+        DataGrid.HIDDEN_ACTIONS, require(find(app, "cell-2-0"), "actions").opacity());
 
     run(app, "move #cell-2-0\nframe");
-    assertEquals(1f, findIn(find(app, "cell-2-0"), "actions").opacity());
+    assertEquals(1f, require(find(app, "cell-2-0"), "actions").opacity());
     run(app, "move #copy-2\nframe\nadvance 1\nframe");
     assertEquals("Copy search-idx", find(app, "copy-2").overlays().getFirst().label());
     run(app, "press #copy-2\nframe");
@@ -314,9 +314,9 @@ class GridViewsTest implements NeedsText {
 
     run(app, "move 0,0\nframe");
     assertEquals(
-        DataGrid.HIDDEN_ACTIONS, findIn(find(app, "cell-2-0"), "actions").opacity());
+        DataGrid.HIDDEN_ACTIONS, require(find(app, "cell-2-0"), "actions").opacity());
     run(app, "focus #check-2\nframe");
-    assertEquals(1f, findIn(find(app, "cell-2-0"), "actions").opacity());
+    assertEquals(1f, require(find(app, "cell-2-0"), "actions").opacity());
   }
 
   @Test
@@ -353,25 +353,6 @@ class GridViewsTest implements NeedsText {
 
   private static List<String> tooltips(String dump) {
     return TOOLTIP.matcher(dump).results().map(match -> match.group(1)).toList();
-  }
-
-  private static El findIn(El root, String key) {
-    El found = findOrNull(root, key);
-    assertNotNull(found, "no #" + key + " in " + root.dump());
-    return found;
-  }
-
-  private static El findOrNull(El root, String key) {
-    if (key.equals(root.key())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = findOrNull(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   // Image

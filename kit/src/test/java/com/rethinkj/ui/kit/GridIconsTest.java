@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
-import static com.rethinkj.ui.kit.Workbench.dumpLine;
+import static com.rethinkj.ui.testing.Elements.dumpLine;
+import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -60,7 +61,7 @@ class GridIconsTest implements NeedsText {
 
   /** The lines of the element's children in the dump, without rectangles and what follows. */
   private static List<String> children(App<?> app, String key) {
-    return children(find(app, key));
+    return children(require(app.tree(), key));
   }
 
   private static List<String> children(El el) {
@@ -88,11 +89,12 @@ class GridIconsTest implements NeedsText {
         column,
         c -> DataGrid.dataGrid(List.of(c), 1, DataGrid.options()).wFull().hFull());
     run(app, "frame");
-    El header = find(app, "column-0");
+    El header = require(app.tree(), "column-0");
     assertNull(name(header), "the empty type gives way");
     assertTrue(title(header).text().shortened());
     run(app, "move #column-0\nframe\nadvance 0.5\nframe");
-    assertEquals(heading + " ", find(app, "column-0").overlays().getFirst().label());
+    assertEquals(
+        heading + " ", require(app.tree(), "column-0").overlays().getFirst().label());
   }
 
   @Test
@@ -100,7 +102,7 @@ class GridIconsTest implements NeedsText {
     Orders orders = Orders.typed(T, 8); // sorted by id, which is right-aligned
     orders.widths[0] = 120; // room for its type
     App<Orders> app = start(orders);
-    El id = find(app, "column-0");
+    El id = require(app.tree(), "column-0");
     assertEquals(
         List.of("el", icon(Symbol.KEY), "el"),
         children(id),
@@ -111,13 +113,15 @@ class GridIconsTest implements NeedsText {
     assertTrue(app.tree().dump().contains("text \"order_status\""), "the type, in the dump");
     assertEquals(T.status().warning(), id.children().get(1).text().color());
     assertEquals(
-        T.text().muted(), find(app, "column-2").children().getFirst().text().color());
-    assertEquals(T.text().muted(), type(find(app, "column-2")).text().color());
+        T.text().muted(),
+        require(app.tree(), "column-2").children().getFirst().text().color());
+    assertEquals(T.text().muted(), type(require(app.tree(), "column-2")).text().color());
 
     run(app, "press #column-4\nframe"); // status, left-aligned: the mark after the type
     assertTrue(line(app, "column-4").endsWith(" pos=5/8 sort=ascending"));
     assertEquals(List.of(icon(Symbol.TAG), "el", "el"), children(app, "column-4"));
-    assertEquals(1, find(app, "column-4").children().getLast().children().size(), "the arrow");
+    assertEquals(
+        1, require(app.tree(), "column-4").children().getLast().children().size(), "the arrow");
     assertEquals(List.of("sort [+4]"), orders.log);
   }
 
@@ -127,14 +131,14 @@ class GridIconsTest implements NeedsText {
     Orders orders = Orders.typed(T, 8);
     orders.widths[4] = 160;
     App<Orders> app = start(orders);
-    El status = find(app, "column-4");
+    El status = require(app.tree(), "column-4");
     assertEquals(
         Math.round(natural(type(status))), type(status).width(), "160 pixels: all of it shows");
     assertFalse(title(status).text().shortened());
 
     orders.widths[4] = 90;
     run(app, "frame");
-    status = find(app, "column-4");
+    status = require(app.tree(), "column-4");
     assertTrue(
         type(status).width() > 0 && type(status).width() < natural(type(status)),
         "the type is cut short: " + type(status).width());
@@ -142,14 +146,14 @@ class GridIconsTest implements NeedsText {
 
     orders.widths[4] = 70;
     run(app, "frame");
-    status = find(app, "column-4");
+    status = require(app.tree(), "column-4");
     assertNull(name(status), "no room for the type: it is left out, not cut to an ellipsis");
     assertFalse(title(status).text().shortened(), "the title still fits");
 
     orders.widths[4] = 50;
     orders.sort = List.of(new DataGrid.SortKey(4, true));
     run(app, "frame");
-    status = find(app, "column-4");
+    status = require(app.tree(), "column-4");
     assertTrue(title(status).text().shortened(), "the title ends in an ellipsis");
     assertEquals(16, status.children().getFirst().width(), "the icon keeps its size");
     assertEquals(16, status.children().getFirst().height());
@@ -183,19 +187,22 @@ class GridIconsTest implements NeedsText {
     assertEquals(List.of(icon(Symbol.CHECKMARK)), children(app, "cell-0-3"));
     assertTrue(line(app, "cell-6-3").contains(" label=\"NULL\" "), "the NULL marker");
     assertEquals(List.of(icon(Symbol.PROHIBITED)), children(app, "cell-6-3"));
-    assertNull(find(app, "cell-1-2").label(), "a cell with text has no label");
+    assertNull(require(app.tree(), "cell-1-2").label(), "a cell with text has no label");
     assertEquals(
         List.of("text \"Grace Lovelace\""),
         children(app, "cell-1-2"),
         "and a cell without an icon one element less");
 
     assertEquals(
-        T.status().success(), find(app, "cell-0-3").children().getFirst().text().color());
+        T.status().success(),
+        require(app.tree(), "cell-0-3").children().getFirst().text().color());
     assertEquals(
-        T.status().danger(), find(app, "cell-1-4").children().getFirst().text().color());
+        T.status().danger(),
+        require(app.tree(), "cell-1-4").children().getFirst().text().color());
     assertEquals(
-        T.status().warning(), find(app, "cell-3-4").children().getFirst().text().color());
-    El link = find(app, "cell-1-1"); // right-aligned: icon and number at the right
+        T.status().warning(),
+        require(app.tree(), "cell-3-4").children().getFirst().text().color());
+    El link = require(app.tree(), "cell-1-1"); // right-aligned: icon and number at the right
     El number = link.children().getLast();
     assertEquals(x(app, link) + link.width() - T.space().s(), x(app, number) + number.width());
     assertEquals(x(app, number) - T.space().s() - 16, x(app, link.children().getFirst()));
@@ -332,25 +339,6 @@ class GridIconsTest implements NeedsText {
     }
     for (El child : el.children()) {
       float[] found = at(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
-  private static El find(App<?> app, String key) {
-    El found = find(app.tree(), key);
-    assertNotNull(found, "no #" + key);
-    return found;
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
       if (found != null) {
         return found;
       }

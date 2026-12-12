@@ -2,7 +2,8 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.Button.button;
-import static com.rethinkj.ui.kit.Workbench.dumpLine;
+import static com.rethinkj.ui.testing.Elements.dumpLine;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -61,13 +62,13 @@ class TreeTest implements NeedsText {
     Node table = catalog.selected;
     int row = selectedRow(app);
     float h = T.grid().rowHeight();
-    El tree = Workbench.find(app, "schema");
+    El tree = find(app, "schema");
     assertTrue(tree.scrollY() + tree.height() < (row + 3) * h + 1, "near the bottom of the view");
 
     run(app, "key ArrowRight\nframe");
     assertTrue(catalog.open.contains(table), "opened");
     assertEquals(row, selectedRow(app), "still selected");
-    tree = Workbench.find(app, "schema");
+    tree = find(app, "schema");
     float shown = Math.min((row + 1 + table.children.size()) * h, row * h + tree.height());
     assertTrue(
         tree.scrollY() + tree.height() >= shown - 0.5f,
@@ -1061,16 +1062,7 @@ class TreeTest implements NeedsText {
 
   /** The text element inside {@code el} whose string is {@code string}. */
   private static El textOf(El el, String string) {
-    if (el.text() != null && string.equals(el.text().string())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = textOf(child, string);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
+    return find(el, child -> child.text() != null && string.equals(child.text().string()));
   }
 
   // Without handlers
@@ -1542,23 +1534,6 @@ class TreeTest implements NeedsText {
             "select localhost/shop/audit",
             "open localhost/shop/audit"),
         catalog.log);
-  }
-
-  static El find(App<?> app, String key) {
-    return find(app.tree(), key);
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   /**

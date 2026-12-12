@@ -2,6 +2,7 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.DataGrid.dataGrid;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -109,8 +110,8 @@ class GridFindTest implements NeedsText {
     // Rows stay unfiltered: all 8 rows remain present.
     assertTrue(dump.contains("#row-0") && dump.contains("#row-7"), dump);
     // Visible matching cells get background marks behind matched text; current cell is outlined.
-    El currentCell = findByKey(app.tree(), "cell-0-1");
-    El otherMatchCell = findByKey(app.tree(), "cell-2-1");
+    El currentCell = find(app.tree(), "cell-0-1");
+    El otherMatchCell = find(app.tree(), "cell-2-1");
     assertFalse(currentCell.children().getFirst().text().marks().isEmpty());
     assertEquals(
         Theme.DARK.code().current(),
@@ -434,7 +435,7 @@ class GridFindTest implements NeedsText {
     app.frame();
     assertEquals("find-field", app.focused().key());
     // Move focus off the find field so we can verify refresh() leaves focus untouched.
-    app.focus(findByKey(app.tree(), "grid"));
+    app.focus(find(app.tree(), "grid"));
     app.frame();
     assertEquals("grid", app.focused().key());
     assertEquals("1 of 2", count(app.tree().dump()));
@@ -518,18 +519,5 @@ class GridFindTest implements NeedsText {
     String line = line(dump, "count");
     int first = line.indexOf('"');
     return line.substring(first + 1, line.indexOf('"', first + 1));
-  }
-
-  private static El findByKey(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = findByKey(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

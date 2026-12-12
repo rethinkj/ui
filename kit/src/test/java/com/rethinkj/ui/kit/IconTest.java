@@ -6,7 +6,8 @@ import static com.rethinkj.ui.kit.Button.Variant.GHOST;
 import static com.rethinkj.ui.kit.Button.Variant.SECONDARY;
 import static com.rethinkj.ui.kit.Icon.icon;
 import static com.rethinkj.ui.kit.Label.label;
-import static com.rethinkj.ui.kit.Workbench.find;
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.labeled;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -297,13 +298,13 @@ class IconTest {
         T,
         () -> ComboBox.items(
             List.of(ComboBox.item("Brand").icon(picture)), 0, new ComboBox.State(), null));
-    assertEquals(0.4f, imageIn(combo).opacity());
+    assertEquals(0.4f, find(combo, element -> element.image() != null).opacity());
     El symbol = Theme.CURRENT.with(
         T,
         () -> ComboBox.items(
             List.of(ComboBox.item("Table").icon(Symbol.TABLE)), 0, new ComboBox.State(), null));
     assertTrue(symbol.dump().contains("label=\"table\""), symbol.dump());
-    assertEquals(T.text().disabled(), labelled(symbol, "table").text().color());
+    assertEquals(T.text().disabled(), labeled(symbol, "table").text().color());
   }
 
   @Test
@@ -363,28 +364,28 @@ class IconTest {
     assertTrue(fixedOn.dump().contains("vector role=img label=\"logo_svg\""), fixedOn.dump());
 
     El checked = Theme.CURRENT.with(T, () -> Button.toggleIcon(tinted, "Search", true, on -> {}));
-    assertEquals(T.accent().edge(), labelled(checked, "search_svg").vectorColor());
+    assertEquals(T.accent().edge(), labeled(checked, "search_svg").vectorColor());
 
     NeedsText.assumeLoaded(); // a combo box measures its text
     El combo = Theme.CURRENT.with(
         T,
         () -> ComboBox.items(
             List.of(ComboBox.item("Logo").icon(fixed)), 0, new ComboBox.State(), null));
-    assertEquals(0.4f, labelled(combo, "logo_svg").opacity());
+    assertEquals(0.4f, labeled(combo, "logo_svg").opacity());
   }
 
   @Test
   void maskPictureTakesTheComponentsColorInsteadOfDimming() {
     Icon mask = Icon.mask(samplePicture(), "brand_mask");
     El checked = Theme.CURRENT.with(T, () -> Button.toggleIcon(mask, "Brand", true, on -> {}));
-    assertEquals(T.accent().edge(), labelled(checked, "brand_mask").maskColor());
+    assertEquals(T.accent().edge(), labeled(checked, "brand_mask").maskColor());
 
     NeedsText.assumeLoaded(); // a combo box measures its text
     El combo = Theme.CURRENT.with(
         T,
         () -> ComboBox.items(
             List.of(ComboBox.item("Brand").icon(mask)), 0, new ComboBox.State(), null));
-    El icon = labelled(combo, "brand_mask");
+    El icon = labeled(combo, "brand_mask");
     assertEquals(T.text().disabled(), icon.maskColor());
     assertEquals(1f, icon.opacity());
   }
@@ -419,34 +420,6 @@ class IconTest {
         return new Pixels(width, height, rgba);
       }
     };
-  }
-
-  /** The first element in the tree under {@code el} with this label, or null. */
-  private static El labelled(El el, String label) {
-    if (label.equals(el.label())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = labelled(child, label);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
-  /** The first image element in the tree under {@code el}, or null. */
-  private static El imageIn(El el) {
-    if (el.image() != null) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = imageIn(child);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   /** Finds the leading icon element inside a menu item. */

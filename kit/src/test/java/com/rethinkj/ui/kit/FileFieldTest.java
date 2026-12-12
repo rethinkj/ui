@@ -2,6 +2,7 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.FileField.fileField;
+import static com.rethinkj.ui.testing.Elements.labeled;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -10,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Dialogs;
-import com.rethinkj.ui.El;
 import com.rethinkj.ui.FileDialog;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Png;
@@ -37,19 +37,6 @@ class FileFieldTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  private static El find(El root, String role, String label) {
-    if (role.equals(root.role()) && label.equals(root.label())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = find(child, role, label);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
 
   @Test
   void typingClearBrowseCancelAndErrorUpdatePathState() throws IOException {
@@ -101,11 +88,13 @@ class FileFieldTest implements NeedsText {
     // Tab moves to Clear then Browse, keeping the field's focused accent border.
     Script.run("key Tab\nframe\nadvance 1\nframe\n", app, out.resolve("tab-clear"));
     assertEquals("Clear", app.focused().label());
-    assertEquals(T.accent().edge(), find(app.tree(), "textbox", "Output file").borderColor());
+    assertEquals(
+        T.accent().edge(), labeled(app.tree(), "textbox", "Output file").borderColor());
 
     Script.run("key Tab\nframe\nadvance 1\nframe\n", app, out.resolve("tab-browse"));
     assertEquals("Browse", app.focused().label());
-    assertEquals(T.accent().edge(), find(app.tree(), "textbox", "Output file").borderColor());
+    assertEquals(
+        T.accent().edge(), labeled(app.tree(), "textbox", "Output file").borderColor());
 
     // Click Clear with pointer after returning focus to the field.
     Script.run("""
@@ -214,20 +203,20 @@ class FileFieldTest implements NeedsText {
     app.dialogs(spy);
     app.resize(320, 80, 1);
     app.frame();
-    find(app.tree(), "button", "Browse").onPress().press(1, 0, 0, 0);
+    labeled(app.tree(), "button", "Browse").onPress().press(1, 0, 0, 0);
     assertEquals(existingDir, seen.get().folder());
 
     // Explicit folder on the dialog is preserved.
     state.dialog = FileDialog.open("Open").in(explicitDir);
     app.frame();
-    find(app.tree(), "button", "Browse").onPress().press(1, 0, 0, 0);
+    labeled(app.tree(), "button", "Browse").onPress().press(1, 0, 0, 0);
     assertEquals(explicitDir, seen.get().folder());
 
     // Unparsable path (NUL byte) leaves dialog as is without throwing.
     state.dialog = FileDialog.open("Open");
     state.path = "bad\0path/file.csv";
     app.frame();
-    find(app.tree(), "button", "Browse").onPress().press(1, 0, 0, 0);
+    labeled(app.tree(), "button", "Browse").onPress().press(1, 0, 0, 0);
     assertNull(seen.get().folder());
   }
 
@@ -287,9 +276,9 @@ class FileFieldTest implements NeedsText {
         focus role=textbox label="Source"
         frame
         """, app, out.resolve("invalid-focus"));
-    assertEquals(T.status().danger(), find(app.tree(), "textbox", "Source").borderColor());
+    assertEquals(T.status().danger(), labeled(app.tree(), "textbox", "Source").borderColor());
     Script.run("key Tab\nframe\n", app, out.resolve("invalid-tab"));
     assertEquals("Browse", app.focused().label());
-    assertEquals(T.status().danger(), find(app.tree(), "textbox", "Source").borderColor());
+    assertEquals(T.status().danger(), labeled(app.tree(), "textbox", "Source").borderColor());
   }
 }

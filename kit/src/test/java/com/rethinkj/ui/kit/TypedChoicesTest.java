@@ -1,5 +1,6 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -40,13 +41,11 @@ class TypedChoicesTest implements NeedsText {
   private final List<Object> told = new ArrayList<>();
 
   private static El input(El box) {
-    return Workbench.find(box, e -> "textbox".equals(e.role()));
+    return find(box, e -> "textbox".equals(e.role()));
   }
 
   private static void press(El root, String label) {
-    Workbench.find(root, e -> label.equals(e.label()) && e.onPress() != null)
-        .onPress()
-        .press(1, 0, 0, 0);
+    find(root, e -> label.equals(e.label()) && e.onPress() != null).onPress().press(1, 0, 0, 0);
   }
 
   private static boolean key(El e, String name) {

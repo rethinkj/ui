@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.StructureTest.line;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,23 +53,23 @@ class SkeletonTest {
     float bodyHeight = theme.type().body().size();
     float lineGap = theme.space().s();
 
-    El avatar = findByKey(app.tree(), "avatar");
+    El avatar = find(app.tree(), "avatar");
     assertEquals(40f, avatar.width(), 0.01f);
     assertEquals(40f, avatar.height(), 0.01f);
 
     // Growing lines beside a fixed circle fill the exact remaining row width.
-    El headerLines = findByKey(app.tree(), "header-lines");
+    El headerLines = find(app.tree(), "header-lines");
     float expectedRowRemainder = 260f - 40f - theme.space().m();
     assertEquals(expectedRowRemainder, headerLines.width(), 0.5f);
     assertEquals(2, headerLines.children().size());
     assertEquals(expectedRowRemainder, headerLines.children().get(0).width(), 0.5f);
     assertEquals(expectedRowRemainder * 0.6f, headerLines.children().get(1).width(), 0.5f);
 
-    El single = findByKey(app.tree(), "single");
+    El single = find(app.tree(), "single");
     assertEquals(140f, single.width(), 0.01f);
     assertEquals(bodyHeight, single.height(), 0.01f);
 
-    El paragraph = findByKey(app.tree(), "paragraph");
+    El paragraph = find(app.tree(), "paragraph");
     assertEquals(260f, paragraph.width(), 0.01f);
     assertEquals(3 * bodyHeight + 2 * lineGap, paragraph.height(), 0.01f);
     assertEquals(3, paragraph.children().size());
@@ -79,11 +80,11 @@ class SkeletonTest {
       assertEquals(bodyHeight, bar.height(), 0.01f);
     }
 
-    El oneLine = findByKey(app.tree(), "one-line");
+    El oneLine = find(app.tree(), "one-line");
     assertEquals(1, oneLine.children().size());
     assertEquals(theme.size().field(), oneLine.children().getFirst().width(), 0.01f);
 
-    El media = findByKey(app.tree(), "media");
+    El media = find(app.tree(), "media");
     assertEquals(200f, media.width(), 0.01f);
     assertEquals(72f, media.height(), 0.01f);
 
@@ -111,8 +112,8 @@ class SkeletonTest {
 
     Script.run("size 280 160 scale 2\nframe", app, out);
 
-    El box = findByKey(app.tree(), "box");
-    El lines = findByKey(app.tree(), "lines");
+    El box = find(app.tree(), "box");
+    El lines = find(app.tree(), "lines");
     float startX = box.x();
     float startY = box.y();
     float startW = box.width();
@@ -139,18 +140,5 @@ class SkeletonTest {
     // Headless.render without an App needs no native text libraries and renders phase 0 cleanly.
     El standalone = Card.card(Skeleton.circle(32), Skeleton.lines(2)).w(240);
     assertEquals(240 * 2, Headless.render(standalone, 240, 120, 2).pixels().width());
-  }
-
-  private static El findByKey(El root, String key) {
-    if (key.equals(root.key())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = findByKey(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

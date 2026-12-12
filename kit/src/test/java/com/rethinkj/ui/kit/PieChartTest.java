@@ -2,7 +2,7 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.kit.StructureTest.line;
 import static com.rethinkj.ui.kit.StructureTest.rect;
-import static com.rethinkj.ui.kit.Workbench.find;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;

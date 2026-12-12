@@ -1,6 +1,7 @@
 package com.rethinkj.ui;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -32,24 +33,6 @@ class FieldRowsTest {
     app.resize(280, 200, 1);
     app.frame();
     return app;
-  }
-
-  /** The element with this key in the last frame, or null. */
-  private static El find(App<?> app, String key) {
-    return find(app.tree(), key);
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   private static El list(App<?> app) {

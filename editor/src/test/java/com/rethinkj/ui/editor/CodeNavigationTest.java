@@ -2,8 +2,8 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
-import static com.rethinkj.ui.editor.EditorTree.findByKey;
 import static com.rethinkj.ui.editor.EditorTree.findOverlay;
+import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -140,7 +140,7 @@ class CodeNavigationTest implements NeedsText {
   }
 
   private static float[] offsetPoint(App<?> app, int targetOffset) {
-    El editor = findByKey(app.tree(), "code");
+    El editor = require(app.tree(), "code");
     for (float y = 4; y < editor.height() - 4; y += 6) {
       for (float x = 4; x < editor.width() - 4; x += 2) {
         if (editor.textPositionAt(x, y) == targetOffset) {
@@ -179,7 +179,7 @@ class CodeNavigationTest implements NeedsText {
     int ordersAt = SAMPLE.indexOf("FROM orders") + "FROM ".length();
 
     // 1. Ctrl+B goes to the same-document declaration and reveals it through a fold.
-    El editor = findByKey(app.tree(), "code");
+    El editor = require(app.tree(), "code");
     app.focus(editor);
     app.select(editor, secondUsage + 3, secondUsage + 3);
     app.frame();
@@ -200,7 +200,7 @@ class CodeNavigationTest implements NeedsText {
     app.frame();
     assertEquals(callsBefore + 1, doc.declarationCalls, "provider called once on entering word");
     assertEquals(Cursor.POINTER, app.cursor(), "pointer cursor while Ctrl-hovering navigable word");
-    String thirdSpans = decoratedLine(findByKey(app.tree(), "code"), doc.text, 6);
+    String thirdSpans = decoratedLine(require(app.tree(), "code"), doc.text, 6);
     assertTrue(thirdSpans.contains("underline "), "hovered word is underlined: " + thirdSpans);
 
     app.pointerMove(thirdB[0], thirdB[1], Key.CONTROL);
@@ -213,7 +213,7 @@ class CodeNavigationTest implements NeedsText {
     app.frame();
     assertEquals(Cursor.TEXT, app.cursor(), "text cursor after releasing Control");
     assertFalse(
-        decoratedLine(findByKey(app.tree(), "code"), doc.text, 6).contains("underline "),
+        decoratedLine(require(app.tree(), "code"), doc.text, 6).contains("underline "),
         "underline cleared when Control released");
 
     // Ctrl+click without a hover frame before it (down, slight drag, up): caret lands and stays
@@ -243,7 +243,7 @@ class CodeNavigationTest implements NeedsText {
         key F7 control shift
         frame
         """, app, out);
-    El afterHighlight = findByKey(app.tree(), "code");
+    El afterHighlight = require(app.tree(), "code");
     List<Scrollbars.Mark> usageTicks = afterHighlight.scrollMarks().stream()
         .filter(m -> m.color() == Theme.DARK.accent().edge())
         .toList();
@@ -284,7 +284,7 @@ class CodeNavigationTest implements NeedsText {
     assertFalse(afterF8.contains("role=tooltip label=\"Check CTE\""), "2nd Escape closes F8");
     assertEquals(
         3,
-        findByKey(app.tree(), "code").scrollMarks().stream()
+        require(app.tree(), "code").scrollMarks().stream()
             .filter(m -> m.color() == Theme.DARK.accent().edge())
             .count(),
         "usages stay until 3rd Escape");
@@ -295,7 +295,7 @@ class CodeNavigationTest implements NeedsText {
         """, app, out);
     assertEquals(
         0,
-        findByKey(app.tree(), "code").scrollMarks().stream()
+        require(app.tree(), "code").scrollMarks().stream()
             .filter(m -> m.color() == Theme.DARK.accent().edge())
             .count(),
         "3rd Escape clears highlighted usages");
@@ -325,7 +325,7 @@ class CodeNavigationTest implements NeedsText {
     assertEquals(secondUsage, doc.editor.caret(), "choosing 2nd usage moves caret there");
 
     // 5. Location in another document reaches onOpen (both via Ctrl+B and usages menu).
-    app.select(findByKey(app.tree(), "code"), ordersAt + 2, ordersAt + 2);
+    app.select(require(app.tree(), "code"), ordersAt + 2, ordersAt + 2);
     app.frame();
     Script.run("""
         size 520 260 scale 1
@@ -346,7 +346,7 @@ class CodeNavigationTest implements NeedsText {
     Texts german = new GermanTexts();
     App<Doc> roApp = app(ro).provide(Texts.CURRENT, s -> german);
     roApp.frame();
-    El roEditor = findByKey(roApp.tree(), "code");
+    El roEditor = require(roApp.tree(), "code");
     roApp.focus(roEditor);
     roApp.select(roEditor, secondUsage + 2, secondUsage + 2);
     roApp.frame();
@@ -370,7 +370,7 @@ class CodeNavigationTest implements NeedsText {
 
     Doc plain = new Doc(false);
     App<Doc> plainApp = app(plain);
-    plainApp.focus(findByKey(plainApp.tree(), "code"));
+    plainApp.focus(require(plainApp.tree(), "code"));
     plainApp.frame();
     Script.run("""
         size 520 260 scale 1
@@ -448,7 +448,7 @@ class CodeNavigationTest implements NeedsText {
         .onOpen(loc -> doc.opened = loc);
 
     App<Doc> app = app(doc);
-    El editor = findByKey(app.tree(), "code");
+    El editor = require(app.tree(), "code");
     app.focus(editor);
     app.select(editor, secondUsage + 3, secondUsage + 3);
     app.frame();
@@ -471,7 +471,7 @@ class CodeNavigationTest implements NeedsText {
     app.frame();
     assertEquals(callsBefore, bgDeclCalls.get(), "Ctrl+hover waits for tooltipDelay");
     assertFalse(
-        decoratedLine(findByKey(app.tree(), "code"), doc.text, 6).contains("underline "),
+        decoratedLine(require(app.tree(), "code"), doc.text, 6).contains("underline "),
         "not underlined before declaration arrives");
     app.advance(Theme.DARK.motion().tooltipDelay() + 0.05);
     app.frame();
@@ -480,7 +480,7 @@ class CodeNavigationTest implements NeedsText {
     assertEquals(callsBefore + 1, bgDeclCalls.get(), "Ctrl+hover queried after tooltipDelay");
     assertEquals(Cursor.POINTER, app.cursor(), "pointer cursor once declaration arrived");
     assertTrue(
-        decoratedLine(findByKey(app.tree(), "code"), doc.text, 6).contains("underline "),
+        decoratedLine(require(app.tree(), "code"), doc.text, 6).contains("underline "),
         "hovered word underlined once declaration arrived");
     app.keyUp(new Key("Control", 0, false));
     app.frame();
@@ -536,7 +536,7 @@ class CodeNavigationTest implements NeedsText {
     app.frame();
     app.await("usages", timeout);
     app.frame();
-    El afterHighlight = findByKey(app.tree(), "code");
+    El afterHighlight = require(app.tree(), "code");
     assertEquals(
         3,
         afterHighlight.scrollMarks().stream()
@@ -571,7 +571,7 @@ class CodeNavigationTest implements NeedsText {
 
     // 7. Setting a plain provider replaces the background one.
     doc.editor.declaration(doc::declarationAt);
-    app.select(findByKey(app.tree(), "code"), secondUsage + 2, secondUsage + 2);
+    app.select(require(app.tree(), "code"), secondUsage + 2, secondUsage + 2);
     app.frame();
     int bgBeforeReplace = bgDeclCalls.get();
     app.keyDown(new Key("B", Key.CONTROL, false));
@@ -647,7 +647,7 @@ class CodeNavigationTest implements NeedsText {
         .onOpen(loc -> doc.opened = loc);
 
     App<Doc> app = app(doc);
-    El editor = findByKey(app.tree(), "code");
+    El editor = require(app.tree(), "code");
     app.focus(editor);
     app.select(editor, secondUsage + 2, secondUsage + 2);
     app.frame();
@@ -686,7 +686,7 @@ class CodeNavigationTest implements NeedsText {
     assertEquals(caretAfterEdit, doc.editor.caret(), "outdated declaration result dropped");
     assertEquals(
         0,
-        findByKey(app.tree(), "code").scrollMarks().stream()
+        require(app.tree(), "code").scrollMarks().stream()
             .filter(m -> m.color() == Theme.DARK.accent().edge())
             .count(),
         "outdated usages result dropped");
@@ -697,13 +697,13 @@ class CodeNavigationTest implements NeedsText {
     CountDownLatch movedRelease = new CountDownLatch(1);
     declStarted.set(movedStarted);
     declRelease.set(movedRelease);
-    app.select(findByKey(app.tree(), "code"), secondUsage + 2, secondUsage + 2);
+    app.select(require(app.tree(), "code"), secondUsage + 2, secondUsage + 2);
     app.frame();
     app.keyDown(new Key("B", Key.CONTROL, false));
     app.keyUp(new Key("B", Key.CONTROL, false));
     app.frame();
     assertTrue(movedStarted.await(10, TimeUnit.SECONDS));
-    app.select(findByKey(app.tree(), "code"), 0, 0);
+    app.select(require(app.tree(), "code"), 0, 0);
     app.frame();
     movedRelease.countDown();
     app.await("declaration", timeout);
@@ -716,7 +716,7 @@ class CodeNavigationTest implements NeedsText {
     declStarted.set(firstStarted);
     declRelease.set(neverReleased);
     try {
-      app.select(findByKey(app.tree(), "code"), secondUsage + 2, secondUsage + 2);
+      app.select(require(app.tree(), "code"), secondUsage + 2, secondUsage + 2);
       app.frame();
       app.keyDown(new Key("B", Key.CONTROL, false));
       app.keyUp(new Key("B", Key.CONTROL, false));
@@ -726,7 +726,7 @@ class CodeNavigationTest implements NeedsText {
       // Second request at ordersAt runs immediately and cancels the blocked first one.
       declStarted.set(null);
       declRelease.set(null);
-      app.select(findByKey(app.tree(), "code"), ordersAt, ordersAt);
+      app.select(require(app.tree(), "code"), ordersAt, ordersAt);
       app.frame();
       app.keyDown(new Key("B", Key.CONTROL, false));
       app.keyUp(new Key("B", Key.CONTROL, false));
