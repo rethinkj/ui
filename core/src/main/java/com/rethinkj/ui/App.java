@@ -637,43 +637,24 @@ public final class App<S> {
         remapScopeSelection();
         El list = scopeList(scope);
         Object listId = list == null ? null : animator.identity(list);
-        int rowsVersion = list == null ? 0 : list.rowsVersion();
-        ScopePosition anchorPos = null;
-        Object anchorRowKey = null;
-        Object anchorFieldId = null;
-        if (scopeSelection != null && scopeSelection.scopeId.equals(scopeId)) {
-          anchorPos =
-              scopeSelection.forward() ? scopeSelection.anchorFrom : scopeSelection.anchorTo;
-          anchorRowKey = scopeSelection.anchorRowKey;
-          anchorFieldId = scopeSelection.anchorFieldId;
-        }
-        if (anchorPos == null) {
-          anchorPos = focusScopePosition(scope, scopeId, list, listId);
-          if (anchorPos != null) {
-            if (list != null && anchorPos.inRows()) {
-              anchorRowKey = list.rowKey(anchorPos.row());
-            } else if (!anchorPos.inRows() && focus.element() != null) {
-              anchorFieldId = fieldKey(focus.element(), animator.identity(focus.element()));
-            }
+
+        ScopeAnchor anchor = null;
+        if (scopeSelection != null && scopeSelection.scopeId().equals(scopeId)) {
+          ScopeAnchor current = scopeSelection.anchor;
+          anchor = current.at(scopeSelection.forward() ? current.from() : current.to());
+        } else {
+          ScopePosition position = focusScopePosition(scope, scopeId, list, listId);
+          if (position != null) {
+            Object fieldKey = outsideFieldId(position, focus.element());
+            anchor = ScopeAnchor.in(scopeId, listId, list, position, position, fieldKey);
           }
         }
-        if (anchorPos != null) {
+        if (anchor != null) {
           ScopeField targetSf = scopeFieldOf(scope, field);
           boolean different =
-              targetSf == null || anchorPos.compareField(targetSf.row, targetSf.ordinal) != 0;
+              targetSf == null || anchor.from().compareField(targetSf.row, targetSf.ordinal) != 0;
           if (different || (scopeSelection != null && scopeSelection.hasSelection())) {
-            Selecting next = new Selecting(
-                fieldId,
-                scopeId,
-                anchorPos,
-                anchorPos,
-                listId,
-                rowsVersion,
-                anchorRowKey,
-                anchorFieldId,
-                1,
-                x,
-                y);
+            Selecting next = new Selecting(fieldId, anchor, 1, x, y);
             selectAcrossScope(scope, next, field, x, y);
             capture = next;
             tellPointerDown(fieldPath, x, y, clicks, modifiers);
@@ -700,39 +681,16 @@ public final class App<S> {
         if (sf != null) {
           El list = scopeList(scope);
           Object listId = list == null ? null : animator.identity(list);
-          int rowsVersion = list == null ? 0 : list.rowsVersion();
-          boolean inRows = ScopePosition.inRows(sf.row);
-          Object rowKey = list != null && inRows ? list.rowKey(sf.row) : null;
-          Object outsideId = inRows ? null : fieldKey(field, fieldId);
+
           ScopePosition anchorFrom = new ScopePosition(sf.row, sf.ordinal, from);
           ScopePosition anchorTo = new ScopePosition(sf.row, sf.ordinal, to);
           ScopePosition end = new ScopePosition(sf.row, sf.ordinal, editor.caret());
-          scopeSelection = nested(
-              new ScopeSelection(
-                  scopeId,
-                  anchorFrom,
-                  anchorTo,
-                  end,
-                  listId,
-                  rowsVersion,
-                  rowKey,
-                  rowKey,
-                  outsideId,
-                  outsideId),
-              list);
+          ScopeAnchor anchor = ScopeAnchor.in(
+              scopeId, listId, list, anchorFrom, anchorTo, anchorFrom.fieldId(field, fieldId));
+          scopeSelection =
+              nested(new ScopeSelection(anchor, end, anchor.rowKey(), anchor.fieldId()), list);
           keptScope = null;
-          capture = new Selecting(
-              fieldId,
-              scopeId,
-              anchorFrom,
-              anchorTo,
-              listId,
-              rowsVersion,
-              rowKey,
-              outsideId,
-              unit,
-              x,
-              y);
+          capture = new Selecting(fieldId, anchor, unit, x, y);
         } else {
           capture = new Selecting(fieldId);
         }
@@ -1285,20 +1243,12 @@ public final class App<S> {
   private record ActiveDrag(Dragging drag) implements Capture {}
 
   /**
-   * A press selecting in a text field: the pressed field's identity, and when inside a {@link
-   * El#selectionScope}, the scope's identity, the anchor's initial position range (and row key for
-   * a keyed virtual list, or field identity when outside the list's rows), the selection unit (1
-   * graphemes, 2 words, 3 lines/all, 4 all), and the last pointer position for edge auto-scroll.
+   * A field press and its optional scope anchor. The unit counts presses (1 grapheme, 2 word,
+   * 3 line or all, 4 all). The last pointer position drives scrolling at the edge.
    */
   private static final class Selecting implements Capture {
     final Object id;
-    final Object scopeId;
-    ScopePosition anchorFrom;
-    ScopePosition anchorTo;
-    Object listId; // rebound to a new list while the anchor is outside the rows
-    int rowsVersion;
-    final Object anchorRowKey;
-    final Object anchorFieldId;
+    ScopeAnchor anchor;
     final int unit;
     float x;
     float y;
@@ -1306,29 +1256,12 @@ public final class App<S> {
     double scrollTime = Double.NaN;
 
     Selecting(Object id) {
-      this(id, null, null, null, null, 0, null, null, 1, 0, 0);
+      this(id, null, 1, 0, 0);
     }
 
-    Selecting(
-        Object id,
-        Object scopeId,
-        ScopePosition anchorFrom,
-        ScopePosition anchorTo,
-        Object listId,
-        int rowsVersion,
-        Object anchorRowKey,
-        Object anchorFieldId,
-        int unit,
-        float x,
-        float y) {
+    Selecting(Object id, ScopeAnchor anchor, int unit, float x, float y) {
       this.id = id;
-      this.scopeId = scopeId;
-      this.anchorFrom = anchorFrom;
-      this.anchorTo = anchorTo;
-      this.listId = listId;
-      this.rowsVersion = rowsVersion;
-      this.anchorRowKey = anchorRowKey;
-      this.anchorFieldId = anchorFieldId;
+      this.anchor = anchor;
       this.unit = unit;
       this.x = x;
       this.y = y;
@@ -1339,7 +1272,7 @@ public final class App<S> {
     }
 
     Object scopeId() {
-      return scopeId;
+      return anchor == null ? null : anchor.scopeId();
     }
   }
 
@@ -5200,7 +5133,7 @@ public final class App<S> {
       keptScope = null; // its scope may have been out of the tree at the last remap
     }
     ScopeSelection s = scopeSelection != null ? scopeSelection : keptScope;
-    El scope = s == null ? null : animator.liveElement(s.scopeId);
+    El scope = s == null ? null : animator.liveElement(s.scopeId());
     if (scope == null || scope.onSelect() == null) {
       return null;
     }
@@ -5212,7 +5145,7 @@ public final class App<S> {
       range = s.offsets(index);
       stale |= s == scopeSelection; // the next build places the new field ranges
     }
-    return new ScopeReport(s.scopeId, range.caret(), range.anchor(), index.text());
+    return new ScopeReport(s.scopeId(), range.caret(), range.anchor(), index.text());
   }
 
   /** Whether a field of the tree has a selection that {@link #tellSelections} would tell. */
@@ -5520,7 +5453,7 @@ public final class App<S> {
           && (s.id().equals(id) || s.scopeId() != null && inScope(id, s.scopeId()))) {
         capture = IDLE;
       }
-      if (scopeSelection != null && inScope(id, scopeSelection.scopeId)) {
+      if (scopeSelection != null && inScope(id, scopeSelection.scopeId())) {
         clearScopeSelection(now.editor());
       }
       now.editor().select(caret, anchor);
@@ -5561,29 +5494,15 @@ public final class App<S> {
       El caretField = index.field(caretAt);
       El list = scopeList(now);
       Object listId = list == null ? null : animator.identity(list);
-      int rowsVersion = list == null ? 0 : list.rowsVersion();
-      Object anchorRowKey =
-          list != null && anchorPos.inRows() ? list.rowKey(anchorPos.row()) : null;
-      Object endRowKey = list != null && caretPos.inRows() ? list.rowKey(caretPos.row()) : null;
-      Object anchorFieldId =
-          anchorPos.inRows() ? null : fieldKey(anchorField, animator.identity(anchorField));
-      Object endFieldId =
-          caretPos.inRows() ? null : fieldKey(caretField, animator.identity(caretField));
+
+      ScopeAnchor start = ScopeAnchor.in(
+          scopeId, listId, list, anchorPos, anchorPos, outsideFieldId(anchorPos, anchorField));
+      ScopeSelection next = new ScopeSelection(
+          start, caretPos, caretPos.rowKey(list), outsideFieldId(caretPos, caretField));
       clearScopeSelection(null);
       if (listId != null) {
         rowGoals.remove(listId); // the selection it followed is replaced
       }
-      ScopeSelection next = new ScopeSelection(
-          scopeId,
-          anchorPos,
-          anchorPos,
-          caretPos,
-          listId,
-          rowsVersion,
-          anchorRowKey,
-          endRowKey,
-          anchorFieldId,
-          endFieldId);
       scopeSelection = nested(next, list);
       keptScope = null;
       if (list != null && caretPos.inRows()) {
@@ -5871,81 +5790,26 @@ public final class App<S> {
    * before {@link #attachEditors} hands out ranges; one whose field is gone ends the selection.
    */
   private void remapScopeOutsideFields(El tree) {
-    if (scopeSelection != null && !remapOutsideFields(tree, scopeSelection)) {
+    if (scopeSelection != null && !scopeSelection.followFields(tree)) {
       clearScopeSelection(null);
     }
-    if (keptScope != null && !remapOutsideFields(tree, keptScope)) {
+    if (keptScope != null && !keptScope.followFields(tree)) {
       keptScope = null;
     }
-    if (capture instanceof Selecting s && s.scopeId() != null) {
-      ScopePosition from = follow(tree, s.scopeId(), s.anchorFieldId, s.anchorFrom);
-      ScopePosition to = follow(tree, s.scopeId(), s.anchorFieldId, s.anchorTo);
-      if (from == null || to == null) {
+    if (capture instanceof Selecting s && s.anchor != null) {
+      ScopeAnchor moved = s.anchor.followField(tree);
+      if (moved == null) {
         capture = IDLE;
       } else {
-        s.anchorFrom = from;
-        s.anchorTo = to;
+        s.anchor = moved;
       }
     }
   }
 
-  /** Moves outside-row endpoints on {@code s} to where their fields are in {@code tree}. */
-  private static boolean remapOutsideFields(El tree, ScopeSelection s) {
-    Object scopeId = s.scopeId;
-    ScopePosition from = follow(tree, scopeId, s.anchorFieldId, s.anchorFrom);
-    ScopePosition to = follow(tree, scopeId, s.anchorFieldId, s.anchorTo);
-    ScopePosition end = follow(tree, scopeId, s.endFieldId, s.end);
-    if (from == null || to == null || end == null) {
-      return false;
-    }
-    s.anchorFrom = from;
-    s.anchorTo = to;
-    s.end = end;
-    return true;
-  }
-
-  /**
-   * {@code at} moved to where the field {@code fieldId} is now in scope {@code scopeId} of {@code
-   * tree}: unchanged for no field id, a field part or a scope that is gone, null if the field is
-   * gone.
-   */
-  private static ScopePosition follow(El tree, Object scopeId, Object fieldId, ScopePosition at) {
-    // A field part is built only after layout, so a fresh tree cannot place one.
-    El scope =
-        fieldId == null || (!(fieldId instanceof FieldState) && Animator.inFieldPart(fieldId))
-            ? null
-            : Animator.find(tree, scopeId);
-    if (scope == null) {
-      return at;
-    }
-    El el = fieldId instanceof FieldState state
-        ? withState(scope, state)
-        : Animator.find(scope, scopeId, fieldId);
-    return el != null && isScopeFieldCandidate(el)
-        ? outsidePositionIn(scope, el, at.offset())
-        : null;
-  }
-
-  /**
-   * What a scope selection follows a field outside the rows by: its {@link FieldState}, which keeps
-   * its editor wherever the field moves, or else its identity {@code id}.
-   */
-  private static Object fieldKey(El field, Object id) {
-    return field.fieldState() != null ? field.fieldState() : id;
-  }
-
-  /** The element below {@code el} whose field has {@code state}, or null. */
-  private static El withState(El el, FieldState state) {
-    if (el.fieldState() == state) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = withState(child, state);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
+  private Object outsideFieldId(ScopePosition position, El field) {
+    return position.inRows() || field == null
+        ? null
+        : position.fieldId(field, animator.identity(field));
   }
 
   /**
@@ -5959,94 +5823,34 @@ public final class App<S> {
     if (keptScope != null && !remap(keptScope, true)) {
       keptScope = null;
     }
-    if (capture instanceof Selecting s && s.scopeId() != null) {
+    if (capture instanceof Selecting s && s.anchor != null) {
       El scope = animator.liveElement(s.scopeId());
       if (scope != null) {
-        El currentList = scopeList(scope);
-        Object currentListId = currentList == null ? null : animator.identity(currentList);
-        if (s.listId != null) {
-          El list = s.listId.equals(currentListId) ? currentList : null;
-          if (list == null) {
-            if (s.anchorFrom.inRows()) {
-              capture = IDLE;
-              return;
-            }
-            // An anchor outside the rows extends into whatever list stands in the scope now.
-            s.listId = currentListId;
-            s.rowsVersion = currentList == null ? 0 : currentList.rowsVersion();
-          } else {
-            int version = list.rowsVersion();
-            if (version != s.rowsVersion) {
-              int anchorRow = remapRow(list, s.anchorFrom.row(), s.anchorRowKey);
-              if (anchorRow == Integer.MIN_VALUE) {
-                capture = IDLE;
-                return;
-              }
-              s.anchorFrom = s.anchorFrom.inRow(anchorRow);
-              s.anchorTo = s.anchorTo.inRow(anchorRow);
-              s.rowsVersion = version;
-            }
-            if (s.anchorFrom.inRows() && s.anchorFrom.row() >= list.rowCount()) {
-              capture = IDLE;
-              return;
-            }
-          }
-        } else if (currentListId != null) {
-          s.listId = currentListId;
-          s.rowsVersion = currentList.rowsVersion();
+        El list = scopeList(scope);
+        ScopeAnchor moved =
+            s.anchor.followRows(list, list == null ? null : animator.identity(list));
+        if (moved == null) {
+          capture = IDLE;
+        } else {
+          s.anchor = moved;
         }
       }
     }
   }
 
-  /**
-   * Remaps keyed row indices on {@code s}; returns whether {@code s} survives. With {@code byKeys},
-   * one in rows without keys ends: an index would follow the wrong row when rows come and go.
-   */
+  /** Remaps keyed rows. A selection kept after a press elsewhere can only follow stable keys. */
   private boolean remap(ScopeSelection s, boolean byKeys) {
-    if (byKeys
-        && ((s.anchorFrom.inRows() && s.anchorRowKey == null)
-            || (s.end.inRows() && s.endRowKey == null))) {
+    if (byKeys && s.hasUnkeyedRow()) {
       return false;
     }
-    El scope = animator.liveElement(s.scopeId);
+    El scope = animator.liveElement(s.scopeId());
     if (scope == null) {
       return true;
     }
-    El currentList = scopeList(scope);
-    Object currentListId = currentList == null ? null : animator.identity(currentList);
-    if (s.listId != null) {
-      El list = s.listId.equals(currentListId) ? currentList : null;
-      if (list == null) {
-        if (s.anchorFrom.inRows() || s.end.inRows()) {
-          return false;
-        }
-        s.listId = currentListId;
-        s.rowsVersion = currentList == null ? 0 : currentList.rowsVersion();
-      } else {
-        int version = list.rowsVersion();
-        if (version != s.rowsVersion) {
-          int anchorRow = remapRow(list, s.anchorFrom.row(), s.anchorRowKey);
-          int endRow = remapRow(list, s.end.row(), s.endRowKey);
-          if (anchorRow == Integer.MIN_VALUE || endRow == Integer.MIN_VALUE) {
-            return false;
-          }
-          s.anchorFrom = s.anchorFrom.inRow(anchorRow);
-          s.anchorTo = s.anchorTo.inRow(anchorRow);
-          s.end = s.end.inRow(endRow);
-          s.rowsVersion = version;
-        }
-        if ((s.anchorFrom.inRows() && s.anchorFrom.row() >= list.rowCount())
-            || (s.end.inRows() && s.end.row() >= list.rowCount())
-            || !followNests(list, s)) {
-          return false;
-        }
-      }
-    } else if (currentListId != null) {
-      s.listId = currentListId;
-      s.rowsVersion = currentList.rowsVersion();
-    }
-    return true;
+    El list = scopeList(scope);
+    Object listId = list == null ? null : animator.identity(list);
+    boolean sameList = listId != null && listId.equals(s.listId());
+    return s.followRows(list, listId) && (!sameList || followNests(list, s));
   }
 
   /**
@@ -6054,8 +5858,8 @@ public final class App<S> {
    * list}, so that they follow those lists' rows by key; see {@link #followNests}.
    */
   private ScopeSelection nested(ScopeSelection s, El list) {
-    s.anchorNest = nestOf(list, s.anchorFrom);
-    s.endNest = s.end.sameField(s.anchorFrom) ? s.anchorNest : nestOf(list, s.end);
+    s.anchorNest = nestOf(list, s.anchor.from());
+    s.endNest = s.end.sameField(s.anchor.from()) ? s.anchorNest : nestOf(list, s.end);
     return s;
   }
 
@@ -6080,18 +5884,17 @@ public final class App<S> {
    * onto the ordinal of their field in its row by key. Returns false when such a row is gone.
    */
   private boolean followNests(El list, ScopeSelection s) {
-    boolean anchorMoved = moved(list, s.anchorFrom, s.anchorNest);
+    boolean anchorMoved = moved(list, s.anchor.from(), s.anchorNest);
     boolean endMoved = moved(list, s.end, s.endNest);
     if (anchorMoved || endMoved) {
       s.resetTracking(); // the nested keys have placed it
     }
     if (anchorMoved) {
-      ScopePosition from = followNest(list, s.anchorFrom, s.anchorNest);
+      ScopePosition from = followNest(list, s.anchor.from(), s.anchorNest);
       if (from == null) {
         return false;
       }
-      s.anchorTo = new ScopePosition(from.row(), from.field(), s.anchorTo.offset());
-      s.anchorFrom = from;
+      s.anchor = s.anchor.movedTo(from);
       s.anchorNest = nestOf(list, from);
     }
     if (endMoved) {
@@ -6133,19 +5936,6 @@ public final class App<S> {
   }
 
   /**
-   * Maps a stored row index after a keyed {@link RowHeights} update: returns the unchanged index
-   * when outside rows or for an unkeyed list, the new row index when the key still exists, or
-   * {@link Integer#MIN_VALUE} when the keyed row was removed.
-   */
-  private static int remapRow(El list, int row, Object rowKey) {
-    if (!ScopePosition.inRows(row) || rowKey == null) {
-      return row;
-    }
-    int moved = list.rowWithKey(rowKey);
-    return moved >= 0 ? moved : Integer.MIN_VALUE;
-  }
-
-  /**
    * Applies the active {@link #scopeSelection} to a newly attached field before layout so that
    * rebuilt virtual rows immediately keep their selection and suppress ellipsis.
    */
@@ -6153,10 +5943,10 @@ public final class App<S> {
     if (scopeSelection == null
         || !scopeSelection.hasSelection()
         || !isScopeFieldCandidate(el)
-        || !inScope(id, scopeSelection.scopeId)) {
+        || !inScope(id, scopeSelection.scopeId())) {
       return false;
     }
-    int row = scopeSelection.listId == null ? -1 : Animator.rowIn(id, scopeSelection.listId);
+    int row = scopeSelection.listId() == null ? -1 : Animator.rowIn(id, scopeSelection.listId());
     int ordinal = 0;
     if (row < 0) {
       El scope = scopeOf(path);
@@ -6176,11 +5966,11 @@ public final class App<S> {
         return false;
       }
       if (row == s.row() || row == f.row()) {
-        El list = animator.liveElement(scopeSelection.listId);
+        El list = animator.liveElement(scopeSelection.listId());
         if (list != null && list.spansRows()) {
-          ordinal = scopes.rowFieldOrdinal(list, scopeSelection.listId, row, null, el, id);
+          ordinal = scopes.rowFieldOrdinal(list, scopeSelection.listId(), row, null, el, id);
         } else {
-          El container = rowRootOn(path, scopeSelection.listId);
+          El container = rowRootOn(path, scopeSelection.listId());
           if (container == null) {
             return false;
           }
@@ -6233,7 +6023,7 @@ public final class App<S> {
     if (scopeSelection == null || !scopeSelection.hasSelection()) {
       return;
     }
-    El scope = animator.liveElement(scopeSelection.scopeId);
+    El scope = animator.liveElement(scopeSelection.scopeId());
     if (scope == null) {
       return;
     }
@@ -6265,18 +6055,18 @@ public final class App<S> {
       return false;
     }
     Object id = animator.identity(el);
-    if (id == null || !inScope(id, scopeSelection.scopeId)) {
+    if (id == null || !inScope(id, scopeSelection.scopeId())) {
       return false;
     }
     remapScopeSelection();
     if (scopeSelection == null || !scopeSelection.hasSelection()) {
       return false;
     }
-    El scope = animator.liveElement(scopeSelection.scopeId);
+    El scope = animator.liveElement(scopeSelection.scopeId());
     if (scope == null) {
       return false;
     }
-    int row = scopeSelection.listId == null ? -1 : Animator.rowIn(id, scopeSelection.listId);
+    int row = scopeSelection.listId() == null ? -1 : Animator.rowIn(id, scopeSelection.listId());
     if (row < 0) {
       ScopePosition pos = outsidePositionIn(scope, el, 0);
       return pos != null && scopeSelection.covers(pos.row(), pos.field());
@@ -6294,7 +6084,7 @@ public final class App<S> {
       return false;
     }
     El container = list.children().get(row - list.firstRow());
-    int ordinal = scopes.rowFieldOrdinal(list, scopeSelection.listId, row, container, el, id);
+    int ordinal = scopes.rowFieldOrdinal(list, scopeSelection.listId(), row, container, el, id);
     return ordinal >= 0 && scopeSelection.covers(row, ordinal);
   }
 
@@ -6303,7 +6093,7 @@ public final class App<S> {
     if (id == null || scopeSelection == null || !scopeSelection.hasSelection()) {
       return false;
     }
-    if (!inScope(id, scopeSelection.scopeId)) {
+    if (!inScope(id, scopeSelection.scopeId())) {
       return false;
     }
     remapScopeSelection();
@@ -6329,7 +6119,7 @@ public final class App<S> {
       if (editor != keep
           && el != null
           && isScopeFieldCandidate(el)
-          && inScope(entry.getKey(), old.scopeId)) {
+          && inScope(entry.getKey(), old.scopeId())) {
         editor.collapse();
       }
     }
@@ -6359,7 +6149,7 @@ public final class App<S> {
     if (scopeSelection == null || !scopeSelection.hasSelection()) {
       return;
     }
-    El scope = animator.liveElement(scopeSelection.scopeId);
+    El scope = animator.liveElement(scopeSelection.scopeId());
     if (scope == null) {
       return;
     }
@@ -6775,32 +6565,20 @@ public final class App<S> {
     Editor targetEditor = target.editor();
     int boundary = targetEditor.fromShown(target.text().nearest(at.x, at.y));
     int hit = targetEditor.fromShown(target.text().hit(at.x, at.y));
-    int fieldCmp = s.anchorFrom.compareField(targetSf.row, targetOrdinal);
-    int rowsVersion = list == null ? 0 : list.rowsVersion();
-    boolean endInRows = ScopePosition.inRows(targetSf.row);
-    Object endRowKey = list != null && endInRows ? list.rowKey(targetSf.row) : null;
-    Object endFieldId = endInRows ? null : fieldKey(target, animator.identity(target));
+    ScopeAnchor anchor = s.anchor;
+    int fieldCmp = anchor.from().compareField(targetSf.row, targetOrdinal);
     boolean changed = false;
     if (fieldCmp == 0) {
-      changed |=
-          targetEditor.dragFrom(s.anchorFrom.offset(), s.anchorTo.offset(), s.unit, boundary, hit);
+      changed |= targetEditor.dragFrom(
+          anchor.from().offset(), anchor.to().offset(), s.unit, boundary, hit);
       for (int i = 0; i < fields.size(); i++) {
         if (i != targetIdx) {
           changed |= fields.get(i).el.editor().collapse();
         }
       }
       ScopePosition endPos = new ScopePosition(targetSf.row, targetOrdinal, targetEditor.caret());
-      ScopeSelection next = new ScopeSelection(
-          s.scopeId(),
-          s.anchorFrom,
-          s.anchorTo,
-          endPos,
-          s.listId,
-          rowsVersion,
-          s.anchorRowKey,
-          endRowKey,
-          s.anchorFieldId,
-          endFieldId);
+      ScopeSelection next =
+          new ScopeSelection(anchor, endPos, endPos.rowKey(list), outsideFieldId(endPos, target));
       changed |= !next.sameEndpoints(scopeSelection);
       scopeSelection = nested(next, list);
       keptScope = null;
@@ -6810,17 +6588,8 @@ public final class App<S> {
     boolean forward = fieldCmp > 0;
     int endOffset = targetEditor.dragEnd(boundary, hit, s.unit, forward);
     ScopePosition endPos = new ScopePosition(targetSf.row, targetOrdinal, endOffset);
-    ScopeSelection next = new ScopeSelection(
-        s.scopeId(),
-        s.anchorFrom,
-        s.anchorTo,
-        endPos,
-        s.listId,
-        rowsVersion,
-        s.anchorRowKey,
-        endRowKey,
-        s.anchorFieldId,
-        endFieldId);
+    ScopeSelection next =
+        new ScopeSelection(anchor, endPos, endPos.rowKey(list), outsideFieldId(endPos, target));
     boolean scopeChanged = !next.sameEndpoints(scopeSelection);
     scopeSelection = nested(next, list);
     keptScope = null;
@@ -7160,10 +6929,10 @@ public final class App<S> {
       Dragging drag = startedDrag();
       capture = drag == null ? IDLE : new ActiveDrag(drag);
     }
-    if (scopeSelection != null && gone(scopeSelection.scopeId, rowsBuilt)) {
+    if (scopeSelection != null && gone(scopeSelection.scopeId(), rowsBuilt)) {
       scopeSelection = null;
     }
-    if (keptScope != null && gone(keptScope.scopeId, rowsBuilt)) {
+    if (keptScope != null && gone(keptScope.scopeId(), rowsBuilt)) {
       keptScope = null;
     }
     if (gone(secondary, rowsBuilt)) {

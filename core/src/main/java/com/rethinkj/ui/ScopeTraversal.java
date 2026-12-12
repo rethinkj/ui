@@ -782,6 +782,42 @@ final class ScopeTraversal {
   }
 
   /**
+   * {@code at} moved to where the field {@code fieldId} is now in scope {@code scopeId} of {@code
+   * tree}: unchanged for no field id, a field part or a scope that is gone, null if the field is
+   * gone.
+   */
+  static ScopePosition follow(El tree, Object scopeId, Object fieldId, ScopePosition at) {
+    // A field part is built only after layout, so a fresh tree cannot place one.
+    El scope =
+        fieldId == null || (!(fieldId instanceof FieldState) && Animator.inFieldPart(fieldId))
+            ? null
+            : Animator.find(tree, scopeId);
+    if (scope == null) {
+      return at;
+    }
+    El el = fieldId instanceof FieldState state
+        ? withState(scope, state)
+        : Animator.find(scope, scopeId, fieldId);
+    return el != null && isScopeFieldCandidate(el)
+        ? outsidePositionIn(scope, el, at.offset())
+        : null;
+  }
+
+  /** The element below {@code el} whose field has {@code state}, or null. */
+  private static El withState(El el, FieldState state) {
+    if (el.fieldState() == state) {
+      return el;
+    }
+    for (El child : el.children()) {
+      El found = withState(child, state);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
+  }
+
+  /**
    * The position at {@code offset} in a field before or after a scope's virtual list, or null
    * if the field is absent or inside the list.
    */
