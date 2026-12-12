@@ -1,7 +1,6 @@
 package com.rethinkj.ui.diagram.git;
 
 import static com.rethinkj.ui.El.el;
-import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.FieldState;
