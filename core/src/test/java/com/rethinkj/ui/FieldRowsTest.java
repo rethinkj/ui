@@ -1,6 +1,10 @@
 package com.rethinkj.ui;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.Fields.key;
+import static com.rethinkj.ui.Fields.type;
+import static com.rethinkj.ui.testing.Elements.bounds;
+import static com.rethinkj.ui.testing.Elements.dumpLine;
 import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,10 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.Examples.Names;
+import com.rethinkj.ui.testing.Elements.Bounds;
 import com.rethinkj.ui.text.TextLibraries;
 import com.rethinkj.ui.text.TextRendering;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,48 +44,8 @@ class FieldRowsTest {
 
   /** Presses the middle of the element with this key. */
   private static void press(App<?> app, String key) {
-    float[] at = center(app, key);
-    app.pointerDown(at[0], at[1]);
-    app.pointerUp(at[0], at[1]);
-    app.frame();
-  }
-
-  private static float[] center(App<?> app, String key) {
-    El target = find(app, key);
-    List<El> path = new ArrayList<>();
-    pathTo(app.tree(), target, path);
-    float x = 0;
-    float y = 0;
-    for (El el : path) {
-      x += el.x();
-      y += el.y();
-    }
-    return new float[] {x + target.width() / 2, y + target.height() / 2};
-  }
-
-  private static boolean pathTo(El el, El target, List<El> path) {
-    path.add(el);
-    if (el == target) {
-      return true;
-    }
-    for (El child : el.children()) {
-      if (pathTo(child, target, path)) {
-        return true;
-      }
-    }
-    path.removeLast();
-    return false;
-  }
-
-  private static void key(App<?> app, String name, int modifiers) {
-    app.keyDown(new Key(name, modifiers, false));
-    app.keyUp(new Key(name, modifiers, false));
-    app.frame();
-  }
-
-  private static void type(App<?> app, String text) {
-    app.textInput(text);
-    app.frame();
+    Bounds box = bounds(app, find(app, key));
+    Fields.press(app, box.x() + box.width() / 2, box.y() + box.height() / 2, 1, 0);
   }
 
   private static void scrollToRow(App<?> app, int row) {
@@ -90,33 +53,26 @@ class FieldRowsTest {
     app.frame();
   }
 
-  /** The line of the dump that has this key. */
-  private static String line(App<?> app, String key) {
-    return app.tree()
-        .dump()
-        .lines()
-        .filter(l -> l.contains(" #" + key + " "))
-        .findFirst()
-        .orElseThrow()
-        .strip();
+  private static void assertLineEnd(App<?> app, String key, String suffix) {
+    String line = dumpLine(app, key);
+    assertNotNull(line, key);
+    assertTrue(line.endsWith(suffix), line);
   }
-
-  // Fields in the rows of a virtual list
 
   @Test
   void typingInAFieldOfARowEditsThatRowAndTheDumpShowsIt() {
     App<Names> app = start();
     press(app, "name-1");
     assertSame(find(app, "name-1"), app.focused());
-    key(app, "Home", 0);
+    key(app, "Home");
     type(app, "old_");
     assertEquals("old_addresses", app.state().name(1));
     assertEquals(1, app.state().edited.size(), "the other rows are as they were");
     assertEquals(
         "text #name-1 role=textbox label=\"Name of row 1\" \"old_addresses\" 60,80"
             + " 200x24 focused caret 4",
-        line(app, "name-1"));
-    assertTrue(line(app, "rows").endsWith(" rows 0-7/1000"), line(app, "rows"));
+        dumpLine(app, "name-1"));
+    assertLineEnd(app, "rows", " rows 0-7/1000");
 
     key(app, "Z", Key.CONTROL);
     assertEquals("addresses", app.state().name(1), "the field's history survived the rebuilds");
@@ -128,7 +84,7 @@ class FieldRowsTest {
     press(app, "name-0");
     type(app, "_x");
     press(app, "name-2");
-    key(app, "Home", 0);
+    key(app, "Home");
     key(app, "ArrowRight", Key.SHIFT);
     key(app, "ArrowRight", Key.SHIFT);
     Editor zero = find(app, "name-0").editor();
@@ -145,7 +101,7 @@ class FieldRowsTest {
     El field = find(app, "name-2");
     assertSame(field, app.focused(), "the focus came back with the row");
     assertSame(two, field.editor(), "and with it the field's editor");
-    assertTrue(line(app, "name-2").endsWith(" focused caret 2 anchor 0"), line(app, "name-2"));
+    assertLineEnd(app, "name-2", " focused caret 2 anchor 0");
     assertNotSame(
         zero,
         find(app, "name-0").editor(),
@@ -161,7 +117,7 @@ class FieldRowsTest {
     assertSame(find(app, "name-2"), app.focused(), "text brings the field's row back");
     assertEquals("AU-dit_log", app.state().name(2), "and goes in at its caret");
     scrollToRow(app, 500);
-    key(app, "Backspace", 0);
+    key(app, "Backspace");
     assertEquals("AUdit_log", app.state().name(2), "as Backspace does");
     assertSame(find(app, "name-2"), app.focused());
   }
@@ -188,7 +144,7 @@ class FieldRowsTest {
     app.resize(280, 200, 1);
     app.frame();
     press(app, "name-3");
-    key(app, "Home", 0);
+    key(app, "Home");
     key(app, "ArrowRight", Key.SHIFT | Key.CONTROL);
     El before = find(app, "name-3");
     assertEquals(1, before.text().selection().size());
@@ -200,7 +156,7 @@ class FieldRowsTest {
     assertNotSame(before, field, "the list built its rows anew");
     assertEquals(built, views[0], "without the view");
     assertSame(field, app.focused());
-    assertTrue(line(app, "name-3").endsWith(" focused caret 5 anchor 0"), line(app, "name-3"));
+    assertLineEnd(app, "name-3", " focused caret 5 anchor 0");
     assertNotNull(field.text().caret(), "the new element shows the caret");
     assertEquals(before.text().selection(), field.text().selection(), "and the selection");
   }
@@ -211,11 +167,11 @@ class FieldRowsTest {
     press(app, "name-3");
     app.textComposition("ni", -1);
     app.frame();
-    assertTrue(line(app, "name-3").endsWith(" focused caret 5 composing \"ni\""));
+    assertLineEnd(app, "name-3", " focused caret 5 composing \"ni\"");
 
     scrollToRow(app, 300);
     scrollToRow(app, 0);
-    assertTrue(line(app, "name-3").endsWith(" focused caret 5"), line(app, "name-3"));
+    assertLineEnd(app, "name-3", " focused caret 5");
     assertEquals("carts", app.state().name(3), "the composition was not committed");
   }
 
@@ -223,17 +179,17 @@ class FieldRowsTest {
   void tabEntersAFieldInARowSelectingItsTextAndComesBackToIt() {
     App<Names> app = start();
     press(app, "filter");
-    key(app, "Tab", 0);
+    key(app, "Tab");
     assertSame(find(app, "name-0"), app.focused());
-    assertTrue(line(app, "name-0").endsWith(" focused caret 8 anchor 0"), "all selected");
+    assertLineEnd(app, "name-0", " focused caret 8 anchor 0");
 
     key(app, "Tab", Key.SHIFT);
     assertSame(find(app, "filter"), app.focused());
     scrollToRow(app, 600);
     assertNull(find(app, "name-0"));
-    key(app, "Tab", 0);
+    key(app, "Tab");
     assertSame(find(app, "name-0"), app.focused(), "where the focus was in the list");
     assertEquals(0, list(app).scrollY(), "its row scrolled back into view");
-    assertTrue(line(app, "name-0").endsWith(" focused caret 8 anchor 0"), line(app, "name-0"));
+    assertLineEnd(app, "name-0", " focused caret 8 anchor 0");
   }
 }
