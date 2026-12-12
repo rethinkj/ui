@@ -56,7 +56,7 @@ jpackage --type app-image --name Lights ^
 </Tab>
 </Tabs>
 
-- `--add-modules java.base` keeps the bundled runtime small because every Java module depends only on `java.base`. Add any extra JDK modules your own code uses.
+- `--add-modules java.base` keeps the bundled runtime small because the library uses only `java.base` from the JDK. Add any extra JDK modules your own code uses.
 - `jpackage` builds for the current operating system only. Run it on Windows to build a Windows app image.
 
 ## 2. Run the packaged app
@@ -182,7 +182,7 @@ If your app runs heavy initialization before opening its first window, you can a
 
 ## Optional: Pre-extract native libraries
 
-By default, the app extracts native libraries into a per-user cache on first launch. To avoid extraction at runtime, you can unpack them into the app image during packaging and set `rethinkj.ui.natives.dir`. That saves the extraction, about 0.3 s on Windows, but not Microsoft Defender's check of DLLs it has not seen before, which can hold their first load for several seconds. Close the app first, because Windows cannot delete files while the app is running:
+The app normally extracts native libraries into a per-user cache on first use. Linux can also load them from a [shared store](/docs/reference/platforms#loading-native-libraries). To avoid extraction at runtime, you can unpack them into the app image during packaging and set `rethinkj.ui.natives.dir`. That saves the extraction, about 0.3 s on Windows, but not Microsoft Defender's check of DLLs it has not seen before, which can hold their first load for several seconds. Close the app first, because Windows cannot delete files while the app is running:
 
 <Tabs groupId="shell" persist items={['Linux', 'PowerShell', 'cmd']}>
 <Tab value="Linux">

@@ -9,15 +9,11 @@ rethinkj UI builds desktop apps in Java 25 for Windows 11+ and Linux (x64).
 - JDK 25
 - Maven 3.9+ or Gradle 9.1+
 
-> **Early preview:** There is no stable release yet. Snapshots (`0.1.0-SNAPSHOT`) are published to Maven Central Snapshots on every update to `main`. The API may change, and Maven Central removes old snapshots after 90 days.
+> **Early preview:** There is no stable release yet. Use `0.1.0-SNAPSHOT` from Maven Central Snapshots. The API may change before the first stable release.
 
 ## 1. Add the dependencies
 
-To use rethinkj UI in your project, add:
-1. The Maven Central Snapshots repository
-2. `rethinkj-ui-kit` (which automatically includes `rethinkj-ui-core`)
-3. Runtime dependencies for the default fonts, icons, and native libraries for your operating system
-4. The JVM flag `--enable-native-access=ALL-UNNAMED`
+For a new project, start with the [complete project](#a-whole-project). For an existing app, add the snapshot repository, the kit and the runtime resources for your platform. The kit brings in core. See [Artifacts](#artifacts) for optional modules.
 
 <Tabs items={['Maven', 'Gradle']}>
 <Tab value="Maven">
@@ -60,12 +56,7 @@ To use rethinkj UI in your project, add:
 </dependencies>
 ```
 
-Use the [complete `pom.xml`](#a-whole-project) below to automatically pick the right native library for your OS and run the app in a window, or headless with a script:
-
-```sh
-mvn compile exec:exec
-mvn -q compile exec:exec -Dargs="--script lights.txt --out target/lights"
-```
+Pass `--enable-native-access=ALL-UNNAMED` to Java when running on the classpath. The [complete `pom.xml`](#a-whole-project) sets the flag and selects the native library for your OS.
 
 </Tab>
 <Tab value="Gradle">
@@ -110,13 +101,6 @@ application {
 }
 ```
 
-Run in a window, or headless with a script:
-
-```sh
-gradle run
-gradle run --args="--script lights.txt --out build/lights"
-```
-
 Tip: Run `gradle wrapper` once to add `./gradlew` (on Windows: `.\gradlew`) so others can build the project without installing Gradle.
 
 </Tab>
@@ -124,7 +108,7 @@ Tip: Run `gradle wrapper` once to add `./gradlew` (on Windows: `.\gradlew`) so o
 
 ## A whole project
 
-Create a folder with this structure:
+Create the following files. For Gradle, use the two [Gradle files](#1-add-the-dependencies) above in place of `pom.xml`.
 
 ```text
 lights/
@@ -235,34 +219,38 @@ Complete `pom.xml` ready to copy:
 
 ## 2. Create the app
 
-Create `src/main/java/com/example/Lights.java` and add `package com.example;` at the top. For a line-by-line explanation, see [The first app](/docs/get-started/first-app).
+In `src/main/java/com/example/Lights.java`, put `package com.example;` on the first line, then paste the following code. For a line-by-line explanation, see [The first app](/docs/get-started/first-app).
 
 ```java snippet="lights-app" title="src/main/java/com/example/Lights.java"
 ```
 
 ## 3. Run it
 
-Start the app in a desktop window with Maven or Gradle:
+To open a window, run `mvn compile exec:exec` or `gradle run` from the project folder. Toggle the switch to light the lamp.
 
-```sh
-mvn compile exec:exec
-```
-
-```sh
-gradle run
-```
-
-Or run it headless (without opening a window) using a script. Create `lights.txt`:
+To try the same action without a window, save this script as `lights.txt` in the project folder.
 
 ```text snippet="lights-script" title="lights.txt"
 ```
 
-Then run:
+Run the command for your build tool.
+
+<Tabs items={['Maven', 'Gradle']}>
+<Tab value="Maven">
 
 ```sh
 mvn -q compile exec:exec -Dargs="--script lights.txt --out target/lights"
+```
+
+</Tab>
+<Tab value="Gradle">
+
+```sh
 gradle run --args="--script lights.txt --out build/lights"
 ```
+
+</Tab>
+</Tabs>
 
 This creates `off.png`, `off.tree.txt`, `on.png`, and `on.tree.txt` in the output folder and prints their paths. The commands work the same on Windows and Linux. Learn more in [Testing and agents](/docs/testing).
 
@@ -275,31 +263,17 @@ All artifacts use group ID `com.rethinkj.ui` and version `0.1.0-SNAPSHOT`.
 | `rethinkj-ui-core` | Core elements, layout, text, input, rendering, windows, and scripts | Always |
 | `rethinkj-ui-kit` | Ready-made UI components and themes (includes `core`) | When using kit components |
 | `rethinkj-ui-editor` | `CodeEditor` and `DiffView` (includes `kit`) | When using the code editor or diff view |
-| `rethinkj-ui-sql`, `rethinkj-ui-json`, `rethinkj-ui-javascript`, `rethinkj-ui-java` | Syntax highlighters and languages for `CodeEditor` and `Markdown` | When highlighting those languages |
+| `rethinkj-ui-sql`, `rethinkj-ui-json` | SQL and JSON highlighters (include `kit`) | For SQL or JSON. Add `editor` separately to use `CodeEditor` |
+| `rethinkj-ui-java`, `rethinkj-ui-javascript` | Java and JavaScript/TypeScript language support (include `editor`) | For highlighting and doc comments in those languages |
 | `rethinkj-ui-diagram` | `Canvas`, `LayeredLayout`, `ErDiagram`, and `GitLog` (includes `kit`) | When using diagrams |
 | `rethinkj-ui-svg` | `Svg` pure-Java SVG parser and rasterizer (includes `core`) | When loading SVG graphics or icons |
 | `rethinkj-ui-fonts` | Default fonts (Inter and JetBrains Mono) | For default text rendering |
 | `rethinkj-ui-icons` | Default icon font (Fluent UI System Icons) | For icons, trees, and sort arrows |
-| `rethinkj-ui-natives-linux-x64`, `rethinkj-ui-natives-windows-x64` | Native libraries (SDL3, wgpu-native, FreeType, HarfBuzz, plus DXC on Windows) | At runtime (see [Platforms](/docs/reference/platforms) for Linux glibc requirements) |
+| `rethinkj-ui-natives-linux-x64`, `rethinkj-ui-natives-windows-x64` | Native libraries (SDL3, wgpu-native, FreeType, HarfBuzz, plus DXC on Windows) | For windows, GPU rendering, or text, including text in headless tests |
 
 ## Native libraries and JVM flags
 
-Because rethinkj UI calls native libraries through Java's Foreign Function & Memory API, you must pass `--enable-native-access=ALL-UNNAMED` when running on the classpath.
-
-If you use the Java module path instead, pass:
-- `--enable-native-access=com.rethinkj.ui`
-- `--add-modules com.rethinkj.ui.natives.linux.x64` (or `com.rethinkj.ui.natives.windows.x64`), which also pulls in the fonts and icons modules. If you do not include a natives module, add `--add-modules com.rethinkj.ui.fonts,com.rethinkj.ui.icons` explicitly.
-
-On first launch, native libraries are extracted to a per-user cache folder:
-- **Windows:** `%LOCALAPPDATA%\rethinkj-ui\natives\`
-- **Linux:** `$XDG_CACHE_HOME/rethinkj-ui/natives/` (defaults to `~/.cache/rethinkj-ui/natives/`)
-
-You can override this behavior with system properties:
-
-| System property | Effect |
-| --- | --- |
-| `rethinkj.ui.natives.dir` | Load native libraries directly from this folder (must include `manifest.txt`). Nothing is extracted. See [Ship your app](/docs/get-started/ship). |
-| `rethinkj.ui.natives.cache` | Extract native libraries to this folder instead of the default cache. |
+Run classpath apps with `--enable-native-access=ALL-UNNAMED`. Both project templates above set this flag. For the module path, native library locations, and Linux glibc requirements, see [Platforms and native libraries](/docs/reference/platforms#loading-native-libraries).
 
 ## Next steps
 

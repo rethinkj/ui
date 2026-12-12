@@ -3,7 +3,7 @@ title: Testing and agents
 description: Run your app without a window, drive it with a script, and inspect screenshots and element trees.
 ---
 
-Every rethinkj UI app can run headless (without opening a window). A text script sends user actions, and each `snap` command saves a PNG screenshot and a text dump of the element tree. Use this for fast JUnit UI tests or to let AI agents inspect and interact with what they build.
+You can run your app without a window or GPU. The CPU renderer still needs the native libraries for text. Use the same [runtime dependencies](/docs/get-started#artifacts) as for your desktop app. A text script sends user actions, and each `snap` command saves a PNG screenshot and a text dump of the element tree. Use this for fast JUnit UI tests or to let AI agents inspect and interact with what they build.
 
 ## One line in `main`
 
@@ -28,7 +28,7 @@ To run a script directly from Java (for example, inside JUnit), call `Script.run
 - `frame` processes all queued input and updates animations.
 - `snap on` saves `on.png` and `on.tree.txt`:
 
-<Shot src="examples/docs/lights/on-{theme}" alt="The LightSwitch example with the light turned on" />
+<Shot src="examples/docs/lights/on-{theme}" alt="The Lights app with the lamp turned on" />
 
 ```text file="examples/src/test/resources/golden/docs/lights/on.tree.txt" title="on.tree.txt"
 ```

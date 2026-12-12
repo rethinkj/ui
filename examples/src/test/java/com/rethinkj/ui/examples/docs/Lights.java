@@ -1,6 +1,6 @@
-// docs:start lights-app
 package com.rethinkj.ui.examples.docs;
 
+// docs:start lights-app
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.kit.Toggle.toggle;
