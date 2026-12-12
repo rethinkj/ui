@@ -125,8 +125,8 @@ class FindKeysTest implements NeedsText {
   }
 
   @Test
-  void lineAndColumnCountFromOneAndATabAsOneCharacter() throws IOException {
-    Doc doc = new Doc("SELECT 1\r\n\tFROM t");
+  void lineAndColumnTrackTheCaretInDisplayedUtf16Text() throws IOException {
+    Doc doc = new Doc("SELECT 😀\r\n\tFROM t");
     doc.position = true;
     App<Doc> app = app(doc);
     String tree = run(app, """
@@ -139,6 +139,8 @@ class FindKeysTest implements NeedsText {
         key Enter
         type \"x\"""");
     assertTrue(lineOfKey(tree, "position").contains("\"3:3\""), tree); // Enter kept the tab
+    tree = run(app, "key Home control\nkey End");
+    assertTrue(lineOfKey(tree, "position").contains("\"1:10\""), tree); // the emoji takes two chars
   }
 
   @Test

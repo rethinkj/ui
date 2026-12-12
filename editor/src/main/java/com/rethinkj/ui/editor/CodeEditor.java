@@ -3148,16 +3148,11 @@ public final class CodeEditor {
     return Tooltip.tooltip(button, action.label());
   }
 
-  /**
-   * The 0-based inclusive lines of the caret or selection in {@code text}; a selection ending at
-   * the start of a line leaves that line out, as {@link LineEdits#block} does.
-   */
+  /** The same inclusive line range for gutter actions as for line commands. */
   private static Lines selectedLines(String text, int caret, int anchor) {
-    int len = text.length();
-    int s = Math.clamp(Math.min(caret, anchor), 0, len);
-    int e = Math.clamp(Math.max(caret, anchor), 0, len);
-    int last = e > s && e == LineIndex.startAt(text, e) ? e - 1 : e;
-    return new Lines(lineOf(text, s), lineOf(text, last));
+    LineEdits.Block block = LineEdits.block(text, caret, anchor);
+    LineIndex index = new LineIndex(text);
+    return new Lines(index.at(block.from()), index.at(block.to()));
   }
 
   /**
