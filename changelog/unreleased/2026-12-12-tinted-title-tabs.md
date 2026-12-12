@@ -1,0 +1,1 @@
+- `TabGroups.tintTitleTabs(true)` uses each tab's hue as a subtle background in the window's title bar, with a stronger tint on the active tab.
