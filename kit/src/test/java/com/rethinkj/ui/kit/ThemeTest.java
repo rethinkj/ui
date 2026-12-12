@@ -632,10 +632,12 @@ class ThemeTest {
           neutralOutline, edgeOnSurfaces));
     }
     check(failures, "neutral callout focus ring", t.accent().edge(), onNeutral, 3);
-    // Avatars: each fill 3:1 on the surfaces, its initials 4.5:1 on it.
+    // The solid palette and the tinted avatars both need legible text.
     for (int fill : badges.avatars()) {
       check(failures, "avatar " + Integer.toHexString(fill), fill, surfaces, 3);
-      check(failures, "avatar initials", badges.onAvatar(), Map.of("avatar", fill), 4.5);
+      check(failures, "solid avatar text", badges.onAvatar(), Map.of("avatar", fill), 4.5);
+      Theme.AvatarStyle avatar = t.avatarStyle(fill);
+      check(failures, "avatar initials", avatar.ink(), Map.of("avatar", avatar.fill()), 4.5);
     }
     // Lanes: each color 3:1 on the window, the panel and the selected row.
     Map<String, Integer> laneBg = Map.of(

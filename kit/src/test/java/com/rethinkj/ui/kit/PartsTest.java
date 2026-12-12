@@ -456,10 +456,13 @@ class PartsTest implements NeedsText {
     assertEquals("L", Avatar.initials("localhost"));
     assertEquals("R2", Avatar.initials("replica 2"));
     assertEquals("", Avatar.initials("--"));
-    assertEquals(
-        Avatar.avatar("staging").fill(),
-        Theme.CURRENT.with(Theme.LIGHT, () -> Avatar.avatar("staging").fill()),
-        "the same name keeps its color across themes");
+    int hue = Avatar.color(Theme.DARK.badge().avatars(), "staging");
+    for (Theme theme : List.of(Theme.DARK, Theme.LIGHT)) {
+      assertEquals(
+          theme.avatarStyle(hue).fill(),
+          Theme.CURRENT.with(theme, () -> Avatar.avatar("staging").fill()),
+          "the same name keeps its hue across themes");
+    }
     App<Parts> app = new Parts(Theme.DARK).app(Parts::badges);
     Script.run("size 560 400\nframe", app, out);
     String dump = app.tree().dump();

@@ -632,9 +632,9 @@ public record Theme(
    *     changing the row's height
    * @param toolbar the height of a badge in a toolbar or a header, beside controls
    * @param text the badge's type, smaller than the body's
-   * @param avatars the fills an {@link Avatar} picks from by its name, each 3:1 on the surfaces
-   *     of both default themes, so that one palette serves both
-   * @param onAvatar the initials and icon on those fills, 4.5:1 on each
+   * @param avatars the hues an {@link Avatar} picks from by name. The default palette and
+   *     foreground give tinted avatars. Changing either uses these colors as solid fills.
+   * @param onAvatar the color for initials and icons on the solid fills, 4.5:1 on each
    */
   public record Badges(
       Tone neutral,
@@ -1510,7 +1510,7 @@ public record Theme(
    *
    * <p>{@link #BLUE} is the default themes' accent. The others are made by one rule: in a dark
    * theme the accent is the hue's fill of {@link Palette} at about L* 49 (an {@link Avatar}'s
-   * fill), hover and pressed that color with 12 % and 24 % less light ({@link Colors#mix} with
+   * base color), hover and pressed that color with 12 % and 24 % less light ({@link Colors#mix} with
    * black, which keeps the hue), the selection the accent at 40 %, and the edge the hue's tone at
    * L* 70; in a light theme the accent is the dark one with 25 % less light and its own edge, hover
    * and pressed as before, the selection at 35 %, as the default's.
@@ -2384,6 +2384,22 @@ public record Theme(
     // A bright fill such as amber would fade into a selected row on a light theme.
     return mix(
         tone.softText(), tone.strong(), Colors.contrast(panel, tone.strong()) < 3 ? 0.22 : 0.54);
+  }
+
+  record AvatarStyle(int fill, int edge, float stroke, int ink) {}
+
+  AvatarStyle avatarStyle(int hue) {
+    // Keep an application's custom fills and foreground together.
+    if (badge.onAvatar() != WHITE || !badge.avatars().equals(Badges.AVATARS)) {
+      return new AvatarStyle(hue, Colors.TRANSPARENT, 0, badge.onAvatar());
+    }
+    int panel = surface.panel();
+    boolean dark = lightness(panel) < 0.5;
+    return new AvatarStyle(
+        mix(panel, hue, dark ? 0.19 : 0.14),
+        mix(panel, hue, dark ? 0.55 : 0.39),
+        size.stroke(),
+        mix(hue, text.primary(), dark ? 0.50 : 0.34));
   }
 
   record KeycapColors(int fill, int edge, int bottom, int ink) {}
