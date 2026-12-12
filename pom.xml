@@ -54,6 +54,8 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>25</maven.compiler.release>
+    <!-- Class path tests load core as an unnamed module. Core and SVG override this. -->
+    <test.nativeAccess>--enable-native-access=ALL-UNNAMED</test.nativeAccess>
     <!-- The Javadoc JAR is built only where it is published: -Djavadoc.jar.skip=false. -->
     <javadoc.jar.skip>true</javadoc.jar.skip>
   </properties>
@@ -89,6 +91,15 @@
         <plugin>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>3.6.1</version>
+          <configuration>
+            <argLine>${test.nativeAccess}</argLine>
+            <systemPropertyVariables>
+              <!-- Stored images use the same text rendering on Linux and Windows. -->
+              <rethinkj.ui.textRendering>linux</rethinkj.ui.textRendering>
+              <!-- Each test run unpacks native libraries into its own module's build. -->
+              <rethinkj.ui.natives.cache>${project.build.directory}/natives-cache</rethinkj.ui.natives.cache>
+            </systemPropertyVariables>
+          </configuration>
         </plugin>
         <plugin>
           <artifactId>maven-jar-plugin</artifactId>
