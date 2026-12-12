@@ -17,7 +17,6 @@ import com.rethinkj.ui.kit.MarkdownDocument;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
@@ -86,63 +85,6 @@ class JavaTest {
         List.of("/* a:4", "b */:4 return:1 true:1 ;:5"), tokens("/* a", "b */ return true;"));
     assertEquals("//", JAVA.lineComment());
     assertTrue(JAVA.marksBrackets());
-  }
-
-  @Test
-  void highlighterAndCommentScannerAgreeAcrossEdits() {
-    String[] sources = {
-      "String s = \"\"\"\n  /* a */\n  \\\"\"\"\n\"\"\";",
-      "/* a\n * b\n */ int x = 1;",
-      "String a = \"x\"; // c\nchar b = '\\'';\n/// doc\nint x = 1;"
-    };
-    for (String source : sources) {
-      for (int at = 0; at <= source.length(); at++) {
-        for (String insert : new String[] {"\"\"\"", "\"", "'", "/*", "*/", "//", "///", "\\"}) {
-          assertCommentsMatchHighlight(source.substring(0, at) + insert + source.substring(at));
-        }
-      }
-    }
-  }
-
-  private static void assertCommentsMatchHighlight(String source) {
-    int[] highlighted = new int[source.length()];
-    Object state = null;
-    int start = 0;
-    for (String line : source.split("\n", -1)) {
-      Spans spans = new Spans(line.length());
-      state = JAVA.line(line, state, spans);
-      System.arraycopy(colors(spans, line.length()), 0, highlighted, start, line.length());
-      start += line.length() + 1;
-    }
-    Comments scanned = Comments.scan(source, JAVA, null);
-    assertTrue(scanned.complete());
-    boolean[] inComment = new boolean[source.length()];
-    for (Comments.Comment comment : scanned.comments()) {
-      Arrays.fill(inComment, comment.start(), comment.end(), true);
-    }
-    for (int i = 0; i < source.length(); i++) {
-      if (source.charAt(i) == '\n') {
-        continue;
-      }
-      assertEquals(inComment[i], highlighted[i] == C.comment(), "at " + i + " in:\n" + source);
-    }
-  }
-
-  private static int[] colors(Spans spans, int length) {
-    int[] out = new int[length];
-    for (String line : spans.toString().split("\n")) {
-      if (line.isEmpty()) {
-        continue;
-      }
-      String[] parts = line.split(" ");
-      String[] range = parts[1].split("-");
-      Arrays.fill(
-          out,
-          Integer.parseInt(range[0]),
-          Integer.parseInt(range[1]),
-          Integer.parseInt(parts[2], 16));
-    }
-    return out;
   }
 
   @Test

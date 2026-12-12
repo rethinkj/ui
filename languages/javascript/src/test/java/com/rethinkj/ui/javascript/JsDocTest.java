@@ -1,7 +1,6 @@
 package com.rethinkj.ui.javascript;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,7 +19,6 @@ class JsDocTest {
   @Test
   void bodyStripsDelimitersAndPreservesMarkdown() {
     DocComment single = JS.docComment("/** Formats a *price*. */");
-    assertNotNull(single.body());
     assertEquals("""
         paragraph
           text "Formats a "
@@ -107,8 +105,13 @@ class JsDocTest {
 
   @Test
   void returnsHandlesPlainTypedAndTypeOnly() {
-    DocComment plain = JS.docComment("/** @return The computed sum. */");
-    assertEquals("The computed sum.", plainText(plain.returns()));
+    DocComment plain = JS.docComment("""
+        /**
+         * @return The computed sum.
+         * @returns
+         * @returns Zero for an empty list.
+         */""");
+    assertEquals("The computed sum.\nZero for an empty list.", plainText(plain.returns()));
 
     DocComment typed = JS.docComment("/** @returns {Promise<number>} - The total count. */");
     assertEquals("""
@@ -164,9 +167,12 @@ class JsDocTest {
          *
          * @author Jane Doe
          * @since 1.0
+         * @see
          * @see {@link parse}
          * @see https://example.com
          * @deprecated Use {@link parseV2} instead.
+         * @deprecated
+         * @deprecated Removed in version 3.
          */""");
     assertEquals("Legacy helper.", plainText(doc.body()));
     assertEquals(2, doc.see().size());
@@ -180,17 +186,17 @@ class JsDocTest {
           link "https://example.com"
             text "https://example.com"
         """, doc.see().get(1).tree());
-    assertNotNull(doc.deprecated());
     assertEquals("""
         paragraph
           text "Use "
           link "parseV2"
             text "parseV2"
           text " instead."
+        paragraph
+          text "Removed in version 3."
         """, doc.deprecated().tree());
 
     DocComment bareDeprecated = JS.docComment("/** @deprecated */");
-    assertNotNull(bareDeprecated.deprecated());
     assertTrue(bareDeprecated.deprecated().blocks().isEmpty());
   }
 
@@ -265,7 +271,6 @@ class JsDocTest {
          * @param notATag
          * ```
          */""");
-    assertNotNull(doc.body());
     assertTrue(doc.parameters().isEmpty(), "@param inside fenced code block is not a tag");
     assertEquals("""
         paragraph
@@ -309,7 +314,6 @@ class JsDocTest {
       DocComment.Entry entry, String name, String type, String expectedText) {
     assertEquals(name, entry.name());
     assertEquals(type, entry.type());
-    assertNotNull(entry.description());
     assertEquals(expectedText, plainText(entry.description()));
   }
 

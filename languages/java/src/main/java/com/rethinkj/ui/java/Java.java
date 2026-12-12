@@ -41,12 +41,7 @@ public record Java(Theme.Code colors) implements Language {
     return new Java(theme.code());
   }
 
-  private enum LineState {
-    BLOCK_COMMENT,
-    TEXT_BLOCK
-  }
-
-  private enum CommentState {
+  private enum State {
     BLOCK,
     DOC_BLOCK,
     DOC_LINE,
@@ -120,162 +115,130 @@ public record Java(Theme.Code colors) implements Language {
 
   @Override
   public Object line(String line, Object state, Spans out) {
-    LineState s = (LineState) state;
-    int n = line.length();
-    int i = 0;
-    int start = 0;
-    while (i < n) {
-      if (s == LineState.BLOCK_COMMENT) {
-        int close = line.indexOf("*/", i);
-        if (close < 0) {
-          out.color(start, n, colors.comment());
-          return LineState.BLOCK_COMMENT;
-        }
-        i = close + 2;
-        out.color(start, i, colors.comment());
-        s = null;
-        continue;
-      }
-      if (s == LineState.TEXT_BLOCK) {
-        int close = scanTextBlock(line, i);
-        if (close < 0) {
-          out.color(start, n, colors.string());
-          return LineState.TEXT_BLOCK;
-        }
-        i = close;
-        out.color(start, i, colors.string());
-        s = null;
-        continue;
-      }
-      start = i;
-      char c = line.charAt(i);
-      char next = i + 1 < n ? line.charAt(i + 1) : 0;
-      if (opensTextBlock(line, i)) {
-        s = LineState.TEXT_BLOCK;
-        i += 3;
-      } else if (c == '"') {
-        i = scanQuoted(line, i, '"');
-        out.color(start, i, colors.string());
-      } else if (c == '\'') {
-        i = scanQuoted(line, i, '\'');
-        out.color(start, i, colors.string());
-      } else if (c == '/' && next == '/') {
-        out.color(i, n, colors.comment());
-        return null;
-      } else if (c == '/' && next == '*') {
-        s = LineState.BLOCK_COMMENT;
-        i += 2;
-      } else if (c == '@' && isIdentStart(next)) {
-        i = scanIdent(line, i + 1);
-        while (i + 1 < n && line.charAt(i) == '.' && isIdentStart(line.charAt(i + 1))) {
-          i = scanIdent(line, i + 1); // a qualified name: @java.lang.Override
-        }
-        if (i - start == 10 && line.startsWith("interface", start + 1)) {
-          out.color(start, i, colors.keyword());
-        } else {
-          out.color(start, i, colors.property());
-        }
-      } else if (isDigit(c) || c == '.' && isDigit(next)) {
-        i = scanNumber(line, i);
-        out.color(start, i, colors.number());
-      } else if (isIdentStart(c)) {
-        i = scanIdent(line, i);
-        int len = i - start;
-        if (len == 3
-            && line.startsWith("non", start)
-            && line.startsWith("-sealed", i)
-            && (i + 7 >= n || !isIdentPart(line.charAt(i + 7)))) {
-          i += 7;
-          out.color(start, i, colors.keyword());
-        } else if (len <= LONGEST_KEYWORD && KEYWORDS.contains(line.substring(start, i))) {
-          out.color(start, i, colors.keyword());
-        }
-      } else if (OPERATORS.indexOf(c) >= 0) {
-        out.color(i, i + 1, colors.operator());
-        if (BRACKETS.indexOf(c) >= 0) {
-          out.bracket(i);
-        }
-        i++;
-      } else {
-        i++;
-      }
-    }
-    if (s == LineState.BLOCK_COMMENT) {
-      out.color(start, n, colors.comment());
-      return LineState.BLOCK_COMMENT;
-    }
-    if (s == LineState.TEXT_BLOCK) {
-      out.color(start, n, colors.string());
-      return LineState.TEXT_BLOCK;
-    }
-    return null;
+    return scan(line, (State) state, out, null);
   }
 
   @Override
   public Object comments(String line, Object state, Out out) {
-    CommentState s = (CommentState) state;
+    return scan(line, (State) state, null, out);
+  }
+
+  /** Both consumers need the same boundaries for quotes, text blocks and comments. */
+  private State scan(String line, State state, Spans spans, Out comments) {
     int n = line.length();
     int i = 0;
-    if (s == CommentState.BLOCK || s == CommentState.DOC_BLOCK) {
-      boolean doc = s == CommentState.DOC_BLOCK;
-      int close = line.indexOf("*/");
-      if (close < 0) {
-        out.comment(0, n, doc, true); // an empty line too, so an unclosed comment ends at the end
-        return s;
+    switch (state) {
+      case BLOCK, DOC_BLOCK -> {
+        int close = line.indexOf("*/");
+        // An empty continuation still extends an unclosed comment through the end of the file.
+        comment(spans, comments, 0, close < 0 ? n : close + 2, state == State.DOC_BLOCK, true);
+        if (close < 0) {
+          return state;
+        }
+        i = close + 2;
       }
-      out.comment(0, close + 2, doc, true);
-      i = close + 2;
-      s = null;
-    } else if (s == CommentState.TEXT_BLOCK) {
-      int close = scanTextBlock(line, 0);
-      if (close < 0) {
-        return CommentState.TEXT_BLOCK;
+      case TEXT_BLOCK -> {
+        int close = scanTextBlock(line);
+        if (spans != null) {
+          spans.color(0, close < 0 ? n : close, colors.string());
+        }
+        if (close < 0) {
+          return state;
+        }
+        i = close;
       }
-      i = close;
-      s = null;
-    } else {
-      int indent = 0;
-      while (indent < n && Character.isWhitespace(line.charAt(indent))) {
-        indent++;
+      case null, default -> {
+        while (i < n && Character.isWhitespace(line.charAt(i))) {
+          i++;
+        }
+        if (comments != null && line.startsWith("///", i)) {
+          comments.comment(i, n, true, state == State.DOC_LINE);
+          return State.DOC_LINE;
+        }
       }
-      if (line.startsWith("///", indent)) {
-        out.comment(indent, n, true, s == CommentState.DOC_LINE);
-        return CommentState.DOC_LINE;
-      }
-      i = indent;
-      s = null;
     }
     while (i < n) {
       char c = line.charAt(i);
-      char next = i + 1 < n ? line.charAt(i + 1) : 0;
-      if (opensTextBlock(line, i)) {
-        int close = scanTextBlock(line, i + 3);
-        if (close < 0) {
-          return CommentState.TEXT_BLOCK;
+      if (c == '"' && opensTextBlock(line, i)) {
+        // Only whitespace can follow the opening delimiter on this line.
+        if (spans != null) {
+          spans.color(i, n, colors.string());
         }
-        i = close;
-      } else if (c == '"') {
-        i = scanQuoted(line, i, '"');
-      } else if (c == '\'') {
-        i = scanQuoted(line, i, '\'');
-      } else if (c == '/' && next == '/') {
-        out.comment(i, n, false, false);
+        return State.TEXT_BLOCK;
+      } else if (c == '"' || c == '\'') {
+        int end = scanQuoted(line, i, c);
+        if (spans != null) {
+          spans.color(i, end, colors.string());
+        }
+        i = end;
+      } else if (c == '/' && line.startsWith("//", i)) {
+        comment(spans, comments, i, n, false, false);
         return null;
-      } else if (c == '/' && next == '*') {
-        boolean doc =
-            i + 2 < n && line.charAt(i + 2) == '*' && !(i + 3 < n && line.charAt(i + 3) == '/');
-        int close = line.indexOf("*/", i + (doc ? 3 : 2));
+      } else if (c == '/' && line.startsWith("/*", i)) {
+        boolean doc = comments != null && line.startsWith("/**", i) && !line.startsWith("/**/", i);
+        int close = line.indexOf("*/", i + 2);
+        comment(spans, comments, i, close < 0 ? n : close + 2, doc, false);
         if (close < 0) {
-          out.comment(i, n, doc, false);
-          return doc ? CommentState.DOC_BLOCK : CommentState.BLOCK;
+          return doc ? State.DOC_BLOCK : State.BLOCK;
         }
-        out.comment(i, close + 2, doc, false);
         i = close + 2;
       } else {
-        i++;
+        i = spans == null ? i + 1 : colorToken(line, i, spans);
       }
     }
     return null;
+  }
+
+  private void comment(
+      Spans spans, Out comments, int from, int to, boolean doc, boolean continued) {
+    if (spans != null) {
+      spans.color(from, to, colors.comment());
+    } else if (comments != null) {
+      comments.comment(from, to, doc, continued);
+    }
+  }
+
+  /** Colors one token outside strings and comments, returning the next column. */
+  private int colorToken(String line, int start, Spans out) {
+    int n = line.length();
+    int i = start;
+    char c = line.charAt(i);
+    char next = i + 1 < n ? line.charAt(i + 1) : 0;
+    if (c == '@' && isIdentStart(next)) {
+      i = scanIdent(line, i + 1);
+      while (i + 1 < n && line.charAt(i) == '.' && isIdentStart(line.charAt(i + 1))) {
+        i = scanIdent(line, i + 1); // a qualified name: @java.lang.Override
+      }
+      if (i - start == 10 && line.startsWith("interface", start + 1)) {
+        out.color(start, i, colors.keyword());
+      } else {
+        out.color(start, i, colors.property());
+      }
+    } else if (isDigit(c) || c == '.' && isDigit(next)) {
+      i = scanNumber(line, i);
+      out.color(start, i, colors.number());
+    } else if (isIdentStart(c)) {
+      i = scanIdent(line, i);
+      int len = i - start;
+      if (len == 3
+          && line.startsWith("non", start)
+          && line.startsWith("-sealed", i)
+          && (i + 7 >= n || !isIdentPart(line.charAt(i + 7)))) {
+        i += 7;
+        out.color(start, i, colors.keyword());
+      } else if (len <= LONGEST_KEYWORD && KEYWORDS.contains(line.substring(start, i))) {
+        out.color(start, i, colors.keyword());
+      }
+    } else {
+      if (OPERATORS.indexOf(c) >= 0) {
+        out.color(i, i + 1, colors.operator());
+        if (BRACKETS.indexOf(c) >= 0) {
+          out.bracket(i);
+        }
+      }
+      i++;
+    }
+    return i;
   }
 
   @Override
@@ -321,12 +284,12 @@ public record Java(Theme.Code colors) implements Language {
   }
 
   /**
-   * Position right after the closing {@code """} of a text block starting at {@code from}, or
+   * Position right after the closing {@code """} of a continued text block, or
    * {@code -1} when the text block goes on past this line.
    */
-  private static int scanTextBlock(String line, int from) {
+  private static int scanTextBlock(String line) {
     int n = line.length();
-    int i = from;
+    int i = 0;
     while (i < n) {
       char c = line.charAt(i);
       if (c == '\\') {
