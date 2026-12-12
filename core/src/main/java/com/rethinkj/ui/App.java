@@ -1,5 +1,6 @@
 package com.rethinkj.ui;
 
+import com.rethinkj.ui.ScopeSelection.Nest;
 import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Scene;
@@ -1371,137 +1372,6 @@ public final class App<S> {
 
     Object scopeId() {
       return scopeId;
-    }
-  }
-
-  /**
-   * A selection inside one {@link El#selectionScope}, stored as {@link ScopePosition}s so it
-   * survives virtual list rows that leave and return and tracks outside-row fields by identity.
-   */
-  private static final class ScopeSelection {
-    final Object scopeId;
-    ScopePosition anchorFrom;
-    ScopePosition anchorTo;
-    ScopePosition end;
-    Object listId;
-    int rowsVersion;
-    final Object anchorRowKey;
-    final Object endRowKey;
-    final Object anchorFieldId;
-    final Object endFieldId;
-    // The selected text, its occurrence in its row, the row's number of fields and the text and
-    // within-row identity of the field it starts in, recorded when first told (new endpoints make a
-    // new selection) so a row whose fields reshape (a paragraph becoming a table) still finds the
-    // same text; "" when skipped.
-    String text;
-    int occurrence;
-    int fields;
-    String field;
-    Object fieldId;
-    Nest anchorNest; // where anchorFrom and anchorTo lie in a list in their row, or null
-    Nest endNest;
-
-    ScopeSelection(
-        Object scopeId,
-        ScopePosition anchorFrom,
-        ScopePosition anchorTo,
-        ScopePosition end,
-        Object listId,
-        int rowsVersion,
-        Object anchorRowKey,
-        Object endRowKey,
-        Object anchorFieldId,
-        Object endFieldId) {
-      this.scopeId = scopeId;
-      this.anchorFrom = anchorFrom;
-      this.anchorTo = anchorTo;
-      this.end = end;
-      this.listId = listId;
-      this.rowsVersion = rowsVersion;
-      this.anchorRowKey = anchorRowKey;
-      this.endRowKey = endRowKey;
-      this.anchorFieldId = anchorFieldId;
-      this.endFieldId = endFieldId;
-    }
-
-    ScopePosition start() {
-      return end.compareTo(anchorFrom) < 0 ? end : anchorFrom;
-    }
-
-    ScopePosition finish() {
-      return end.compareTo(anchorTo) > 0 ? end : anchorTo;
-    }
-
-    boolean forward() {
-      return end.compareTo(anchorFrom) >= 0;
-    }
-
-    boolean hasSelection() {
-      return start().compareTo(finish()) < 0;
-    }
-
-    boolean covers(int row, int field) {
-      if (field < 0 || !hasSelection()) {
-        return false;
-      }
-      return start().compareField(row, field) >= 0 && finish().compareField(row, field) <= 0;
-    }
-
-    /** Returns {@code {anchor, caret}} for a field in this selection, or null when outside it. */
-    int[] editorRangeFor(int row, int field, int length) {
-      if (field < 0 || !hasSelection()) {
-        return null;
-      }
-      ScopePosition s = start();
-      ScopePosition f = finish();
-      int cmpStart = s.compareField(row, field);
-      int cmpFinish = f.compareField(row, field);
-      if (cmpStart < 0 || cmpFinish > 0) {
-        return null;
-      }
-      int from = cmpStart == 0 ? Math.clamp(s.offset(), 0, length) : 0;
-      int to = cmpFinish == 0 ? Math.clamp(f.offset(), 0, length) : length;
-      if (to < from) {
-        to = from;
-      }
-      return forward() ? new int[] {from, to} : new int[] {to, from};
-    }
-
-    /** Returns {@code {from, to}} ordered character offsets for copying, or null when outside. */
-    int[] sliceFor(int row, int field, int length) {
-      if (field < 0 || !hasSelection()) {
-        return null;
-      }
-      ScopePosition s = start();
-      ScopePosition f = finish();
-      int cmpStart = s.compareField(row, field);
-      int cmpFinish = f.compareField(row, field);
-      if (cmpStart < 0 || cmpFinish > 0) {
-        return null;
-      }
-      int from = cmpStart == 0 ? Math.clamp(s.offset(), 0, length) : 0;
-      int to = cmpFinish == 0 ? Math.clamp(f.offset(), 0, length) : length;
-      return to > from ? new int[] {from, to} : null;
-    }
-
-    boolean sameEndpoints(ScopeSelection other) {
-      return other != null
-          && scopeId.equals(other.scopeId)
-          && anchorFrom.equals(other.anchorFrom)
-          && anchorTo.equals(other.anchorTo)
-          && end.equals(other.end)
-          && Objects.equals(anchorFieldId, other.anchorFieldId)
-          && Objects.equals(endFieldId, other.endFieldId);
-    }
-  }
-
-  /**
-   * An endpoint in a row of a keyed list inside a row of a scope's list: that list's heights at a
-   * version, the key of its row and the ordinal of the field within that row.
-   */
-  private record Nest(RowHeights heights, int version, Object key, int field) {
-    boolean moved() {
-      return heights.version() != version;
     }
   }
 
@@ -5945,7 +5815,7 @@ public final class App<S> {
         capture = IDLE;
       }
       ScopeIndex index = scopeIndex(now);
-      if (index.starts().length == 0) {
+      if (index.size() == 0) {
         clearScopeSelection(null);
         keptScope = null;
         return false;
@@ -6071,10 +5941,10 @@ public final class App<S> {
       }
       if (target != null && target.editor() != null) {
         Editor editor = target.editor();
-        int[] range =
-            next.editorRangeFor(caretPos.row(), caretPos.field(), editor.text().length());
+        ScopeSelection.Range range =
+            next.rangeFor(caretPos.row(), caretPos.field(), editor.text().length());
         if (range != null) {
-          editor.select(range[1], range[0]);
+          editor.select(range.caret(), range.anchor());
         } else {
           editor.select(caretPos.offset(), caretPos.offset());
         }
@@ -6683,11 +6553,12 @@ public final class App<S> {
         }
       }
     }
-    int[] range = scopeSelection.editorRangeFor(row, ordinal, editor.text().length());
+    ScopeSelection.Range range =
+        scopeSelection.rangeFor(row, ordinal, editor.text().length());
     if (range == null) {
       return false;
     }
-    editor.setRange(range[0], range[1], false);
+    editor.setRange(range.anchor(), range.caret(), false);
     return true;
   }
 
@@ -6732,11 +6603,11 @@ public final class App<S> {
     ScopePosition f = scopeSelection.finish();
     for (ScopeField sf : scopeFields(scope, r -> r == s.row() || r == f.row())) {
       Editor editor = sf.el.editor();
-      int[] range =
-          scopeSelection.editorRangeFor(sf.row, sf.ordinal, editor.text().length());
+      ScopeSelection.Range range =
+          scopeSelection.rangeFor(sf.row, sf.ordinal, editor.text().length());
       if (range != null) {
         selected.add(editor);
-        if (editor.setRange(range[0], range[1], false)) {
+        if (editor.setRange(range.anchor(), range.caret(), false)) {
           changed.add(editor);
         }
         sf.el.text().unfocused(false);
@@ -6905,12 +6776,12 @@ public final class App<S> {
   }
 
   private void appendScopeSlice(StringBuilder out, String text, int row, int ordinal) {
-    int[] slice = scopeSelection.sliceFor(row, ordinal, text.length());
-    if (slice == null) {
+    ScopeSelection.Range slice = scopeSelection.rangeFor(row, ordinal, text.length());
+    if (slice == null || slice.from() == slice.to()) {
       return;
     }
     // On the boundaries Editor#setRange snaps the highlight to.
-    String part = text.substring(Editor.snap(text, slice[0]), Editor.snap(text, slice[1]));
+    String part = text.substring(Editor.snap(text, slice.from()), Editor.snap(text, slice.to()));
     if (!part.isEmpty()) {
       if (!out.isEmpty()) {
         out.append('\n');
@@ -7179,104 +7050,6 @@ public final class App<S> {
   }
 
   /**
-   * A scope's fields as one text ({@link #scopeText}): the text and, per field in tree order, its
-   * row and ordinal, where it starts, how many lines come before it, and the field itself outside
-   * the rows of a virtual list.
-   */
-  private record ScopeIndex(
-      String text, int[] rows, int[] ordinals, int[] starts, int[] lines, El[] fields) {
-
-    private int end(int i) {
-      return i + 1 < starts.length ? starts[i + 1] - 1 : text.length();
-    }
-
-    /** The first field that ends at or after {@code offset}, else the last. */
-    int fieldAt(int offset) {
-      int lo = 0;
-      int hi = starts.length - 1;
-      while (lo < hi) {
-        int mid = (lo + hi) >>> 1;
-        if (end(mid) < offset) {
-          lo = mid + 1;
-        } else {
-          hi = mid;
-        }
-      }
-      return lo;
-    }
-
-    /** {@code offset} as a position in field {@code i}, on a grapheme boundary. */
-    ScopePosition position(int i, int offset) {
-      String field = text.substring(starts[i], end(i));
-      int local = Math.clamp((long) offset - starts[i], 0, field.length());
-      return new ScopePosition(rows[i], ordinals[i], Editor.snap(field, local));
-    }
-
-    /**
-     * {@code position} as an index into the text, or where its field would sit if it is empty or
-     * gone from its row.
-     */
-    int offset(ScopePosition position) {
-      int i = slot(position.row(), position.field());
-      if (i >= 0) {
-        return starts[i] + Math.min(position.offset(), end(i) - starts[i]);
-      }
-      int at = ~i;
-      return at < starts.length ? starts[at] : text.length();
-    }
-
-    /** The field at {@code (row, ordinal)}, or -1. */
-    int indexOf(int row, int ordinal) {
-      int i = slot(row, ordinal);
-      return i >= 0 ? i : -1;
-    }
-
-    /** The text of the field {@code position} is in, or null if it is not in the index. */
-    String fieldText(ScopePosition position) {
-      int i = indexOf(position.row(), position.field());
-      return i < 0 ? null : text.substring(starts[i], end(i));
-    }
-
-    /**
-     * {@code {start, end, fields}} of row {@code row}: its text in {@link #text} and its number of
-     * fields, or null if it has none.
-     */
-    int[] rowSpan(int row) {
-      int first = slot(row, 0);
-      if (first < 0) {
-        first = ~first;
-      }
-      if (first >= starts.length || rows[first] != row) {
-        return null;
-      }
-      int after = slot(row + 1, 0);
-      if (after < 0) {
-        after = ~after;
-      }
-      return new int[] {starts[first], end(after - 1), after - first};
-    }
-
-    /** The field at {@code (row, ordinal)}, or {@code ~insertionPoint} if it is not in the index. */
-    private int slot(int row, int ordinal) {
-      int lo = 0;
-      int hi = starts.length - 1;
-      while (lo <= hi) {
-        int mid = (lo + hi) >>> 1;
-        int cmp = rows[mid] != row ? Integer.compare(rows[mid], row) : ordinals[mid] - ordinal;
-        if (cmp == 0) {
-          return mid;
-        }
-        if (cmp < 0) {
-          lo = mid + 1;
-        } else {
-          hi = mid - 1;
-        }
-      }
-      return ~lo;
-    }
-  }
-
-  /**
    * The index of a scope, kept until the view builds again: until then its virtual list builds
    * its rows with the same function, so the next match need not read every row again.
    */
@@ -7285,31 +7058,9 @@ public final class App<S> {
   }
 
   private ScopeIndex indexScope(El scope) {
-    StringBuilder text = new StringBuilder();
-    List<int[]> places = new ArrayList<>();
-    List<El> fields = new ArrayList<>();
-    int[] lines = {0};
-    walkScopeFields(scope, true, (row, ordinal, field, part) -> {
-      if (!places.isEmpty()) {
-        text.append('\n');
-        lines[0]++;
-      }
-      places.add(new int[] {row, ordinal, text.length(), lines[0]});
-      fields.add(ScopePosition.inRows(row) ? null : field);
-      text.append(part);
-      for (int i = part.indexOf('\n'); i >= 0; i = part.indexOf('\n', i + 1)) {
-        lines[0]++;
-      }
-    });
-    int n = places.size();
-    int[][] columns = new int[4][n];
-    for (int i = 0; i < n; i++) {
-      for (int c = 0; c < 4; c++) {
-        columns[c][i] = places.get(i)[c];
-      }
-    }
-    return new ScopeIndex(
-        text.toString(), columns[0], columns[1], columns[2], columns[3], fields.toArray(El[]::new));
+    ScopeIndex.Builder builder = new ScopeIndex.Builder();
+    walkScopeFields(scope, true, builder::add);
+    return builder.build();
   }
 
   /** Returns the built read-only field at {@code (row, ordinal)} inside {@code list}, or null. */
@@ -8081,9 +7832,10 @@ public final class App<S> {
                   : rowOrdinals(list, listId, sf.row).getOrDefault(sf.id, -1)
               : sf.ordinal;
       Editor editor = sf.el.editor();
-      int[] range = scopeSelection.editorRangeFor(sf.row, ordinal, editor.text().length());
+      ScopeSelection.Range range =
+          scopeSelection.rangeFor(sf.row, ordinal, editor.text().length());
       if (range != null) {
-        changed |= editor.setRange(range[0], range[1], sf.el == target);
+        changed |= editor.setRange(range.anchor(), range.caret(), sf.el == target);
         sf.el.text().unfocused(false);
       } else {
         changed |= editor.collapse();

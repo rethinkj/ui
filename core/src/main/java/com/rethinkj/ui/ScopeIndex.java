@@ -1,0 +1,142 @@
+package com.rethinkj.ui;
+
+import java.util.Arrays;
+
+/**
+ * A scope's fields as one text ({@link App#scopeText}): the text and, per field in tree order, its
+ * row and ordinal, where it starts, how many lines come before it, and the field itself outside
+ * the rows of a virtual list.
+ */
+record ScopeIndex(
+    String text, int size, int[] rows, int[] ordinals, int[] starts, int[] lines, El[] fields) {
+
+  private int end(int i) {
+    return i + 1 < size ? starts[i + 1] - 1 : text.length();
+  }
+
+  /** The first field that ends at or after {@code offset}, else the last. */
+  int fieldAt(int offset) {
+    int lo = 0;
+    int hi = size - 1;
+    while (lo < hi) {
+      int mid = (lo + hi) >>> 1;
+      if (end(mid) < offset) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  /** {@code offset} as a position in field {@code i}, on a grapheme boundary. */
+  ScopePosition position(int i, int offset) {
+    String field = text.substring(starts[i], end(i));
+    int local = Math.clamp((long) offset - starts[i], 0, field.length());
+    return new ScopePosition(rows[i], ordinals[i], Editor.snap(field, local));
+  }
+
+  /**
+   * {@code position} as an index into the text, or where its field would sit if it is empty or
+   * gone from its row.
+   */
+  int offset(ScopePosition position) {
+    int i = slot(position.row(), position.field());
+    if (i >= 0) {
+      return starts[i] + Math.min(position.offset(), end(i) - starts[i]);
+    }
+    int at = ~i;
+    return at < size ? starts[at] : text.length();
+  }
+
+  /** The field at {@code (row, ordinal)}, or -1. */
+  int indexOf(int row, int ordinal) {
+    int i = slot(row, ordinal);
+    return i >= 0 ? i : -1;
+  }
+
+  /** The text of the field {@code position} is in, or null if it is not in the index. */
+  String fieldText(ScopePosition position) {
+    int i = indexOf(position.row(), position.field());
+    return i < 0 ? null : text.substring(starts[i], end(i));
+  }
+
+  /**
+   * {@code {start, end, fields}} of row {@code row}: its text in {@link #text} and its number of
+   * fields, or null if it has none.
+   */
+  int[] rowSpan(int row) {
+    int first = slot(row, 0);
+    if (first < 0) {
+      first = ~first;
+    }
+    if (first >= size || rows[first] != row) {
+      return null;
+    }
+    int after = slot(row + 1, 0);
+    if (after < 0) {
+      after = ~after;
+    }
+    return new int[] {starts[first], end(after - 1), after - first};
+  }
+
+  /** The field at {@code (row, ordinal)}, or {@code ~insertionPoint} if it is not in the index. */
+  private int slot(int row, int ordinal) {
+    int lo = 0;
+    int hi = size - 1;
+    while (lo <= hi) {
+      int mid = (lo + hi) >>> 1;
+      int cmp = rows[mid] != row ? Integer.compare(rows[mid], row) : ordinals[mid] - ordinal;
+      if (cmp == 0) {
+        return mid;
+      }
+      if (cmp < 0) {
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return ~lo;
+  }
+
+  /** Appends each field directly to the arrays the index searches. */
+  static final class Builder {
+    private final StringBuilder text = new StringBuilder();
+    private int size;
+    private int line;
+    private int[] rows = new int[16];
+    private int[] ordinals = new int[rows.length];
+    private int[] starts = new int[rows.length];
+    private int[] lines = new int[rows.length];
+    private El[] fields = new El[rows.length];
+
+    void add(int row, int ordinal, El field, String part) {
+      if (size == rows.length) {
+        int capacity = size + size / 2;
+        rows = Arrays.copyOf(rows, capacity);
+        ordinals = Arrays.copyOf(ordinals, capacity);
+        starts = Arrays.copyOf(starts, capacity);
+        lines = Arrays.copyOf(lines, capacity);
+        fields = Arrays.copyOf(fields, capacity);
+      }
+      if (size > 0) {
+        text.append('\n');
+        line++;
+      }
+      rows[size] = row;
+      ordinals[size] = ordinal;
+      starts[size] = text.length();
+      lines[size] = line;
+      fields[size] = ScopePosition.inRows(row) ? null : field;
+      size++;
+      text.append(part);
+      for (int i = part.indexOf('\n'); i >= 0; i = part.indexOf('\n', i + 1)) {
+        line++;
+      }
+    }
+
+    ScopeIndex build() {
+      return new ScopeIndex(text.toString(), size, rows, ordinals, starts, lines, fields);
+    }
+  }
+}
