@@ -2048,14 +2048,13 @@ public final class CodeEditor {
       }
       editor.hints(fieldHints, hint -> inlayHint(theme, hint));
     }
-    boolean editable = app != null && editable(editor);
-    List<Fix> fixes = editable ? fixesAt(currentDiagnostics, state.caret) : List.of();
-    boolean fixError = !fixes.isEmpty() && fixError(currentDiagnostics, state.caret);
-    // The menu closes when its fixes change, so that Enter never chooses one the user did not see.
-    if (fixes.isEmpty() || (state.fixesShown != null && !fixes.equals(state.fixesShown))) {
+    Fixes fixes =
+        app != null && editable(editor) ? Fixes.at(currentDiagnostics, state.caret) : Fixes.NONE;
+    // Enter must never choose a fix the user has not seen.
+    if (fixes.isEmpty() || (state.fixesShown != null && !fixes.items.equals(state.fixesShown))) {
       state.quickFixes.close();
     }
-    state.fixesShown = state.quickFixes.isOpen() ? fixes : null;
+    state.fixesShown = state.quickFixes.isOpen() ? fixes.items : null;
     state.updateDocs(highlighter, app);
     if (state.navFrom >= 0 && (state.declaration == null || !value.equals(state.navValue))) {
       state.clearNavigation();
@@ -2135,8 +2134,7 @@ public final class CodeEditor {
                 markerSlots,
                 markupChanges,
                 noteHighlights,
-                !fixes.isEmpty() && editable(editor),
-                fixError,
+                editable(editor) ? fixes : Fixes.NONE,
                 line),
             rail);
     if (state.navTarget != null) {
@@ -2165,8 +2163,8 @@ public final class CodeEditor {
     }
     if (!fixes.isEmpty() && state.quickFixes.isOpen()) {
       String revision = state.builtText;
-      List<Menu.Item> items = new ArrayList<>(fixes.size());
-      for (Fix fix : fixes) {
+      List<Menu.Item> items = new ArrayList<>(fixes.items.size());
+      for (Fix fix : fixes.items) {
         items.add(Menu.item(fix.label(), () -> applyFix(app, state, revision, fix)));
       }
       editor.overlay(Menu.menu(state.quickFixes, items)
@@ -2567,8 +2565,7 @@ public final class CodeEditor {
       int markerSlots,
       List<Change> changes,
       List<Highlight> notes,
-      boolean hasFixes,
-      boolean fixError,
+      Fixes fixes,
       El.Gutter.Line line) {
     Theme.TextStyle mono = theme.type().mono();
     float bar = theme.size().indicator();
@@ -2580,7 +2577,7 @@ public final class CodeEditor {
     if (block) {
       cell.fill(theme.code().block()).border(0, 0, 0, bar, theme.accent().edge());
     }
-    cell.child(marker(theme, diagnostics, hasFixes, fixError, state.quickFixes::open, line)
+    cell.child(marker(theme, diagnostics, fixes, state.quickFixes::open, line)
         .w(mono.size())
         .shrink(0));
     // A row of a multi-line placeholder past the empty text's one line gets no button.
@@ -3169,8 +3166,7 @@ public final class CodeEditor {
   private static El marker(
       Theme theme,
       List<Diagnostic> diagnostics,
-      boolean hasFixes,
-      boolean fixError,
+      Fixes fixes,
       Runnable openFixes,
       El.Gutter.Line line) {
     Texts texts = Texts.CURRENT.get(); // the gutter builds in the view's values
@@ -3190,7 +3186,7 @@ public final class CodeEditor {
         messages.append(messages.isEmpty() ? "" : "\n").append(d.message);
       }
     }
-    if (line.caret() && hasFixes) { // the bulb's tooltip keeps the line's messages
+    if (line.caret() && !fixes.isEmpty()) { // the bulb's tooltip keeps the line's messages
       String label = texts.quickFixes();
       place
           .role("button")
@@ -3199,7 +3195,7 @@ public final class CodeEditor {
           .onPress(openFixes)
           .keepFocus()
           .child(Icon.icon(
-              Symbol.LIGHTBULB, fixError ? Icon.Variant.DANGER : Icon.Variant.WARNING, size));
+              Symbol.LIGHTBULB, fixes.error ? Icon.Variant.DANGER : Icon.Variant.WARNING, size));
       place.errorMessage(error ? errors.toString() : null);
       place.warningMessage(warnings.isEmpty() ? null : warnings.toString());
       return Tooltip.tooltip(
@@ -3458,7 +3454,7 @@ public final class CodeEditor {
         case null -> false;
         case FORMAT -> !inFindBar && state.formatter != null && editable(editor);
         case QUICK_FIXES ->
-          !inFindBar && editable(editor) && hasFixesAt(state.currentDiagnostics, state.caret);
+          !inFindBar && editable(editor) && Fixes.available(state.currentDiagnostics, state.caret);
         case QUICK_DOCUMENTATION -> state.documentation != null;
         case GO_TO_DECLARATION -> state.declaration != null;
         case FIND_USAGES, HIGHLIGHT_USAGES -> state.usages != null;
@@ -3545,7 +3541,7 @@ public final class CodeEditor {
       case QUICK_FIXES -> {
         if (editable(editor)
             && text.equals(state.builtText)
-            && hasFixesAt(state.currentDiagnostics, caret)) {
+            && Fixes.available(state.currentDiagnostics, caret)) {
           state.quickFixes.openByKey();
         }
       }
@@ -3572,41 +3568,44 @@ public final class CodeEditor {
     }
   }
 
-  private static boolean offersFixes(Diagnostic d, int caret) {
-    return !d.fixes.isEmpty() && caret >= d.from && caret <= Math.max(d.from, d.to);
-  }
+  /** The menu and the gutter bulb use the same fixes in diagnostic order. */
+  private record Fixes(List<Fix> items, boolean error) {
+    private static final Fixes NONE = new Fixes(List.of(), false);
 
-  private static boolean hasFixesAt(List<Diagnostic> diagnostics, int caret) {
-    for (Diagnostic d : diagnostics) {
-      if (offersFixes(d, caret)) {
-        return true;
-      }
+    boolean isEmpty() {
+      return items.isEmpty();
     }
-    return false;
-  }
 
-  /** The quick fixes of current-revision diagnostics whose range contains {@code caret}. */
-  private static List<Fix> fixesAt(List<Diagnostic> current, int caret) {
-    List<Fix> fixes = List.of();
-    for (Diagnostic d : current) {
-      if (offersFixes(d, caret)) {
-        if (fixes.isEmpty()) {
-          fixes = new ArrayList<>();
+    private static boolean offers(Diagnostic diagnostic, int caret) {
+      return !diagnostic.fixes.isEmpty()
+          && caret >= diagnostic.from
+          && caret <= Math.max(diagnostic.from, diagnostic.to);
+    }
+
+    /** A key only needs to know whether the menu can open. */
+    static boolean available(List<Diagnostic> current, int caret) {
+      for (Diagnostic diagnostic : current) {
+        if (offers(diagnostic, caret)) {
+          return true;
         }
-        fixes.addAll(d.fixes);
       }
+      return false;
     }
-    return fixes;
-  }
 
-  /** Whether any current-revision diagnostic with quick fixes at {@code caret} is an error. */
-  private static boolean fixError(List<Diagnostic> current, int caret) {
-    for (Diagnostic d : current) {
-      if (offersFixes(d, caret) && d.severity == Severity.ERROR) {
-        return true;
+    static Fixes at(List<Diagnostic> current, int caret) {
+      List<Fix> items = List.of();
+      boolean error = false;
+      for (Diagnostic diagnostic : current) {
+        if (offers(diagnostic, caret)) {
+          if (items.isEmpty()) {
+            items = new ArrayList<>();
+          }
+          items.addAll(diagnostic.fixes);
+          error |= diagnostic.severity == Severity.ERROR;
+        }
       }
+      return items.isEmpty() ? NONE : new Fixes(items, error);
     }
-    return false;
   }
 
   /** Applies {@code fix} as one undoable edit if the field is still editable and on {@code revision}. */

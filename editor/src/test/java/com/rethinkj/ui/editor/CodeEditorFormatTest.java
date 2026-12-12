@@ -12,14 +12,13 @@ import com.rethinkj.ui.Spans;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The format command of {@link CodeEditor} with a formatter of an app's own language. */
-class CodeEditorFormatTest {
+class CodeEditorFormatTest implements NeedsText {
 
   @TempDir
   Path out;
@@ -48,7 +47,6 @@ class CodeEditorFormatTest {
 
   @Test
   void aProblemWithItsOwnMessageShowsItInPlaceOfTheKitsText() throws IOException {
-    NeedsText.assumeLoaded();
     Doc doc = new Doc();
     App<Doc> app = new App<>(
         doc,
@@ -68,9 +66,8 @@ class CodeEditorFormatTest {
         focus #code
         key L control alt
         frame
-        snap s
         """, app, out);
-    String tree = Files.readString(out.resolve("s.tree.txt"));
+    String tree = app.tree().dump();
     assertTrue(tree.contains("squiggle 16-17"), tree);
     assertTrue(
         tree.contains("role=tooltip label=\"insertMany needs an array of documents\""), tree);
