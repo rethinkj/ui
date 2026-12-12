@@ -1,0 +1,1 @@
+- Orbit now stays centered on the window at a fixed width as tabs and title bar actions change. Provide `AppShell.ORBIT_BEHIND_TABS` to let it show through transparent tabs.

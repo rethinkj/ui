@@ -2,10 +2,12 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
+import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.El.vector;
 
 import com.rethinkj.ui.Background;
 import com.rethinkj.ui.Colors;
+import com.rethinkj.ui.Context;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.Len;
@@ -21,9 +23,17 @@ import java.util.List;
  * menus and dialogs. {@link ThemePreset#DEFAULT} is Graphite.
  */
 public final class AppShell {
+  private static final float GLOW_ALPHA = 0.3f;
+
   private AppShell() {}
 
-  /** How the space between the title bar's controls and the frame around the cards look. */
+  /**
+   * Whether Orbit shows through transparent tabs and other controls at the start of the title
+   * bar. The default is false. Provide the user's choice with {@link com.rethinkj.ui.App#provide}.
+   */
+  public static final Context<Boolean> ORBIT_BEHIND_TABS = new Context<>(false);
+
+  /** The decoration of the title bar and the frame around the cards. */
   public enum Decoration {
     PLAIN,
     WAVE,
@@ -37,18 +47,16 @@ public final class AppShell {
 
   /**
    * The shell with the app's controls after the title and before the window buttons, as in
-   * {@link TitleBar#titleBar(El, String, List, El, List)}. The decoration takes only the remaining
-   * width and leaves it draggable. Pass a card, a row of cards or a {@link Split#cards} as content.
+   * {@link TitleBar#titleBar(El, String, List, El, List)}. Orbit stays centered on the window at a
+   * fixed width. The free space remains draggable. Pass a card, a row of cards or a
+   * {@link Split#cards} as content.
    */
   public static El appShell(
       El icon, String title, List<El> start, List<El> end, Decoration decoration, El content) {
     Theme theme = Theme.CURRENT.get();
     float gap = theme.space().m() + theme.space().xs();
     int window = theme.surface().window();
-    El middle =
-        ornament(theme, decoration).grow(1).basis(0).minSize(0, 0).hFull().inert();
-    El brand =
-        El.row().align(Style.Align.CENTER).gap(gap).padding(0, theme.space().m());
+    El brand = row().align(Style.Align.CENTER).gap(gap).padding(0, theme.space().m());
     if (icon != null) {
       float size = theme.space().xxl();
       brand.child(el().size(size, size).shrink(0).child(icon));
@@ -62,19 +70,75 @@ public final class AppShell {
                   ? theme.text().primary()
                   : theme.text().muted()));
     }
-    El header = TitleBar.titleBar(brand, null, null, start, middle, end).fill(0);
+    float height = theme.caption().tall();
+    El controls = TitleBar.controls(brand, null, null, start);
+    El lead = row().hFull().minSize(0, 0).clip().child(controls);
     El shell = col().wFull().hFull().fill(window);
+    El workspace = col()
+        .grow(1)
+        .minSize(0, 0)
+        .padding(0, gap, gap, gap)
+        .child(content.grow(1).minSize(0, 0));
+
+    // Keep the header and workspace at the same child indices when the decoration changes.
+    El backdrop = row().absolute(0, 0).wFull().h(height).clip().inert();
+    int backing = 0;
     if (decoration == Decoration.ORBIT) {
+      backing = tint(theme);
+      // Symmetric insets keep the center fixed and the window buttons clear in small windows.
+      backdrop
+          .fill(backing)
+          .padding(0, 3 * theme.caption().button())
+          .child(row()
+              .wFull()
+              .hFull()
+              .center()
+              .clip()
+              .child(ornament(theme, decoration).w(8 * height).hFull().shrink(0)));
       shell.background(
-          Background.linear(Len.ZERO, Len.ZERO, Len.ZERO, Len.percent(0.7f), tint(theme), window));
+          Background.linear(Len.ZERO, Len.ZERO, Len.ZERO, Len.percent(0.7f), backing, window));
+      int cover = ORBIT_BEHIND_TABS.get() ? translucentCover(theme, backing) : backing;
+      controls.fill(cover);
+      lead.child(fade(theme, cover, backing));
+    } else if (decoration == Decoration.WAVE) {
+      lead.child(
+          ornament(theme, decoration).grow(1).basis(0).minSize(0, 0).hFull().inert());
     }
-    return shell.children(
-        header,
-        col()
-            .grow(1)
-            .minSize(0, 0)
-            .padding(0, gap, gap, gap)
-            .child(content.grow(1).minSize(0, 0)));
+    El header = TitleBar.bar(lead, height, end, backing).fill(0);
+    return shell.children(backdrop, header, workspace);
+  }
+
+  // Keep muted labels readable even where a solid line crosses the center of the glow.
+  private static int translucentCover(Theme theme, int backing) {
+    int edge = theme.accent().edge();
+    float strength = theme.caption().glow();
+    int glow = Colors.over(backing, Colors.alpha(edge, strength * GLOW_ALPHA));
+    int line = Colors.over(glow, Colors.alpha(edge, strength));
+    for (int percent = 70; percent < 100; percent += 5) {
+      int cover = Colors.alpha(backing, percent / 100f);
+      if (Colors.contrast(theme.text().muted(), Colors.over(line, cover)) >= 4.5) {
+        return cover;
+      }
+    }
+    return backing;
+  }
+
+  // Fade the exposed strip into the controls at either edge without resizing the artwork.
+  private static El fade(Theme theme, int start, int end) {
+    float width = theme.space().xxl();
+    return row()
+        .grow(1)
+        .basis(0)
+        .minSize(0, 0)
+        .hFull()
+        .clip()
+        .inert()
+        .background(Background.linear(Len.ZERO, Len.ZERO, Len.px(width), Len.ZERO, start, 0))
+        .justify(Style.Content.END)
+        .child(el().w(width)
+            .shrink(0)
+            .hFull()
+            .background(Background.linear(Len.ZERO, Len.ZERO, Len.percent(1), Len.ZERO, 0, end)));
   }
 
   /** A softly inset sidebar for Orbit, flush with the frame for the other decorations. */
@@ -109,12 +173,12 @@ public final class AppShell {
             Len.percent(0.5f),
             Len.percent(0.5f),
             Len.percent(1),
-            Colors.alpha(edge, 0.3f),
+            Colors.alpha(edge, GLOW_ALPHA),
             Colors.alpha(edge, 0)));
   }
 
-  // The atlas caches each of these two masks at the size and color it was drawn at. Sample
-  // columns so even a very short gap gets its own smooth curves, without stretching a bitmap.
+  // The atlas caches the masks at their rendered size and color. Sample columns so even the
+  // small decoration previews have smooth curves.
   private enum Lines implements Vector {
     WAVE,
     ORBIT;
