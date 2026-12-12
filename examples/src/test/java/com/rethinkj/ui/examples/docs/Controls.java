@@ -789,7 +789,7 @@ final class Controls {
     return Frame.of(form.w(320));
   }
 
-  static El labelVariants(Controls state) {
+  static El labelVariants() {
     Theme theme = Theme.CURRENT.get();
     // docs:start label-variants
     El variants = col()

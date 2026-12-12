@@ -99,11 +99,10 @@ final class TranslucentMaterial {
   static Theme theme(boolean dark) {
     // docs:start material
     // opt into translucent, blurred floating surfaces; pass null to return to the opaque look
-    Theme theme = dark
+    return dark
         ? Theme.DARK.withMaterial(Theme.Material.DARK)
         : Theme.LIGHT.withMaterial(Theme.Material.LIGHT);
     // docs:end material
-    return theme;
   }
 
   static El view(TranslucentMaterial state) {
