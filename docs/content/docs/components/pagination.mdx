@@ -1,0 +1,37 @@
+---
+title: Pagination
+description: Move between pages of a table or result list and jump to a page by number.
+---
+
+Use `Pagination.pagination` below a [DataGrid](/docs/components/data-grid) or result list. Click an arrow to move one page. Click the current page to scroll through the page numbers or type a number and press **Enter**. The picker builds only the rows in view, so a long result set takes no extra space in the bar.
+
+<Shot src="examples/docs/pagination/view-{theme}" alt="Orders 25 through 28 with previous and next arrows around a Page 7 of 24 button" />
+
+## Example
+
+Keep the current page and one [`Pagination.State`](/api/com/rethinkj/ui/kit/Pagination.State.html) per picker in your app.
+
+```java snippet="pagination-state"
+```
+
+Pass the page count as the second argument. Page numbers start at **1** in both the view and the handler.
+
+```java snippet="pagination"
+```
+
+The example already has the orders. For server-side paging, request the new page in the handler and update the rows, page number, and count together when the response arrives. Pass a `null` handler to disable navigation while loading. Typing alone never requests a page.
+
+With zero pages the bar shows “No results”. With zero or one page it takes no input. If the count shrinks, the bar shows the nearest valid page without calling the handler. Your app decides when to reload.
+
+## Keyboard
+
+**Tab** focuses the page button. **Left** and **Right** move one page without wrapping. **Home** and **End** jump to the first and last pages.
+
+**Enter** or **Space** opens the picker. Type a page number or move with **Up** and **Down**, then press **Enter** to choose. **Escape** cancels.
+
+## In a tree dump
+
+[`Pagination`](/api/com/rethinkj/ui/kit/Pagination.html) uses `role=navigation` with three buttons. The page button reports `expanded` while the picker is open.
+
+```text file="examples/src/test/resources/golden/docs/pagination/view.tree.txt" start="role=navigation" count="8"
+```

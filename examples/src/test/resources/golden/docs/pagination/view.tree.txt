@@ -1,0 +1,84 @@
+el 0,0 456x193
+  el 12,12 432x133
+    el role=grid label="Orders" 13,13 430x131
+      el #content 13,13 430x131
+        el #header 13,13 430x25
+          el #column-0 role=columnheader label="Order" 13,13 83x24 pos=1/4
+            text label="number_symbol" "\u{F57C}" 37,17 16x16
+            text "Order" 57,17 35x16
+          el 96,13 1x24
+          el #column-1 role=columnheader label="Customer" 97,13 123x24 pos=2/4
+            text label="text_case_title" "\u{ECEC}" 101,17 16x16
+            text "Customer" 121,17 60x16
+          el 220,13 1x24
+          el #column-2 role=columnheader label="Amount" 221,13 103x24 pos=3/4
+            text label="calculator" "\u{F06B}" 252,17 16x16
+            text "Amount" 272,17 48x16
+          el 324,13 1x24
+          el #column-3 role=columnheader label="Status" 325,13 107x24 pos=4/4
+            text label="text_case_title" "\u{ECEC}" 329,17 16x16
+            text "Status" 349,17 39x16
+          el 432,13 1x24
+        el #rows 13,38 430x106 rows 0-3/4
+          el #row-0 role=row 13,38 430x24 pos=1/4
+            el #cell-0-0 role=gridcell 13,38 83x23 pos=1/4
+              text "1024" 63,42 29x16
+            el 96,38 1x23
+            el #cell-0-1 role=gridcell 97,38 123x23 pos=2/4
+              text "Dagny" 101,42 39x16
+            el 220,38 1x23
+            el #cell-0-2 role=gridcell 221,38 103x23 pos=3/4
+              text "388.12" 277,42 43x16
+            el 324,38 1x23
+            el #cell-0-3 role=gridcell 325,38 107x23 pos=4/4
+              text "paid" 329,42 26x16
+            el 432,38 1x23
+          el #row-1 role=row 13,62 430x24 pos=2/4
+            el #cell-1-0 role=gridcell 13,62 83x23 pos=1/4
+              text "1025" 63,66 29x16
+            el 96,62 1x23
+            el #cell-1-1 role=gridcell 97,62 123x23 pos=2/4
+              text "Emeka" 101,66 41x16
+            el 220,62 1x23
+            el #cell-1-2 role=gridcell 221,62 103x23 pos=3/4
+              text "425.25" 277,66 43x16
+            el 324,62 1x23
+            el #cell-1-3 role=gridcell 325,62 107x23 pos=4/4
+              text "pending" 329,66 50x16
+            el 432,62 1x23
+          el #row-2 role=row 13,86 430x24 pos=3/4
+            el #cell-2-0 role=gridcell 13,86 83x23 pos=1/4
+              text "1026" 63,90 29x16
+            el 96,86 1x23
+            el #cell-2-1 role=gridcell 97,86 123x23 pos=2/4
+              text "Farah" 101,90 34x16
+            el 220,86 1x23
+            el #cell-2-2 role=gridcell 221,86 103x23 pos=3/4
+              text "462.38" 277,90 43x16
+            el 324,86 1x23
+            el #cell-2-3 role=gridcell 325,86 107x23 pos=4/4
+              text "shipped" 329,90 49x16
+            el 432,86 1x23
+          el #row-3 role=row 13,110 430x24 pos=4/4
+            el #cell-3-0 role=gridcell 13,110 83x23 pos=1/4
+              text "1027" 63,114 29x16
+            el 96,110 1x23
+            el #cell-3-1 role=gridcell 97,110 123x23 pos=2/4
+              text "Gus" 101,114 24x16
+            el 220,110 1x23
+            el #cell-3-2 role=gridcell 221,110 103x23 pos=3/4
+              text "499.51" 277,114 43x16
+            el 324,110 1x23
+            el #cell-3-3 role=gridcell 325,110 107x23 pos=4/4
+              text "refunded" 329,114 56x16
+            el 432,110 1x23
+  el 12,153 432x28
+    text "Orders 25–28 of 96" 12,159 253x16
+    el role=navigation label="Pagination" 265,153 179x28
+      el role=button label="Previous page" 265,153 28x28
+        text label="chevron_left" "\u{F2A9}" 271,159 16x16
+      el #page role=button label="Page 7 of 24" 297,153 115x28 expanded=false
+        text "Page 7 of 24" 306,159 77x16
+        text label="chevron_down" "\u{F2A2}" 387,159 16x16
+      el role=button label="Next page" 416,153 28x28
+        text label="chevron_right" "\u{F2AF}" 422,159 16x16

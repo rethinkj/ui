@@ -1,0 +1,1 @@
+- Use `Pagination` to step through a table or result list, pick a page with the mouse, or type its number. Your app handles loading the requested page.

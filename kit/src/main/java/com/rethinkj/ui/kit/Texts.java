@@ -410,6 +410,26 @@ public interface Texts {
     return "Breadcrumb";
   }
 
+  default String pagination() {
+    return "Pagination";
+  }
+
+  default String previousPage() {
+    return "Previous page";
+  }
+
+  default String nextPage() {
+    return "Next page";
+  }
+
+  default String pageOf(int page, int count) {
+    return "Page " + page + " of " + count;
+  }
+
+  default String goToPage() {
+    return "Go to page";
+  }
+
   /** The button of a collapsed {@link MenuBar#button menu bar}. */
   default String mainMenu() {
     return "Main menu";
