@@ -44,7 +44,7 @@ import java.util.function.Consumer;
  *
  * <p>For a single selected commit, the panel shows its short hash in the header, its subject and
  * optional body, properties for author, date (full and relative), parents (hash chips tinted with
- * the parent's lane color that jump to that parent when pressed) and refs ({@link RefPills}), the
+ * the parent's lane color that jump to that parent if loaded) and refs ({@link RefPills}), the
  * list of changed files with status badges ({@code A}/{@code M}/{@code D}/{@code R}), muted folders
  * and {@code +/−} bars, and the app's optional diff element below.
  *

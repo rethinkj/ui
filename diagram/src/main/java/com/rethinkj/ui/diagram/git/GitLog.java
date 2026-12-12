@@ -72,13 +72,14 @@ import java.util.function.Function;
  * while the focus is within the log.
  *
  * <p>In a tree dump the filter field is labeled by its placeholder ({@link
- * DiagramTexts#filterCommits}), the virtual list is {@code role=grid} with key {@code rows}, the
+ * DiagramTexts#filterCommits}). The list has key {@code rows} and, while showing commits or
+ * loading, {@code role=grid}. The
  * column header is {@code role=row} with key {@code header} and {@code role=columnheader} cells,
  * and each commit row is {@code role=row} with key {@code row-<index>}, a label such as {@code
  * commit a41f9c2, Show query duration, Mara Lindqvist, 38 min ago, HEAD → main}, {@code selected}
  * and {@code current} states, and its graph cell labeled with {@link CommitGraph#text(int)}. While
  * {@link Options#onMore} is set, a non-selectable row with key {@code loading} follows the last
- * loaded commit.
+ * loaded commit. With no commits yet, the list shows just the loading row.
  */
 public final class GitLog {
 
@@ -485,8 +486,9 @@ public final class GitLog {
     }
 
     /**
-     * Told when the list scrolls near its last loaded row so the app can load older commits, once
-     * until the commit list grows; null (the default) means the history is complete.
+     * Requests older commits when the list builds the last loaded row or the initial loading row.
+     * A short page can trigger the request without scrolling. The list asks once per page while
+     * the history grows. Pass {@code null} (the default) when the history is complete.
      */
     public Options onMore(Runnable onMore) {
       this.onMore = onMore;
@@ -505,8 +507,8 @@ public final class GitLog {
 
     /**
      * Context menu items for a single commit, opened on a secondary press on a commit row or with
-     * Shift+F10 / the Menu key; null for none. When {@link #refMenu} is also set, each ref on the
-     * commit is appended as a submenu after a separator.
+     * Shift+F10 / the Menu key. Pass {@code null} for none. Submenus from {@link #refMenu} follow
+     * these items.
      */
     public Options commitMenu(Function<Commit, List<Menu.Item>> items) {
       this.commitMenu = items;
@@ -524,8 +526,9 @@ public final class GitLog {
     }
 
     /**
-     * Context menu items for a ref, opened on a secondary press on its pill and appended as a
-     * submenu per ref in the commit menu; null for none.
+     * Menu items for a ref, opened on a secondary press on its pill. Each nonempty menu also
+     * appears as a submenu in the commit menu. When {@code HEAD} names a local branch on the same
+     * commit, both use the branch's menu. Pass {@code null} for none.
      */
     public Options refMenu(Function<Ref, List<Menu.Item>> items) {
       this.refMenu = items;

@@ -22,7 +22,7 @@ Keep a `GitLog.State` in your app state and pass plain `Commit` and `Ref` record
 | `Ref` | `name`, `kind`, `commit` | `Ref.Kind`: `HEAD`, `BRANCH`, `REMOTE`, `TAG` |
 | `Change` | `status`, `path`, `oldPath`, `added`, `removed` | `Change.Status`: `ADDED`, `MODIFIED`, `DELETED`, `RENAMED`; `oldPath` is non-null only for `RENAMED` |
 
-`GitLog.State` caches the laid-out `CommitGraph` (accessible via `state.graph()`) and appends only newly added tail commits when the list grows, rebuilding otherwise. Pass a fixed `java.time.Clock` to `new GitLog.State(clock)` for deterministic relative dates and tooltips in tests.
+You can inspect the graph with `state.graph()`. The log reuses it as long as the loaded commits keep the same IDs and parents in the same order. It adds older commits appended to the list and rebuilds the graph if that prefix changes. Pass a fixed `java.time.Clock` to `new GitLog.State(clock)` for deterministic relative dates and tooltips in tests.
 
 `GitLog.options()` sets `onOpen(Consumer<Commit>)` for Enter on the current commit and `status(String)` for the footer's leading text (such as `"1 ahead of origin/main"`). Trailing `El... actions` sit at the right of the header.
 
@@ -57,19 +57,20 @@ Clicking a row selects it; Shift+click and Shift with navigation keys select a r
 
 <Shot src="examples/docs/git-log-menus/menu-{theme}" alt="A commit history with the branch scope dropdown and first-parent toggle in the header, and an open commit context menu showing actions and a ref submenu" />
 
-The app fills the menus and keeps the view; the log shows it and reports changes:
+Your app supplies menu actions and decides which commits to load when the user changes the view.
 
 ```java snippet="git-log-menus"
 ```
 
-- `commitMenu` fills the menu of one commit, `rangeMenu` the menu of a selected range with its newer and older end, and `refMenu` the menu of a ref pill. A right press on a row outside the selection selects it first; Shift+F10 and the Menu key open the cursor's menu. With `refMenu` set, a commit's menu also lists each of its refs as a submenu.
-- `scope` adds the branch scope (`Scope.ALL`, `Scope.CURRENT` or `Scope.branch(name)` of a local branch in `refs`) and `firstParent` a first-parent toggle, each only with its callback. The app applies the change and reloads the history from git.
+- Use `commitMenu` for one commit and `rangeMenu` for a selection. The range callback receives the newer commit first. When a menu is configured, right-clicking a row outside the selection selects it first. Shift+F10 and the Menu key target the cursor.
+- Use `refMenu` for a right-click on a ref pill. Each nonempty ref menu also appears as a submenu of its commit. If `HEAD` points to a local branch listed on the same commit, both share that branch's menu.
+- Supply `scope` with a callback to show the branch selector. Choose `Scope.ALL`, `Scope.CURRENT`, or `Scope.branch(name)` for a local branch in `refs`. Supply `firstParent` with a callback to show the first-parent toggle.
 
 ## Filter and go to a ref
 
 <Shot src="examples/docs/git-log/filtered-{theme}" alt="A commit history filtered by export with three matching commits highlighted, non-matching commits dimmed, and a 3 of 18 match count in the header" />
 
-The filter field in the header matches commit subjects and authors by case-insensitive substring and commit hashes by prefix (full or short). When the header is too narrow for the filter field alongside the actions, it moves into a second header row, and the columns scroll horizontally together below their minimum width. Non-matching commits are dimmed while the branch graph stays whole, matched text is highlighted in the row, and a match count such as `3 of 18` (or `No matches`) appears beside the field. Read or change the filter programmatically with `state.filter()` and `state.filter(String)`. The first jump for a filter of four or more hex digits goes to the commit whose hash starts with it. These keys work while the focus is within the log:
+The filter ignores leading and trailing whitespace. It matches part of a subject or author name, or the start of a commit hash, ignoring case. When the header is too narrow for the filter field alongside the actions, it moves into a second header row, and the columns scroll horizontally together below their minimum width. Non-matching commits are dimmed while the branch graph stays whole, matched text is highlighted in the row, and a match count such as `3 of 18` (or `No matches`) appears beside the field. Read or change the filter programmatically with `state.filter()` and `state.filter(String)`. If you enter four or more hexadecimal digits, the first jump prefers the first matching hash over text matches. The following shortcuts work while the log has focus.
 
 | Key | Action |
 | --- | --- |
@@ -86,7 +87,7 @@ For long histories, load older commits page by page and append each page to the 
 ```java snippet="git-log-paging"
 ```
 
-- `onMore(Runnable)` is called once when the list scrolls near its last loaded row, and not again until `commits` grows. Pass `null` (the default) once all commits are loaded to hide the loading row and stop asking.
+- `onMore(Runnable)` requests the next page when the list builds the last loaded row, which can happen just before it scrolls into view. An empty or short first page can trigger a request immediately. The list asks once per page as you append commits. Pass `null` (the default) when loading is complete.
 - `total(int)` shows `"n of total"` (`DiagramTexts.commitsOf`) in the header badge while fewer than `total` commits are loaded, and falls back to `"n commits"` when negative (the default) or once all commits have arrived.
 - While `onMore` is set, a muted non-selectable loading row (`DiagramTexts.loadingCommits`, key `loading`) sits after the last loaded commit; keyboard navigation stops at the last commit row.
 
@@ -101,13 +102,13 @@ The app supplies the commit's body, changed files (`Change`), and chosen file on
 ```java snippet="git-log-details"
 ```
 
-Pressing a parent hash chip selects that parent in the log. Optional `El... actions` sit at the right of the header for a single commit, or below the range summary properties when comparing a range (`state.hasRange()`), which shows the older (`From`) and newer (`To`) ends, the distinct authors, and any changes and diff supplied. The details card is keyed `#details` (with `#empty` inside when no commit is selected).
+Press a parent hash to select that commit in the log. Unloaded parents appear as inactive chips. Optional `El... actions` sit at the right of the header for a single commit, or below the range summary properties when comparing a range (`state.hasRange()`), which shows the older (`From`) and newer (`To`) ends, the distinct authors, and any changes and diff supplied. The details card is keyed `#details` (with `#empty` inside when no commit is selected).
 
 <Shot src="examples/docs/git-log-range-details/view-{theme}" alt="CommitDetails in range compare mode showing 4 commits, From and To hash chips, three author avatars, and changed files with diff bars" />
 
 ## In a tree dump
 
-The filter field is labeled by its placeholder (`Filter commits`), the virtual list is `role=grid` with key `rows`, the column header is `role=row` with `role=columnheader` cells, and each commit row is `role=row` with key `row-<index>`, a label naming its short hash, subject, author, relative date, and refs, `selected` and `current` states, and its graph cell labeled with `CommitGraph.text(row)`. While `onMore` is set, the trailing loading row has key `loading` and `role=row`. The **Go to ref** popup is a [`CommandPalette`](/docs/components/command-palette) overlay whose field is labeled `Go to ref`. Texts come from `DiagramTexts.CURRENT`, with `GermanDiagramTexts` for German:
+The filter field uses its placeholder (`Filter commits`) as its label. Look for `#rows` to find the list or its empty message. The list has `role=grid` when it shows commits or a loading row. The header has `role=row` with `role=columnheader` cells. Each commit has `role=row`, a `row-<index>` key, and a label with its short hash, subject, author, relative date, and refs. Check `selected` for the selection and `current` for the cursor. The graph cell uses `CommitGraph.text(row)` as its label. While `onMore` is set, the trailing loading row has key `loading` and `role=row`. The **Go to ref** popup is a [`CommandPalette`](/docs/components/command-palette) overlay whose field is labeled `Go to ref`. Texts come from `DiagramTexts.CURRENT`, with `GermanDiagramTexts` for German:
 
 ```text file="examples/src/test/resources/golden/docs/git-log/view.tree.txt" start="el #row-3 role=row" count="6"
 ```
