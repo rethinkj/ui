@@ -705,70 +705,75 @@ final class Routing {
     return new Path(fromSide, toSide, xs, ys);
   }
 
-  /**
-   * How far each edge's ends move along their nodes' sides, from and to: where edges with
-   * different markers meet at one port, each kind of marker gets a place of its own, a marker's
-   * height apart around the port and in the order of where their other ends lie, so that each
-   * shows its own; edges with the same marker still join.
-   */
-  private static double[][] fanned(Map<String, Node> byKey, List<Edge> edges, EdgeStyle style) {
-    double[][] fanned = new double[edges.size()][2];
-    Map<List<Object>, List<int[]>> ports = new LinkedHashMap<>(); // per port: edge, end
-    for (int i = 0; i < edges.size(); i++) {
-      Edge edge = edges.get(i);
-      if (!byKey.containsKey(edge.from().node()) || !byKey.containsKey(edge.to().node())) {
-        continue; // not drawn
-      }
-      ports
-          .computeIfAbsent(List.of(edge.from().node(), edge.from().y()), k -> new ArrayList<>())
-          .add(new int[] {i, 0});
-      ports
-          .computeIfAbsent(List.of(edge.to().node(), edge.to().y()), k -> new ArrayList<>())
-          .add(new int[] {i, 1});
+  /** A marker at one end of an edge, ordered by the height of the opposite end. */
+  private record PortEnd(int edge, int slot, Marker marker, double oppositeY) {}
+
+  private static final class MarkerHeight {
+    private double sum;
+    private int count;
+
+    void add(double y) {
+      sum += y;
+      count++;
     }
-    for (Map.Entry<List<Object>, List<int[]>> port : ports.entrySet()) {
-      List<int[]> ends = port.getValue();
-      Map<Marker, double[]> others = new EnumMap<>(Marker.class); // sum and count of their y
-      for (int[] end : ends) {
-        Edge edge = edges.get(end[0]);
-        Port other = end[1] == 0 ? edge.to() : edge.from();
-        Node node = byKey.get(other.node());
-        double[] where = others.computeIfAbsent(marker(edge, end[1]), k -> new double[2]);
-        where[0] += node == null ? 0 : node.y() + other.y();
-        where[1]++;
-      }
-      if (others.size() < 2) {
-        continue;
-      }
-      List<Marker> order = new ArrayList<>(others.keySet()); // in their order, then by place
-      order.sort(Comparator.comparingDouble(m -> others.get(m)[0] / others.get(m)[1]));
-      // A marker's height apart around the port, moved along the side where they would leave the
-      // node or reach its corner, and closer only where the side is too short for that.
-      int count = order.size();
-      double apart = style.marker();
-      double center = 0; // from the port
-      Node node = byKey.get(port.getKey().get(0));
-      if (node != null) {
-        double y = (Float) port.getKey().get(1);
-        double top = Math.min(style.marker() / 4, node.height() / 2);
-        double bottom = Math.max(node.height() - style.marker() / 4, top);
-        double span = (count - 1) * apart;
-        if (span > bottom - top) {
-          apart = (bottom - top) / (count - 1);
-          span = bottom - top;
-        }
-        center = Math.clamp(y, top + span / 2, bottom - span / 2) - y;
-      }
-      for (int[] end : ends) {
-        int place = order.indexOf(marker(edges.get(end[0]), end[1]));
-        fanned[end[0]][end[1]] = center + (place - (count - 1) / 2.0) * apart;
-      }
+
+    double mean() {
+      return sum / count;
     }
-    return fanned;
   }
 
-  private static Marker marker(Edge edge, int end) {
-    return end == 0 ? edge.fromMarker() : edge.toMarker();
+  /** Offsets along each node side. Ends sharing a port and a marker stay together. */
+  private static double[][] fanned(Map<String, Node> byKey, List<Edge> edges, EdgeStyle style) {
+    double[][] offsets = new double[edges.size()][2];
+    Map<Port, List<PortEnd>> ports = new LinkedHashMap<>();
+    for (int i = 0; i < edges.size(); i++) {
+      Edge edge = edges.get(i);
+      Port from = edge.from();
+      Port to = edge.to();
+      Node start = byKey.get(from.node());
+      Node end = byKey.get(to.node());
+      if (start == null || end == null) continue;
+      ports
+          .computeIfAbsent(from, ignored -> new ArrayList<>())
+          .add(new PortEnd(i, 0, edge.fromMarker(), end.y() + to.y()));
+      ports
+          .computeIfAbsent(to, ignored -> new ArrayList<>())
+          .add(new PortEnd(i, 1, edge.toMarker(), start.y() + from.y()));
+    }
+    for (Map.Entry<Port, List<PortEnd>> entry : ports.entrySet()) {
+      if (entry.getValue().size() > 1) {
+        Port port = entry.getKey();
+        fan(entry.getValue(), port.y(), byKey.get(port.node()).height(), style.marker(), offsets);
+      }
+    }
+    return offsets;
+  }
+
+  private static void fan(
+      List<PortEnd> ends, double y, float height, float marker, double[][] offsets) {
+    Map<Marker, MarkerHeight> heights = new EnumMap<>(Marker.class);
+    for (PortEnd end : ends) {
+      heights.computeIfAbsent(end.marker(), ignored -> new MarkerHeight()).add(end.oppositeY());
+    }
+    if (heights.size() < 2) return;
+    List<Marker> order = new ArrayList<>(heights.keySet());
+    order.sort(Comparator.comparingDouble(kind -> heights.get(kind).mean()));
+
+    // Keep a quarter of a marker free at each corner and shrink the spacing on short nodes.
+    int gaps = order.size() - 1;
+    double top = Math.min(marker / 4, height / 2);
+    double bottom = Math.max(height - marker / 4, top);
+    double apart = marker;
+    double span = gaps * apart;
+    if (span > bottom - top) {
+      apart = (bottom - top) / gaps;
+      span = bottom - top;
+    }
+    double center = Math.clamp(y, top + span / 2, bottom - span / 2) - y;
+    for (PortEnd end : ends) {
+      int place = order.indexOf(end.marker());
+      offsets[end.edge()][end.slot()] = center + (place - gaps / 2.0) * apart;
+    }
   }
 
   /**
