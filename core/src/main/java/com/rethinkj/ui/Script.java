@@ -1,5 +1,6 @@
 package com.rethinkj.ui;
 
+import com.rethinkj.ui.ScriptTargets.Point;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.window.Windows;
 import java.io.IOException;
@@ -10,19 +11,15 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -104,29 +101,6 @@ public final class Script {
   private static final String USAGE =
       "Run a script with --script <file> --out <folder>: it runs the steps in the file and writes"
           + " the snaps into the folder.";
-  private static final String TARGET =
-      "a position x,y in logical pixels such as 90,60, or a selector of #key, role=<role>,"
-          + " label=\"<text>\", text=\"<string>\" and states as a .tree.txt writes them (selected,"
-          + " checked=false, expanded, level=2, value=\"<text>\") such as role=switch"
-          + " label=\"Lights\", narrowed to elements inside another with `in <selector>` such as"
-          + " `#cell-1-1 in #right`, and after a selector `at` with an edge or two for a point near"
-          + " them instead of the center, such as `at top+2` or `at right-4,bottom-2`";
-  /** How to write a selector narrowed to the elements inside another. */
-  private static final String IN =
-      "Write `<selector> in <selector>` to limit a selector to elements inside another, for"
-          + " example `#cell-1-1 in #right` or `#cell-1-1 in #right in role=dialog`, with a"
-          + " selector on both sides of `in`.";
-  /** How to write the point that {@code at} names. */
-  private static final String AT =
-      "Write `at` and an edge after a selector, with a distance in logical pixels: `at top+2` is 2"
-          + " pixels below the top of the element's rectangle in a .tree.txt, `at bottom-2` 2"
-          + " above its bottom, and `at right-4,bottom-2` near its bottom right corner. With only"
-          + " top or bottom, the point is centered between left and right, and the other way"
-          + " round.";
-  /** A state of a selector, as {@link El#dump} writes it, but the value; =true may be added. */
-  private static final Pattern STATE = Pattern.compile(
-      "disabled|readonly|password|revealed|invalid|busy|selected|current|grabbed|modified|checked(=true|=false|=mixed)?|expanded(=true|=false)?"
-          + "|level=[1-9]\\d{0,9}|pos=[1-9]\\d{0,9}/[1-9]\\d{0,9}|sort=(ascending|descending)");
   /** How many seconds {@code await} waits for the app's work unless it says otherwise. */
   private static final double AWAIT = 10;
 
@@ -134,11 +108,6 @@ public final class Script {
   private static final Pattern INDEX = Pattern.compile("\\d{1,10}");
   private static final Pattern CLICKS = Pattern.compile("[1-9]\\d{0,2}");
   private static final Pattern SIGNED = Pattern.compile("-?\\d+(\\.\\d+)?");
-  private static final Pattern POSITION =
-      Pattern.compile("(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)");
-  /** An edge after {@code at}: across or along, and the distance from it. */
-  private static final Pattern EDGE =
-      Pattern.compile("(?:(left|right)|top|bottom)([+-]\\d+(?:\\.\\d+)?)");
 
   private Script() {}
 
@@ -301,17 +270,13 @@ public final class Script {
 
     private void resize(Win win) {
       List<String> size = new ArrayList<>(args);
-      int[] at = null;
+      Point at = null;
       int where = size.indexOf("at");
       if (where >= 2) {
-        Matcher position = where + 1 < size.size() ? POSITION.matcher(size.get(where + 1)) : null;
-        if (position == null || !position.matches()) {
+        at = where + 1 < size.size() ? Point.parse(size.get(where + 1)) : null;
+        if (at == null) {
           throw line.usage(verb);
         }
-        at = new int[] {
-          Math.round(Float.parseFloat(position.group(1))),
-          Math.round(Float.parseFloat(position.group(2)))
-        };
         size.subList(where, where + 2).clear();
       }
       boolean scaled = size.size() == 4 && size.get(2).equals("scale");
@@ -323,7 +288,7 @@ public final class Script {
           (float) line.number(size.get(1), true, verb),
           scaled ? (float) line.number(size.get(3), true, verb) : 1);
       if (at != null) {
-        win.moveTo(at[0], at[1]);
+        win.moveTo(Math.round(at.x()), Math.round(at.y()));
       }
     }
 
@@ -359,22 +324,22 @@ public final class Script {
       Aim aim = desk.aim(line, target, "there is nothing to press");
       // The window a press began in has the pointer until its release, as SDL captures it.
       Win to = verb.equals("press") || desk.held == null ? aim.win : desk.held;
-      float[] at = aim.in(to);
+      Point at = aim.in(to);
       desk.pointerTo(to);
       if (!verb.equals("up")) {
         desk.held = verb.equals("down") ? to : null;
         if (right) {
-          to.app.secondaryDown(at[0], at[1]);
+          to.app.secondaryDown(at.x(), at.y());
         } else {
-          to.app.pointerDown(at[0], at[1], clicks, modifiers);
+          to.app.pointerDown(at.x(), at.y(), clicks, modifiers);
         }
       }
       if (!verb.equals("down")) {
         desk.held = null;
         if (right) {
-          to.app.secondaryUp(at[0], at[1]);
+          to.app.secondaryUp(at.x(), at.y());
         } else {
-          to.app.pointerUp(at[0], at[1]);
+          to.app.pointerUp(at.x(), at.y());
         }
       }
     }
@@ -387,11 +352,10 @@ public final class Script {
       }
       Aim aim = desk.aim(line, target, "there is nothing to move over");
       Win to = desk.held == null ? aim.win : desk.held;
-      float[] at = aim.in(to);
+      Point at = aim.in(to);
       desk.pointerTo(to);
-      desk.pointerX = aim.sx();
-      desk.pointerY = aim.sy();
-      to.app.pointerMove(at[0], at[1], modifiers);
+      desk.lastMove = aim.screen;
+      to.app.pointerMove(at.x(), at.y(), modifiers);
     }
 
     private void wheel(Desk desk) {
@@ -403,10 +367,10 @@ public final class Script {
         throw line.usage(verb);
       }
       Aim aim = desk.aim(line, rest.subList(0, rest.size() - 2), "there is nothing to scroll");
-      float[] at = aim.in(aim.win);
+      Point at = aim.point;
       aim.win.app.wheel(
-          at[0],
-          at[1],
+          at.x(),
+          at.y(),
           Float.parseFloat(rest.get(rest.size() - 2)),
           Float.parseFloat(rest.getLast()),
           modifiers);
@@ -420,8 +384,8 @@ public final class Script {
       }
       needsFrame(line, app, "there is nothing to scroll");
       List<String> target = args.subList(0, args.size() - 2);
-      float[] at = line.point(target, app.tree());
-      El list = app.listAt(at[0], at[1]);
+      Point at = ScriptTargets.resolve(line, target, app.tree());
+      El list = app.listAt(at.x(), at.y());
       if (list == null) {
         throw line.fail(
             "There is no list of rows at " + String.join(" ", target) + ". `scroll` scrolls"
@@ -503,16 +467,9 @@ public final class Script {
         throw line.usage(verb);
       }
       needsFrame(line, app, "there is nothing to focus");
-      float[] at = line.point(args, app.tree());
-      if (app.focusAt(at[0], at[1]) == null) {
-        List<Found> all = new ArrayList<>();
-        walk(app.tree(), false, all, new ArrayList<>());
-        StringBuilder rows = new StringBuilder();
-        for (Found found : all) {
-          if (found.el.isFocusable()) {
-            TreeDumper.describe(rows.append("    "), found.el, found.left, found.top);
-          }
-        }
+      Point at = ScriptTargets.resolve(line, args, app.tree());
+      if (app.focusAt(at.x(), at.y()) == null) {
+        String rows = ScriptTargets.focusable(app.tree());
         throw line.fail("Neither the element at " + String.join(" ", args) + " nor one around it is"
             + " focusable, so the focus cannot go there. "
             + (rows.isEmpty()
@@ -605,14 +562,14 @@ public final class Script {
         throw line.usage(verb);
       }
       Aim aim = desk.aim(line, target, "there is nothing to drop on");
-      float[] at = aim.in(aim.win);
+      Point at = aim.point;
       if (desk.dropping != null && desk.dropping != aim.win && desk.dropping.open) {
         desk.dropping.app.fileDragLeave();
       }
-      aim.win.app.fileDragOver(at[0], at[1]);
+      aim.win.app.fileDragOver(at.x(), at.y());
       desk.dropping = over ? aim.win : null;
       if (!over) {
-        aim.win.app.fileDrop(at[0], at[1], files, text);
+        aim.win.app.fileDrop(at.x(), at.y(), files, text);
       }
     }
 
@@ -873,24 +830,15 @@ public final class Script {
         + " Javadoc of com.rethinkj.ui.Key lists them all.";
   }
 
-  /**
-   * An element of the last frame with the window position of its border box, and the center of
-   * the part of it that its clips leave.
-   */
-  private record Found(El el, float left, float top, float x, float y) {}
-
   /** A target's point in logical pixels of the window it was found in, and on the screen. */
-  private record Aim(Win win, float x, float y, float sx, float sy) {
-    Aim(Win win, float x, float y) {
-      this(win, x, y, win.x + x * win.scale, win.y + y * win.scale);
+  private record Aim(Win win, Point point, Point screen) {
+    Aim(Win win, Point point) {
+      this(win, point, win.toScreen(point.x(), point.y()));
     }
 
     /** The point in logical pixels of {@code to}, through the screen if it is another window. */
-    float[] in(Win to) {
-      if (to == win) {
-        return new float[] {x, y};
-      }
-      return new float[] {(sx - to.x) / to.scale, (sy - to.y) / to.scale};
+    Point in(Win to) {
+      return to == win ? point : to.fromScreen(screen);
     }
   }
 
@@ -953,8 +901,17 @@ public final class Script {
       sized = true;
       app.resize(width, height, scale);
       if (scale != from && desk.pointer == this) { // the pointer stays on its pixel of the screen
-        app.pointerAt((desk.pointerX - x) / scale, (desk.pointerY - y) / scale);
+        Point at = fromScreen(desk.lastMove);
+        app.pointerAt(at.x(), at.y());
       }
+    }
+
+    Point fromScreen(Point screen) {
+      return new Point((screen.x() - x) / scale, (screen.y() - y) / scale);
+    }
+
+    Point toScreen(float localX, float localY) {
+      return new Point(x + localX * scale, y + localY * scale);
     }
 
     /** A request to close, as from the close button. */
@@ -1102,8 +1059,7 @@ public final class Script {
     Win chosen;
     Win held; // the window a press began in, until its release
     Win pointer; // the window the pointer was last moved in
-    float pointerX; // where on the screen it was moved to, in physical pixels
-    float pointerY;
+    Point lastMove = new Point(0, 0); // physical screen pixels
     Win dropping; // the window another application's drag is over, from `drop over`
     final ArrayDeque<Answer> answers = new ArrayDeque<>(); // of the steps `dialog`, in order
     final List<String> unanswered = new ArrayList<>(); // dialogs that found no answer
@@ -1417,18 +1373,17 @@ public final class Script {
      */
     Aim aim(Line line, List<String> target, String consequence) {
       if (target.size() == 2 && target.getFirst().equals("screen")) {
-        Matcher position = POSITION.matcher(target.getLast());
-        if (!position.matches()) {
+        Point screen = Point.parse(target.getLast());
+        if (screen == null) {
           throw line.fail("Write `screen <x>,<y>`, a point of the screen in physical pixels.");
         }
-        float sx = Float.parseFloat(position.group(1));
-        float sy = Float.parseFloat(position.group(2));
-        Win at = held != null ? held : under(sx, sy, false);
+        Aim at =
+            held != null ? new Aim(held, held.fromScreen(screen), screen) : under(screen, false);
         if (at == null) {
           throw line.fail(
               "No window lies at " + target.getLast() + " on the screen, so " + consequence + ".");
         }
-        return new Aim(at, (sx - at.x) / at.scale, (sy - at.y) / at.scale, sx, sy);
+        return at;
       }
       Win in = current();
       List<String> rest = target;
@@ -1447,8 +1402,7 @@ public final class Script {
         throw line.fail(
             "No frame has run yet, so " + consequence + ". Add `frame` before this line.");
       }
-      float[] at = line.point(rest, in.app.tree());
-      return new Aim(in, at[0], at[1]);
+      return new Aim(in, ScriptTargets.resolve(line, rest, in.app.tree()));
     }
 
     /** The pointer moves into {@code to}: the window it was in before sees it leave. */
@@ -1459,19 +1413,15 @@ public final class Script {
       pointer = to;
     }
 
-    /** The topmost visible open window whose content holds a point of the screen, or null. */
-    Win under(float sx, float sy, boolean drops) {
-      for (Win w : front) {
-        float x = (sx - w.x) / w.scale;
-        float y = (sy - w.y) / w.scale;
-        if (w.open
-            && !w.hidden
-            && (!drops || w.dropTarget)
-            && x >= 0
-            && y >= 0
-            && x < w.width
-            && y < w.height) {
-          return w;
+    /** The target in the topmost visible window that holds a screen point, or null. */
+    Aim under(Point screen, boolean drops) {
+      for (Win win : front) {
+        if (!win.open || win.hidden || drops && !win.dropTarget) {
+          continue;
+        }
+        Point at = win.fromScreen(screen);
+        if (at.x() >= 0 && at.y() >= 0 && at.x() < win.width && at.y() < win.height) {
+          return new Aim(win, at, screen);
         }
       }
       return null;
@@ -1586,12 +1536,12 @@ public final class Script {
       if (from == null) {
         return null;
       }
-      float sx = from.x + x * from.scale;
-      float sy = from.y + y * from.scale;
-      Win at = under(sx, sy, true);
+      Point screen = from.toScreen(x, y);
+      Aim at = under(screen, true);
       return at == null
-          ? new Place(sx, sy, null, Float.NaN, Float.NaN, under(sx, sy, false) == null)
-          : new Place(sx, sy, at, (sx - at.x) / at.scale, (sy - at.y) / at.scale, false);
+          ? new Place(
+              screen.x(), screen.y(), null, Float.NaN, Float.NaN, under(screen, false) == null)
+          : new Place(screen.x(), screen.y(), at.win, at.point.x(), at.point.y(), false);
     }
   }
 
@@ -1613,7 +1563,7 @@ public final class Script {
   }
 
   /** One line of a script, without the space around it. */
-  private record Line(int number, String text) {
+  record Line(int number, String text) {
 
     Failure fail(String message) {
       return fail(message, null);
@@ -1661,19 +1611,23 @@ public final class Script {
                   + " row and any of shift, control, alt and meta that are held, for example"
                   + " `" + step + " #name clicks 2` or `" + step + " #name shift`, or `"
                   + step + " <target> right` for the secondary button, without them. A"
-                  + " target is " + TARGET + ".";
+                  + " target is " + ScriptTargets.TARGET + ".";
             case "up" ->
               "`up <target>`, or `up <target> right` for the secondary button. A target is "
-                  + TARGET + ".";
+                  + ScriptTargets.TARGET + ".";
             case "wheel" ->
               "`wheel <target> <deltaX> <deltaY>`, with distances in logical pixels that are"
                   + " positive to scroll down or right, and any of shift, control, alt and meta"
                   + " that are held, for example `wheel #list 0 40` or `wheel #canvas 0 -48"
-                  + " control`. A target is " + TARGET + ".";
+                  + " control`. A target is " + ScriptTargets.TARGET + ".";
+            case "focus" ->
+              "`focus <target>` for the active window. To focus an element in another window,"
+                  + " switch windows first with `window <name>`. A target is "
+                  + ScriptTargets.TARGET + ".";
             case "scroll" ->
               "`scroll <target> row <index>`, which scrolls the list of rows at the target so"
                   + " that the row with that index, counted from 0, is at its top, for"
-                  + " example `scroll #list row 5000`. A target is " + TARGET + ".";
+                  + " example `scroll #list row 5000`. A target is " + ScriptTargets.TARGET + ".";
             case "dialog" ->
               "`dialog \"<path>\"` with one or more quoted paths, and `filter <n>` after"
                   + " them for the filter chosen, counted from 0, to answer the next file"
@@ -1692,12 +1646,12 @@ public final class Script {
               "`drop <target> \"<path>\"` with one or more quoted paths, the files another"
                   + " application drops there; `drop <target> text \"<text>\"` for text;"
                   + " `drop over <target>` for such a drag over the target, not yet released;"
-                  + " `drop leave` for one that leaves. A target is " + TARGET + ".";
+                  + " `drop leave` for one that leaves. A target is " + ScriptTargets.TARGET + ".";
             case "snap" ->
               "`snap <name>`, for example `snap after-press`, to write after-press.png and"
                   + " after-press.tree.txt into the output folder.";
             default ->
-              "`" + step + " <target>`. A target is " + TARGET + ", or in another"
+              "`" + step + " <target>`. A target is " + ScriptTargets.TARGET + ", or in another"
                   + " window `in <window> <target>`, or a point of the screen `screen <x>,<y>`.";
           });
     }
@@ -1744,393 +1698,6 @@ public final class Script {
       }
       return Double.parseDouble(word);
     }
-
-    /**
-     * The point a target stands for, in logical pixels: a position, an element's center, or a
-     * point near its edges that {@code at} names.
-     */
-    float[] point(List<String> target, El root) {
-      int at = target.indexOf("at");
-      String edges = at < 0 ? null : at == target.size() - 2 ? target.getLast() : "";
-      target = at < 0 ? target : target.subList(0, at);
-      String text = String.join(" ", target);
-      Matcher position = POSITION.matcher(text);
-      if (edges != null && (edges.isEmpty() || target.isEmpty() || position.matches())) {
-        throw fail(AT);
-      }
-      if (position.matches()) {
-        float x = Float.parseFloat(position.group(1));
-        return new float[] {x, Float.parseFloat(position.group(2))};
-      }
-      int in = target.indexOf("in");
-      List<Predicate<El>> tests = new ArrayList<>();
-      List<Predicate<El>> stateTests = new ArrayList<>();
-      List<String> others = new ArrayList<>(); // the words that are not states
-      List<Found> all = new ArrayList<>();
-      List<Found> clipped = new ArrayList<>();
-      walk(root, false, all, clipped);
-      if (in == 0) {
-        throw fail(IN);
-      }
-      if (in > 0) {
-        Set<El> inside = inside(target.subList(in + 1, target.size()), root, all);
-        tests.add(inside::contains);
-        parse(target.subList(0, in), tests, stateTests, others);
-        others.addAll(target.subList(in, target.size())); // the scope is no state either
-      } else {
-        parse(target, tests, stateTests, others);
-      }
-      List<Predicate<El>> rest = List.copyOf(tests);
-      tests.addAll(stateTests);
-      Predicate<Found> matching = found -> tests.stream().allMatch(t -> t.test(found.el));
-      List<Found> matches = all.stream().filter(matching).toList();
-      if (matches.size() == 1) {
-        Found found = matches.getFirst();
-        return edges == null ? new float[] {found.x, found.y} : near(found, edges, text, root);
-      }
-      if (matches.isEmpty() && clipped.stream().anyMatch(matching)) {
-        throw fail(
-            "What matches " + text + " is clipped away in the last frame, for example scrolled"
-                + " out of its scroll area, so it cannot be pressed or scrolled. Bring it into view"
-                + " first, for example with `wheel <target> <deltaX> <deltaY>` over its scroll"
-                + " area." + lists(all));
-      }
-      if (matches.isEmpty()) {
-        Map<El, String> unseen = new HashMap<>();
-        unseen(root, null, unseen);
-        for (El overlay : root.shownOverlays()) {
-          unseen(overlay, null, unseen);
-        }
-        List<String> why = unseen.entrySet().stream()
-            .filter(e -> tests.stream().allMatch(t -> t.test(e.getKey())))
-            .map(Map.Entry::getValue)
-            .distinct()
-            .sorted()
-            .toList();
-        if (!why.isEmpty()) {
-          throw fail("What matches " + text + " is " + String.join(", or ", why)
-              + " in the last frame, so it takes no input."
-              + (why.stream().anyMatch(w -> w.startsWith("fading"))
-                  ? " An element with motion that appears fades in from opacity 0, and one that"
-                      + " leaves fades out; the clock moves only with `advance`, so run"
-                      + " `advance 1` and `frame` first."
-                  : why.stream().anyMatch(w -> w.startsWith("at opacity"))
-                      ? " The view gives it that opacity."
-                      : "")
-              + (why.contains("inert")
-                  ? " The view makes it inert (El.inert), as a tooltip is."
-                  : ""));
-        }
-      }
-      if (matches.isEmpty()) {
-        List<Found> covered = new ArrayList<>();
-        walk(root, true, covered, new ArrayList<>());
-        if (covered.stream().anyMatch(matching)) {
-          throw fail("What matches " + text + " lies below a modal overlay in the last frame, such"
-              + " as a dialog, which takes the presses there while it is open. Select an element"
-              + " of the overlay, or close it first; the .tree.txt of a snap marks it `modal`.");
-        }
-      }
-      if (matches.isEmpty() && !stateTests.isEmpty() && !others.isEmpty()) {
-        // Without its states the selector matches: those elements show which states they have.
-        List<Found> near = all.stream()
-            .filter(found -> rest.stream().allMatch(t -> t.test(found.el)))
-            .toList();
-        if (!near.isEmpty()) {
-          StringBuilder lines = new StringBuilder();
-          for (Found found : near.subList(0, Math.min(near.size(), 20))) {
-            TreeDumper.describe(lines.append("    "), found.el, found.left, found.top);
-          }
-          throw fail(near.size() + " elements of the last frame match " + String.join(" ", others)
-              + ", but none has the states of " + text + ":\n" + lines
-              + (near.size() > 20 ? "    and " + (near.size() - 20) + " more\n" : "")
-              + "  Their lines show the states they have after the rectangle." + lists(all));
-        }
-      }
-      if (matches.isEmpty()) {
-        Set<String> keys = new TreeSet<>();
-        Set<String> roles = new TreeSet<>();
-        Set<String> labels = new TreeSet<>();
-        Set<String> texts = new TreeSet<>();
-        Set<String> states = new TreeSet<>();
-        for (Found found : all) {
-          if (found.el.key() != null) {
-            keys.add("#" + found.el.key());
-          }
-          if (found.el.role() != null) {
-            roles.add("role=" + found.el.role());
-          }
-          if (found.el.label() != null) {
-            labels.add("label=" + TreeDumper.quote(found.el.label()));
-          }
-          if (found.el.text() != null) {
-            texts.add("text=" + TreeDumper.quoteText(found.el.text().string()));
-          }
-          for (String state : states(found.el).strip().split(" ")) {
-            if (!state.isEmpty() && !state.startsWith("pos=")) { // a position per row says little
-              states.add(state);
-            }
-          }
-        }
-        throw fail("No element of the last frame matches " + text + ". It has\n"
-            + "    keys:   " + listing(keys) + "\n"
-            + "    roles:  " + listing(roles) + "\n"
-            + "    labels: " + listing(labels) + "\n"
-            + (texts.isEmpty() ? "" : "    texts:  " + listing(texts) + "\n")
-            + (states.isEmpty() ? "" : "    states: " + listing(states) + "\n")
-            + "  Select with these, or press a position x,y. The .tree.txt of a snap shows"
-            + " every element with its rectangle." + lists(all));
-      }
-      StringBuilder rows = new StringBuilder();
-      for (Found found : matches) {
-        TreeDumper.describe(rows.append("    "), found.el, found.left, found.top);
-      }
-      throw fail(matches.size() + " elements match " + text + ":\n" + rows
-          + "  Add #key, role=, label=, a state or `in <selector>` to the selector until it matches"
-          + " one, or press a position x,y inside one of these rectangles.");
-    }
-
-    /**
-     * The elements strictly inside those of the tree and its overlays that {@code scope} matches,
-     * which may be narrowed by an {@code in} of its own. Whether those take input is left to the
-     * target, so that its errors say why not.
-     */
-    Set<El> inside(List<String> scope, El root, List<Found> all) {
-      int in = scope.indexOf("in");
-      List<Predicate<El>> tests = new ArrayList<>();
-      if (in >= 0) {
-        tests.add(inside(scope.subList(in + 1, scope.size()), root, all)::contains);
-      }
-      List<String> words = in < 0 ? scope : scope.subList(0, in);
-      if (words.isEmpty()) {
-        throw fail(IN);
-      }
-      parse(words, tests, tests, new ArrayList<>());
-      Set<El> every = Collections.newSetFromMap(new IdentityHashMap<>());
-      descendants(root, every);
-      root.shownOverlays().forEach(overlay -> descendants(overlay, every));
-      Set<El> inside = Collections.newSetFromMap(new IdentityHashMap<>());
-      every.stream()
-          .filter(el -> tests.stream().allMatch(t -> t.test(el)))
-          .forEach(el -> el.children().forEach(child -> descendants(child, inside)));
-      if (inside.isEmpty()) {
-        throw fail("No element of the last frame matches " + String.join(" ", scope)
-            + ", or none has elements inside, so nothing lies in it. The .tree.txt of a snap"
-            + " shows every element with what lies inside it." + lists(all));
-      }
-      return inside;
-    }
-
-    /** Adds the tests of a selector's words: states to {@code stateTests}, the rest to {@code tests}. */
-    void parse(
-        List<String> words,
-        List<Predicate<El>> tests,
-        List<Predicate<El>> stateTests,
-        List<String> others) {
-      for (String word : words) {
-        if (STATE.matcher(word).matches()) {
-          String state = " " + word.replace("=true", "") + " ";
-          stateTests.add(el -> states(el).contains(state));
-          continue;
-        }
-        if (word.length() > 7 && word.startsWith("value=\"") && word.endsWith("\"")) {
-          String value = unescape(word.substring(7, word.length() - 1));
-          stateTests.add(el -> value.equals(el.value()));
-          continue;
-        }
-        others.add(word);
-        if (word.length() > 1 && word.startsWith("#")) {
-          String key = word.substring(1);
-          tests.add(el -> key.equals(el.key()));
-        } else if (word.length() > 5 && word.startsWith("role=")) {
-          String role = word.substring(5);
-          tests.add(el -> role.equals(el.role()));
-        } else if (word.length() > 7 && word.startsWith("label=\"") && word.endsWith("\"")) {
-          String label = unescape(word.substring(7, word.length() - 1));
-          tests.add(el -> label.equals(el.label()));
-        } else if (word.length() > 6 && word.startsWith("text=\"") && word.endsWith("\"")) {
-          String string = unescape(word.substring(6, word.length() - 1));
-          tests.add(el -> el.text() != null && string.equals(el.text().string()));
-        } else {
-          throw fail(word + " is not a target. A target is " + TARGET + ".");
-        }
-      }
-    }
-
-    /** The point that {@code at <edges>} names, from the edges of the element's rectangle. */
-    float[] near(Found found, String edges, String text, El root) {
-      float[] point = {found.x, found.y};
-      boolean[] named = new boolean[2];
-      for (String part : edges.split(",", -1)) {
-        Matcher edge = EDGE.matcher(part);
-        int axis = !edge.matches() ? -1 : edge.group(1) != null ? 0 : 1;
-        if (axis < 0 || named[axis]) {
-          throw fail(AT);
-        }
-        named[axis] = true;
-        boolean far = part.startsWith("right") || part.startsWith("bottom");
-        float size = axis == 0 ? found.el.width() : found.el.height();
-        point[axis] = (axis == 0 ? found.left : found.top)
-            + (far ? size : 0)
-            + Float.parseFloat(edge.group(2));
-      }
-      float x = point[0];
-      float y = point[1];
-      // With its edges, as the app's hit test counts them.
-      boolean inside = x >= found.left
-          && x <= found.left + found.el.width()
-          && y >= found.top
-          && y <= found.top + found.el.height();
-      if (inside && !App.hit(root, x, y).contains(found.el)) {
-        throw fail("That point of " + text + " does not show in the last frame: a clip hides it,"
-            + " for example of a scroll area it is scrolled out of, or something lies over it,"
-            + " such as a scrollbar. A press there would reach what shows instead. Name a point"
-            + " of the part that shows, or bring it into view first.");
-      }
-      return point;
-    }
-  }
-
-  /** Adds {@code el} and everything inside it to {@code into}. */
-  private static void descendants(El el, Set<El> into) {
-    into.add(el);
-    for (El child : el.children()) {
-      descendants(child, into);
-    }
-  }
-
-  /**
-   * As the next method, for a tree and then each overlay shown above it, free of other clips. With
-   * a modal overlay open, only for the topmost one and those above it, since a press reaches
-   * nothing below it; with {@code covered}, only for what lies below it instead.
-   */
-  private static void walk(El root, boolean covered, List<Found> all, List<Found> clipped) {
-    List<El> layers = new ArrayList<>(List.of(root));
-    layers.addAll(root.shownOverlays());
-    int modal = layers.size() - 1;
-    while (modal > 0
-        && !(layers.get(modal).isModal()
-            && !layers.get(modal).isExiting()
-            && !layers.get(modal).isInert())) {
-      modal--;
-    }
-    float far = Float.POSITIVE_INFINITY;
-    for (El layer : covered ? layers.subList(0, modal) : layers.subList(modal, layers.size())) {
-      walk(layer, 0, 0, -far, -far, far, far, all, clipped);
-    }
-  }
-
-  /**
-   * For an error about a selector: the elements that {@link #walk} leaves out because they or an
-   * ancestor are not shown, each with why, which {@code why} gives for those below such an
-   * ancestor.
-   */
-  private static void unseen(El el, String why, Map<El, String> into) {
-    if (!el.isPlaced()) {
-      return;
-    }
-    if (why == null && el.isExiting()) {
-      why = "fading out";
-    } else if (why == null && el.isInert()) {
-      why = "inert";
-    } else if (why == null && el.opacity() == 0) {
-      why = el.targetOpacity() > 0 ? "fading in, at opacity 0" : "at opacity 0";
-    }
-    if (why != null) {
-      into.put(el, why);
-    }
-    for (El child : el.children()) {
-      unseen(child, why, into);
-    }
-  }
-
-  /**
-   * Collects the elements that take input into {@code all}, and those that their ancestors clip
-   * away entirely into {@code clipped}; one that is not placed, invisible or leaving hides its
-   * children too. The clip is a rectangle in window coordinates.
-   */
-  private static void walk(
-      El el,
-      float parentX,
-      float parentY,
-      float clipLeft,
-      float clipTop,
-      float clipRight,
-      float clipBottom,
-      List<Found> all,
-      List<Found> clipped) {
-    if (!el.isPlaced() || el.opacity() == 0 || el.isExiting() || el.isInert()) {
-      return;
-    }
-    float left = parentX + el.x();
-    float top = parentY + el.y();
-    float right = left + el.width();
-    float bottom = top + el.height();
-    // shortcut: the visible part is taken as a rectangle, without the rounded corners of the clips,
-    // so an element that only shows in such a corner may be missed; follow the curves if it shows.
-    float visibleLeft = Math.max(left, clipLeft);
-    float visibleTop = Math.max(top, clipTop);
-    float visibleRight = Math.min(right, clipRight);
-    float visibleBottom = Math.min(bottom, clipBottom);
-    Found found = new Found(
-        el, left, top, (visibleLeft + visibleRight) / 2, (visibleTop + visibleBottom) / 2);
-    List<Text.Box> rows = el.rangeBoxes();
-    if (rows != null && !rows.isEmpty()) { // a range: the middle of its first row
-      Text.Box row = rows.getFirst();
-      found = new Found(
-          el, left, top, left + row.x() + row.width() / 2, top + row.y() + row.height() / 2);
-    }
-    boolean visible = left < clipRight && right > clipLeft && top < clipBottom && bottom > clipTop;
-    (visible ? all : clipped).add(found);
-    Style s = el.style();
-    if (s.overflowX != Style.Overflow.VISIBLE || s.overflowY != Style.Overflow.VISIBLE) {
-      boolean empty = !(visibleRight > visibleLeft && visibleBottom > visibleTop);
-      float far = Float.POSITIVE_INFINITY;
-      clipLeft = empty ? far : visibleLeft; // an empty clip leaves nothing below visible
-      clipTop = empty ? far : visibleTop;
-      clipRight = empty ? -far : visibleRight;
-      clipBottom = empty ? -far : visibleBottom;
-    }
-    for (El child : el.children()) {
-      walk(child, left, top, clipLeft, clipTop, clipRight, clipBottom, all, clipped);
-    }
-  }
-
-  /**
-   * For an error about a selector: the virtual lists of the last frame and how to bring one of
-   * their rows into existence, or nothing if there are none.
-   */
-  private static String lists(List<Found> all) {
-    StringBuilder rows = new StringBuilder();
-    String example = null;
-    for (Found found : all) {
-      if (found.el.isVirtualList()) {
-        TreeDumper.describe(rows.append("    "), found.el, found.left, found.top);
-        if (example == null) {
-          example = found.el.key() != null
-              ? "#" + found.el.key()
-              : Math.round(found.x) + "," + Math.round(found.y);
-        }
-      }
-    }
-    if (example == null) {
-      return "";
-    }
-    return "\n  A list of rows has only the rows near its visible part as elements, and a selector"
-        + " finds only those. The last frame has these lists, with the rows that exist and how many"
-        + " there are:\n" + rows + "  To reach another row, scroll its list first: `scroll "
-        + example + " row <index>` puts that row at the top of the list at the next `frame`.";
-  }
-
-  /** The states of {@link El#dump} but the value, with a space before each and after the last. */
-  private static String states(El el) {
-    StringBuilder out = new StringBuilder();
-    TreeDumper.states(out, el);
-    return out.append(' ').toString();
-  }
-
-  private static String listing(Set<String> words) {
-    return words.isEmpty() ? "none" : String.join(" ", words);
   }
 
   /** A character as {@link TreeDumper#quote} writes one of a private use area: <code>&#92;u{E0EB}</code>. */
@@ -2138,7 +1705,7 @@ public final class Script {
       Pattern.compile("u\\{(10\\p{XDigit}{4}|\\p{XDigit}{1,5})}");
 
   /** Undoes {@link TreeDumper#quote}. {@link Line#words} made sure a character follows each backslash. */
-  private static String unescape(String text) {
+  static String unescape(String text) {
     StringBuilder out = new StringBuilder();
     for (int i = 0; i < text.length(); i++) {
       char c = text.charAt(i);

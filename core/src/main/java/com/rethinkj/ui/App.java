@@ -1216,7 +1216,7 @@ public final class App<S> {
   private El modal() {
     if (root != null) {
       for (El overlay : root.shownOverlays().reversed()) {
-        if (overlay.isModal() && !overlay.isExiting() && !overlay.isInert()) {
+        if (overlay.blocksInputBelow()) {
           return overlay;
         }
       }
@@ -8477,7 +8477,7 @@ public final class App<S> {
     if (root != null) {
       for (El overlay : root.shownOverlays().reversed()) {
         List<El> hit = hitFrom(overlay, x, y);
-        if (!hit.isEmpty() || overlay.isModal() && !overlay.isExiting() && !overlay.isInert()) {
+        if (!hit.isEmpty() || overlay.blocksInputBelow()) {
           return hit;
         }
       }
@@ -8563,7 +8563,7 @@ public final class App<S> {
    * neither invisible nor leaving nor {@link El#inert}.
    */
   private static boolean contains(El el, float parentX, float parentY, float x, float y) {
-    if (!el.isPlaced() || el.opacity() == 0 || el.isExiting() || el.isInert()) {
+    if (!el.canHit()) {
       return false;
     }
     List<Text.Box> rows = el.rangeBoxes();

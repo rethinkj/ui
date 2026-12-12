@@ -1,0 +1,1 @@
+- The `focus` script command now explains how to select a different window with `window <name>` when a target is missing.
