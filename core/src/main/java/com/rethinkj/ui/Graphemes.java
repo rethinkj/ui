@@ -36,15 +36,34 @@ final class Graphemes {
     return chars.isBoundary(at - from) ? at : from + chars.preceding(at - from);
   }
 
+  /** The boundary at or after the offset. */
+  int snapUp(int index) {
+    int at = snap(index);
+    return at == index ? at : next(at);
+  }
+
   /** The preceding boundary, or the start. */
   int previous(int index) {
-    return index <= 0 ? 0 : snap(index - 1);
+    if (index <= 0) {
+      return 0;
+    }
+    if (index > from && chars != null && chars.current() == index - from) {
+      return from + chars.previous();
+    }
+    if (knownBreak(index - 1)) {
+      return index - 1;
+    }
+    around(index - 1);
+    return from + chars.preceding(index - from);
   }
 
   /** The following boundary, or the end. */
   int next(int index) {
     if (index >= text.length()) {
       return text.length();
+    }
+    if (index < to && chars != null && chars.current() == index - from) {
+      return from + chars.next();
     }
     if (knownBreak(index + 1)) {
       return index + 1;

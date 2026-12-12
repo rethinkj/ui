@@ -1,0 +1,1 @@
+- In `codeWords()` fields, double-clicking and moving or deleting by word now follow the same character boundaries as the caret. For example, a combining mark after a zero-width space stays with the following identifier.
