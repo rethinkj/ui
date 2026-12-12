@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.labeled;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -121,7 +122,7 @@ class PaginationTest {
     assertTrue(app.tree().dump().contains("label=\"2147483647\""), app.tree().dump());
     run("key Escape");
     El next = labeled(app, "Nächste Seite");
-    assertTrue(Workbench.x(app, next) + next.width() <= 172, app.tree().dump());
+    assertTrue(bounds(app, next).right() <= 172, app.tree().dump());
     run("press label=\"Vorherige Seite\"");
     assertEquals(Integer.MAX_VALUE - 1, page);
   }

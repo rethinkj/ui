@@ -1,9 +1,9 @@
 package com.rethinkj.ui.kit;
 
-import static com.rethinkj.ui.kit.Workbench.x;
-import static com.rethinkj.ui.kit.Workbench.y;
 import static com.rethinkj.ui.testing.Elements.find;
 import static com.rethinkj.ui.testing.Elements.labeled;
+import static com.rethinkj.ui.testing.Elements.x;
+import static com.rethinkj.ui.testing.Elements.y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.rethinkj.ui.App;

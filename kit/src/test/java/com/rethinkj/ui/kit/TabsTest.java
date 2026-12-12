@@ -3,9 +3,10 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.Tabs.tabs;
 import static com.rethinkj.ui.kit.TextField.textField;
-import static com.rethinkj.ui.kit.Workbench.x;
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.dumpLine;
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -492,7 +493,7 @@ class TabsTest implements NeedsText {
     run(app, "wheel #tablist 0 10000\nframe");
     double end = find(app, "tablist").scrollX();
     El last = find(app, "tab-7");
-    assertEquals(395, x(app, last) + last.width(), "the last tab at the end, inside the edge");
+    assertEquals(395, bounds(app, last).right(), "the last tab at the end, inside the edge");
 
     run(app, "key Tab\nkey ArrowLeft\nframe");
     assertEquals(end, find(app, "tablist").scrollX(), "the last tab chosen, already in view");
@@ -584,7 +585,7 @@ class TabsTest implements NeedsText {
     assertEquals("New tab", add.label());
     El first = find(app, "tab-0");
     assertEquals(
-        x(app, first) + first.width() + T.space().s(),
+        bounds(app, first).right() + T.space().s(),
         x(app, add),
         "right after the last tab while they fit");
 
@@ -603,8 +604,8 @@ class TabsTest implements NeedsText {
     El bar = find(app, "bar");
     El pinned = find(app, "add");
     assertEquals(
-        x(app, bar) + bar.width() - T.space().s(),
-        x(app, pinned) + pinned.width(),
+        bounds(app, bar).right() - T.space().s(),
+        bounds(app, pinned).right(),
         "pinned at the bar's end once tabs overflow");
 
     // Empty bar: + still shows, press and Control+T both add.
@@ -709,8 +710,7 @@ class TabsTest implements NeedsText {
     assertTrue(list.scrollX() > 0);
     assertTrue(x(app, chosen) >= x(app, list), "chosen tab's start is in view");
     assertTrue(
-        x(app, chosen) + chosen.width() <= x(app, list) + list.width(),
-        "chosen tab's end is in view");
+        bounds(app, chosen).right() <= bounds(app, list).right(), "chosen tab's end is in view");
 
     // Scroll the active tab off-screen to the right, then choose it again from the overflow menu.
     Script.run("size 400 240\nwheel #tablist 0 -10000\nframe", app, out);
@@ -735,7 +735,7 @@ class TabsTest implements NeedsText {
     chosen = find(app, "tab-20");
     assertTrue(list.scrollX() > 0, "active tab scrolled back into view");
     assertTrue(x(app, chosen) >= x(app, list));
-    assertTrue(x(app, chosen) + chosen.width() <= x(app, list) + list.width());
+    assertTrue(bounds(app, chosen).right() <= bounds(app, list).right());
 
     // Three tabs fit: no #overflow button.
     State few = new State(3);

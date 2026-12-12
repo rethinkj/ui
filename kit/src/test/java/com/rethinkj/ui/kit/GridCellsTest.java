@@ -2,6 +2,7 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.testing.Elements.dumpLine;
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -136,7 +137,7 @@ class GridCellsTest implements NeedsText {
     assertEquals(0, state.selection.column());
     run(app, "key Escape\nframe\nwheel #rows 100 200\nframe\nframe");
     assertTrue(find(app, "grid").scrollX() > 0);
-    assertEquals(0, x(app, "column-0"));
+    assertEquals(0, x(app, find(app, "column-0")));
     assertEquals(
         "Batch " + state.selection.firstRowInView() / 4, find(app, "group").label());
     state.layout.moveBefore(1, 0);
@@ -700,21 +701,21 @@ class GridCellsTest implements NeedsText {
   void rowNumbersAndFrozenColumnsStayAtTheLeftWhileTheRestScrollsSideways() throws IOException {
     Orders orders = Orders.cells(T);
     App<Orders> app = start(orders);
-    float number = x(app, "number-3");
-    float id = x(app, "cell-3-0");
-    float header = x(app, "column-0");
-    float email = x(app, "cell-3-2");
+    float number = x(app, find(app, "number-3"));
+    float id = x(app, find(app, "cell-3-0"));
+    float header = x(app, find(app, "column-0"));
+    float email = x(app, find(app, "cell-3-2"));
     run(app, "wheel #rows 300 0\nframe");
     assertEquals(300, find(app, "orders").scrollX());
-    assertEquals(number, x(app, "number-3"));
-    assertEquals(id, x(app, "cell-3-0"));
-    assertEquals(header, x(app, "column-0"));
-    assertEquals(email - 300, x(app, "cell-3-2"), "the rest scrolls");
+    assertEquals(number, x(app, find(app, "number-3")));
+    assertEquals(id, x(app, find(app, "cell-3-0")));
+    assertEquals(header, x(app, find(app, "column-0")));
+    assertEquals(email - 300, x(app, find(app, "cell-3-2")), "the rest scrolls");
     run(app, "press #cell-3-0\nframe"); // where the id shows, not the column scrolled under it
     assertEquals(List.of(3, 0), List.of(orders.selection.row(), orders.selection.column()));
     run(app, "scroll #rows row 500\nframe"); // rows built later have them in place too
-    assertEquals(id, x(app, "cell-502-0"));
-    assertEquals(number, x(app, "number-502"));
+    assertEquals(id, x(app, find(app, "cell-502-0")));
+    assertEquals(number, x(app, find(app, "number-502")));
   }
 
   // Many columns
@@ -732,7 +733,7 @@ class GridCellsTest implements NeedsText {
     int column = columnAt(orders, scrollX + 272); // the middle of the view
     El cell = find(app, "cell-3-" + column);
     assertNotNull(cell, "the column in view was built");
-    float x = x(app, "cell-3-" + column);
+    float x = x(app, find(app, "cell-3-" + column));
     assertTrue(x > 8 - cell.width() && x < 552, "" + x);
     assertTrue(count(find(app, "row-3"), "gridcell") <= 12);
   }
@@ -836,28 +837,5 @@ class GridCellsTest implements NeedsText {
         find(app, "cell-3001-3").children().getFirst().text().string());
     run(app, "frame\nframe");
     assertEquals(1, orders.log.size());
-  }
-
-  // Helpers
-
-  private static float x(App<?> app, String key) {
-    float[] at = at(app.tree(), find(app, key), 0, 0);
-    return at == null ? Float.NaN : at[0];
-  }
-
-  /** The window position of {@code target} below {@code el}, which is at this position. */
-  private static float[] at(El el, El target, float left, float top) {
-    float x = left + el.x();
-    float y = top + el.y();
-    if (el == target) {
-      return new float[] {x, y};
-    }
-    for (El child : el.children()) {
-      float[] found = at(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

@@ -2,10 +2,11 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
-import static com.rethinkj.ui.kit.Workbench.x;
-import static com.rethinkj.ui.kit.Workbench.y;
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.dumpLine;
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
+import static com.rethinkj.ui.testing.Elements.y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -195,18 +196,19 @@ class RailTest implements NeedsText {
     Script.run("size 160 64\nframe\nkey Tab\nframe\n", app, out);
     El problems = find(app, "item-2");
     El settings = find(app, "item-3");
-    assertEquals(Theme.DARK.space().s(), y(app, settings) - (y(app, problems) + problems.height()));
+    assertEquals(
+        Theme.DARK.space().s(), y(app, settings) - bounds(app, problems).bottom());
 
     Script.run("key ArrowDown\nframe\n", app, out);
     assertEquals("item-1", app.focused().key());
     double afterArrow = find(app, "rail-items").scrollY();
     assertTrue(afterArrow > 0);
-    assertTrue(y(app, app.focused()) + app.focused().height() <= 64);
+    assertTrue(bounds(app, app.focused()).bottom() <= 64);
 
     Script.run("key End\nframe\n", app, out);
     assertEquals("item-3", app.focused().key());
     assertTrue(find(app, "rail-items").scrollY() > afterArrow);
-    assertTrue(y(app, app.focused()) + app.focused().height() <= 64);
+    assertTrue(bounds(app, app.focused()).bottom() <= 64);
 
     Script.run("key Home\nframe\nwheel #rail 0 40\nframe\n", app, out);
     assertTrue(find(app, "rail-items").scrollY() > afterArrow);
@@ -379,7 +381,7 @@ class RailTest implements NeedsText {
     Script.run("size 160 56\nframe\n", app, out);
     El strip = find(app, "rail");
     El marker = find(app, "indicator");
-    assertEquals(x(app, strip) + strip.width(), x(app, marker) + marker.width());
+    assertEquals(bounds(app, strip).right(), bounds(app, marker).right());
     assertEquals(theme.size().icon(), marker.height());
     assertEquals(theme.text().disabled(), marker.fill());
     float before = y(app, marker);
@@ -468,7 +470,7 @@ class RailTest implements NeedsText {
     Script.run("size 160 96\nframe\n", app, out);
     assertEquals(width, find(app, "rail").width());
     El settings = find(app, "item-0");
-    assertEquals(96 - theme.space().s(), y(app, settings) + settings.height());
+    assertEquals(96 - theme.space().s(), bounds(app, settings).bottom());
 
     Script.run("size 160 32\nframe\nadvance 1\nframe\n", app, out);
     assertEquals(theme.space().s(), y(app, find(app, "item-0")));

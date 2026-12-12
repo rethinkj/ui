@@ -69,6 +69,56 @@ public final class Elements {
     return find(root, element -> role.equals(element.role()));
   }
 
+  /** An element's border box in logical window coordinates. */
+  public record Bounds(float x, float y, float width, float height) {
+    public float right() {
+      return x + width;
+    }
+
+    public float bottom() {
+      return y + height;
+    }
+  }
+
+  /** Find a placed element by identity in this frame, including its displayed overlays. */
+  public static Bounds bounds(App<?> app, El target) {
+    El root = app.tree();
+    assertNotNull(target, () -> "Expected an element in\n" + root.dump());
+    Bounds found = bounds(root, target, 0, 0);
+    for (El overlay : root.shownOverlays()) {
+      if (found != null) {
+        return found;
+      }
+      found = bounds(overlay, target, 0, 0);
+    }
+    assertNotNull(
+        found, () -> "Element is outside this frame: " + target.dump() + "\n" + root.dump());
+    return found;
+  }
+
+  private static Bounds bounds(El element, El target, float left, float top) {
+    float x = left + element.x();
+    float y = top + element.y();
+    if (element == target) {
+      return new Bounds(x, y, element.width(), element.height());
+    }
+    for (El child : element.children()) {
+      Bounds found = bounds(child, target, x, y);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
+  }
+
+  public static float x(App<?> app, El element) {
+    return bounds(app, element).x();
+  }
+
+  public static float y(App<?> app, El element) {
+    return bounds(app, element).y();
+  }
+
   /** The first element or text line with this key in the dump, without indentation, or null. */
   public static String dumpLine(App<?> app, String key) {
     return app.tree()

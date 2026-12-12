@@ -7,8 +7,8 @@ import static com.rethinkj.ui.kit.Checkbox.checkbox;
 import static com.rethinkj.ui.kit.DataGrid.dataGrid;
 import static com.rethinkj.ui.kit.TextField.textField;
 import static com.rethinkj.ui.kit.Toggle.toggle;
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
@@ -18,12 +18,10 @@ import com.rethinkj.ui.kit.Button.Variant;
 import com.rethinkj.ui.kit.DataGrid.Align;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.render.Pixels;
-import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -32,7 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Every focusable component draws its focus ring in its own theme, whatever the app's is. */
-class FocusRingTest {
+class FocusRingTest implements NeedsText {
 
   @TempDir
   Path out;
@@ -62,7 +60,6 @@ class FocusRingTest {
 
   @Test
   void twoThemesOnScreenEachDrawTheirOwnRing() {
-    NeedsText.assumeLoaded();
     App<Object> app = new App<>(
         new Object(), s -> row().wFull().hFull().children(panel(Theme.DARK), panel(Theme.LIGHT)));
     app.textRendering(TextRendering.LINUX);
@@ -74,12 +71,11 @@ class FocusRingTest {
       app.frame();
       Theme t = i < 5 ? Theme.DARK : Theme.LIGHT;
       El focused = app.focused();
-      float[] at = position(app.tree(), focused, 0, 0);
-      assertNotNull(at, "focused: " + focused);
+      var box = bounds(app, focused);
       // The middle of the ring's top edge, which is straight for every component, past its gap.
       Pixels pixels = app.render().pixels();
-      int x = Math.round(at[0] + focused.width() / 2);
-      int y = (int) Math.ceil(at[1] - focused.focusRingGap() - 2);
+      int x = Math.round(box.x() + box.width() / 2);
+      int y = (int) Math.ceil(box.y() - focused.focusRingGap() - 2);
       assertEquals(
           hex(t.accent().edge()),
           hex(pixels.argb(x, y)),
@@ -91,7 +87,6 @@ class FocusRingTest {
   @ParameterizedTest
   @ValueSource(strings = {"dark", "light"})
   void aClippedPrimaryButtonShowsItsInnerRingClearly(String name) throws IOException {
-    NeedsText.assumeLoaded();
     Theme t = name.equals("dark") ? Theme.DARK : Theme.LIGHT;
     App<Object> app = new App<>(
             new Object(),
@@ -108,27 +103,8 @@ class FocusRingTest {
         .provide(Theme.CURRENT, s -> t);
     app.textRendering(TextRendering.LINUX);
     String image = "focus-ring-clipped-" + name + "-2x";
-    Script.run("size 200 64 scale 2\nframe\nkey Tab\nframe\nsnap " + image, app, out);
-    Golden.assertMatches(
-        image,
-        Png.decode(Files.readAllBytes(out.resolve(image + ".png"))),
-        Files.readString(out.resolve(image + ".tree.txt")));
-  }
-
-  /** The window position of {@code target}'s top left corner, or null if it is not below. */
-  private static float[] position(El el, El target, float parentX, float parentY) {
-    float x = parentX + el.x();
-    float y = parentY + el.y();
-    if (el == target) {
-      return new float[] {x, y};
-    }
-    for (El child : el.children()) {
-      float[] found = position(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
+    Golden.assertSnaps(
+        "", Script.run("size 200 64 scale 2\nframe\nkey Tab\nframe\nsnap " + image, app, out));
   }
 
   private static String hex(int argb) {
