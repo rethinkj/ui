@@ -3,6 +3,9 @@ package com.rethinkj.ui;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
+import static com.rethinkj.ui.Fields.field;
+import static com.rethinkj.ui.Fields.press;
+import static com.rethinkj.ui.Fields.show;
 import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -61,23 +64,6 @@ class FieldDragTest {
     app.resize(200, 80, 1);
     app.frame();
     return app;
-  }
-
-  private static El field(App<?> app) {
-    return app.tree().children().getFirst();
-  }
-
-  /** The field's string with the caret as {@code |} and the selection's other end as {@code ^}. */
-  private static String show(App<?> app) {
-    Editor editor = field(app).editor();
-    StringBuilder out = new StringBuilder(editor.text());
-    int caret = editor.caret();
-    int anchor = editor.anchor();
-    if (caret == anchor) {
-      return out.insert(caret, '|').toString();
-    }
-    out.insert(Math.max(caret, anchor), caret > anchor ? '|' : '^');
-    return out.insert(Math.min(caret, anchor), caret > anchor ? '^' : '|').toString();
   }
 
   @Test
@@ -146,9 +132,7 @@ class FieldDragTest {
   @Test
   void doubleTripleAndShiftPressesSelectAsWithoutADragHandler() {
     App<Model> app = start();
-    app.pointerDown(30, 22, 2, 0); // in "hello"
-    app.pointerUp(30, 22);
-    app.frame();
+    press(app, 30, 22, 2, 0); // in "hello"
     assertEquals("^hello| world", show(app), "a word");
 
     app.pointerDown(30, 22, 2, 0); // a double press that drags goes by words
@@ -157,20 +141,14 @@ class FieldDragTest {
     app.frame();
     assertEquals("^hello world|", show(app));
 
-    app.pointerDown(15, 22);
-    app.pointerUp(15, 22);
-    app.frame();
+    press(app, 15, 22, 1, 0);
     assertEquals("|hello world", show(app));
-    app.pointerDown(30, 22, 3, 0);
-    app.pointerUp(30, 22);
-    app.frame();
+    press(app, 30, 22, 3, 0);
     assertEquals("^hello world|", show(app), "everything");
 
     app.pointerDown(15, 22);
     app.pointerUp(15, 22);
-    app.pointerDown(100, 22, 1, Key.SHIFT); // beyond the end of the text
-    app.pointerUp(100, 22);
-    app.frame();
+    press(app, 100, 22, 1, Key.SHIFT); // beyond the end of the text
     assertEquals("^hello world|", show(app), "Shift extends");
     assertEquals(List.of(), app.state().log);
   }

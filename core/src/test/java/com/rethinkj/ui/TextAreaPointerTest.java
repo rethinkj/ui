@@ -3,6 +3,7 @@ package com.rethinkj.ui;
 import static com.rethinkj.ui.Fields.field;
 import static com.rethinkj.ui.Fields.focus;
 import static com.rethinkj.ui.Fields.key;
+import static com.rethinkj.ui.Fields.press;
 import static com.rethinkj.ui.Fields.show;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -37,12 +38,6 @@ class TextAreaPointerTest {
 
   private static float y(int row) {
     return 14 + 18 * row + 9;
-  }
-
-  private static void press(App<?> app, float x, float y, int clicks, int modifiers) {
-    app.pointerDown(x, y, clicks, modifiers);
-    app.pointerUp(x, y);
-    app.frame();
   }
 
   private static String lines(int count) {

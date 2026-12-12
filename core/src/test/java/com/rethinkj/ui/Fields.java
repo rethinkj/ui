@@ -68,6 +68,12 @@ final class Fields {
     app.frame();
   }
 
+  static void press(App<?> app, float x, float y, int clicks, int modifiers) {
+    app.pointerDown(x, y, clicks, modifiers);
+    app.pointerUp(x, y);
+    app.frame();
+  }
+
   static void key(App<?> app, String name) {
     key(app, name, 0);
   }

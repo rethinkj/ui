@@ -2,6 +2,7 @@ package com.rethinkj.ui;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
+import static com.rethinkj.ui.Fields.field;
 import static com.rethinkj.ui.Fields.key;
 import static com.rethinkj.ui.Fields.show;
 import static com.rethinkj.ui.Fields.type;
@@ -82,10 +83,6 @@ class FieldStateTest {
     app.state().active = tab;
     app.focus(app.tree().children().get(1)); // as a press on a tab leaves the focus on the bar
     app.frame();
-  }
-
-  private static El field(App<?> app) {
-    return app.tree().children().getFirst();
   }
 
   @Test
