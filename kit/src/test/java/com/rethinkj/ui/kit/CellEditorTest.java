@@ -4,6 +4,8 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.DataGrid.dataGrid;
 import static com.rethinkj.ui.kit.TextField.textField;
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
+import static com.rethinkj.ui.testing.Elements.y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -243,29 +245,5 @@ class CellEditorTest implements NeedsText {
         .findFirst()
         .orElseThrow()
         .strip();
-  }
-
-  private static float x(App<?> app, El el) {
-    return at(app.tree(), el, 0, 0)[0];
-  }
-
-  private static float y(App<?> app, El el) {
-    return at(app.tree(), el, 0, 0)[1];
-  }
-
-  /** The window position of {@code target} below {@code el}, which is at this position. */
-  private static float[] at(El el, El target, float left, float top) {
-    float x = left + el.x();
-    float y = top + el.y();
-    if (el == target) {
-      return new float[] {x, y};
-    }
-    for (El child : el.children()) {
-      float[] found = at(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

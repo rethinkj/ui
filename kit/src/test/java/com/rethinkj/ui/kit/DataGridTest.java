@@ -2,8 +2,11 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.Button.button;
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.dumpLine;
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
+import static com.rethinkj.ui.testing.Elements.y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -831,7 +834,7 @@ class DataGridTest implements NeedsText {
     El last = find(app, "row-999999");
     assertEquals(
         sideways.trackY() - T.scrollbars().margin(),
-        y(app, last) + last.height(),
+        bounds(app, last).bottom(),
         "the last row whole above the strip of the bar along the bottom");
     assertEquals(List.of(), orders.log, "no row selected");
     assertNull(app.focused(), "and the grid not focused");
@@ -843,7 +846,7 @@ class DataGridTest implements NeedsText {
     El cell = find(app, "cell-999999-6"); // of the last column, whose line follows it
     assertEquals(
         down.trackX() - T.scrollbars().margin(),
-        x(app, cell) + cell.width() + T.size().stroke(),
+        bounds(app, cell).right() + T.size().stroke(),
         "the last column whole left of the strip of the rows' bar");
     assertEquals(x(app, find(app, "column-6")), x(app, cell), "the header moved with the rows");
   }
@@ -858,7 +861,7 @@ class DataGridTest implements NeedsText {
     assertTrue(find(app, "orders").scrollX() > 0, "scrolled to show it");
     assertEquals(
         find(app, "rows").verticalBar().trackX() - m,
-        x(app, cell) + cell.width() + T.size().stroke(),
+        bounds(app, cell).right() + T.size().stroke(),
         "its right edge at the strip");
 
     run(app, "key PageDown\nframe");
@@ -866,7 +869,7 @@ class DataGridTest implements NeedsText {
     assertTrue(find(app, "rows").scrollY() > 0, "scrolled to show it");
     assertEquals(
         find(app, "orders").horizontalBar().trackY() - m,
-        y(app, cell) + cell.height() + T.size().stroke(),
+        bounds(app, cell).bottom() + T.size().stroke(),
         "its row's bottom at the strip");
   }
 
@@ -951,32 +954,6 @@ class DataGridTest implements NeedsText {
     Path folder = Path.of("target", script, theme);
     String text = Files.readString(Path.of("src/test/resources/scripts", script + ".txt"));
     Golden.assertSnaps(script + "-" + theme + "-", Script.run(text, orders.app(), folder), names);
-  }
-
-  private static float x(App<?> app, El el) {
-    float[] at = at(app.tree(), el, 0, 0);
-    return at == null ? Float.NaN : at[0];
-  }
-
-  private static float y(App<?> app, El el) {
-    float[] at = at(app.tree(), el, 0, 0);
-    return at == null ? Float.NaN : at[1];
-  }
-
-  /** The window position of {@code target} below {@code el}, which is at this position. */
-  private static float[] at(El el, El target, float left, float top) {
-    float x = left + el.x();
-    float y = top + el.y();
-    if (el == target) {
-      return new float[] {x, y};
-    }
-    for (El child : el.children()) {
-      float[] found = at(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   @Test

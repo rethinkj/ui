@@ -222,31 +222,4 @@ final class Workbench {
     String script = Files.readString(Path.of("src/test/resources/scripts", name + ".txt"));
     Golden.assertSnaps(name + "-" + themeName + "-", Script.run(script, app, folder), snap);
   }
-
-  /** The left edge of the element in the window, or NaN if it is not in the tree. */
-  static float x(App<?> app, El el) {
-    float[] at = at(app.tree(), el, 0, 0);
-    return at == null ? Float.NaN : at[0];
-  }
-
-  /** The top edge of the element in the window, or NaN if it is not in the tree. */
-  static float y(App<?> app, El el) {
-    float[] at = at(app.tree(), el, 0, 0);
-    return at == null ? Float.NaN : at[1];
-  }
-
-  private static float[] at(El el, El target, float left, float top) {
-    float x = left + el.x();
-    float y = top + el.y();
-    if (el == target) {
-      return new float[] {x, y};
-    }
-    for (El child : el.children()) {
-      float[] found = at(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
 }

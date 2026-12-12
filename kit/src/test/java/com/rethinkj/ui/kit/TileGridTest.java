@@ -1,10 +1,11 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
-import static com.rethinkj.ui.kit.Workbench.x;
-import static com.rethinkj.ui.kit.Workbench.y;
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.dumpLine;
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
+import static com.rethinkj.ui.testing.Elements.y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -269,7 +270,7 @@ class TileGridTest implements NeedsText {
     assertEquals("H", state.chosen);
     El grid = find(app, "grid");
     assertTrue(grid.scrollY() > 0, "bounded grid should scroll focused tile into view");
-    assertTrue(y(app, app.focused()) + app.focused().height() <= y(app, grid) + grid.height());
+    assertTrue(bounds(app, app.focused()).bottom() <= bounds(app, grid).bottom());
 
     // Pressing disabled grid does nothing.
     Script.run("press label=\"Readonly A\" in #readonly\nframe\n", app, out.resolve("disabled"));
@@ -366,8 +367,8 @@ class TileGridTest implements NeedsText {
     assertEquals("tile-7", reflowApp.focused().key());
     El grid = find(reflowApp, "grid");
     assertTrue(
-        y(reflowApp, reflowApp.focused()) + reflowApp.focused().height()
-            > y(reflowApp, grid) + grid.height(),
+        bounds(reflowApp, reflowApp.focused()).bottom()
+            > bounds(reflowApp, grid).bottom(),
         "narrowing should push the focused last tile below the viewport");
 
     Script.run("""
@@ -377,8 +378,8 @@ class TileGridTest implements NeedsText {
     assertEquals("tile-7", reflowApp.focused().key());
     grid = find(reflowApp, "grid");
     assertTrue(grid.scrollY() > 0, "End on already-focused tile should scroll it back into view");
-    assertTrue(y(reflowApp, reflowApp.focused()) + reflowApp.focused().height()
-        <= y(reflowApp, grid) + grid.height());
+    assertTrue(bounds(reflowApp, reflowApp.focused()).bottom()
+        <= bounds(reflowApp, grid).bottom());
 
     // Widen back so scroll returns to 0, narrow again, and confirm ArrowDown at the edge reveals it
     // too.
@@ -393,8 +394,8 @@ class TileGridTest implements NeedsText {
     assertEquals("tile-7", reflowApp.focused().key());
     grid = find(reflowApp, "grid");
     assertTrue(grid.scrollY() > 0, "ArrowDown at bottom edge should scroll tile back into view");
-    assertTrue(y(reflowApp, reflowApp.focused()) + reflowApp.focused().height()
-        <= y(reflowApp, grid) + grid.height());
+    assertTrue(bounds(reflowApp, reflowApp.focused()).bottom()
+        <= bounds(reflowApp, grid).bottom());
   }
 
   @Test
@@ -441,7 +442,7 @@ class TileGridTest implements NeedsText {
     for (int i = 0; i < 8; i++) {
       El tile = find(narrowApp, "tile-" + i);
       assertTrue(
-          x(narrowApp, tile) >= gridLeft && x(narrowApp, tile) + tile.width() <= gridRight,
+          x(narrowApp, tile) >= gridLeft && bounds(narrowApp, tile).right() <= gridRight,
           "tile-" + i + " should not be clipped horizontally");
     }
     assertTrue(
@@ -451,9 +452,9 @@ class TileGridTest implements NeedsText {
     El focused = narrowApp.focused();
     assertTrue(
         x(narrowApp, focused) >= gridLeft
-            && x(narrowApp, focused) + focused.width() <= gridRight
+            && bounds(narrowApp, focused).right() <= gridRight
             && y(narrowApp, focused) >= gridTop
-            && y(narrowApp, focused) + focused.height() <= gridBottom,
+            && bounds(narrowApp, focused).bottom() <= gridBottom,
         "End should focus a tile that is fully visible");
 
     // ArrowUp steps by the wrapped 5-column stride from tile-7 to tile-2 directly above it.

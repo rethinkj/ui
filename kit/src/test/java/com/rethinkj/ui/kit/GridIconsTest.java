@@ -1,7 +1,9 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.dumpLine;
 import static com.rethinkj.ui.testing.Elements.require;
+import static com.rethinkj.ui.testing.Elements.x;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -159,8 +161,7 @@ class GridIconsTest implements NeedsText {
     assertEquals(16, status.children().getFirst().height());
     El arrow = status.children().getLast().children().getFirst();
     assertEquals(T.grid().mark(), arrow.width(), "and so does the arrow");
-    assertTrue(
-        x(app, arrow) + arrow.width() <= x(app, status) + status.width(), "inside the header cell");
+    assertTrue(bounds(app, arrow).right() <= bounds(app, status).right(), "inside the header cell");
   }
 
   @Test
@@ -204,7 +205,7 @@ class GridIconsTest implements NeedsText {
         require(app.tree(), "cell-3-4").children().getFirst().text().color());
     El link = require(app.tree(), "cell-1-1"); // right-aligned: icon and number at the right
     El number = link.children().getLast();
-    assertEquals(x(app, link) + link.width() - T.space().s(), x(app, number) + number.width());
+    assertEquals(bounds(app, link).right() - T.space().s(), bounds(app, number).right());
     assertEquals(x(app, number) - T.space().s() - 16, x(app, link.children().getFirst()));
   }
 
@@ -324,25 +325,5 @@ class GridIconsTest implements NeedsText {
     return text.text()
         .measure(Float.NaN, Float.NaN, Measure.MAX_CONTENT, Measure.MAX_CONTENT)
         .width();
-  }
-
-  private static float x(App<?> app, El el) {
-    return at(app.tree(), el, 0, 0)[0];
-  }
-
-  /** The window position of {@code target} below {@code el}, which is at this position. */
-  private static float[] at(El el, El target, float left, float top) {
-    float x = left + el.x();
-    float y = top + el.y();
-    if (el == target) {
-      return new float[] {x, y};
-    }
-    for (El child : el.children()) {
-      float[] found = at(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

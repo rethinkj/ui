@@ -7,6 +7,7 @@ import static com.rethinkj.ui.kit.Checkbox.checkbox;
 import static com.rethinkj.ui.kit.DataGrid.dataGrid;
 import static com.rethinkj.ui.kit.Label.label;
 import static com.rethinkj.ui.kit.TextField.textField;
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -293,10 +294,10 @@ class PixelGridTest {
       app.keyDown(new Key("Tab", 0, false));
       app.frame();
       El focused = app.focused();
-      float[] at = position(app.tree(), focused, 0, 0);
+      var box = bounds(app, focused);
       Pixels pixels = app.render().pixels();
-      int x = edge(at[0] + focused.width() / 2, scale);
-      int top = edge(at[1], scale);
+      int x = edge(box.x() + box.width() / 2, scale);
+      int top = edge(box.y(), scale);
       int color = focused.focusRing();
       // A primary button's ring lies a gap away, which shows the surface behind it.
       int gap = focused.focusRingGap() > 0 ? stroke(focused.focusRingGap(), scale) : 0;
@@ -312,21 +313,6 @@ class PixelGridTest {
       edges.side(focused.key() + " ring", x, top - ring, ring, false, color, gap > 0);
       assertEquals(List.of(), edges.failures);
     }
-  }
-
-  private static float[] position(El el, El target, float parentX, float parentY) {
-    float x = parentX + el.x();
-    float y = parentY + el.y();
-    if (el == target) {
-      return new float[] {x, y};
-    }
-    for (El child : el.children()) {
-      float[] found = position(child, target, x, y);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   private static float px(Len len) {

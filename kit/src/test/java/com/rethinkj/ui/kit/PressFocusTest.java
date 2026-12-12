@@ -9,6 +9,7 @@ import static com.rethinkj.ui.kit.Split.split;
 import static com.rethinkj.ui.kit.TextField.textField;
 import static com.rethinkj.ui.kit.Toggle.toggle;
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
@@ -100,7 +101,7 @@ class PressFocusTest implements NeedsText {
     assertEquals(
         find(app, "query"), app.focused(), "the buttons did their work, the field kept it");
 
-    float x = Workbench.x(app, find(app, "divider")) + 30;
+    float x = x(app, find(app, "divider")) + 30;
     run(app, "down #divider\nmove " + x + ",120\nup " + x + ",120\nframe");
     assertNotEquals(Position.first(200), app.state().split, "dragged");
     assertEquals(find(app, "query"), app.focused(), "the divider too");
