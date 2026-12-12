@@ -3,7 +3,7 @@ title: Markdown
 description: Scrollable Markdown document viewer with syntax-highlighted code blocks, tables, links, and async images.
 ---
 
-`Markdown.markdown` renders a parsed `MarkdownDocument` as a virtualized scrollable page supporting CommonMark plus GitHub tables, task lists, alerts, strikethrough, and autolinks. Only visible blocks are built, so long documents scroll smoothly.
+`Markdown.markdown` displays a scrollable `MarkdownDocument`. It supports CommonMark plus GitHub tables, task lists, alerts, strikethrough, and autolinks. Give the document a height or let it grow in a column. During layout, it builds the visible rows and a few nearby ones. Each top-level block has a row, with a separate row for each item of a top-level list.
 
 Javadoc: [`Markdown`](/api/com/rethinkj/ui/kit/Markdown.html), [`Markdown.Options`](/api/com/rethinkj/ui/kit/Markdown.Options.html), [`Markdown.CodeLink`](/api/com/rethinkj/ui/kit/Markdown.CodeLink.html), [`Markdown.Task`](/api/com/rethinkj/ui/kit/Markdown.Task.html), [`Markdown.Section`](/api/com/rethinkj/ui/kit/Markdown.Section.html), [`Markdown.Definition`](/api/com/rethinkj/ui/kit/Markdown.Definition.html), [`MarkdownDocument`](/api/com/rethinkj/ui/kit/MarkdownDocument.html).
 
@@ -43,11 +43,11 @@ Pass a `ScrollState` to `scroll(...)`, then jump to a heading with `app.scrollTo
 
 With `images(...)`, images—including images inside links, emphasis, strong, or strikethrough—render as images; a linked image is a focusable `role=link` labeled by its alt text that passes its destination to `onLink`. Consecutive images in a paragraph separated only by spaces or line breaks sit in one wrapping row, while images among text break the paragraph above and below. Headings and table cells holding only images (and links or emphasis around them) show those images; headings and table cells that mix text and images keep the alt text, since a block of text is one field whose lines cannot make room for an image. Without `images(...)`, only an image alone in its paragraph renders as a framed placeholder, and all other images stay their alt text.
 
-Drag or Shift+click to select text across blocks (paragraphs, lists, quotes, tables, and code blocks)—including blocks scrolled out of view—and press Ctrl+C to copy the selected text with line breaks between blocks. Dragging near or past the top or bottom edge scrolls the document while extending the selection.
+Drag or **Shift+click** to select text across blocks, including rows outside the viewport. Drag near or past the top or bottom edge to scroll. **Ctrl+C** copies the selected text with line breaks between fields. For **Ctrl+A** followed by **Ctrl+C** to copy the entire document, provide both `state(...)` and `copy(...)`. A fragment handles **Ctrl+A** within the focused block.
 
 A right-click, the Menu key, or **Shift+F10** in a document or fragment opens a context menu with **Copy** (enabled when there is a selection, including across blocks or after **Select all**) and **Select all** on text; on a link it adds **Open link** (passing the destination to `onLink`) and **Copy link address**; on a resolved inline code link (`codeLinks`) it adds **Open** and **Copy code**; on a heading (its text, its `#` anchor, or an image-only heading) it adds **Copy link** (copying `#<id>`); on a code block (anywhere on its panel, including its header) it adds **Copy code**. Items whose option (`onLink` or `copy`) was not provided do not show.
 
-Wrap the element `Markdown.markdown` returns with [`Find.find(app, rendered, state.find)`](/docs/components/find) to search across all its blocks in order: **Ctrl+F** opens the find bar from any block, highlights every match in view, displays the match count, and **Enter** / **Shift+Enter** (or **F3** / **Shift+F3**) step between matches, scrolling rows out of view into sight and selecting the current match so **Ctrl+C** copies it.
+To search across blocks, pass the element returned by `Markdown.markdown` to [`Find.find(app, rendered, state.find)`](/docs/components/find). Press **Ctrl+F** in the document and type a query. **Enter** and **Shift+Enter** move between matches. To copy a match, move to it, press **Escape** to close the bar, then **Ctrl+C**. While the search field has focus, **Ctrl+C** acts on the query. **F3** and **Shift+F3** also work with the bar closed.
 
 ## Code blocks of your own
 

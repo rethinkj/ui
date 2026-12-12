@@ -3,9 +3,9 @@ title: Find
 description: Floating find-and-replace bar for multi-line text fields with case, whole-word, regex, and go-to-line support.
 ---
 
-`Find.find` attaches a floating find-and-replace bar to the top-right corner of a multi-line text field. It highlights matches, displays match counts, replaces text, and supports jumping to a line number.
+`Find.find` adds a search bar to a multi-line field or a selection scope. It highlights matches and shows their count. Multi-line fields also support jumping to a line, and editable fields support replacement.
 
-[CodeEditor](/docs/components/code-editor) already includes a find bar when given `app`; use `Find.find` for other multi-line fields such as [text areas](/docs/components/text-field#text-areas), or for any [`El.selectionScope()`](/api/com/rethinkj/ui/El.html#selectionScope()) such as [`Markdown.markdown`](/docs/components/markdown) to search across all its read-only fields in order (without replacement, find in selection, or go to line).
+[CodeEditor](/docs/components/code-editor) includes this bar when given `app`. Use `Find.find` for [text areas](/docs/components/text-field#text-areas) or a [selection scope](/docs/concepts/text-fields#selection-scopes) such as [Markdown](/docs/components/markdown). In a scope, Find searches the combined read-only text, including offscreen rows. Move to a match and press **Escape** before copying it with **Ctrl+C**.
 
 Javadoc: [`Find`](/api/com/rethinkj/ui/kit/Find.html), [`Find.State`](/api/com/rethinkj/ui/kit/Find.State.html).
 
@@ -16,7 +16,9 @@ Javadoc: [`Find`](/api/com/rethinkj/ui/kit/Find.html), [`Find.State`](/api/com/r
 ```java snippet="find"
 ```
 
-Store a `Find.State` in your app state. `Find.find(app, field, findState)` wraps the field's key, selection, and decorator handlers, so attach any custom handlers to `field` first. A field without a [`FieldState`](/docs/concepts/text-fields) of its own gets the one in `Find.State`, which then keeps its caret and undo history while the field is out of the tree; set yours before the call. A field with shortcuts of its own, such as the code editor's line commands, passes them as a fourth argument, `Find.find(app, field, findState, isCommand)`: while the focus is in the bar, those keys do nothing instead of changing the text out of sight. `Find.next(text, needle, wholeWord, wordCharacters, from)` returns the next occurrence of a text, as the editor's **Ctrl+D** uses it.
+Keep a `Find.State` in your app state. Attach custom key, selection, and decorator handlers before calling `Find.find(app, field, findState)`. Set a [`FieldState`](/docs/concepts/text-fields) first if the field has its own. Otherwise, `Find.State` supplies one to preserve the caret and undo history while the field is out of the tree.
+
+For editor commands such as **Ctrl+D**, pass a fourth argument to `Find.find(app, field, findState, isCommand)`. It identifies modified keys to ignore while the bar has focus. To locate the next occurrence yourself, use `Find.next(text, needle, wholeWord, wordCharacters, from)`.
 
 ```text snippet="find-script"
 ```
@@ -25,7 +27,15 @@ You can also trigger find actions from a menu: `Find.open(findState)`, `openRepl
 
 When the bar jumps to a match, the match scrolls into view below the bar, even on the first line. While the bar is open, the field or selection scope can scroll above its first row by the bar's height ([`coveredTop`](/docs/concepts/text-fields#options)).
 
-Regex replacements support capture groups (`$1`, `${name}`). A replacement goes to the field's `onEdit` handler as typed text does, so the app can refuse it; a refused Replace or Replace All keeps the selected match and the lines searched in as they were. With Find in selection on, the lines searched in follow the edits in the field: text typed or pasted above them, or whole lines put in front of them, moves them; other text typed inside them, also at the start of the first, grows them; text typed right after the selection stays out; and an undo puts text deleted at their start or end back into them, also all of them once they were deleted. Matches are counted up to `Find.LIMIT` (10,000); documents longer than `Find.SYNC_CHARS` (200,000 characters) mark visible matches immediately and search the rest on a background thread, and runaway regular expressions time out safely.
+## Replacing text
+
+Regex replacements can use capture groups (`$1` and `${name}`). The field receives replacements through `onEdit`, just like typed text. If the app refuses a replacement or a Replace All, the current match and search range stay in place.
+
+**Find in selection** follows the selected lines as you edit. Adding text above the range shifts it down. Typing inside it, including at the start of its first line, extends it. Typing just after the range leaves it unchanged. Undo restores deleted portions, even after deleting the entire range.
+
+## Large documents
+
+Find counts up to `Find.LIMIT` (10,000) matches. For text longer than `Find.SYNC_CHARS` (200,000 UTF-16 code units), it highlights visible matches immediately and counts in the background. If a regex takes too long, the search stops and reports the timeout.
 
 If you move a tab to another `App`, reuse its `Find.State`. The open bar keeps its query and switches. The new app restarts any unfinished match count. Press **F3** or **Shift+F3** to repeat a pending jump.
 
@@ -37,14 +47,15 @@ Read `Find.State` to inspect the current search (`isOpen()`, `query()`, `replace
 
 | Key | Action |
 | --- | --- |
-| Ctrl+F | Open find bar (pre-filled with current selection or word at cursor) |
-| Ctrl+H | Open find & replace (editable fields only) |
-| Ctrl+G | Go to line (`42` or `42:7` for line and column) |
+| Ctrl+F | Open Find. In a field, use a single-line selection or the word at the caret. In a scope, keep the query |
+| Ctrl+H | Open Find and Replace in an editable field, or Find in a read-only field or scope |
+| Ctrl+G | Go to a line in a multi-line field (`42` or `42:7` for line and column) |
 | Enter, F3 / Shift+Enter, Shift+F3 | Next / previous match (`F3` also works while closed) |
-| Alt+C, Alt+W, Alt+R, Alt+L | Toggle Match case, Whole word, Regex, or Find in selection |
+| Alt+C, Alt+W, Alt+R | Toggle Match case, Whole word, or Regex |
+| Alt+L | Toggle Find in selection for a multi-line selection in a field |
 | Enter (in Replace field) | Replace current match and move to next |
 | Ctrl+Alt+Enter | Replace all (as one undo step) |
-| Escape | Close bar and return focus to the editor |
+| Escape | Close the bar and keep the current selection |
 
 ## In a tree dump
 
