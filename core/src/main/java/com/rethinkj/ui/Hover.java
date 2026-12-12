@@ -132,7 +132,7 @@ final class Hover {
       if (bar != null) {
         barArea = last;
         boolean onVertical = bar == last.verticalBar();
-        if (App.onThumb(bar, onVertical, x, y)) {
+        if (bar.onThumb(onVertical, x, y)) {
           now = new Hot(last, onVertical, last.scrollbars().thumbHovered());
         }
       }

@@ -4,7 +4,6 @@ import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.motion.Spring;
 import com.rethinkj.ui.text.Font;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -618,8 +617,7 @@ public final class El {
     Editor editor;
     float coveredTop; // see El#coveredTop
     List<Scrollbars.Mark> scrollMarks; // null until El#scrollMarks adds marks
-    List<Scrollbars.Tick> ticks = List.of(); // as the last frame placed them
-    int[] tickTargets; // the shown position of each tick's first mark
+    ScrollTicks ticks = ScrollTicks.EMPTY;
   }
 
   /** The handlers of input and of what the app tells an element. */
@@ -1608,8 +1606,8 @@ public final class El {
    * bar}, as an overview of where they are: each a tick across the track, under the thumb, whose
    * share of the track above it is the share of the text above the range's first line, folds and
    * {@link #blocks} counted as shown. Each call adds to the marks of the calls before, so that a
-   * code editor's diagnostics and its find bar's matches show together. A press on a tick scrolls
-   * its line into the middle of the view, and is no press of the field. A field whose text fits
+   * code editor's diagnostics and its find bar's matches show together. A press on a tick outside
+   * the thumb centers its line in the view and leaves the focus alone. A field whose text fits
    * has no bar and shows no marks.
    *
    * @param marks the marks to add
@@ -5871,7 +5869,7 @@ public final class El {
    * placed them, empty without a vertical bar.
    */
   public List<Scrollbars.Tick> verticalTicks() {
-    return field == null ? List.of() : field.ticks;
+    return field == null ? List.of() : field.ticks.visible;
   }
 
   /** Whether {@link #rows} made this a virtual list, whose children are the rows that exist. */
@@ -6301,7 +6299,7 @@ public final class El {
     barX = null;
     barY = null;
     if (field != null) {
-      field.ticks = List.of();
+      field.ticks = ScrollTicks.EMPTY;
     }
     if (!placed) {
       return;
@@ -6331,7 +6329,8 @@ public final class El {
           barY =
               bar(true, boxRight - m - t, boxTop + m, boxBottom - m - (barX != null ? t + m : 0));
           if (barY != null && field != null && field.scrollMarks != null) {
-            placeTicks();
+            field.ticks = ScrollTicks.place(
+                barY, field.scrollMarks, text, field.editor, minScrollY(), maxScrollY);
           }
         }
         if (barX != null) { // the bars of areas inside stay out of these strips
@@ -6347,60 +6346,8 @@ public final class El {
     }
   }
 
-  /**
-   * Places the ticks of a field's marks along {@link #barY}, where the share of the track above a
-   * tick is the share of the text above its first line, as the thumb's place is the offset's.
-   */
-  private void placeTicks() {
-    if (!text.laidOut()) {
-      return;
-    }
-    double min = minScrollY();
-    double total = text.contentHeight() / text.scale() + maxScrollY - min;
-    float top = barY.trackY();
-    float track = barY.trackHeight();
-    float least = Math.min(Math.max(scrollbars.thickness() / 2, 1), track); // never snaps to 0
-    List<Scrollbars.Mark> marks = field.scrollMarks;
-    marks.sort(Comparator.comparingInt(Scrollbars.Mark::from)); // a later tick lies on top
-    List<Scrollbars.Tick> ticks = new ArrayList<>();
-    int[] targets = new int[marks.size()];
-    double[] span = new double[3];
-    Editor editor = field.editor;
-    for (Scrollbars.Mark mark : marks) {
-      int from = editor == null ? mark.from() : editor.toShown(mark.from());
-      int to = editor == null ? mark.to() : editor.toShown(mark.to());
-      if (mark.color() >>> 24 == 0 || !text.markSpan(from, to, span)) {
-        continue;
-      }
-      float height = Math.clamp((float) (track * (span[1] - span[0]) / total), least, track);
-      float y = top + Math.clamp((float) (track * (span[0] - min) / total), 0, track - height);
-      Scrollbars.Tick last = ticks.isEmpty() ? null : ticks.getLast();
-      if (last != null && last.color() == mark.color() && y >= last.y() && y < last.y() + 1) {
-        // One tick for the marks that start within a pixel, such as matches in adjacent lines.
-        float bottom = Math.max(last.y() + last.height(), y + height);
-        ticks.set(ticks.size() - 1, new Scrollbars.Tick(last.y(), bottom - last.y(), last.color()));
-        continue;
-      }
-      targets[ticks.size()] = from;
-      ticks.add(new Scrollbars.Tick(y, height, mark.color()));
-    }
-    field.ticks = List.copyOf(ticks); // read-only: the targets stay paired with the ticks
-    field.tickTargets = targets;
-  }
-
-  /**
-   * The shown position of the first mark of the tick under {@code y}, in window coordinates, the
-   * one drawn last where ticks overlap; -1 for none.
-   */
   int tickAt(float y) {
-    List<Scrollbars.Tick> ticks = verticalTicks();
-    for (int i = ticks.size() - 1; i >= 0; i--) {
-      Scrollbars.Tick tick = ticks.get(i);
-      if (y >= tick.y() && y <= tick.y() + tick.height()) {
-        return field.tickTargets[i];
-      }
-    }
-    return -1;
+    return field == null ? -1 : field.ticks.targetAt(y);
   }
 
   /**
@@ -6442,17 +6389,11 @@ public final class El {
    * this point of the window; the vertical one first, null for neither.
    */
   Scrollbars.Bar barAt(float x, float y) {
-    for (Scrollbars.Bar bar : new Scrollbars.Bar[] {barY, barX}) {
-      float m = scrollbars == null ? 0 : scrollbars.margin();
-      if (bar != null
-          && x >= bar.trackX() - m
-          && x < bar.trackX() + bar.trackWidth() + m
-          && y >= bar.trackY() - m
-          && y < bar.trackY() + bar.trackHeight() + m) {
-        return bar;
-      }
+    float margin = scrollbars == null ? 0 : scrollbars.margin();
+    if (barY != null && barY.contains(x, y, margin)) {
+      return barY;
     }
-    return null;
+    return barX != null && barX.contains(x, y, margin) ? barX : null;
   }
 
   /** For {@link App}, which shows a bar hovered or dragged in another color. */

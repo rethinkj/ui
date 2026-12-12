@@ -117,7 +117,7 @@ For procedural or animated effects on the GPU, pass a [`Shader`](/api/com/rethin
 
 After layout, `el.horizontalBar()` and `el.verticalBar()` return `Scrollbars.Bar` geometry (or `null`). Tree dumps list thumbs as `thumb-x` and `thumb-y`.
 
-On a multi-line field, `scrollMarks(List<Scrollbars.Mark>)` adds marks for ranges of its text, drawn as ticks along the vertical bar under the thumb; each call adds to the marks of the calls before. A press on a tick scrolls its line into the middle of the view. `el.verticalTicks()` returns the ticks as placed.
+On a multi-line field, each call to `scrollMarks(List<Scrollbars.Mark>)` adds text ranges to highlight along the vertical bar. The marks appear as ticks under the thumb. Press an exposed tick to center its first line without moving focus. Where ticks overlap, the last one drawn takes the press. `el.verticalTicks()` returns the ticks in drawing order.
 
 ## Direct `Style` access
 

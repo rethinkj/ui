@@ -491,6 +491,7 @@ class ScrollbarTest {
     int line8 = text.indexOf("line 8");
     int line38 = text.indexOf("line 38");
     Scrollbars.Mark folded = new Scrollbars.Mark(line8, line8 + 6, 0xFFE53935);
+    Scrollbars.Mark range = new Scrollbars.Mark(line8 + 1, line38 + 7, folded.color());
     Scrollbars.Mark below = new Scrollbars.Mark(line38, line38 + 7, 0xFF3B82F6);
     App<Object> app = new App<>(
         new Object(),
@@ -510,7 +511,7 @@ class ScrollbarTest {
                     .scrollbars(LOOK)
                     .folds(List.of(new El.Fold(3, 12)), f -> {}) // lines 4 to 12 into line 3
                     .blocks(List.of(El.Block.insert(37)), b -> el().h(200), b -> {}) // measured
-                    .scrollMarks(List.of(folded))
+                    .scrollMarks(List.of(folded, range))
                     .scrollMarks(List.of(below))));
     app.textRendering(TextRendering.LINUX);
     app.resize(220, 220, 1);
@@ -524,13 +525,14 @@ class ScrollbarTest {
     double extent = editor.text().extentHeight();
     // A folded line marks its fold's line 3.
     List<Scrollbars.Tick> ticks = editor.verticalTicks();
-    assertEquals(2, ticks.size());
+    assertEquals(2, ticks.size(), "the two marks on the folded line share a tick");
     assertEquals(
         bar.trackY() + bar.trackHeight() * 3 * row / extent, ticks.get(0).y(), 1e-3);
     assertEquals(below.color(), ticks.get(1).color());
 
     float x = bar.trackX() + bar.trackWidth() / 2;
     float y = ticks.get(1).y() + ticks.get(1).height() / 2;
+    assertTrue(y < ticks.getFirst().y() + ticks.getFirst().height(), "both ticks cover the press");
     app.pointerDown(x, y);
     app.pointerUp(x, y);
     app.frame();

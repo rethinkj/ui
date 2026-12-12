@@ -59,6 +59,24 @@ public record Scrollbars(
       float thumbHeight,
       int color) {
 
+    boolean contains(float x, float y, float margin) {
+      return x >= trackX - margin
+          && x < trackX + trackWidth + margin
+          && y >= trackY - margin
+          && y < trackY + trackHeight + margin;
+    }
+
+    float thumbStart(boolean vertical) {
+      return vertical ? thumbY : thumbX;
+    }
+
+    /** Whether a point in the bar's strip is over the thumb along its axis. */
+    boolean onThumb(boolean vertical, float x, float y) {
+      float along = vertical ? y : x;
+      float start = thumbStart(vertical);
+      return along >= start && along <= start + (vertical ? thumbHeight : thumbWidth);
+    }
+
     Bar color(int argb) {
       return new Bar(
           trackX, trackY, trackWidth, trackHeight, thumbX, thumbY, thumbWidth, thumbHeight, argb);
@@ -68,8 +86,8 @@ public record Scrollbars(
   /**
    * An overview mark along a multi-line field's vertical scrollbar ({@link El#scrollMarks}): a
    * colored tick at the relative vertical position of characters {@code from} to {@code to} of the
-   * field's text, such as a diagnostic or a find match. A press on a tick scrolls its first line
-   * into the middle of the view.
+   * field's text, such as a diagnostic or a find match. A press on the exposed part of a tick
+   * centers its first line in the view.
    *
    * @param from the start offset in the field's text, 0 or more
    * @param to the end offset, {@code from} or more
@@ -86,11 +104,12 @@ public record Scrollbars(
 
   /**
    * The tick of one or more {@link Mark}s as the last frame shows it along a vertical bar ({@link
-   * El#verticalTicks}), across the bar's track: marks of one color close enough to overlap share
-   * one.
+   * El#verticalTicks}). A mark joins the preceding tick if it has the same color and starts
+   * less than one logical pixel below that tick's top.
    *
    * @param y its top, in logical pixels of the window
-   * @param height its length along the track, at least half the bar's thickness and 1
+   * @param height its length along the track, at least half the bar's thickness and one
+   *     logical pixel, limited by the track length
    * @param color its color, as 0xAARRGGBB
    */
   public record Tick(float y, float height, int color) {}
