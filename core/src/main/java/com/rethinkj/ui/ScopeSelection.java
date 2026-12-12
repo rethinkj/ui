@@ -7,54 +7,77 @@ import java.util.Objects;
  * survives virtual list rows that leave and return and tracks outside-row fields by identity.
  */
 final class ScopeSelection {
-  final Object scopeId;
-  ScopePosition anchorFrom;
-  ScopePosition anchorTo;
+  ScopeAnchor anchor;
   ScopePosition end;
-  Object listId;
-  int rowsVersion;
-  final Object anchorRowKey;
-  final Object endRowKey;
-  final Object anchorFieldId;
-  final Object endFieldId;
+  private final Object endRowKey;
+  private final Object endFieldId;
   private RowMatch match;
 
-  Nest anchorNest; // where anchorFrom and anchorTo lie in a list in their row, or null
+  Nest anchorNest;
   Nest endNest;
 
-  ScopeSelection(
-      Object scopeId,
-      ScopePosition anchorFrom,
-      ScopePosition anchorTo,
-      ScopePosition end,
-      Object listId,
-      int rowsVersion,
-      Object anchorRowKey,
-      Object endRowKey,
-      Object anchorFieldId,
-      Object endFieldId) {
-    this.scopeId = scopeId;
-    this.anchorFrom = anchorFrom;
-    this.anchorTo = anchorTo;
+  ScopeSelection(ScopeAnchor anchor, ScopePosition end, Object endRowKey, Object endFieldId) {
+    this.anchor = anchor;
     this.end = end;
-    this.listId = listId;
-    this.rowsVersion = rowsVersion;
-    this.anchorRowKey = anchorRowKey;
     this.endRowKey = endRowKey;
-    this.anchorFieldId = anchorFieldId;
     this.endFieldId = endFieldId;
   }
 
+  Object scopeId() {
+    return anchor.scopeId();
+  }
+
+  Object listId() {
+    return anchor.listId();
+  }
+
+  /** A retained range needs stable keys to avoid following an unrelated replacement row. */
+  boolean hasUnkeyedRow() {
+    return (anchor.from().inRows() && anchor.rowKey() == null)
+        || (end.inRows() && endRowKey == null);
+  }
+
+  boolean followFields(El tree) {
+    ScopeAnchor first = anchor.followField(tree);
+    ScopePosition last = ScopeTraversal.follow(tree, scopeId(), endFieldId, end);
+    if (first == null || last == null) {
+      return false;
+    }
+    anchor = first;
+    end = last;
+    return true;
+  }
+
+  boolean followRows(El list, Object currentId) {
+    ScopeAnchor first = anchor.followRows(list, currentId);
+    if (first == null) {
+      return false;
+    }
+    if (end.inRows() && listId() != null) {
+      if (!listId().equals(currentId)) {
+        return false;
+      }
+      ScopePosition last =
+          end.followRow(list, endRowKey, first.rowsVersion() != anchor.rowsVersion());
+      if (last == null) {
+        return false;
+      }
+      end = last;
+    }
+    anchor = first;
+    return true;
+  }
+
   ScopePosition start() {
-    return end.compareTo(anchorFrom) < 0 ? end : anchorFrom;
+    return end.compareTo(anchor.from()) < 0 ? end : anchor.from();
   }
 
   ScopePosition finish() {
-    return end.compareTo(anchorTo) > 0 ? end : anchorTo;
+    return end.compareTo(anchor.to()) > 0 ? end : anchor.to();
   }
 
   boolean forward() {
-    return end.compareTo(anchorFrom) >= 0;
+    return end.compareTo(anchor.from()) >= 0;
   }
 
   boolean hasSelection() {
@@ -70,7 +93,7 @@ final class ScopeSelection {
 
   /** The scope offsets reported to {@link El#onSelect}, in drag order. */
   Range offsets(ScopeIndex index) {
-    return new Range(index.offset(forward() ? anchorFrom : anchorTo), index.offset(end));
+    return new Range(index.offset(forward() ? anchor.from() : anchor.to()), index.offset(end));
   }
 
   void resetTracking() {
@@ -85,13 +108,13 @@ final class ScopeSelection {
     if (match == RowMatch.SKIPPED) {
       return false;
     }
-    if (!anchorFrom.inRows() || anchorFrom.row() != end.row() || anchorRowKey == null) {
+    if (!anchor.from().inRows() || anchor.from().row() != end.row() || anchor.rowKey() == null) {
       if (match == null) {
         match = RowMatch.SKIPPED;
       }
       return false;
     }
-    ScopeIndex.RowSpan row = index.rowSpan(anchorFrom.row());
+    ScopeIndex.RowSpan row = index.rowSpan(anchor.from().row());
     if (row == null) {
       return false;
     }
@@ -129,8 +152,7 @@ final class ScopeSelection {
         index.fieldText(first),
         scopes.fieldIdInRow(list, first));
     boolean forwards = forward();
-    anchorFrom = forwards ? first : last;
-    anchorTo = anchorFrom;
+    anchor = anchor.at(forwards ? first : last);
     end = forwards ? last : first;
     return true;
   }
@@ -171,11 +193,11 @@ final class ScopeSelection {
 
   boolean sameEndpoints(ScopeSelection other) {
     return other != null
-        && scopeId.equals(other.scopeId)
-        && anchorFrom.equals(other.anchorFrom)
-        && anchorTo.equals(other.anchorTo)
+        && scopeId().equals(other.scopeId())
+        && anchor.from().equals(other.anchor.from())
+        && anchor.to().equals(other.anchor.to())
         && end.equals(other.end)
-        && Objects.equals(anchorFieldId, other.anchorFieldId)
+        && Objects.equals(anchor.fieldId(), other.anchor.fieldId())
         && Objects.equals(endFieldId, other.endFieldId);
   }
 

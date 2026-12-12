@@ -1666,8 +1666,11 @@ final class Editor {
     press(boundary, Text.HintStop.DEFAULT, hit, clicks, extend);
   }
 
-  /** {@link #press(int, int, int, boolean)}, with the caret on {@code stop} at {@code boundary}. */
-  void press(int boundary, Text.HintStop stop, int hit, int clicks, boolean extend) {
+  /**
+   * Like {@link #press(int, int, int, boolean)} with a stop at the boundary. Returns the unit
+   * the drag uses, including when it continues into another field of a selection scope.
+   */
+  int press(int boundary, Text.HintStop stop, int hit, int clicks, boolean extend) {
     composition = "";
     doc.clearRun(this);
     goal = Float.NaN;
@@ -1677,7 +1680,7 @@ final class Editor {
       unit = 1;
       caret = boundary;
       stopOn(stop);
-      return;
+      return unit;
     }
     boolean multi = multiline();
     unit = Math.clamp(clicks, 1, multi ? 4 : 3);
@@ -1692,6 +1695,7 @@ final class Editor {
     anchor = pressFrom;
     caret = pressTo;
     stopOn(unit == 1 ? stop : Text.HintStop.DEFAULT);
+    return unit;
   }
 
   /** The pointer moved while it is down after a {@link #press}: the selection follows it. */

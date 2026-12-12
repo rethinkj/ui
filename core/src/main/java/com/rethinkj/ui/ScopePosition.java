@@ -49,4 +49,26 @@ record ScopePosition(int row, int field, int offset) implements Comparable<Scope
   ScopePosition inRow(int newRow) {
     return newRow == row ? this : new ScopePosition(newRow, field, offset);
   }
+
+  /** The row to follow in a list, or null outside the rows or in an unkeyed list. */
+  Object rowKey(El list) {
+    return list != null && inRows() ? list.rowKey(row) : null;
+  }
+
+  /** Outside the list a field follows its state, when it has one, or its tree identity. */
+  Object fieldId(El element, Object id) {
+    if (inRows() || element == null) {
+      return null;
+    }
+    return element.fieldState() != null ? element.fieldState() : id;
+  }
+
+  /** Keeps unkeyed positions by index. Returns null when the row is gone. */
+  ScopePosition followRow(El list, Object key, boolean changed) {
+    if (!inRows()) {
+      return this;
+    }
+    int index = changed && key != null ? list.rowWithKey(key) : row;
+    return index >= 0 && index < list.rowCount() ? inRow(index) : null;
+  }
 }
