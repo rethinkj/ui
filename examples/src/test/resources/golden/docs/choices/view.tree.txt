@@ -14,8 +14,8 @@ el 0,0 320x260
     el #choice-1 role=radio label="Cells" 75,59 53x22 checked=false
       text "Cells" 87,62 29x16
   el role=combobox label="Driver" 12,92 200x28 expanded=false
-    text "PostgreSQL" 21,98 162x16
-    text label="chevron_down" "\u{F2A2}" 187,98 16x16
+    text "PostgreSQL" 21,98 163x16
+    text label="chevron_down" "\u{F2A1}" 188,99 14x14
   el 12,128 100x28
     text role=spinbutton label="Fetch size" "4" 12,128 100x28
     el 68,130 42x24

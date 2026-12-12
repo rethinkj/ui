@@ -102,15 +102,15 @@ el 0,0 1000x600
                       el 247,53 742x40
                         text role=heading "orders" 263,65 44x17 level=3
                         text "6 rows" 315,65 41x16
-                        el 364,73 314x0
-                        el #revert role=button label="Revert" 686,61 86x24
-                          text label="arrow_undo" "\u{E126}" 699,65 16x16
-                          text "Revert" 719,65 40x16
-                        el #commit role=button label="Commit (3)" 780,61 115x24
-                          text label="save" "\u{EA43}" 793,65 16x16
-                          text "Commit (3)" 813,65 69x16
-                        el #run role=button label="Run" 903,61 70x24
-                          text label="play" "\u{E990}" 916,65 16x16
+                        el 364,73 308x0
+                        el #revert role=button label="Revert" 680,61 88x24
+                          text label="arrow_undo" "\u{E126}" 693,65 16x16
+                          text "Revert" 715,65 40x16
+                        el #commit role=button label="Commit (3)" 776,61 117x24
+                          text label="save" "\u{EA43}" 789,65 16x16
+                          text "Commit (3)" 811,65 69x16
+                        el #run role=button label="Run" 901,61 72x24
+                          text label="play" "\u{E990}" 914,65 16x16
                           text "Run" 936,65 24x16
                       el role=separator 247,93 742x1
                       el 247,94 742x98

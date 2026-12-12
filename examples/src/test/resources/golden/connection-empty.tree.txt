@@ -51,8 +51,8 @@ el 0,0 440x472
                 el 99,166 316x28
                   el #database role=combobox label="" 99,166 316x28 expanded=false
                     text #field-0 role=textbox "" 99,166 316x28
-                    el role=button label="Open" 386,166 29x28
-                      text label="chevron_down" "\u{F2A2}" 390,172 16x16
+                    el role=button label="Open" 387,166 28x28
+                      text label="chevron_down" "\u{F2A1}" 391,173 14x14
           el role=group label="Login" 25,218 390x89
             el 25,218 390x17
               el 25,218 390x17
@@ -85,8 +85,8 @@ el 0,0 440x472
             text "Dark theme" 345,320 70x16
         el 25,345 390x57
       el 9,410 422x53
-        el role=button label="Reset" 248,423 61x28
-          text "Reset" 261,429 35x16
-        el role=button label="Connect" 317,423 98x28 disabled
-          text label="plug_connected" "\u{F0393}" 330,429 16x16
+        el role=button label="Reset" 246,423 61x28
+          text "Reset" 259,429 35x16
+        el role=button label="Connect" 315,423 100x28 disabled
+          text label="plug_connected" "\u{F0393}" 328,429 16x16
           text "Connect" 350,429 52x16

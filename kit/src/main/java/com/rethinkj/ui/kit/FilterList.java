@@ -1163,6 +1163,18 @@ public final class FilterList {
       float rowHeight,
       String label,
       Consumer<Entry> choose) {
+    return list(theme, s, shown, most, rowHeight, label, choose, false);
+  }
+
+  static El list(
+      Theme theme,
+      State s,
+      Shown shown,
+      int most,
+      float rowHeight,
+      String label,
+      Consumer<Entry> choose,
+      boolean choices) {
     int count = shown.count();
     boolean note = count == 0 || shown.loading();
     float height = Math.max(1, Math.min(count + (note && count > 0 ? 1 : 0), most)) * rowHeight;
@@ -1197,7 +1209,7 @@ public final class FilterList {
             rowHeight,
             i -> i == count
                 ? PassiveList.loading(theme)
-                : option(theme, s, shown, i, rowHeight, strong, choose))
+                : option(theme, s, shown, i, rowHeight, strong, choose, choices))
         .key("options")
         .role("listbox")
         .label(label)
@@ -1224,7 +1236,8 @@ public final class FilterList {
       int i,
       float rowHeight,
       Font strong,
-      Consumer<Entry> choose) {
+      Consumer<Entry> choose,
+      boolean choices) {
     Entry entry = shown.entry(i);
     if (entry == null) {
       String group = shown.groups()[-1 - shown.rows()[i]];
@@ -1276,22 +1289,34 @@ public final class FilterList {
         actions.opacity(0);
       }
     }
-    El content = PassiveContent.row(
-        theme,
-        PassiveContent.flexibleLeading(theme, leading),
-        name,
-        entry.detail() != null
-            ? label(entry.detail()).color(quiet).minSize(0, 0).shrink(2).ellipsis()
-            : null,
-        entry.shortcut() != null
-            ? Kbd.fitting(theme, entry.shortcut(), enabled, theme.space().s(), rowHeight)
-            : null,
-        entry.checked() ? icon(Menu.CHECKED).color(quiet) : null,
-        actions);
+    El detail = entry.detail() != null
+        ? label(entry.detail()).color(quiet).minSize(0, 0).shrink(2).ellipsis()
+        : null;
+    El shortcut = entry.shortcut() != null
+        ? Kbd.fitting(theme, entry.shortcut(), enabled, theme.space().s(), rowHeight)
+        : null;
+    El check = entry.checked()
+        ? icon(Menu.CHECKED).color(choices && enabled ? theme.accent().edge() : quiet)
+        : null;
+    El content = choices
+        ? PassiveContent.choice(theme, leading, name, detail, shortcut, check, actions)
+        : PassiveContent.row(
+            theme,
+            PassiveContent.flexibleLeading(theme, leading),
+            name,
+            detail,
+            shortcut,
+            check,
+            actions);
     El option = PassiveList.option(
             theme, i, s.highlight, s::light, enabled ? () -> choose.accept(entry) : null)
         .label(entry.text())
         .child(content);
+    if (choices) {
+      option
+          .radius(Popup.itemRadius(theme))
+          .fill(i == s.highlight ? Popup.menuHighlight(theme, entry.checked()) : 0);
+    }
     if (actions != null && i != s.highlight) {
       El rowActions = actions;
       option.whenHovered(e -> rowActions.opacity(1));

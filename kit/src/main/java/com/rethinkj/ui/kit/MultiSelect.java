@@ -199,7 +199,8 @@ public final class MultiSelect {
       popup.type("");
       onChange.accept(List.copyOf(next));
     });
-    return popup.attach(theme, box, state, null, FilterList.Entries.of(entries));
+    return box.dismissGroup(state)
+        .overlay(popup.panel(theme, state, null, FilterList.Entries.of(entries)));
   }
 
   /**

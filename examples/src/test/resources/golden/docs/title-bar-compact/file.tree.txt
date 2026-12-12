@@ -2,29 +2,29 @@ el 0,0 880x200
   el window=drag 0,0 880x40
     el 0,0 674x40
       el #menubar role=button label="Main menu" 8,6 28x28 expanded
-        text label="navigation" "\u{E85F}" 14,13 16x16
-      el role=button label="hooricode" 40,6 129x28 expanded=false
+        text label="navigation" "\u{E85F}" 14,12 16x16
+      el role=button label="hooricode" 40,6 131x28 expanded=false
         el role=img label="hooricode" 53,12 16x16
           text "H" 58,16 6x8
-        text "hooricode" 73,12 63x16
-        text label="chevron_down" "\u{F2A2}" 140,12 16x16
-      el role=button label="feat/compact-header" 173,6 198x28 expanded=false
-        text label="branch" "\u{F0A6}" 186,12 16x16
-        text "feat/compact-header" 206,12 132x16
-        text label="chevron_down" "\u{F2A2}" 342,12 16x16
-      el 371,0 303x40
-        el role=button label="Search commands" 381,6 283x28
-          text label="search" "\u{EA7C}" 390,12 16x16
-          text "Search commands" 414,12 114x16
-          el 536,6 119x28
-            el 536,6 0x28
-            el label="Ctrl+Shift+P" 560,11 95x18
-              el label="Ctrl" 560,11 33x18
-                text "Ctrl" 566,13 21x14
-              el label="Shift" 595,11 38x18
-                text "Shift" 601,13 26x14
-              el label="P" 635,11 20x18
-                text "P" 641,13 8x14
+        text "hooricode" 75,12 63x16
+        text label="chevron_down" "\u{F2A1}" 144,13 14x14
+      el role=button label="feat/compact-header" 175,6 200x28 expanded=false
+        text label="branch" "\u{F0A6}" 188,12 16x16
+        text "feat/compact-header" 210,12 132x16
+        text label="chevron_down" "\u{F2A1}" 348,13 14x14
+      el 375,0 299x40
+        el role=button label="Search commands" 383,6 283x28
+          text label="search" "\u{EA7C}" 392,12 16x16
+          text "Search commands" 416,12 114x16
+          el 538,6 119x28
+            el 538,6 0x28
+            el label="Ctrl+Shift+P" 562,11 95x18
+              el label="Ctrl" 562,11 33x18
+                text "Ctrl" 568,13 21x14
+              el label="Shift" 597,11 38x18
+                text "Shift" 603,13 26x14
+              el label="P" 637,11 20x18
+                text "P" 643,13 8x14
     el 674,20 24x0
     el 698,0 44x40
       el 698,6 28x28
@@ -48,21 +48,21 @@ el 0,0 880x200
       el #divider role=separator label="Resize" 168,40 8x152 value="first 160"
         el 168,40 8x152
           el 172,40 1x152
-overlay bottom start gap 2 on #menubar role=button label="Main menu" 8,6 28x28
-  el #menu role=menu 8,36 97x66
-    el #item-0 role=menuitem label="File" 13,41 87x28 current expanded
-      el 13,41 87x28
-        el 21,55 16x0
-        text "File" 45,47 23x16
-        text label="chevron_right" "\u{F2AF}" 76,47 16x16
-    el #item-1 role=menuitem label="Edit" 13,69 87x28 expanded=false
-      el 13,69 87x28
-        el 21,83 16x0
-        text "Edit" 45,75 23x16
-        text label="chevron_right" "\u{F2AF}" 76,75 16x16
-overlay right start gap 5 on #item-0 role=menuitem label="File" 13,41 87x28
-  el #submenu role=menu 105,41 100x38 focused
-    el #subitem-0 role=menuitem label="New file" 110,46 90x28 current
-      el 110,46 90x28
-        el 118,60 16x0
-        text "New file" 142,52 50x16
+overlay bottom start gap 4 on #menubar role=button label="Main menu" 8,6 28x28
+  el #menu role=menu 8,38 97x66
+    el #item-0 role=menuitem label="File" 13,43 87x28 current expanded
+      el 13,43 87x28
+        el 21,57 16x0
+        text "File" 45,49 23x16
+        text label="chevron_right" "\u{F2AF}" 76,49 16x16
+    el #item-1 role=menuitem label="Edit" 13,71 87x28 expanded=false
+      el 13,71 87x28
+        el 21,85 16x0
+        text "Edit" 45,77 23x16
+        text label="chevron_right" "\u{F2AF}" 76,77 16x16
+overlay right start gap 5 on #item-0 role=menuitem label="File" 13,43 87x28
+  el #submenu role=menu 105,43 100x38 focused
+    el #subitem-0 role=menuitem label="New file" 110,48 90x28 current
+      el 110,48 90x28
+        el 118,62 16x0
+        text "New file" 142,54 50x16

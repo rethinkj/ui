@@ -7,8 +7,8 @@ el 0,0 360x240
     el #help role=button label="?" 156,12 33x28
       text "?" 169,18 7x16
     el #encoding role=combobox label="UTF-8" 193,12 120x28 expanded
-      text "UTF-8" 202,19 82x16
-      text label="chevron_down" "\u{F2A2}" 288,19 16x16
+      text "UTF-8" 202,18 83x16
+      text label="chevron_up" "\u{F2B4}" 289,19 14x14
   el 12,48 336x157
     el #tables role=list label="Tables" 12,48 218x157
       el #table-0 role=listitem label="accounts" 17,53 208x28
@@ -39,22 +39,18 @@ el 0,0 360x240
       el #more role=button label="More…" 243,246 100x28
         text "More…" 271,252 44x15
   text #status "Ready · orders · UTF-8 · wrap" 12,213 336x15
-overlay bottom stretch gap 2 on #encoding role=combobox label="UTF-8" 193,12 120x28
-  el #menu role=menu 193,42 141x122 focused
-    el #item-0 role=menuitem label="UTF-8" 198,47 131x28 current checked
-      el 198,47 131x28
-        el 206,53 16x16
-          text label="checkmark" "\u{E305}" 206,53 16x16
-        text "UTF-8" 230,53 91x16
-    el #item-1 role=menuitem label="UTF-16" 198,75 131x28
-      el 198,75 131x28
-        el 206,89 16x0
-        text "UTF-16" 230,81 91x16
-    el #item-2 role=menuitem label="ISO-8859-1" 198,103 131x28
-      el 198,103 131x28
-        el 206,117 16x0
-        text "ISO-8859-1" 230,109 91x16
-    el #item-3 role=menuitem label="Windows-1252" 198,131 131x28
-      el 198,131 131x28
-        el 206,145 16x0
-        text "Windows-1252" 230,137 91x16
+overlay bottom stretch gap 4 on #encoding role=combobox label="UTF-8" 193,12 120x28
+  el #menu role=menu 193,44 120x122 focused
+    el #item-0 role=menuitem label="UTF-8" 198,49 110x28 current checked
+      el 198,49 110x28
+        text "UTF-8" 202,55 77x16
+        text label="checkmark" "\u{E305}" 287,55 16x16
+    el #item-1 role=menuitem label="UTF-16" 198,77 110x28
+      el 198,77 110x28
+        text "UTF-16" 202,83 101x16
+    el #item-2 role=menuitem label="ISO-8859-1" 198,105 110x28
+      el 198,105 110x28
+        text "ISO-8859-1" 202,111 101x16
+    el #item-3 role=menuitem label="Windows-1252" 198,133 110x28
+      el 198,133 110x28
+        text "Windows-1252" 202,139 101x16

@@ -74,8 +74,8 @@ el 0,0 880x600
                 el 219,265 454x16
                   text "Language" 219,265 454x16
                 el role=combobox label="English" 685,259 160x28 expanded=false
-                  text "English" 694,265 122x16
-                  text label="chevron_down" "\u{F2A2}" 820,265 16x16
+                  text "English" 694,265 123x16
+                  text label="chevron_down" "\u{F2A1}" 821,266 14x14
           el 219,321 626x148
             el 219,321 626x35
               text role=heading "History" 219,321 626x18 level=2

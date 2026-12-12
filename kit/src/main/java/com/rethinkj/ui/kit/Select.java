@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Label.label;
 
+import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Style;
@@ -14,9 +15,9 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 
 /**
- * A button that shows the current choice and opens a {@link Menu} of all choices below it, at
- * least as wide as the button, with the current one checked and highlighted. A press on the
- * button, Enter, Space, Alt+Arrow Down and Alt+Arrow Up open it; the menu's keys and pointer
+ * A field that shows the current choice and opens a {@link Menu} of all choices below it, at
+ * least as wide as the field, with the current one checked and highlighted. A press on the
+ * field, Enter, Space, Alt+Arrow Down and Alt+Arrow Up open it; the menu's keys and pointer
  * choose, and Alt+Arrow Down or Up close it again. Tab reaches it; a press leaves the focus where
  * it is, as a {@link Button}'s does, and the menu gives it back there. While it is closed and has the focus, Arrow
  * Down and Arrow Up choose the next and the previous choice, Home and End the first and the last,
@@ -25,12 +26,13 @@ import java.util.function.IntConsumer;
  * with the current choice as the label, and its menu's items are the choices. A long choice ends
  * in an ellipsis before the chevron; the label keeps the full text.
  *
- * <p>It looks as a secondary {@link Button} does, with the chevron muted: raised with the control's
- * shadow, lifted under the pointer, and pressed in while its menu is open.
+ * <p>The field shares a {@link TextField}'s surface. While the list is open the frame uses
+ * the accent and the chevron points up. The check mark follows the current choice so that
+ * the entries line up with the field's value.
  */
 public final class Select {
 
-  /** The mark at the right of the button. */
+  /** The mark at the right of the closed field. */
   public static final Symbol OPENS = Symbol.CHEVRON_DOWN;
 
   private Select() {}
@@ -105,15 +107,15 @@ public final class Select {
     El lead = currentIcon == null
         ? null
         : Icon.icon(currentIcon, enabled ? Icon.Variant.MUTED : Icon.Variant.DISABLED);
-    Button.Look look = look(theme, enabled);
-    El select = box(theme, look, text, lead, enabled).expanded(state.isOpen());
-    if (!enabled) {
-      return select;
-    }
     Runnable open = () -> {
       state.open();
       state.highlight(0, selected);
     };
+    El select =
+        box(theme, text, null, lead, null, enabled && state.isOpen(), enabled ? open : null);
+    if (!enabled) {
+      return select;
+    }
     List<Menu.Item> items = new ArrayList<>();
     for (int i = 0; i < choices.size(); i++) {
       int choice = i;
@@ -124,11 +126,6 @@ public final class Select {
         item = item.leading(() -> Icon.icon(icon, Icon.Variant.MUTED));
       }
       items.add(item);
-    }
-    // As a button: a press leaves the focus where it is, and its menu gives it back there.
-    Button.enable(theme, look, select, open);
-    if (state.isOpen()) {
-      Button.held(theme, select, look);
     }
     return select
         .keepFocus()
@@ -168,70 +165,69 @@ public final class Select {
             state.isOpen()
                 ? Popup.side(
                     theme,
-                    Menu.menu(state, items),
+                    Menu.choices(theme, state, items),
                     state.opens(),
                     Style.Align.STRETCH,
-                    theme.space().xs())
+                    theme.space().s())
                 : null);
   }
 
-  /** The look of a secondary button, which a select and a combo box share. */
-  static Button.Look look(Theme theme, boolean enabled) {
-    return Button.look(theme, Button.Variant.SECONDARY, Button.Tone.NEUTRAL, enabled);
+  static El chevron(Theme theme, boolean enabled, boolean open) {
+    Icon.Variant variant =
+        !enabled ? Icon.Variant.DISABLED : open ? Icon.Variant.ACCENT : Icon.Variant.MUTED;
+    return Icon.icon(open ? Symbol.CHEVRON_UP : OPENS, variant, theme.chevronSize());
   }
 
-  /**
-   * The box of a closed select or combo box in this look: what stands before the choice, if
-   * anything, the choice and the chevron.
-   */
-  static El box(Theme theme, Button.Look look, String text, El lead, boolean enabled) {
-    return box(theme, look, text, lead, null, enabled);
+  /** Center the narrower chevron in the same slot as a regular icon. */
+  static float endPadding(Theme theme) {
+    return theme.space().m() + (theme.size().icon() - theme.chevronSize()) / 2;
   }
 
-  /**
-   * The box of a closed select or combo box in this look, with an optional trailing element such
-   * as a clear button before the chevron.
-   */
-  static El box(Theme theme, Button.Look look, String text, El lead, El trailing, boolean enabled) {
-    return box(theme, look, text, null, lead, trailing, enabled);
-  }
-
-  /**
-   * The box of a closed select or combo box in this look, with an optional font for the choice's
-   * text and an optional trailing element such as a clear button before the chevron.
-   */
+  /** The value field shared by a select, a closed combo box and the page picker. */
   static El box(
-      Theme theme,
-      Button.Look look,
-      String text,
-      Font font,
-      El lead,
-      El trailing,
-      boolean enabled) {
+      Theme theme, String text, Font font, El lead, El trailing, boolean open, Runnable onPress) {
+    boolean enabled = onPress != null;
+    Theme.Surfaces s = theme.surface();
     El box = row()
         .role("combobox")
         .label(text)
         .disabled(!enabled)
+        .expanded(open)
         .w(theme.size().field())
         .h(theme.size().control())
-        // As a button's: room for the content to move down while pressed, in the same box.
-        .padding(theme.size().stroke(), theme.space().m())
+        .padding(0, endPadding(theme), 0, theme.space().m())
         .gap(theme.space().s())
         .align(Style.Align.CENTER)
         .radius(theme.radius().medium())
+        .fill(enabled ? s.input() : theme.disabledControl())
         .motion(theme.motion().feedback());
-    look.paint(theme, box);
     if (lead != null) {
       box.child(ComboBox.leading(theme, lead));
     }
-    El chosen = label(text).color(look.text()).grow(1).minSize(0, 0).ellipsis();
+    El chosen = label(text)
+        .color(PassiveContent.text(theme, enabled))
+        .grow(1)
+        .minSize(0, 0)
+        .ellipsis();
     if (font != null) {
       chosen.font(font);
     }
-    box.child(chosen);
-    if (trailing != null) {
-      box.child(trailing);
+    box.children(chosen, trailing, chevron(theme, enabled, open));
+    if (!enabled) {
+      return TextField.edge(theme, box, theme.border().subtle());
     }
-    return box.child(Icon.icon(OPENS, enabled ? Icon.Variant.MUTED : Icon.Variant.DISABLED));
+    box.focusable()
+        .focusRing(theme.accent().edge())
+        .focusRingGap(theme.size().ringGap())
+        .cursor(Cursor.POINTER)
+        .onPress(onPress);
+    if (open) {
+      return TextField.edge(theme, box, theme.accent().edge());
+    }
+    return TextField.edge(theme, box, theme.border().input())
+        .whenHovered(
+            e -> TextField.edge(theme, e.fill(s.inputHover()), TextField.hoverBorder(theme)))
+        .whenPressed(
+            e -> TextField.edge(theme, e.fill(s.inputHover()), theme.accent().edge()));
   }
 }

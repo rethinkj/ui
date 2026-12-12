@@ -1,25 +1,21 @@
 el 0,0 300x260
   el #font role=combobox label="JetBrains Mono" 12,12 240x28 expanded
     text role=textbox label="JetBrains Mono" "in" 12,12 240x28 focused caret 2
-    el role=button label="Close" 223,12 29x28
-      text label="chevron_down" "\u{F2A2}" 227,18 16x16
+    el role=button label="Close" 224,12 28x28
+      text label="chevron_up" "\u{F2B4}" 228,19 14x14
 overlay bottom stretch gap 4 on #font role=combobox label="JetBrains Mono" 12,12 240x28
   el #choices 12,44 240x122
     el #options role=listbox label="JetBrains Mono" 17,49 230x112 rows 0-3/4
       el #option-0 role=option label="Inter Italic" 17,49 230x28 selected pos=1/4
         el 17,49 230x28
-          el 25,63 16x0
-          text "Inter Italic" 49,55 190x16
+          text "Inter Italic" 21,55 221x16
       el #option-1 role=option label="Icons Fallback" 17,77 230x28 pos=2/4
         el 17,77 230x28
-          el 25,91 16x0
-          text "Icons Fallback" 49,85 190x13
+          text "Icons Fallback" 21,85 221x13
       el #option-2 role=option label="Plain" 17,105 230x28 pos=3/4
         el 17,105 230x28
-          el 25,119 16x0
-          text "Plain" 49,111 190x16
+          text "Plain" 21,111 221x16
       el #option-3 role=option label="JetBrains Mono" 17,133 230x28 pos=4/4
         el 17,133 230x28
-          el 25,147 16x0
-          text "JetBrains Mono" 49,139 166x17
-          text label="checkmark" "\u{E305}" 223,139 16x16
+          text "JetBrains Mono" 21,139 197x17
+          text label="checkmark" "\u{E305}" 226,139 16x16

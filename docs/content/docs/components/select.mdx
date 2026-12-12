@@ -1,9 +1,11 @@
 ---
 title: Select
-description: Dropdown button that opens a menu for picking one option from a short list.
+description: Dropdown field for picking one option from a short list.
 ---
 
-`Select.select` displays the current choice in a button that opens a [Menu](/docs/components/menu) of options below it. It looks like a secondary [Button](/docs/components/button) and stays pressed in while its list is open, so it sits in a toolbar beside buttons and [Segmented](/docs/components/segmented). Use it for short lists (such as driver, encoding, or isolation level). For large or searchable lists, use [ComboBox](/docs/components/combo-box). For 2–3 always-visible options, use [Radio](/docs/components/radio) or [Segmented](/docs/components/segmented).
+`Select.select` shows the current choice in a field. When the [menu](/docs/components/menu) opens, the border takes the accent color and the chevron points up. A check mark on the right identifies the current choice as you move through the list.
+
+Use it for short lists (such as driver, encoding, or isolation level). For large or searchable lists, use [ComboBox](/docs/components/combo-box). For 2–3 always-visible options, use [Radio](/docs/components/radio) or [Segmented](/docs/components/segmented).
 
 Selecting the current option closes the menu without calling `onSelect`.
 
@@ -16,7 +18,7 @@ Javadoc: [`Select`](/api/com/rethinkj/ui/kit/Select.html).
 ```java snippet="select"
 ```
 
-Store the selected index and a `Menu.State` in your app state. Call `Select.select(choices, selected, menuState, onSelect)` (`null` handler disables it). Call `menuState.opens(Side.TOP)` to prefer opening the list above the button (falling back to the opposite side where it does not fit). The list fades and slides from the button's edge using `theme.motion().fade()`.
+Store the selected index and a `Menu.State` in your app state. Call `Select.select(choices, selected, menuState, onSelect)` (`null` handler disables it). Call `menuState.opens(Side.TOP)` to prefer opening the list above the field (falling back to the opposite side where it does not fit). The list fades and slides from the field's edge using `theme.motion().fade()`.
 
 ## Values instead of indexes
 

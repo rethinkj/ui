@@ -3,9 +3,9 @@ el 0,0 520x300
     el 13,13 494x44
       text role=heading "orders" 29,26 49x19 level=3
       text "1000 rows" 86,27 63x16
-      el 157,35 226x0
-      el #columns-button role=button label="Columns" 391,21 100x28 expanded=false
-        text label="column_single" "\u{F0116}" 404,27 16x16
+      el 157,35 224x0
+      el #columns-button role=button label="Columns" 389,21 102x28 expanded=false
+        text label="column_single" "\u{F0116}" 402,27 16x16
         text "Columns" 424,27 54x16
     el #orders role=grid label="Orders" 13,57 494x230 focused
       el #content 13,57 494x230

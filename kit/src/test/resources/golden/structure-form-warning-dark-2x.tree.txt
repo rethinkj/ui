@@ -5,8 +5,8 @@ el 0,0 560x220
         text "Driver" 16,22 37x16
       el 61,16 483x46
         el #driver role=combobox label="42.7.15" 61,16 180x28 expanded=false warning="42.7.15 is 1 day old; 42.7.14 has been out for a month"
-          text "42.7.15" 70,22 142x16
-          text label="chevron_down" "\u{F2A2}" 216,22 16x16
+          text "42.7.15" 70,22 143x16
+          text label="chevron_down" "\u{F2A1}" 217,23 14x14
         el 61,46 483x16
           text label="warning" "\u{F868}" 61,46 16x16
           text "42.7.15 is 1 day old; 42.7.14 has been out for a month" 79,46 465x16

@@ -225,12 +225,12 @@ el 0,0 1280x800
                 el 277,708 618x71
                   text #field role=textbox label="Ask about storefront…" "" 286,717 600x21 lines 1-1/1
                   el #bar 286,742 600x28
-                    el #start 286,742 443x28
+                    el #start 286,742 441x28
                       el role=button label="Attach file" 286,742 28x28
                         text label="add" "\u{F108}" 292,748 16x16
-                    el #end 733,742 121x28
-                      el #model-picker role=button label="Atlas 3 High" 733,742 121x28 expanded
-                        text label="star" "\u{F70E}" 746,748 16x16
+                    el #end 731,742 123x28
+                      el #model-picker role=button label="Atlas 3 High" 731,742 123x28 expanded
+                        text label="star" "\u{F70E}" 744,748 16x16
                         el 766,748 75x16
                           text "Atlas 3" 766,748 43x16
                           text "High" 813,748 28x16
@@ -347,7 +347,7 @@ el 0,0 1280x800
       el #divider role=separator label="Resize Sessions" 252,32 8x760 value="first 244"
         el 252,32 8x760
           el 256,32 1x760
-overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 733,742 121x28
+overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 731,742 123x28
   el #popover role=dialog label="Choose a model" 408,391 446x349
     el 408,391 446x349
       el 408,391 446x304

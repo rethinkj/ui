@@ -1,13 +1,13 @@
 el 0,0 360x240
   el role=combobox label="Schema" 12,12 200x28 expanded=false
-    text "public" 21,18 162x16
-    text label="chevron_down" "\u{F2A2}" 187,18 16x16
+    text "public" 21,18 163x16
+    text label="chevron_down" "\u{F2A1}" 188,19 14x14
   el role=combobox label="Host" 12,48 200x28 expanded=false
     text #field-0 role=textbox "localhost" 12,48 200x28
-    el role=button label="Open" 183,48 29x28
-      text label="chevron_down" "\u{F2A2}" 187,54 16x16
+    el role=button label="Open" 184,48 28x28
+      text label="chevron_down" "\u{F2A1}" 188,55 14x14
   el role=combobox label="Database" 12,84 200x28 expanded=false
     el #lead 21,90 16x16
       text label="database" "\u{F0D7}" 21,90 16x16
-    text "PostgreSQL" 41,90 142x16
-    text label="chevron_down" "\u{F2A2}" 187,90 16x16
+    text "PostgreSQL" 41,90 143x16
+    text label="chevron_down" "\u{F2A1}" 188,91 14x14

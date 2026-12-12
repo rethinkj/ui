@@ -1,20 +1,17 @@
 el 0,0 268x162
   el role=combobox label="Host" 12,12 240x28 expanded
     text #field-0 role=textbox "db" 12,12 240x28 focused caret 2
-    el role=button label="Close" 223,12 29x28
-      text label="chevron_down" "\u{F2A2}" 227,18 16x16
+    el role=button label="Close" 224,12 28x28
+      text label="chevron_up" "\u{F2B4}" 228,19 14x14
 overlay bottom stretch gap 4 on role=combobox label="Host" 12,12 240x28
   el #choices 12,44 240x94
     el #options role=listbox label="db" 17,49 230x84 rows 0-2/3
       el #option-0 role=option label="db.staging.internal" 17,49 230x28 pos=1/3
         el 17,49 230x28
-          el 25,63 16x0
-          text "db.staging.internal" 49,55 190x16
+          text "db.staging.internal" 21,55 221x16
       el #option-1 role=option label="db.prod-eu.internal" 17,77 230x28 pos=2/3
         el 17,77 230x28
-          el 25,91 16x0
-          text "db.prod-eu.internal" 49,83 190x16
+          text "db.prod-eu.internal" 21,83 221x16
       el #option-2 role=option label="db.analytics.internal" 17,105 230x28 pos=3/3
         el 17,105 230x28
-          el 25,119 16x0
-          text "db.analytics.internal" 49,111 190x16
+          text "db.analytics.internal" 21,111 221x16

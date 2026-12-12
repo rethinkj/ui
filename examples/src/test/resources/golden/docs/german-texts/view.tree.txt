@@ -2,8 +2,8 @@ el 0,0 440x248
   text #notes role=textbox label="Notizen" "Bestellungen aus dem Norden.\nBestellungen mit Rabatt prüfen." 12,12 416x74 lines 1-2/2 underline 0-12 scroll 0,-33
   el 12,94 113x28
     el role=button label="Bearbeiten" 12,94 113x28 expanded
-      text "Bearbeiten" 25,101 67x16
-      text label="chevron_down" "\u{F2A2}" 96,101 16x16
+      text "Bearbeiten" 25,100 67x16
+      text label="chevron_up" "\u{F2B4}" 98,101 14x14
 overlay top end gap -36 on #notes role=textbox label="Notizen" 12,12 416x74
   el #find role=search label="Suchen" 0,14 420x34
     el 0,14 420x34
@@ -28,42 +28,42 @@ overlay top end gap -36 on #notes role=textbox label="Notizen" 12,12 416x74
           text label="arrow_down" "\u{F147}" 365,23 16x16
         el #close role=button label="Schließen" 389,17 28x28
           text label="dismiss" "\u{F368}" 395,23 16x16
-overlay bottom start gap 2 on role=button label="Bearbeiten" 12,94 113x28
-  el #menu role=menu 12,124 304x99 focused
-    el #item-0 role=menuitem label="Kopieren" 17,129 294x28
-      el 17,129 294x28
-        el 25,135 16x16
-          text label="copy" "\u{F32A}" 25,135 16x16
-        text "Kopieren" 49,135 176x16
-        el 233,129 70x28
-          el 233,129 0x28
-          el label="Strg+C" 245,134 58x18
-            el label="Strg" 245,134 35x18
-              text "Strg" 251,136 23x15
-            el label="C" 282,134 21x18
-              text "C" 288,136 9x15
-    el #item-1 role=menuitem label="Speichern unter…" 17,157 294x28
-      el 17,157 294x28
-        el 25,163 16x16
-          text label="save" "\u{EA43}" 25,163 16x16
-        text "Speichern unter…" 49,163 108x16
-        el 165,157 138x28
-          el 165,157 0x28
-          el label="Strg+Umschalt+S" 177,162 126x18
-            el label="Strg" 177,162 36x18
-              text "Strg" 183,164 24x15
-            el label="Umschalt" 215,162 66x18
-              text "Umschalt" 221,164 54x15
-            el label="S" 283,162 20x18
-              text "S" 289,164 8x15
-    el 17,187 294x1
-    el #item-3 role=menuitem label="Löschen" 17,190 294x28
-      el 17,190 294x28
-        el 25,196 16x16
-          text label="delete" "\u{E47B}" 25,196 16x16
-        text "Löschen" 49,196 199x16
-        el 256,190 47x28
-          el 256,190 0x28
-          el label="Entf" 268,195 35x18
-            el label="Entf" 268,195 35x18
-              text "Entf" 274,197 23x15
+overlay bottom start gap 4 on role=button label="Bearbeiten" 12,94 113x28
+  el #menu role=menu 12,126 304x99 focused
+    el #item-0 role=menuitem label="Kopieren" 17,131 294x28
+      el 17,131 294x28
+        el 25,137 16x16
+          text label="copy" "\u{F32A}" 25,137 16x16
+        text "Kopieren" 49,137 176x16
+        el 233,131 70x28
+          el 233,131 0x28
+          el label="Strg+C" 245,136 58x18
+            el label="Strg" 245,136 35x18
+              text "Strg" 251,138 23x15
+            el label="C" 282,136 21x18
+              text "C" 288,138 9x15
+    el #item-1 role=menuitem label="Speichern unter…" 17,159 294x28
+      el 17,159 294x28
+        el 25,165 16x16
+          text label="save" "\u{EA43}" 25,165 16x16
+        text "Speichern unter…" 49,165 108x16
+        el 165,159 138x28
+          el 165,159 0x28
+          el label="Strg+Umschalt+S" 177,164 126x18
+            el label="Strg" 177,164 36x18
+              text "Strg" 183,166 24x15
+            el label="Umschalt" 215,164 66x18
+              text "Umschalt" 221,166 54x15
+            el label="S" 283,164 20x18
+              text "S" 289,166 8x15
+    el 17,189 294x1
+    el #item-3 role=menuitem label="Löschen" 17,192 294x28
+      el 17,192 294x28
+        el 25,198 16x16
+          text label="delete" "\u{E47B}" 25,198 16x16
+        text "Löschen" 49,198 199x16
+        el 256,192 47x28
+          el 256,192 0x28
+          el label="Entf" 268,197 35x18
+            el label="Entf" 268,197 35x18
+              text "Entf" 274,199 23x15

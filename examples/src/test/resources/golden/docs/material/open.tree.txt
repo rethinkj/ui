@@ -21,42 +21,42 @@ el 0,0 380x240
         text "LAG 12 ms" 171,123 60x14
     text "SELECT id, total FROM orders WHERE region = 'eu'" 29,143 322x16
     text "Updated two seconds ago on cluster prod-eu" 29,163 322x15
-overlay bottom start gap 2 on #actions role=button label="Actions" 12,12 73x28
-  el #menu role=menu 12,42 236x127 focused
-    el #item-0 role=menuitem label="Run query" 17,47 226x28 current
-      el 17,47 226x28
-        el 25,53 16x16
-          text label="play" "\u{E990}" 25,53 16x16
-        text "Run query" 49,53 89x16
-        el 146,47 89x28
-          el 146,47 0x28
-          el label="Ctrl+Enter" 158,52 77x18
-            el label="Ctrl" 158,52 33x18
-              text "Ctrl" 164,54 21x14
-            el label="Enter" 193,52 42x18
-              text "Enter" 199,54 30x14
-    el #item-1 role=menuitem label="Format SQL" 17,75 226x28
-      el 17,75 226x28
-        el 25,81 16x16
-          text label="code" "\u{F339}" 25,81 16x16
-        text "Format SQL" 49,81 72x16
-        el 129,75 106x28
-          el 129,75 0x28
-          el label="Ctrl+Shift+F" 141,80 94x18
-            el label="Ctrl" 141,80 33x18
-              text "Ctrl" 147,82 21x14
-            el label="Shift" 176,80 38x18
-              text "Shift" 182,82 26x14
-            el label="F" 216,80 19x18
-              text "F" 222,82 7x14
-    el 17,105 226x1
-    el #item-3 role=menuitem label="Export CSV" 17,108 226x28
-      el 17,108 226x28
-        el 25,114 16x16
-          text label="arrow_download" "\u{F14F}" 25,114 16x16
-        text "Export CSV" 49,114 186x16
-    el #item-4 role=menuitem label="Copy link" 17,136 226x28
-      el 17,136 226x28
-        el 25,142 16x16
-          text label="copy" "\u{F32A}" 25,142 16x16
-        text "Copy link" 49,142 186x16
+overlay bottom start gap 4 on #actions role=button label="Actions" 12,12 73x28
+  el #menu role=menu 12,44 236x127 focused
+    el #item-0 role=menuitem label="Run query" 17,49 226x28 current
+      el 17,49 226x28
+        el 25,55 16x16
+          text label="play" "\u{E990}" 25,55 16x16
+        text "Run query" 49,55 89x16
+        el 146,49 89x28
+          el 146,49 0x28
+          el label="Ctrl+Enter" 158,54 77x18
+            el label="Ctrl" 158,54 33x18
+              text "Ctrl" 164,56 21x14
+            el label="Enter" 193,54 42x18
+              text "Enter" 199,56 30x14
+    el #item-1 role=menuitem label="Format SQL" 17,77 226x28
+      el 17,77 226x28
+        el 25,83 16x16
+          text label="code" "\u{F339}" 25,83 16x16
+        text "Format SQL" 49,83 72x16
+        el 129,77 106x28
+          el 129,77 0x28
+          el label="Ctrl+Shift+F" 141,82 94x18
+            el label="Ctrl" 141,82 33x18
+              text "Ctrl" 147,84 21x14
+            el label="Shift" 176,82 38x18
+              text "Shift" 182,84 26x14
+            el label="F" 216,82 19x18
+              text "F" 222,84 7x14
+    el 17,107 226x1
+    el #item-3 role=menuitem label="Export CSV" 17,110 226x28
+      el 17,110 226x28
+        el 25,116 16x16
+          text label="arrow_download" "\u{F14F}" 25,116 16x16
+        text "Export CSV" 49,116 186x16
+    el #item-4 role=menuitem label="Copy link" 17,138 226x28
+      el 17,138 226x28
+        el 25,144 16x16
+          text label="copy" "\u{F32A}" 25,144 16x16
+        text "Copy link" 49,144 186x16

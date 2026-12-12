@@ -5,7 +5,7 @@ description: Use dark and light themes, customize accent colors and design token
 
 All kit components read their styling from [`Theme`](/api/com/rethinkj/ui/kit/Theme.html), a record containing design token groups: surfaces, text colors, borders, accent colors, status colors, spacing, corner radii, typography, sizes, motion, and elevation.
 
-`Theme.DARK` and `Theme.LIGHT` use 28-pixel controls, recessed input fields and raised buttons. For dense toolbars, use `Theme.COMPACT_DARK` or `Theme.COMPACT_LIGHT`. These keep controls at 24 pixels and use smaller switches, corner radii (4, 6, 10) and card headings (14). All four themes use 13-pixel body text and 24-pixel data rows.
+`Theme.DARK` and `Theme.LIGHT` use 28-pixel controls, recessed text and selection fields, and buttons with soft shadows. For dense toolbars, use `Theme.COMPACT_DARK` or `Theme.COMPACT_LIGHT`. These keep controls at 24 pixels and use smaller switches, corner radii (4, 6, 10) and card headings (14). All four themes use 13-pixel body text and 24-pixel data rows.
 
 ```java snippet="theme"
 ```
@@ -46,9 +46,9 @@ Store the user's selected mode (Dark, Light, or System) and accent color in your
 
 | Group | Key tokens |
 | --- | --- |
-| `surface()` | `window` (page background), `panel` (cards), `raised` (buttons and dialogs), `input`, `inputHover`, `band`, `segmentTrack`, `segment`, `navigation`, `hover`, `pressed`, `scrim`, `popup`, `highlight` |
+| `surface()` | `window` (page background), `panel` (cards), `raised` (dialogs and controls), `input`, `inputHover`, `band`, `segmentTrack`, `segment`, `navigation`, `hover`, `pressed`, `scrim`, `popup`, `highlight` |
 | `text()` | `primary`, `label`, `muted`, `disabled`, `onAccent`, `onDisabledAccent` |
-| `border()` | `subtle` (cards), `row` (grid lines), `divider` (separators), `control` (buttons and popups), `top` and `bottom` (secondary buttons), `input` (editable fields), `segment`, `strong` (checkboxes), `track`, `trackOnAccent` |
+| `border()` | `subtle` (cards and menu separators), `row` (grid lines), `divider` (separators), `control` (control and popup edges), `top` and `bottom` (the same color by default for a uniform secondary button border), `input` (text and selection fields), `segment`, `strong` (checkboxes), `track`, `trackOnAccent` |
 | `accent()` | `color`, `hover`, `pressed`, `selection`, `edge` (focus rings and focused fields), `edgeMuted` |
 | `status()` | `danger`, `warning`, `success` |
 | `space()` | `xs`, `s`, `m`, `l`, `xl`, `xxl` |

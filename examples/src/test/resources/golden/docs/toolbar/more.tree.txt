@@ -2,41 +2,41 @@ el 0,0 230x150
   el 12,12 206x79
     el 13,13 204x44
       el role=toolbar label="Query" 21,21 188x28
-        el #split 21,21 97x28
-          el #main role=button label="Run" 21,21 70x28
+        el #split 21,21 99x28
+          el #main role=button label="Run" 21,21 72x28
             text label="play" "\u{E990}" 34,27 16x16
-            text "Run" 54,27 24x16
-          el 91,21 1x28
-          el #arrow role=button label="More Run" 92,21 26x28 expanded=false
-            text label="chevron_down" "\u{F2A2}" 97,27 16x16
-        el role=group 124,21 32x28
-          el role=button label="Wrap" 126,23 28x24 checked
-            text label="text_whole_word" "\u{F03A4}" 132,27 16x16
-        el #more role=button label="More" 162,21 28x28
-          text label="more_horizontal" "\u{E823}" 168,27 16x16
+            text "Run" 56,27 24x16
+          el 93,21 1x28
+          el #arrow role=button label="More Run" 94,21 26x28 expanded=false
+            text label="chevron_down" "\u{F2A1}" 100,28 14x14
+        el role=group 126,21 32x28
+          el role=button label="Wrap" 128,23 28x24 checked
+            text label="text_whole_word" "\u{F03A4}" 134,27 16x16
+        el #more role=button label="More" 164,21 28x28
+          text label="more_horizontal" "\u{E823}" 170,27 16x16
     el role=separator 13,57 204x1
     el 13,58 204x32
       text "select * from orders where total > 100" 21,66 188x16
-overlay bottom start gap 2 on #more role=button label="More" 162,21 28x28
-  el #menu role=menu 93,23 97x127 focused
-    el #item-0 role=menuitem label="Format" 98,28 87x28
-      el 98,28 87x28
-        el 106,34 16x16
-          text label="braces" "\u{EE90}" 106,34 16x16
-        text "Format" 130,34 47x16
-    el #item-1 role=menuitem label="Refresh" 98,56 87x28
-      el 98,56 87x28
-        el 106,62 16x16
-          text label="arrow_clockwise" "\u{E0AA}" 106,62 16x16
-        text "Refresh" 130,62 47x16
-    el 98,86 87x1
-    el #item-3 role=menuitem label="Export" 98,89 87x28
-      el 98,89 87x28
-        el 106,95 16x16
-          text label="arrow_export_ltr" "\u{E0C6}" 106,95 16x16
-        text "Export" 130,95 47x16
-    el #item-4 role=menuitem label="Save" 98,117 87x28
-      el 98,117 87x28
-        el 106,123 16x16
-          text label="save" "\u{EA43}" 106,123 16x16
-        text "Save" 130,123 47x16
+overlay bottom start gap 4 on #more role=button label="More" 164,21 28x28
+  el #menu role=menu 95,23 97x127 focused
+    el #item-0 role=menuitem label="Format" 100,28 87x28
+      el 100,28 87x28
+        el 108,34 16x16
+          text label="braces" "\u{EE90}" 108,34 16x16
+        text "Format" 132,34 47x16
+    el #item-1 role=menuitem label="Refresh" 100,56 87x28
+      el 100,56 87x28
+        el 108,62 16x16
+          text label="arrow_clockwise" "\u{E0AA}" 108,62 16x16
+        text "Refresh" 132,62 47x16
+    el 100,86 87x1
+    el #item-3 role=menuitem label="Export" 100,89 87x28
+      el 100,89 87x28
+        el 108,95 16x16
+          text label="arrow_export_ltr" "\u{E0C6}" 108,95 16x16
+        text "Export" 132,95 47x16
+    el #item-4 role=menuitem label="Save" 100,117 87x28
+      el 100,117 87x28
+        el 108,123 16x16
+          text label="save" "\u{EA43}" 108,123 16x16
+        text "Save" 132,123 47x16

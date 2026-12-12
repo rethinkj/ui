@@ -25,18 +25,18 @@ el 0,0 1040x940
             el 185,41 200x28
               text role=textbox label="Filter commits" "" 185,41 200x28
               text label="search" "\u{EA7C}" 191,47 16x16
-          el role=toolbar label="Branch scope" 393,41 520x28
-            el 393,55 321x0
-            el role=group 720,41 147x28
-              el role=button label="All branches" 722,43 143x24 expanded=false
-                text label="branch" "\u{F0A6}" 735,47 16x16
-                text "All branches" 755,47 77x16
-                text label="chevron_down" "\u{F2A2}" 836,47 16x16
-            el role=group 877,41 32x28
-              el role=button label="First parent" 879,43 28x24 checked=false
-                text label="number_circle_1" "\u{E884}" 885,47 16x16
-          el role=button label="Refresh" 921,41 94x28
-            text label="arrow_sync" "\u{E110}" 934,47 16x16
+          el role=toolbar label="Branch scope" 393,41 518x28
+            el 393,55 317x0
+            el role=group 716,41 149x28
+              el role=button label="All branches" 718,43 145x24 expanded=false
+                text label="branch" "\u{F0A6}" 731,47 16x16
+                text "All branches" 753,47 77x16
+                text label="chevron_down" "\u{F2A1}" 836,48 14x14
+            el role=group 875,41 32x28
+              el role=button label="First parent" 877,43 28x24 checked=false
+                text label="number_circle_1" "\u{E884}" 883,47 16x16
+          el role=button label="Refresh" 919,41 96x28
+            text label="arrow_sync" "\u{E110}" 932,47 16x16
             text "Refresh" 954,47 48x16
         el #table 9,77 1022x247
           el #content 9,77 1022x247

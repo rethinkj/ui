@@ -11,9 +11,9 @@ el 0,0 420x360
     el 13,121 378x44
       text role=heading "orders" 29,134 49x19 level=3
       text "1 000 000 rows" 86,135 95x16
-      el 189,143 108x0
-      el role=button label="Run" 305,129 70x28
-        text label="play" "\u{E990}" 318,135 16x16
+      el 189,143 106x0
+      el role=button label="Run" 303,129 72x28
+        text label="play" "\u{E990}" 316,135 16x16
         text "Run" 338,135 24x16
     el 13,165 378x101
       text "The grid goes here." 25,177 354x16

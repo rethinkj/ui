@@ -25,27 +25,27 @@ el 0,0 720x420
             text label="table" "\u{EBF4}" 299,35 16x16
             text "orders_by_customer_and_month" 319,35 200x16
       el 29,61 662x28
-        el #tools role=toolbar label="Table" 29,61 581x28
+        el #tools role=toolbar label="Table" 29,61 579x28
           el role=button label="Refresh" 29,61 28x28
             text label="arrow_clockwise" "\u{E0AA}" 35,67 16x16
-          el #split 59,61 97x28
-            el #main role=button label="Run" 59,61 70x28
+          el #split 59,61 99x28
+            el #main role=button label="Run" 59,61 72x28
               text label="play" "\u{E990}" 72,67 16x16
-              text "Run" 92,67 24x16
-            el 129,61 1x28
-            el #arrow role=button label="More Run" 130,61 26x28 expanded=false
-              text label="chevron_down" "\u{F2A2}" 135,67 16x16
-          el role=group 162,61 62x28
-            el role=button label="Wrap values" 164,63 28x24 checked=false
-              text label="text_t" "\u{ECAE}" 170,67 16x16
-            el role=button label="Copy" 194,63 28x24
-              text label="copy" "\u{F32A}" 200,67 16x16
-          el 230,75 292x0
-          el role=button label="Export" 524,61 86x28
-            text label="arrow_export_ltr" "\u{E0C6}" 537,67 16x16
-            text "Export" 557,67 40x16
-        el #filter role=button label="Filter" 614,61 77x28 expanded
-          text label="filter" "\u{E60A}" 627,67 16x16
+              text "Run" 94,67 24x16
+            el 131,61 1x28
+            el #arrow role=button label="More Run" 132,61 26x28 expanded=false
+              text label="chevron_down" "\u{F2A1}" 138,68 14x14
+          el role=group 164,61 62x28
+            el role=button label="Wrap values" 166,63 28x24 checked=false
+              text label="text_t" "\u{ECAE}" 172,67 16x16
+            el role=button label="Copy" 196,63 28x24
+              text label="copy" "\u{F32A}" 202,67 16x16
+          el 232,75 286x0
+          el role=button label="Export" 520,61 88x28
+            text label="arrow_export_ltr" "\u{E0C6}" 533,67 16x16
+            text "Export" 555,67 40x16
+        el #filter role=button label="Filter" 612,61 79x28 expanded
+          text label="filter" "\u{E60A}" 625,67 16x16
           text "Filter" 647,67 31x16
   el 12,118 696x290
     el 29,135 662x215
@@ -91,7 +91,7 @@ el 0,0 720x420
             text role=textbox "pg_default" 109,322 546x28 readonly
             el #copy role=button label="Copy Tablespace" 663,322 28x28
               text label="copy" "\u{F32A}" 669,328 16x16
-overlay bottom start gap 2 on #filter role=button label="Filter" 614,61 77x28
+overlay bottom start gap 2 on #filter role=button label="Filter" 612,61 79x28
   el #popover role=dialog label="Filter rows" 465,91 226x139
     el 478,104 200x113
       text role=heading "Filter rows" 478,104 200x16 level=3

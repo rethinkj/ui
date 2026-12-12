@@ -1,19 +1,19 @@
 el 0,0 640x276
   el #builder role=group label="Conditions" 12,12 616x252
     el 12,12 616x28
-      el 12,12 300x28
+      el 12,12 304x28
         el #join role=radiogroup label="Join" 12,12 103x28
           el #thumb 15,15 52x22
           el #choice-0 role=radio label="AND" 15,15 52x22 checked
             text "AND" 27,18 28x16
           el #choice-1 role=radio label="OR" 69,15 43x22 checked=false
             text "OR" 81,18 19x16
-        el #add-condition role=button label="Add condition" 119,12 105x28
+        el #add-condition role=button label="Add condition" 119,12 107x28
           text label="add" "\u{F108}" 132,18 16x16
-          text "Condition" 152,18 59x16
-        el #add-group role=button label="Add group" 228,12 84x28
-          text label="add" "\u{F108}" 241,18 16x16
-          text "Group" 261,18 38x16
+          text "Condition" 154,18 59x16
+        el #add-group role=button label="Add group" 230,12 86x28
+          text label="add" "\u{F108}" 243,18 16x16
+          text "Group" 265,18 38x16
     el 12,44 616x220
       el 20,44 2x220
       el 30,44 598x220
@@ -26,14 +26,14 @@ el 0,0 640x276
             el #field-0 role=combobox label="Status" 50,44 140x28 expanded=false
               el #lead 59,50 16x16
                 text label="tag" "\u{EC70}" 59,50 16x16
-              text "Status" 79,50 82x16
-              text label="chevron_down" "\u{F2A2}" 165,50 16x16
+              text "Status" 79,50 83x16
+              text label="chevron_down" "\u{F2A1}" 166,51 14x14
             el #operator-0 role=combobox label="=" 194,44 120x28 expanded=false
-              text "=" 203,50 82x16
-              text label="chevron_down" "\u{F2A2}" 289,50 16x16
+              text "=" 203,50 83x16
+              text label="chevron_down" "\u{F2A1}" 290,51 14x14
             el #value-0 role=combobox label="active" 318,44 278x28 expanded=false
-              text "active" 327,50 240x16
-              text label="chevron_down" "\u{F2A2}" 571,50 16x16
+              text "active" 327,50 241x16
+              text label="chevron_down" "\u{F2A1}" 572,51 14x14
           el #remove-0 role=button label="Remove condition" 600,44 28x28
             text label="dismiss" "\u{F368}" 606,50 16x16
         el #clause-1 role=group label="Condition group" 30,76 598x124
@@ -42,20 +42,20 @@ el 0,0 640x276
               el #enabled-1 role=checkbox label="Enable group" 26,80 24x20 checked
                 el 30,82 16x16
                   text "✓" 32,82 12x16
-            el 50,76 300x28
+            el 50,76 304x28
               el #join-1 role=radiogroup label="Join" 50,76 102x28
                 el #thumb 107,79 42x22
                 el #choice-0 role=radio label="AND" 53,79 52x22 checked=false
                   text "AND" 65,82 28x16
                 el #choice-1 role=radio label="OR" 107,79 42x22 checked
                   text "OR" 119,82 18x16
-              el #add-condition-1 role=button label="Add condition" 156,76 106x28
+              el #add-condition-1 role=button label="Add condition" 156,76 108x28
                 text label="add" "\u{F108}" 169,82 16x16
-                text "Condition" 189,82 60x16
-              el #add-group-1 role=button label="Add group" 266,76 84x28
-                text label="add" "\u{F108}" 279,82 16x16
-                text "Group" 299,82 38x16
-            el 354,90 242x0
+                text "Condition" 191,82 60x16
+              el #add-group-1 role=button label="Add group" 268,76 86x28
+                text label="add" "\u{F108}" 281,82 16x16
+                text "Group" 303,82 38x16
+            el 358,90 238x0
             el #remove-1 role=button label="Remove group" 600,76 28x28
               text label="dismiss" "\u{F368}" 606,82 16x16
           el 30,108 598x92
@@ -70,11 +70,11 @@ el 0,0 640x276
                   el #field-1-0 role=combobox label="Age" 68,108 140x28 expanded=false
                     el #lead 77,114 16x16
                       text label="number_symbol" "\u{F57C}" 77,114 16x16
-                    text "Age" 97,114 82x16
-                    text label="chevron_down" "\u{F2A2}" 183,114 16x16
+                    text "Age" 97,114 83x16
+                    text label="chevron_down" "\u{F2A1}" 184,115 14x14
                   el #operator-1-0 role=combobox label=">" 212,108 120x28 expanded=false
-                    text ">" 221,114 82x16
-                    text label="chevron_down" "\u{F2A2}" 307,114 16x16
+                    text ">" 221,114 83x16
+                    text label="chevron_down" "\u{F2A1}" 308,115 14x14
                   text #value-1-0 role=textbox label="Value" "30" 336,108 260x28
                 el #remove-1-0 role=button label="Remove condition" 600,108 28x28
                   text label="dismiss" "\u{F368}" 606,114 16x16
@@ -87,11 +87,11 @@ el 0,0 640x276
                   el #field-1-1 role=combobox label="Country" 68,140 140x28 expanded=false
                     el #lead 77,146 16x16
                       text label="tag" "\u{EC70}" 77,146 16x16
-                    text "Country" 97,146 82x16
-                    text label="chevron_down" "\u{F2A2}" 183,146 16x16
+                    text "Country" 97,146 83x16
+                    text label="chevron_down" "\u{F2A1}" 184,147 14x14
                   el #operator-1-1 role=combobox label="in" 212,140 120x28 expanded=false
-                    text "in" 221,146 82x16
-                    text label="chevron_down" "\u{F2A2}" 307,146 16x16
+                    text "in" 221,146 83x16
+                    text label="chevron_down" "\u{F2A1}" 308,147 14x14
                   el #values-1-1 role=combobox label="Value" 336,140 260x24 expanded=false value="DE, AT"
                     el #token-DE label="DE" 339,143 40x18
                       text "DE" 345,145 16x14
@@ -112,11 +112,11 @@ el 0,0 640x276
                   el #field-1-2 role=combobox label="Email" 68,172 140x28 expanded=false
                     el #lead 77,178 16x16
                       text label="text_case_title" "\u{ECEC}" 77,178 16x16
-                    text "Email" 97,178 82x16
-                    text label="chevron_down" "\u{F2A2}" 183,178 16x16
+                    text "Email" 97,178 83x16
+                    text label="chevron_down" "\u{F2A1}" 184,179 14x14
                   el #operator-1-2 role=combobox label="contains" 212,172 120x28 expanded=false
-                    text "contains" 221,178 82x16
-                    text label="chevron_down" "\u{F2A2}" 307,178 16x16
+                    text "contains" 221,178 83x16
+                    text label="chevron_down" "\u{F2A1}" 308,179 14x14
                   text #value-1-2 role=textbox label="Value" "@test." 336,172 260x28
                 el #remove-1-2 role=button label="Remove condition" 600,172 28x28
                   text label="dismiss" "\u{F368}" 606,178 16x16
@@ -129,11 +129,11 @@ el 0,0 640x276
             el #field-2 role=combobox label="Created on" 50,204 140x28 expanded=false
               el #lead 59,210 16x16
                 text label="calendar_ltr" "\u{E24D}" 59,210 16x16
-              text "Created on" 79,210 82x16
-              text label="chevron_down" "\u{F2A2}" 165,210 16x16
+              text "Created on" 79,210 83x16
+              text label="chevron_down" "\u{F2A1}" 166,211 14x14
             el #operator-2 role=combobox label="between" 194,204 120x28 expanded=false
-              text "between" 203,210 82x16
-              text label="chevron_down" "\u{F2A2}" 289,210 16x16
+              text "between" 203,210 83x16
+              text label="chevron_down" "\u{F2A1}" 290,211 14x14
             el 318,204 278x28
               el 318,204 278x28
                 el 318,204 134x28
@@ -156,11 +156,11 @@ el 0,0 640x276
             el #field-3 role=combobox label="Deleted at" 50,236 140x28 expanded=false
               el #lead 59,242 16x16
                 text label="calendar_clock" "\u{E243}" 59,242 16x16
-              text "Deleted at" 79,242 82x16
-              text label="chevron_down" "\u{F2A2}" 165,242 16x16
+              text "Deleted at" 79,242 83x16
+              text label="chevron_down" "\u{F2A1}" 166,243 14x14
             el #operator-3 role=combobox label="is null" 194,236 120x28 expanded=false
-              text "is null" 203,242 82x16
-              text label="chevron_down" "\u{F2A2}" 289,242 16x16
+              text "is null" 203,242 83x16
+              text label="chevron_down" "\u{F2A1}" 290,243 14x14
             el 318,236 278x0
           el #remove-3 role=button label="Remove condition" 600,236 28x28
             text label="dismiss" "\u{F368}" 606,242 16x16

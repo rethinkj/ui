@@ -280,8 +280,7 @@ public final class MenuBar {
     }
     button.expanded(open);
     if (open) {
-      Button.held(
-          theme, button, Button.look(theme, Button.Variant.GHOST, Button.Tone.NEUTRAL, true));
+      Button.held(theme, button, Button.Variant.GHOST, Button.Tone.NEUTRAL);
     }
     Menu.Bar owner = new Menu.Bar(null, () -> state.keyed = false, state, true, marks);
     return Menu.dropdown(button, state.menu, menus, owner);

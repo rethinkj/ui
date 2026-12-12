@@ -264,10 +264,10 @@ class ButtonTest implements NeedsText {
     App<Clicks> app = app(c -> button(SECONDARY, "Save", c::press).key("b"));
     run(app, "key Tab\nframe\nkey Space down\nframe\nadvance 1");
     Theme.Surfaces s = T.surface();
-    assertEquals(over(s.raised(), s.pressed()), find(app, "b").fill());
+    assertEquals(over(T.buttonFill(), s.pressed()), find(app, "b").fill());
     assertEquals(1, app.state().presses);
     run(app, "key Space up\nframe\nadvance 1");
-    assertEquals(s.raised(), find(app, "b").fill());
+    assertEquals(T.buttonFill(), find(app, "b").fill());
   }
 
   private static App<Clicks> split(Button.Options o) {

@@ -22,8 +22,8 @@ overlay center modal scrim on 0,0 440x340
       el #dialog-content 116,130 214x78
         el 120,134 200x64
           el role=combobox label="sslmode" 120,134 200x28 expanded=false focused
-            text "sslmode" 129,140 162x16
-            text label="chevron_down" "\u{F2A2}" 295,140 16x16
+            text "sslmode" 129,140 163x16
+            text label="chevron_down" "\u{F2A1}" 296,141 14x14
           text role=textbox label="Value" "" 120,170 200x28
       el 120,210 200x28
         el role=button label="Cancel" 192,210 69x28

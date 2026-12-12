@@ -5,8 +5,10 @@ description: Primary, secondary, ghost, icon, busy, toggle, split, and menu butt
 
 `Button` provides clickable actions in three visual styles:
 - `PRIMARY` — Main action of a view (filled with accent color; use at most one per view).
-- `SECONDARY` — Standard action. A light upper edge and a shadow give the button depth.
+- `SECONDARY` — Standard action. A fine border surrounds a solid fill.
 - `GHOST` — Subtle action for toolbars (shows background only while hovered or pressed).
+
+Primary and secondary buttons cast a soft shadow that lifts on hover. Pressing the button changes the fill and removes the shadow. The label stays in place.
 
 Additional forms include `Button.icon` (square icon-only button), `Button.toggle` (stays pressed/on), `Button.split` (main action plus dropdown menu), and `Button.menu` (opens a menu). Pass `Button.options()` to configure icons, busy/disabled states, tones, sizes, and shortcut tooltips. Passing a `null` handler disables the button (unless it is `BUSY`).
 
@@ -51,7 +53,7 @@ Here `state.running` and `state.pinned` are booleans, `state.runs` is a counter,
 
 Pass `options` to `button(...)`, `icon(...)`, `split(...)`, or `menu(...)`.
 
-On a split button, a `null` handler or `BUSY` only affects the main button — the chevron still opens the menu. `DISABLED` disables both halves. A menu button disables itself if it has no enabled items.
+On a split button, a `null` handler or `BUSY` only affects the main button — the chevron still opens the menu. `DISABLED` disables both halves. A menu button disables itself if it has no enabled items. On menu and split buttons, the chevron points up while the menu is open.
 
 ## Variants and forms
 

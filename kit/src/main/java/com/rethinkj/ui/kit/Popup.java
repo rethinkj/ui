@@ -13,6 +13,26 @@ final class Popup {
     return surface(theme, panel).motion(theme.motion().fade());
   }
 
+  /** A menu has room for one inset around its rounded items. */
+  static El menu(Theme theme, El panel) {
+    frame(theme, panel).radius(itemRadius(theme) + theme.space().s());
+    if (theme.material() == null) {
+      panel.fill(theme.menuFill()).border(theme.size().stroke(), theme.menuEdge());
+    }
+    return panel;
+  }
+
+  static float itemRadius(Theme theme) {
+    return Math.max(0, theme.radius().medium() - theme.size().stroke());
+  }
+
+  static int menuHighlight(Theme theme, boolean current) {
+    if (theme.material() != null) {
+      return theme.material().highlight();
+    }
+    return current ? theme.openTint() : theme.menuHighlight();
+  }
+
   /** Places a popup beside its anchor and slides it in from that side by {@code space().s()}. */
   static El side(Theme theme, El panel, Side side, Style.Align align, float gap) {
     return slide(theme, panel.side(side, align, gap), side);

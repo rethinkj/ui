@@ -1,8 +1,8 @@
 el 0,0 520x360
-  el #trigger role=button label="main" 12,12 76x28 expanded
+  el #trigger role=button label="main" 12,12 78x28 expanded
     text label="branch" "\u{F0A6}" 25,18 16x16
-    text "main" 45,18 30x16
-overlay bottom start gap 2 on #trigger role=button label="main" 12,12 76x28
+    text "main" 47,18 30x16
+overlay bottom start gap 2 on #trigger role=button label="main" 12,12 78x28
   el #popover role=dialog label="Branches" 12,37 326x323
     el 25,50 300x297
       el 25,50 300x32

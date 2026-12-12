@@ -35,9 +35,9 @@ el 0,0 760x480
               el 11,53 738x40
                 text role=heading "orders" 27,65 44x17 level=3
                 text "5 rows" 79,65 41x16
-                el 128,73 527x0
-                el #run role=button label="Run" 663,61 70x24
-                  text label="play" "\u{E990}" 676,65 16x16
+                el 128,73 525x0
+                el #run role=button label="Run" 661,61 72x24
+                  text label="play" "\u{E990}" 674,65 16x16
                   text "Run" 696,65 24x16
               el role=separator 11,93 738x1
               el 11,94 738x98

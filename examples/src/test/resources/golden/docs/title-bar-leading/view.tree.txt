@@ -8,10 +8,10 @@ el 0,0 640x200
           el 45,9 14x14
             text "\u{F0D7}" 47,11 10x10
       text "Workbench" 68,8 71x16
-      el role=button label="feat/compact-header" 147,2 198x28 expanded=false
+      el role=button label="feat/compact-header" 147,2 200x28 expanded=false
         text label="branch" "\u{F0A6}" 160,8 16x16
-        text "feat/compact-header" 180,8 132x16
-        text label="chevron_down" "\u{F2A2}" 316,8 16x16
+        text "feat/compact-header" 182,8 132x16
+        text label="chevron_down" "\u{F2A1}" 320,9 14x14
     el 434,16 24x0
     el 458,0 44x32
       el 458,2 28x28

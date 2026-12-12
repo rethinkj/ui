@@ -7,8 +7,8 @@ el 0,0 360x240
     el #help role=button label="?" 156,12 33x28 hovered
       text "?" 169,18 7x16
     el #encoding role=combobox label="UTF-8" 193,12 120x28 expanded=false
-      text "UTF-8" 202,18 82x16
-      text label="chevron_down" "\u{F2A2}" 288,18 16x16
+      text "UTF-8" 202,18 83x16
+      text label="chevron_down" "\u{F2A1}" 289,19 14x14
   el 12,48 336x157
     el #tables role=list label="Tables" 12,48 218x157
       el #table-0 role=listitem label="accounts" 17,53 208x28

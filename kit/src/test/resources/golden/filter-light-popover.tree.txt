@@ -433,8 +433,8 @@ overlay bottom start gap 4 on #filter-5 role=button label="Filter status" 533,12
       text role=heading "Filter status" 336,45 200x16 level=3
       el 336,69 200x173
         el #kind role=combobox label="One of" 336,69 200x28 expanded=false focused
-          text "One of" 345,75 162x16
-          text label="chevron_down" "\u{F2A2}" 511,75 16x16
+          text "One of" 345,75 163x16
+          text label="chevron_down" "\u{F2A1}" 512,76 14x14
         el role=group 336,101 200x109
           el 336,101 200x20
             el #all role=checkbox label="Select all" 336,101 87x20 checked=mixed

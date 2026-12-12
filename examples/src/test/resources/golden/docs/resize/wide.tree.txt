@@ -1,11 +1,11 @@
 el 0,0 420x100
   el #bar 12,12 396x28
-    el role=button label="Run" 12,12 70x28
+    el role=button label="Run" 12,12 72x28
       text label="play" "\u{E990}" 25,18 16x16
-      text "Run" 45,18 24x16
-    el role=button label="Copy" 86,12 79x28
-      text label="copy" "\u{F32A}" 99,18 16x16
-      text "Copy" 119,18 33x16
-    el role=button label="Save" 169,12 76x28
-      text label="save" "\u{EA43}" 182,18 16x16
-      text "Save" 202,18 30x16
+      text "Run" 47,18 24x16
+    el role=button label="Copy" 88,12 81x28
+      text label="copy" "\u{F32A}" 101,18 16x16
+      text "Copy" 123,18 33x16
+    el role=button label="Save" 173,12 78x28
+      text label="save" "\u{EA43}" 186,18 16x16
+      text "Save" 208,18 30x16

@@ -1,37 +1,32 @@
 el 0,0 360x260
   el 12,12 336x28
     el #encoding role=combobox label="UTF-8" 12,12 140x28 expanded=false
-      text "UTF-8" 21,18 102x16
-      text label="chevron_down" "\u{F2A2}" 127,18 16x16
+      text "UTF-8" 21,18 103x16
+      text label="chevron_down" "\u{F2A1}" 128,19 14x14
     el #database role=combobox label="shop" 160,12 180x28 expanded
       text role=textbox label="shop" "ot" 160,12 180x28 focused caret 2
-      el role=button label="Close" 311,12 29x28
-        text label="chevron_down" "\u{F2A2}" 315,18 16x16
+      el role=button label="Close" 312,12 28x28
+        text label="chevron_up" "\u{F2B4}" 316,19 14x14
   el #host role=combobox label="" 12,48 240x28 expanded=false
     text #field-0 role=textbox "" 12,48 240x28
-    el role=button label="Open" 223,48 29x28
-      text label="chevron_down" "\u{F2A2}" 227,54 16x16
+    el role=button label="Open" 224,48 28x28
+      text label="chevron_down" "\u{F2A1}" 228,55 14x14
   text #status "shop on no host" 12,84 336x16
 overlay bottom stretch gap 4 on #database role=combobox label="shop" 160,12 180x28
   el #choices 160,44 180x150
     el #options role=listbox label="shop" 165,49 170x140 rows 0-4/5
       el #option-0 role=option label="orders_total" 165,49 170x28 selected pos=1/5
         el 165,49 170x28
-          el 173,63 16x0
-          text "orders_total" 197,55 130x16
+          text "orders_total" 169,55 161x16
       el #option-1 role=option label="customer_notes" 165,77 170x28 pos=2/5
         el 165,77 170x28
-          el 173,91 16x0
-          text "customer_notes" 197,83 130x16
+          text "customer_notes" 169,83 161x16
       el #option-2 role=option label="postgres" 165,105 170x28 pos=3/5
         el 165,105 170x28
-          el 173,119 16x0
-          text "postgres" 197,111 130x16
+          text "postgres" 169,111 161x16
       el #option-3 role=option label="reporting" 165,133 170x28 pos=4/5
         el 165,133 170x28
-          el 173,147 16x0
-          text "reporting" 197,139 130x16
+          text "reporting" 169,139 161x16
       el #option-4 role=option label="customer_events" 165,161 170x28 pos=5/5
         el 165,161 170x28
-          el 173,175 16x0
-          text "customer_events" 197,167 130x16
+          text "customer_events" 169,167 161x16

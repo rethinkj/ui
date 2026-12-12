@@ -22,8 +22,8 @@ el 0,0 520x656
         el 33,188 282x16
           text "Font" 33,188 282x16
         el #font role=combobox label="JetBrains Mono" 327,182 160x28 expanded=false
-          text "JetBrains Mono" 336,188 122x16
-          text label="chevron_down" "\u{F2A2}" 462,188 16x16
+          text "JetBrains Mono" 336,188 123x16
+          text label="chevron_down" "\u{F2A1}" 463,189 14x14
       el 33,220 454x1
       el 19,223 482x48
         el 33,231 342x32

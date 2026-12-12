@@ -80,8 +80,8 @@ el 0,0 880x600
                 el 219,311 454x16
                   text "Font" 219,311 454x16
                 el role=combobox label="JetBrains Mono" 685,305 160x28 expanded=false
-                  text "JetBrains Mono" 694,311 122x16
-                  text label="chevron_down" "\u{F2A2}" 820,311 16x16
+                  text "JetBrains Mono" 694,311 123x16
+                  text label="chevron_down" "\u{F2A1}" 821,312 14x14
           el 219,367 626x328
             el 219,367 626x18
               text role=heading "Indentation" 219,367 626x18 level=2

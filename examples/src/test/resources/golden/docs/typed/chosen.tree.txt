@@ -1,7 +1,7 @@
 el 0,0 360x420
   el role=combobox label="Isolation" 12,12 200x28 expanded=false
-    text "Read committed" 21,18 162x16
-    text label="chevron_down" "\u{F2A2}" 187,18 16x16
+    text "Read committed" 21,18 163x16
+    text label="chevron_down" "\u{F2A1}" 188,19 14x14
   el role=radiogroup label="Level" 8,46 132x60
     el role=radio label="Read committed" 12,48 124x16 checked=false
       el 12,48 16x16
@@ -21,15 +21,14 @@ el 0,0 360x420
     el #choice-2 role=radio label="Serializable" 266,115 94x22 checked=false
       text "Serializable" 278,118 70x16
   el role=combobox label="Schema" 12,148 200x28 expanded=false focused
-    text "sales" 21,154 162x16
-    text label="chevron_down" "\u{F2A2}" 187,154 16x16
+    text "sales" 21,154 163x16
+    text label="chevron_down" "\u{F2A1}" 188,155 14x14
   el role=combobox label="Owned schema" 12,184 200x28 expanded=false
-    text "" 21,190 162x16
-    text label="chevron_down" "\u{F2A2}" 187,190 16x16
+    text "" 21,190 163x16
+    text label="chevron_down" "\u{F2A1}" 188,191 14x14
 overlay bottom stretch gap 4 on role=combobox label="Schema" 12,148 200x28
   el #choices 12,180 200x38 exiting
     el #options role=listbox label="" 17,185 190x28 rows 0-0/1
       el #option-0 role=option label="sales" 17,185 190x28 selected pos=1/1
         el 17,185 190x28
-          el 25,199 16x0
-          text "sales" 49,191 150x16
+          text "sales" 21,191 181x16

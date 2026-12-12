@@ -134,16 +134,16 @@ final class ChoicePopup {
     entry.onChoose().run();
   }
 
-  El attach(Theme theme, El box, Object owner, String value, FilterList.Entries entries) {
+  El panel(Theme theme, Object owner, String value, FilterList.Entries entries) {
     FilterList.Shown shown = FilterList.shown(list, entries);
     if (mode == Mode.FREE && shown.count() == 0) {
-      return box.expanded(false);
+      return null;
     }
-    El options =
-        FilterList.list(theme, list, shown, ROWS, theme.size().control(), value, this::choose);
-    El panel = Popup.side(
+    El options = FilterList.list(
+        theme, list, shown, ROWS, theme.size().control(), value, this::choose, true);
+    return Popup.side(
             theme,
-            Popup.frame(theme, col())
+            Popup.menu(theme, col())
                 .key("choices")
                 .padding(theme.space().s())
                 .keepFocus()
@@ -154,6 +154,5 @@ final class ChoicePopup {
             (float) Math.ceil(Dialog.ring(theme)))
         .onDismiss(this::close)
         .child(options);
-    return box.dismissGroup(owner).overlay(panel);
   }
 }

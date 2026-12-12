@@ -454,9 +454,8 @@ public final class ComboBox {
                   popup.type(v);
                 })
         .key("field-" + state.picked);
-    El box = frame(theme, value, field, null, popup, enabled);
     if (!popup.isOpen()) {
-      return box;
+      return frame(theme, value, field, null, state, enabled, null);
     }
     FilterList.Entries entries = state.entries(
         suggestions,
@@ -466,15 +465,14 @@ public final class ComboBox {
           onChange.accept(suggestions.get(i));
         },
         ComboBox::textEntry);
-    return popup.attach(theme, box, state, value, entries);
+    return frame(theme, value, field, null, state, enabled, entries);
   }
 
   private static El choice(
       Theme theme, String text, El lead, State state, FilterList.Entries entries) {
     ChoicePopup popup = state.popup;
     El field = TextField.textField(popup.text(), text, popup::type).label(text);
-    El box = frame(theme, text, field, lead, popup, true);
-    return popup.attach(theme, box, state, text, entries);
+    return frame(theme, text, field, lead, state, true, entries);
   }
 
   @FunctionalInterface
@@ -483,8 +481,7 @@ public final class ComboBox {
   }
 
   private static FilterList.Entry textEntry(String text, Runnable choose, boolean selected) {
-    FilterList.Entry row = FilterList.entry(text, choose);
-    return selected ? row.symbol(Menu.CHECKED) : row;
+    return FilterList.entry(text, choose).checked(selected);
   }
 
   private static FilterList.Entry itemEntry(Item item, Runnable choose, boolean selected) {
@@ -504,7 +501,6 @@ public final class ComboBox {
       boolean enabled,
       State state,
       Runnable onClear) {
-    Button.Look look = Select.look(theme, enabled);
     El clear = enabled && onClear != null && !text.isEmpty()
         ? FieldActions.button(theme, Symbol.DISMISS, Texts.CURRENT.get().clear(), onClear)
             .key("clear")
@@ -512,11 +508,11 @@ public final class ComboBox {
             .focusable()
             .focusRing(theme.accent().edge())
         : null;
-    El box = Select.box(theme, look, text, font, lead, clear, enabled).expanded(false);
+    El box = Select.box(theme, text, font, lead, clear, false, enabled ? state::open : null);
     if (!enabled) {
       return box;
     }
-    return Button.enable(theme, look, box, state::open).onKey(k -> {
+    return box.onKey(k -> {
       boolean arrow = k.name().equals("ArrowDown") || k.name().equals("ArrowUp");
       if (arrow && k.modifiers() == Key.ALT) {
         state.open();
@@ -538,11 +534,21 @@ public final class ComboBox {
    * text, what stands before it and the chevron lie where the closed box has them.
    */
   private static El frame(
-      Theme theme, String value, El field, El lead, ChoicePopup popup, boolean enabled) {
+      Theme theme,
+      String value,
+      El field,
+      El lead,
+      State state,
+      boolean enabled,
+      FilterList.Entries entries) {
+    ChoicePopup popup = state.popup;
+    El panel = entries == null ? null : popup.panel(theme, state, value, entries);
+    boolean expanded = panel != null;
     float side = theme.size().control();
     float stroke = theme.size().stroke();
     float inset = stroke + theme.space().m();
-    float chevron = theme.space().m() + theme.size().icon() + theme.space().s();
+    float chevron =
+        Select.endPadding(theme) + theme.chevronSize() + theme.space().s();
     // Include the chevron in the hover area. The field keeps its frame and focus ring.
     field.wFull().hFull().fill(0).whenHovered(null);
     field.style().paddingRight = Len.px(chevron); // the text stops before the mark
@@ -558,24 +564,23 @@ public final class ComboBox {
     }
     field.autofocus(popup.autofocus());
     El mark = el().role("button")
-        .label(
-            popup.isOpen() ? Texts.CURRENT.get().close() : Texts.CURRENT.get().open())
+        .label(expanded ? Texts.CURRENT.get().close() : Texts.CURRENT.get().open())
         .w(stroke + chevron)
         .align(Style.Align.CENTER)
         .justify(Style.Content.END)
-        .padding(0, inset, 0, 0)
-        .child(Icon.icon(OPENS, enabled ? Icon.Variant.MUTED : Icon.Variant.DISABLED));
+        .padding(0, stroke + Select.endPadding(theme), 0, 0)
+        .child(Select.chevron(theme, enabled, expanded));
     Style at = mark.style();
     at.position = Style.Position.ABSOLUTE;
     at.right = Len.px(0);
     at.top = Len.px(0);
     at.height = Len.percent(1);
     if (enabled) {
-      mark.keepFocus().cursor(Cursor.POINTER).onPress(popup::toggle);
+      mark.keepFocus().cursor(Cursor.POINTER).onPress(expanded ? popup::close : state::open);
     }
     El box = el().role("combobox")
         .label(value)
-        .expanded(popup.isOpen())
+        .expanded(expanded)
         .disabled(!enabled)
         .w(theme.size().field())
         .h(side)
@@ -590,7 +595,7 @@ public final class ComboBox {
       box.whenHovered(e -> e.fill(theme.surface().inputHover()));
       field.onKey(popup::key);
     }
-    return box;
+    return expanded ? box.dismissGroup(state).overlay(panel) : box;
   }
 
   /** An item's own element in an icon's square, which takes no input. */

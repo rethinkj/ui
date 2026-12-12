@@ -286,8 +286,8 @@ el 0,0 880x600
                   text "Accent color" 219,297 454x16
                   text "Buttons, switches and selections" 219,315 454x15
                 el role=combobox label="Use preset" 685,300 160x28 expanded=false
-                  text "Use preset" 694,306 122x16
-                  text label="chevron_down" "\u{F2A2}" 820,306 16x16
+                  text "Use preset" 694,306 123x16
+                  text label="chevron_down" "\u{F2A1}" 821,307 14x14
           el 219,364 626x201
             el 219,364 626x18
               text role=heading "Text and spacing" 219,364 626x18 level=2

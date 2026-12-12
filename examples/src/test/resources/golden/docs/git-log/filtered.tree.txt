@@ -4,16 +4,16 @@ el 0,0 920x507
       text role=heading "History" 29,26 55x19 level=3
       el label="18 commits" 92,24 81x22
         text "18 commits" 100,28 65x15
-      el 181,35 368x0
-      el 557,21 246x28
-        el 557,21 200x28
-          text role=textbox label="Filter commits" "export" 557,21 200x28 focused caret 6
-          text label="search" "\u{EA7C}" 563,27 16x16
-          el role=button label="Clear" 731,23 24x24
-            text label="dismiss" "\u{F368}" 735,27 16x16
-        text "3 of 18" 761,28 42x15
-      el role=button label="Fetch" 811,21 80x28
-        text label="arrow_download" "\u{F14F}" 824,27 16x16
+      el 181,35 366x0
+      el 555,21 246x28
+        el 555,21 200x28
+          text role=textbox label="Filter commits" "export" 555,21 200x28 focused caret 6
+          text label="search" "\u{EA7C}" 561,27 16x16
+          el role=button label="Clear" 729,23 24x24
+            text label="dismiss" "\u{F368}" 733,27 16x16
+        text "3 of 18" 759,28 42x15
+      el role=button label="Fetch" 809,21 82x28
+        text label="arrow_download" "\u{F14F}" 822,27 16x16
         text "Fetch" 844,27 34x16
     el #table 13,57 894x404
       el #content 13,57 894x404
