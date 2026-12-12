@@ -1,0 +1,1 @@
+- Headless scripts now report an oversized `dialog` filter index as a `Script.Failure` with the line number and the accepted syntax.

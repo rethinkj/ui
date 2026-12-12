@@ -774,7 +774,11 @@ public final class Script {
       if (!INDEX.matcher(rest.getLast()).matches()) {
         throw line.usage("dialog");
       }
-      filter = Integer.parseInt(rest.getLast());
+      long index = Long.parseLong(rest.getLast());
+      if (index > Integer.MAX_VALUE) {
+        throw line.usage("dialog");
+      }
+      filter = (int) index;
       rest.subList(rest.size() - 2, rest.size()).clear();
     }
     List<Path> paths = new ArrayList<>();

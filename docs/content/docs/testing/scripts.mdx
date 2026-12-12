@@ -71,7 +71,7 @@ Scripts never open OS dialogs. Instead, you pre-program their answers in order:
 
 | Command | Description |
 | --- | --- |
-| `dialog "<path>" ["<path>" …] [filter <n>]` | Answers the next `App.fileDialog` with these file paths and optional filter index. |
+| `dialog "<path>" ["<path>" …] [filter <n>]` | Answers the next `App.fileDialog` with these file paths. The optional filter index starts at 0 and must name a filter in that dialog. An invalid index produces a `Script.Failure` with the line number. |
 | `dialog cancel`, `dialog button "<text>"`, `dialog error "<text>"` | Cancels the next dialog, clicks a message box button, or simulates a dialog error. |
 | `notification click "<title>"` | Clicks a desktop notification the app showed with `App.notify`, raising its window. The click handler arrives as a posted task: `await` and `frame` after it show it. Fails if no open, unclicked notification has that title, including when it was withdrawn. |
 | `tray click "<label>" ["<label>" …]` | Clicks an entry in the active window's tray menu by its label path through submenus (for example, `tray click "Preset" "Bright"`). Clicking a checkbox toggles it and passes the new state. Disabled entries cannot be clicked. The handler arrives as a posted task: `await` and `frame` after it show it. |
