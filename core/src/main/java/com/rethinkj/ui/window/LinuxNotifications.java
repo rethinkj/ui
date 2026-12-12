@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 import com.rethinkj.ui.Notifications;
+import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -32,13 +33,11 @@ final class LinuxNotifications {
 
   private LinuxNotifications() {}
 
-  private static final String BUS_NAME = "org.freedesktop.Notifications";
-  private static final String OBJECT_PATH = "/org/freedesktop/Notifications";
-  private static final String INTERFACE = "org.freedesktop.Notifications";
-  private static final String MATCH_ACTION =
-      "type='signal',interface='org.freedesktop.Notifications',member='ActionInvoked'";
-  private static final String MATCH_CLOSED =
-      "type='signal',interface='org.freedesktop.Notifications',member='NotificationClosed'";
+  // The notification service uses its well-known name as its interface and object path.
+  private static final String NOTIFICATIONS = "org.freedesktop.Notifications";
+  private static final String OBJECT_PATH = "/" + NOTIFICATIONS.replace('.', '/');
+  private static final String ACTION_INVOKED = "ActionInvoked";
+  private static final String NOTIFICATION_CLOSED = "NotificationClosed";
 
   private static final int DBUS_BUS_SESSION = 0;
   private static final int DBUS_TYPE_INT32 = 'i';
@@ -294,8 +293,8 @@ final class LinuxNotifications {
         }
         // Keep the JVM running if the session bus disconnects.
         H.SET_EXIT_ON_DISCONNECT_H.invokeExact(conn, 0);
-        addMatch(arena, conn, MATCH_ACTION, error);
-        addMatch(arena, conn, MATCH_CLOSED, error);
+        addMatch(arena, conn, ACTION_INVOKED, error);
+        addMatch(arena, conn, NOTIFICATION_CLOSED, error);
         return conn;
       } finally {
         H.ERROR_FREE_H.invokeExact(error);
@@ -309,8 +308,9 @@ final class LinuxNotifications {
     }
   }
 
-  private static void addMatch(Arena arena, MemorySegment conn, String rule, MemorySegment error)
+  private static void addMatch(Arena arena, MemorySegment conn, String signal, MemorySegment error)
       throws Throwable {
+    String rule = "type='signal',interface='" + NOTIFICATIONS + "',member='" + signal + "'";
     H.BUS_ADD_MATCH_H.invokeExact(conn, arena.allocateFrom(rule), error);
     if ((int) H.ERROR_IS_SET_H.invokeExact(error) != 0) {
       H.ERROR_FREE_H.invokeExact(error);
@@ -318,77 +318,83 @@ final class LinuxNotifications {
     }
   }
 
-  private static void send(MemorySegment conn, Request req, Map<Integer, Runnable> handlers) {
-    try (Arena arena = Arena.ofConfined()) {
-      // Asked each time: a daemon such as dunst may change its markup setting on reload.
-      boolean markup = req.body.matches("(?s).*[&<>].*") && bodyMarkup(arena, conn);
-      MemorySegment msg = (MemorySegment) H.NEW_METHOD_CALL_H.invokeExact(
-          arena.allocateFrom(BUS_NAME),
-          arena.allocateFrom(OBJECT_PATH),
-          arena.allocateFrom(INTERFACE),
-          arena.allocateFrom("Notify"));
-      if (msg.equals(MemorySegment.NULL)) {
-        fail(req, "Could not allocate D-Bus Notify message.");
-        return;
+  /** Owns the request and its reply for one blocking call on the listener thread. */
+  private static final class Call implements AutoCloseable {
+    private final Arena arena;
+    private final String method;
+    private final MemorySegment message;
+    private MemorySegment reply = MemorySegment.NULL;
+
+    Call(Arena arena, String method) throws Throwable {
+      this.arena = arena;
+      this.method = method;
+      MemorySegment serviceName = arena.allocateFrom(NOTIFICATIONS);
+      message = (MemorySegment) H.NEW_METHOD_CALL_H.invokeExact(
+          serviceName, arena.allocateFrom(OBJECT_PATH), serviceName, arena.allocateFrom(method));
+      if (message.equals(MemorySegment.NULL)) {
+        throw new IOException("Could not allocate D-Bus " + method + " message.");
       }
+    }
+
+    MemorySegment send(MemorySegment conn) throws Throwable {
       MemorySegment error = arena.allocate(DBUS_ERROR_SIZE, 8);
       H.ERROR_INIT_H.invokeExact(error);
       try {
-        if (!buildNotifyArgs(arena, msg, req, markup)) {
-          fail(req, "Could not encode D-Bus Notify arguments.");
-          return;
-        }
-        MemorySegment reply = (MemorySegment)
-            H.SEND_WITH_REPLY_AND_BLOCK_H.invokeExact(conn, msg, NOTIFY_TIMEOUT_MS, error);
+        reply = (MemorySegment)
+            H.SEND_WITH_REPLY_AND_BLOCK_H.invokeExact(conn, message, NOTIFY_TIMEOUT_MS, error);
         if (reply.equals(MemorySegment.NULL)) {
-          fail(req, "The notification daemon refused Notify: " + readError(error, "D-Bus error"));
-          return;
+          throw new IOException(
+              "The notification daemon refused " + method + ": " + readError(error, "D-Bus error"));
         }
-        try {
-          service = sender(reply);
-          int id = readUint32(arena, reply);
-          if (id != 0) {
-            req.id = id;
-            handlers.put(id, req.clicked);
-          }
-        } finally {
-          H.MESSAGE_UNREF_H.invokeExact(reply);
-        }
+        return reply;
       } finally {
         H.ERROR_FREE_H.invokeExact(error);
-        H.MESSAGE_UNREF_H.invokeExact(msg);
       }
+    }
+
+    @Override
+    public void close() {
+      try {
+        if (!reply.equals(MemorySegment.NULL)) {
+          H.MESSAGE_UNREF_H.invokeExact(reply);
+        }
+        H.MESSAGE_UNREF_H.invokeExact(message);
+      } catch (Throwable t) {
+        throw new IllegalStateException("Could not release D-Bus messages.", t);
+      }
+    }
+  }
+
+  private static void send(MemorySegment conn, Request req, Map<Integer, Runnable> handlers) {
+    try (Arena arena = Arena.ofConfined();
+        Call call = new Call(arena, "Notify")) {
+      // Asked each time: a daemon such as dunst may change its markup setting on reload.
+      boolean markup = req.body.matches("(?s).*[&<>].*") && bodyMarkup(arena, conn);
+      if (!buildNotifyArgs(arena, call.message, req, markup)) {
+        fail(req, "Could not encode D-Bus Notify arguments.");
+        return;
+      }
+      MemorySegment reply = call.send(conn);
+      service = sender(reply);
+      int id = readUint32(arena, reply);
+      if (id != 0) {
+        req.id = id;
+        handlers.put(id, req.clicked);
+      }
+    } catch (IOException e) {
+      fail(req, e.getMessage());
     } catch (Throwable t) {
       fail(req, "Could not show desktop notification: " + t.getMessage());
     }
   }
 
   private static void closeNotification(MemorySegment conn, int id) {
-    try (Arena arena = Arena.ofConfined()) {
-      MemorySegment msg = (MemorySegment) H.NEW_METHOD_CALL_H.invokeExact(
-          arena.allocateFrom(BUS_NAME),
-          arena.allocateFrom(OBJECT_PATH),
-          arena.allocateFrom(INTERFACE),
-          arena.allocateFrom("CloseNotification"));
-      if (msg.equals(MemorySegment.NULL)) {
-        return;
-      }
-      MemorySegment error = arena.allocate(DBUS_ERROR_SIZE, 8);
-      H.ERROR_INIT_H.invokeExact(error);
-      try {
-        MemorySegment iter = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
-        H.ITER_INIT_APPEND_H.invokeExact(msg, iter);
-        if (!appendInt(arena, iter, DBUS_TYPE_UINT32, id)) {
-          return;
-        }
-        MemorySegment reply = (MemorySegment)
-            H.SEND_WITH_REPLY_AND_BLOCK_H.invokeExact(conn, msg, NOTIFY_TIMEOUT_MS, error);
-        if (!reply.equals(MemorySegment.NULL)) {
-          H.MESSAGE_UNREF_H.invokeExact(reply);
-        }
-      } finally {
-        H.ERROR_FREE_H.invokeExact(error);
-        H.MESSAGE_UNREF_H.invokeExact(msg);
+    try (Arena arena = Arena.ofConfined();
+        Call call = new Call(arena, "CloseNotification")) {
+      MemorySegment iter = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
+      H.ITER_INIT_APPEND_H.invokeExact(call.message, iter);
+      if (appendInt(arena, iter, DBUS_TYPE_UINT32, id)) {
+        call.send(conn);
       }
     } catch (Throwable _) {
       // best-effort: the notification may be gone already
@@ -477,9 +483,9 @@ final class LinuxNotifications {
 
   private static void drain(MemorySegment conn, Map<Integer, Runnable> handlers) {
     try (Arena arena = Arena.ofConfined()) {
-      MemorySegment iface = arena.allocateFrom(INTERFACE);
-      MemorySegment actionInvoked = arena.allocateFrom("ActionInvoked");
-      MemorySegment notificationClosed = arena.allocateFrom("NotificationClosed");
+      MemorySegment iface = arena.allocateFrom(NOTIFICATIONS);
+      MemorySegment actionInvoked = arena.allocateFrom(ACTION_INVOKED);
+      MemorySegment notificationClosed = arena.allocateFrom(NOTIFICATION_CLOSED);
       while (true) {
         MemorySegment msg = (MemorySegment) H.POP_MESSAGE_H.invokeExact(conn);
         if (msg.equals(MemorySegment.NULL)) {
@@ -545,47 +551,28 @@ final class LinuxNotifications {
 
   /** Whether the daemon lists {@code body-markup} in its capabilities; false if it does not say. */
   private static boolean bodyMarkup(Arena arena, MemorySegment conn) throws Throwable {
-    MemorySegment msg = (MemorySegment) H.NEW_METHOD_CALL_H.invokeExact(
-        arena.allocateFrom(BUS_NAME),
-        arena.allocateFrom(OBJECT_PATH),
-        arena.allocateFrom(INTERFACE),
-        arena.allocateFrom("GetCapabilities"));
-    if (msg.equals(MemorySegment.NULL)) {
+    try (Call call = new Call(arena, "GetCapabilities")) {
+      MemorySegment reply = call.send(conn);
+      MemorySegment iter = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
+      if ((int) H.ITER_INIT_H.invokeExact(reply, iter) == 0
+          || (int) H.ITER_GET_ARG_TYPE_H.invokeExact(iter) != DBUS_TYPE_ARRAY) {
+        return false;
+      }
+      MemorySegment each = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
+      H.ITER_RECURSE_H.invokeExact(iter, each);
+      MemorySegment out = arena.allocate(ADDRESS);
+      while ((int) H.ITER_GET_ARG_TYPE_H.invokeExact(each) == DBUS_TYPE_STRING) {
+        H.ITER_GET_BASIC_H.invokeExact(each, out);
+        if (out.get(ADDRESS, 0).reinterpret(Long.MAX_VALUE).getString(0).equals("body-markup")) {
+          return true;
+        }
+        if ((int) H.ITER_NEXT_H.invokeExact(each) == 0) {
+          break;
+        }
+      }
       return false;
-    }
-    MemorySegment error = arena.allocate(DBUS_ERROR_SIZE, 8);
-    H.ERROR_INIT_H.invokeExact(error);
-    try {
-      MemorySegment reply = (MemorySegment)
-          H.SEND_WITH_REPLY_AND_BLOCK_H.invokeExact(conn, msg, NOTIFY_TIMEOUT_MS, error);
-      if (reply.equals(MemorySegment.NULL)) {
-        return false;
-      }
-      try {
-        MemorySegment iter = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
-        if ((int) H.ITER_INIT_H.invokeExact(reply, iter) == 0
-            || (int) H.ITER_GET_ARG_TYPE_H.invokeExact(iter) != DBUS_TYPE_ARRAY) {
-          return false;
-        }
-        MemorySegment each = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
-        H.ITER_RECURSE_H.invokeExact(iter, each);
-        MemorySegment out = arena.allocate(ADDRESS);
-        while ((int) H.ITER_GET_ARG_TYPE_H.invokeExact(each) == DBUS_TYPE_STRING) {
-          H.ITER_GET_BASIC_H.invokeExact(each, out);
-          if (out.get(ADDRESS, 0).reinterpret(Long.MAX_VALUE).getString(0).equals("body-markup")) {
-            return true;
-          }
-          if ((int) H.ITER_NEXT_H.invokeExact(each) == 0) {
-            break;
-          }
-        }
-        return false;
-      } finally {
-        H.MESSAGE_UNREF_H.invokeExact(reply);
-      }
-    } finally {
-      H.ERROR_FREE_H.invokeExact(error);
-      H.MESSAGE_UNREF_H.invokeExact(msg);
+    } catch (IOException _) {
+      return false;
     }
   }
 
