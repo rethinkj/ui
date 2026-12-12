@@ -1,13 +1,15 @@
 ---
 title: Avatar
-description: Circular avatar showing initials or an icon on a deterministic color derived from a name.
+description: Initials or an icon on a pastel circle with a fine border.
 ---
 
-`Avatar.avatar` displays a circular mark with initials or an icon on one of nine background colors chosen automatically from the name's hash — so the same name always gets the same color. Useful for servers, connections, and users.
+`Avatar.avatar` shows initials or an icon on a pastel circle with a fine border. Each name picks one of nine hues in the default palette. A server, connection, or user keeps its hue when you switch themes. The fill, border, and lettering adapt to the surface.
+
+If you change `avatars` or `onAvatar` in [`Theme.Badges`](/api/com/rethinkj/ui/kit/Theme.Badges.html), avatars use your solid fills and foreground without a border.
 
 Javadoc: [`Avatar`](/api/com/rethinkj/ui/kit/Avatar.html).
 
-<Shot src="examples/docs/parts/view-{theme}" crop="prod-eu|localhost" alt="Two avatars: PE for prod-eu on a green, and a server icon for localhost on a pink" />
+<Shot src="examples/docs/parts/view-{theme}" crop="prod-eu|localhost" alt="Green initials PE for prod-eu and a pink server icon for localhost, each on a lightly tinted circle with a fine border" />
 
 ## Example
 

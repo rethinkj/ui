@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * A round mark with initials or an icon, in a color that comes from a name, so that the user
- * knows a server or a connection again by its color wherever it shows: the same name gets the
- * same color of {@link Theme.Badges#avatars} on every run and in both default themes. In a tree
- * dump it is {@code role=img} with the name as its label.
+ * A round mark with initials or an icon. The same name picks the same hue from
+ * {@link Theme.Badges#avatars} on every run. The default themes use that hue for a pastel fill,
+ * a fine border and the initials or icon. In a tree dump it is {@code role=img} with the name
+ * as its label.
  *
  * <pre>{@code
  * Avatar.avatar("prod-eu")                      // "PE" on a color of its own
@@ -33,7 +33,7 @@ public final class Avatar {
    */
   public static El avatar(String name, Icon icon, float size) {
     Theme theme = Theme.CURRENT.get();
-    Theme.Badges b = theme.badge();
+    Theme.AvatarStyle style = theme.avatarStyle(color(theme.badge().avatars(), name));
     El mark = row()
         .role("img")
         .label(name)
@@ -41,16 +41,16 @@ public final class Avatar {
         .shrink(0)
         .center()
         .radius(size / 2)
-        .fill(color(b.avatars(), name));
+        .fill(style.fill())
+        .border(style.stroke(), style.edge());
     if (icon != null) {
       return mark.child(Icon.Picture.color(
-          Icon.icon(icon, Icon.Variant.NORMAL, Math.round(size * 0.6f)), b.onAvatar()));
+          Icon.icon(icon, Icon.Variant.NORMAL, Math.round(size * 0.6f)), style.ink()));
     }
-    Theme.TextStyle style = theme.type().heading();
     return mark.child(El.text(initials(name))
-        .font(style.font().get())
+        .font(theme.type().heading().font().get())
         .fontSize(Math.round(size * 0.42f))
-        .color(b.onAvatar()));
+        .color(style.ink()));
   }
 
   /** The color of a name: the same for the same name, from its characters alone. */

@@ -17,7 +17,7 @@ import com.rethinkj.ui.Colors;
  * com.rethinkj.ui.Colors#BLACK} and {@link com.rethinkj.ui.Colors#WHITE}.
  *
  * <p>Each hue has a fill at about step 490 that white text reads on at 4.5:1 and that stands out
- * 3:1 from a dark theme's surfaces (an {@link Avatar}'s fills, and the accents of {@link
+ * 3:1 from a dark theme's surfaces (the base hues of {@link Avatar} and the accents of {@link
  * Theme.Hue} in a dark theme), and a lighter tone at step 700 for lines and outlines on dark
  * surfaces (a {@link Theme.Hue}'s edge there).
  *

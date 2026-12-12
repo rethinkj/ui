@@ -1,0 +1,1 @@
+- Avatars now use a pastel fill, a fine border, and matching initials or icons. The same name keeps its hue across light and dark themes. Custom avatar palettes and foregrounds keep their solid colors.
