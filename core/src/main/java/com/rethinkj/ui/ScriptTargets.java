@@ -354,7 +354,7 @@ final class ScriptTargets {
         && x <= found.left + found.el.width()
         && y >= found.top
         && y <= found.top + found.el.height();
-    if (inside && !App.hit(root, x, y).contains(found.el)) {
+    if (inside && !HitTest.at(root, x, y).contains(found.el)) {
       throw line.fail("That point of " + text + " does not show in the last frame: a clip hides it,"
           + " for example of a scroll area it is scrolled out of, or something lies over it,"
           + " such as a scrollbar. A press there would reach what shows instead. Name a point"

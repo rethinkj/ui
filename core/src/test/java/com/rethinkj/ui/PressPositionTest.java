@@ -52,9 +52,9 @@ class PressPositionTest {
     app.frame();
     // The track's border box is at 30, 25 in the window now.
     app.pointerDown(50, 30, 1, Key.SHIFT);
-    app.pointerUp(52, 33); // on the knob, which has no handler: the track's press
+    app.pointerUp(36, 33); // The knob has no handler, so the track receives the release.
     app.frame();
-    assertEquals(List.of("down at 20.0,5.0", "press 1 1 at 22.0,8.0"), app.state());
+    assertEquals(List.of("down at 20.0,5.0", "press 1 1 at 6.0,8.0"), app.state());
   }
 
   @Test
@@ -64,8 +64,10 @@ class PressPositionTest {
     app.frame();
     app.keyDown(new Key("Tab", 0, false));
     app.keyDown(new Key("Enter", 0, false));
+    app.keyUp(new Key("Enter", 0, false));
+    app.keyDown(new Key("Space", 0, false));
     app.frame();
-    assertEquals(List.of("press 1 0 at 100.0,10.0"), app.state());
+    assertEquals(List.of("press 1 0 at 100.0,10.0", "press 1 0 at 100.0,10.0"), app.state());
   }
 
   @Test

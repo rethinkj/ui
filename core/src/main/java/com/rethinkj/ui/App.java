@@ -1,11 +1,15 @@
 package com.rethinkj.ui;
 
+import static com.rethinkj.ui.HitTest.fieldPressIndex;
+import static com.rethinkj.ui.HitTest.nearest;
 import static com.rethinkj.ui.ScopeTraversal.fieldText;
 import static com.rethinkj.ui.ScopeTraversal.isScopeFieldCandidate;
 import static com.rethinkj.ui.ScopeTraversal.numbered;
 import static com.rethinkj.ui.ScopeTraversal.outsidePositionIn;
 import static com.rethinkj.ui.ScopeTraversal.scopeList;
 
+import com.rethinkj.ui.HitTest.ContentPoint;
+import com.rethinkj.ui.HitTest.Target;
 import com.rethinkj.ui.ScopeSelection.Nest;
 import com.rethinkj.ui.ScopeTraversal.FieldCursor;
 import com.rethinkj.ui.ScopeTraversal.NestedRow;
@@ -588,7 +592,7 @@ public final class App<S> {
    *     {@link Key#META}
    */
   public void pointerDown(float x, float y, int clicks, int modifiers) {
-    List<El> at = root == null ? List.of() : hit(x, y);
+    List<El> at = hit(x, y);
     int fieldIndex = fieldPressIndex(at);
     if (fieldIndex >= 0 && at.get(fieldIndex).editor() != null) {
       typingSoon = at.get(fieldIndex); // see inputArea
@@ -610,39 +614,15 @@ public final class App<S> {
     // until this one replaces it below.
     capture = capture instanceof Press p ? p.withoutDrag() : IDLE;
     settle();
-    restAfterPress(x, y);
-    if (framePartUnderModal(x, y) || dismiss(x, y, true)) {
+    List<El> hit = hit(x, y);
+    restAfterPress(hit, x, y);
+    if (framePartUnderModal(hit, x, y) || dismiss(hit, true)) {
       capture = IDLE;
       return changed;
     }
-    List<El> hit = hit(x, y);
     Scrollbars.Bar bar = hit.isEmpty() ? null : hit.getLast().barAt(x, y);
-    if (bar != null) { // hit stops at the area whose bar it is
-      El area = hit.getLast();
-      Object id = Animator.identities(hit).getLast();
-      boolean vertical = bar == area.verticalBar();
-      float along = vertical ? y : x;
-      float start = bar.thumbStart(vertical);
-      if (bar.onThumb(vertical, x, y)) {
-        capture = new Grab(id, vertical, along - start, start);
-      } else {
-        capture = IDLE;
-        int mark = vertical ? area.tickAt(y) : -1;
-        if (mark >= 0) {
-          boolean moved = area.scrollTo(area.scrollX(), area.centerOffset(mark));
-          area.editor().center(mark);
-          scrolled = true; // a frame centers it as measured, also where the estimate did not move
-          if (moved) {
-            changed |= tellUserScroll(hit.reversed());
-          }
-        } else {
-          boolean moved = area.page(vertical, along < start ? -1 : 1);
-          scrolled |= moved;
-          if (moved) {
-            changed |= tellUserScroll(hit.reversed());
-          }
-        }
-      }
+    if (bar != null) {
+      changed |= pressBar(hit, bar, x, y);
       return changed;
     }
     int fieldIndex = fieldPressIndex(hit);
@@ -696,24 +676,20 @@ public final class App<S> {
                 y);
             selectAcrossScope(scope, next, field, x, y);
             capture = next;
-            if (field.onPointerDown() != null) {
-              double[] pos = content(field, x, y);
-              field.onPointerDown().press(clicks, modifiers, pos[0], pos[1]);
-              handled = true;
-            }
+            tellPointerDown(fieldPath, x, y, clicks, modifiers);
             return true;
           }
         }
       }
       clearScopeSelection(null);
       focus.set(field, false, time);
-      float[] at = local(field, x, y);
+      GlyphPoint at = glyphPoint(field, fieldPath, x, y);
       Editor editor = field.editor();
-      Text.CaretPos caret = field.text().nearestCaret(at[0], at[1]);
+      Text.CaretPos caret = field.text().nearestCaret(at.x, at.y);
       editor.press(
           editor.fromShown(caret.index()),
           caret.stop(),
-          editor.fromShown(field.text().hit(at[0], at[1])),
+          editor.fromShown(field.text().hit(at.x, at.y)),
           clicks,
           shift);
       if (scope != null && scopeId != null) {
@@ -763,11 +739,7 @@ public final class App<S> {
       } else {
         capture = new Selecting(fieldId);
       }
-      if (field.onPointerDown() != null) {
-        double[] pos = content(field, x, y);
-        field.onPointerDown().press(clicks, modifiers, pos[0], pos[1]);
-        handled = true;
-      }
+      tellPointerDown(fieldPath, x, y, clicks, modifiers);
       return true;
     }
     boolean inFieldMenu = fieldMenu != null
@@ -776,34 +748,67 @@ public final class App<S> {
     if (!inFieldMenu) {
       changed |= clearScopeSelection(null);
     }
-    Target target = target(x, y);
-    capture = target == null
-        ? IDLE
-        : new Press(
-            target.id(),
-            clicks,
-            modifiers,
-            target.el.onDrag() == null
-                ? null
-                : new Dragging(
-                    target.id(),
-                    target.el.onDrag(),
-                    target.el.dragPayload(),
-                    x,
-                    y,
-                    target.el.width(),
-                    target.el.height()));
-    if (!keepsFocus(hit)) {
-      Target focus = target(x, y, El::isFocusable);
-      this.focus.set(focus == null ? null : focus.el, false, time);
-    }
-    Target down = target(x, y, e -> e.onPointerDown() != null);
+    capture = capturePress(hit, x, y, clicks, modifiers);
+    focusOnPress(hit);
+    Target down = nearest(hit, el -> el.onPointerDown() != null);
     if (down != null) {
-      double[] at = content(down.el, x, y);
-      down.el.onPointerDown().press(clicks, modifiers, at[0], at[1]);
-      handled = changed = true;
+      tellPointerDown(down.path(), x, y, clicks, modifiers);
+      changed = true;
     }
     return changed;
+  }
+
+  /** A bar takes the press before the field or content under it, leaving the focus alone. */
+  private boolean pressBar(List<El> hit, Scrollbars.Bar bar, float x, float y) {
+    El area = hit.getLast();
+    boolean vertical = bar == area.verticalBar();
+    float along = vertical ? y : x;
+    float start = bar.thumbStart(vertical);
+    if (bar.onThumb(vertical, x, y)) {
+      capture = new Grab(Animator.identities(hit).getLast(), vertical, along - start, start);
+      return false;
+    }
+    capture = IDLE;
+    int mark = vertical ? area.tickAt(y) : -1;
+    boolean moved;
+    if (mark >= 0) {
+      moved = area.scrollTo(area.scrollX(), area.centerOffset(mark));
+      area.editor().center(mark);
+      scrolled = true; // Center again after measuring, even if the estimate did not move.
+    } else {
+      moved = area.page(vertical, along < start ? -1 : 1);
+      scrolled |= moved;
+    }
+    return moved && tellUserScroll(hit.reversed());
+  }
+
+  private static Capture capturePress(List<El> hit, float x, float y, int clicks, int modifiers) {
+    Target target = nearest(hit, HitTest::takesPress);
+    if (target == null) {
+      return IDLE;
+    }
+    Object id = target.id();
+    El el = target.el();
+    Dragging drag = el.onDrag() == null
+        ? null
+        : new Dragging(id, el.onDrag(), el.dragPayload(), x, y, el.width(), el.height());
+    return new Press(id, clicks, modifiers, drag);
+  }
+
+  private void focusOnPress(List<El> hit) {
+    if (!HitTest.keepsFocus(hit)) {
+      Target target = nearest(hit, El::isFocusable);
+      focus.set(target == null ? null : target.el(), false, time);
+    }
+  }
+
+  private void tellPointerDown(List<El> path, float x, float y, int clicks, int modifiers) {
+    El el = path.getLast();
+    if (el.onPointerDown() != null) {
+      ContentPoint at = HitTest.content(path, el, x, y);
+      el.onPointerDown().press(clicks, modifiers, at.x(), at.y());
+      handled = true;
+    }
   }
 
   /**
@@ -828,10 +833,10 @@ public final class App<S> {
         if (drag != null && drag.started) {
           yield step(drag, Drag.Phase.END, x - drag.x, y - drag.y);
         }
-        Target target = target(x, y);
-        if (target != null && target.id().equals(id) && target.el.onPress() != null) {
-          double[] at = content(target.el, x, y);
-          target.el.onPress().press(clicks, modifiers, at[0], at[1]);
+        Target target = nearest(hit(x, y), HitTest::takesPress);
+        if (target != null && target.id().equals(id) && target.el().onPress() != null) {
+          ContentPoint at = target.content(x, y);
+          target.el().onPress().press(clicks, modifiers, at.x(), at.y());
           handled = true;
           yield true;
         }
@@ -859,17 +864,14 @@ public final class App<S> {
     boolean any = anyPointerDown(x, y);
     secondary = null;
     settle();
-    restAfterPress(x, y);
-    if (framePartUnderModal(x, y) || dismiss(x, y, true)) {
+    List<El> hit = hit(x, y);
+    restAfterPress(hit, x, y);
+    if (framePartUnderModal(hit, x, y) || dismiss(hit, true)) {
       return any;
     }
-    Target target = target(x, y, this::opensMenu);
+    Target target = nearest(hit, this::opensMenu);
     secondary = target == null ? null : target.id();
-    List<El> hit = hit(x, y);
-    if (!keepsFocus(hit)) {
-      Target focus = target(x, y, El::isFocusable);
-      this.focus.set(focus == null ? null : focus.el, false, time);
-    }
+    focusOnPress(hit);
     // A press in a field of a selection across a scope keeps it, for that field's menu: the
     // innermost field hit, as a field in another's line ends takes the press, or the field whose
     // menu a container around it opens (El#fieldMenuOf).
@@ -878,8 +880,8 @@ public final class App<S> {
         .filter(Objects::nonNull)
         .findFirst()
         .orElse(null);
-    if (innermost == null && target != null && target.el.onSecondaryPress() == null) {
-      El field = menuField(target.el);
+    if (innermost == null && target != null && target.el().onSecondaryPress() == null) {
+      El field = menuField(target.el());
       if (field != null) {
         innermost = field.editor();
       }
@@ -1009,13 +1011,12 @@ public final class App<S> {
     enqueue(() -> {
       pointerMoved = false; // as for the primary button: the menu it opens waits for a move
       settle();
-      Target target = target(x, y, this::opensMenu);
+      List<El> hit = hit(x, y);
+      Target target = nearest(hit, this::opensMenu);
       boolean ran = target != null && target.id().equals(secondary);
       secondary = null;
       if (ran) {
-        List<El> hit = hit(x, y);
-        Object on = hit.isEmpty() ? target.id() : Animator.identities(hit).getLast();
-        openMenu(target.el, on, x, y);
+        openMenu(target.el(), Animator.identities(hit).getLast(), x, y);
       }
       return ran;
     });
@@ -1062,9 +1063,8 @@ public final class App<S> {
    * El#onHoverFor} away until a new stay: of the stays there are, and of the elements there whose
    * stay has not begun yet, as when the pointer came in the same frame.
    */
-  private void restAfterPress(float x, float y) {
+  private void restAfterPress(List<El> path, float x, float y) {
     pointerMoved = false;
-    List<El> path = root == null ? List.of() : hit(x, y);
     List<Object> ids = Animator.identities(path);
     for (int i = 0; i < path.size(); i++) {
       if (path.get(i).restLook() != null || path.get(i).onHoverFor() != null) {
@@ -1094,28 +1094,12 @@ public final class App<S> {
   }
 
   /**
-   * Whether {@link El#keepFocus} keeps the focus where it is for a press along this path: not for
-   * a press in a text field, which takes the focus.
-   */
-  private static boolean keepsFocus(List<El> hit) {
-    if (!hit.isEmpty() && hit.getLast().takesEdits()) {
-      return false;
-    }
-    for (El el : hit) {
-      if (el.keepsFocus()) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /**
    * Whether a press at this point lands on a part of the window's own frame ({@link
    * El#windowPart}) outside a modal overlay: the window moves, minimizes, maximizes or closes, and
    * the press neither dismisses the overlay nor reaches anything else.
    */
-  private boolean framePartUnderModal(float x, float y) {
-    return modal() != null && hit(x, y).isEmpty() && windowPart(x, y) != WindowPart.CONTENT;
+  private boolean framePartUnderModal(List<El> hit, float x, float y) {
+    return hit.isEmpty() && modal() != null && windowPart(x, y) != WindowPart.CONTENT;
   }
 
   /**
@@ -1129,11 +1113,11 @@ public final class App<S> {
    * @return whether the input goes no further: it landed outside a modal overlay, or a press
    *     landed outside all overlays and called a handler
    */
-  private boolean dismiss(float x, float y, boolean press) {
+  private boolean dismiss(List<El> under, boolean press) {
     if (root == null) {
       return false;
     }
-    List<El> under = hit(x, y);
+    El layer = under.isEmpty() ? null : under.getFirst();
     Object group = null;
     for (int i = under.size() - 1; i >= 0 && group == null; i--) {
       group = under.get(i).dismissGroup();
@@ -1143,8 +1127,7 @@ public final class App<S> {
       if (overlay.isExiting() || overlay.isInert()) {
         continue;
       }
-      if (!hitFrom(overlay, x, y).isEmpty()
-          || group != null && group.equals(overlay.dismissGroup())) {
+      if (overlay == layer || group != null && group.equals(overlay.dismissGroup())) {
         return false;
       }
       Runnable handler = overlay.onDismiss();
@@ -1452,7 +1435,9 @@ public final class App<S> {
     boolean left = el == null;
     boolean gone = left && d.payload == null;
     d.over = gone || phase == Drag.Phase.END || phase == Drag.Phase.CANCEL;
-    double[] at = left ? new double[] {Double.NaN, Double.NaN} : content(el, d.x + dx, d.y + dy);
+    ContentPoint at = left
+        ? new ContentPoint(Double.NaN, Double.NaN)
+        : HitTest.content(layerPath(el), el, d.x + dx, d.y + dy);
     Drag.Phase now = gone ? Drag.Phase.CANCEL : phase;
     float px = d.x + dx;
     float py = d.y + dy;
@@ -1465,8 +1450,8 @@ public final class App<S> {
         now,
         dx,
         dy,
-        at[0],
-        at[1],
+        at.x(),
+        at.y(),
         place.screenX(),
         place.screenY(),
         outside,
@@ -1531,7 +1516,7 @@ public final class App<S> {
     Target target = null;
     if (over != null && over.root != null && phase != Drag.Phase.CANCEL) {
       over.settle(); // the rows of its lists, where a scroll left them to build
-      target = over.target(x, y, el -> el.onDrop() != null);
+      target = nearest(over.hit(x, y), el -> el.onDrop() != null);
     }
     Object id = target == null ? null : target.id();
     if (d.overApp != null && (d.overApp != over || !d.overId.equals(id))) {
@@ -1544,16 +1529,16 @@ public final class App<S> {
       from.touched();
     }
     if (target != null) {
-      double[] at = over.content(target.el, x, y);
+      ContentPoint at = target.content(x, y);
       boolean end = phase == Drag.Phase.END;
-      Consumer<Drop> handler = target.el.onDrop();
+      Consumer<Drop> handler = target.el().onDrop();
       if (!end) {
         d.overApp = over;
         d.overId = id;
         d.overHandler = handler;
       }
       handler.accept(
-          new Drop(end ? Drop.Phase.DROP : Drop.Phase.OVER, d.payload, at[0], at[1], over.time));
+          new Drop(end ? Drop.Phase.DROP : Drop.Phase.OVER, d.payload, at.x(), at.y(), over.time));
       over.touched();
     }
   }
@@ -1567,20 +1552,11 @@ public final class App<S> {
     }
   }
 
-  /**
-   * A point of the window in the coordinates of an element's content in the current tree: from
-   * the top left of its border box as shown, moved by its own scroll offset.
-   */
-  private double[] content(El el, float x, float y) {
+  /** A drag or selection can move outside its element. Find its path in the current layer. */
+  private List<El> layerPath(El el) {
     List<El> path = new ArrayList<>();
     pathTo(root, el, path);
-    double left = 0;
-    double top = 0;
-    for (El on : fromOverlay(path)) {
-      left += on.x();
-      top += on.y();
-    }
-    return new double[] {x - left + el.scrollX(), y - top + el.scrollY()};
+    return fromOverlay(path);
   }
 
   /**
@@ -2139,8 +2115,8 @@ public final class App<S> {
   private boolean fileStep(float x, float y, List<java.nio.file.Path> files, String text) {
     settle();
     boolean end = files != null;
+    List<El> hit = hit(x, y);
     if (end && text != null && files.isEmpty()) {
-      List<El> hit = hit(x, y);
       El field = hit.isEmpty() ? null : hit.getLast();
       if (field != null
           && field.takesEdits()
@@ -2148,11 +2124,11 @@ public final class App<S> {
           && field.editor().editable()) {
         fileLeave();
         focus.set(field, false, time);
-        float[] at = local(field, x, y);
+        GlyphPoint at = glyphPoint(field, hit, x, y);
         Editor editor = field.editor();
         editor.press(
-            editor.fromShown(field.text().nearest(at[0], at[1])),
-            editor.fromShown(field.text().hit(at[0], at[1])),
+            editor.fromShown(field.text().nearest(at.x, at.y)),
+            editor.fromShown(field.text().hit(at.x, at.y)),
             1,
             false);
         Clipboard dropped = Clipboard.inMemory();
@@ -2162,20 +2138,20 @@ public final class App<S> {
         return true;
       }
     }
-    Target target = target(x, y, el -> el.onFileDrop() != null);
+    Target target = nearest(hit, el -> el.onFileDrop() != null);
     Object id = target == null ? null : target.id();
     boolean changed = !Objects.equals(fileOver, id) && fileLeave();
     if (target == null) {
       return changed;
     }
-    double[] at = content(target.el, x, y);
+    ContentPoint at = target.content(x, y);
     fileOver = end ? null : id;
-    fileOverHandler = end ? null : target.el.onFileDrop();
+    fileOverHandler = end ? null : target.el().onFileDrop();
     Object payload = !end ? null : files.isEmpty() ? text : files;
     target
-        .el
+        .el()
         .onFileDrop()
-        .accept(new Drop(end ? Drop.Phase.DROP : Drop.Phase.OVER, payload, at[0], at[1], time));
+        .accept(new Drop(end ? Drop.Phase.DROP : Drop.Phase.OVER, payload, at.x(), at.y(), time));
     handled = true;
     return true;
   }
@@ -3443,12 +3419,12 @@ public final class App<S> {
    */
   El focusAt(float x, float y) {
     List<El> focusables = focusables();
-    Target target = target(x, y, el -> el.isFocusable() && focusables.contains(el));
+    Target target = nearest(hit(x, y), el -> el.isFocusable() && focusables.contains(el));
     if (target == null) {
       return null;
     }
-    focus(target.el);
-    return target.el;
+    focus(target.el());
+    return target.el();
   }
 
   /**
@@ -3488,16 +3464,17 @@ public final class App<S> {
       if (rowsPending) {
         settle(); // the rows and their overlays, which a rebuild between inputs left out
       }
-      if (dismiss(x, y, false)) {
+      List<El> hit = hit(x, y);
+      if (dismiss(hit, false)) {
         return false; // outside a modal overlay
       }
       pointerMoved |= hover.in() && x == hover.x() && y == hover.y(); // a wheel at the pointer
-      List<El> areas = hit(x, y).reversed();
+      List<El> areas = hit.reversed();
       boolean sideways = deltaX == 0;
       for (El el : areas) {
         if (el.onWheel() != null) {
-          double[] at = content(el, x, y);
-          if (el.onWheel().wheel(deltaX, deltaY, modifiers, at[0], at[1])) {
+          ContentPoint at = HitTest.content(hit, el, x, y);
+          if (el.onWheel().wheel(deltaX, deltaY, modifiers, at.x(), at.y())) {
             handled = true;
             return true;
           }
@@ -3987,8 +3964,8 @@ public final class App<S> {
 
   /** For {@link Script}: the innermost virtual list at this point, or null. */
   El listAt(float x, float y) {
-    Target target = target(x, y, El::isVirtualList);
-    return target == null ? null : target.el;
+    Target target = nearest(hit(x, y), El::isVirtualList);
+    return target == null ? null : target.el();
   }
 
   /**
@@ -5970,11 +5947,11 @@ public final class App<S> {
     if (el == null || el.editor() == null || el.text() == null) {
       return false;
     }
-    float[] at = local(el, x, y);
+    GlyphPoint at = glyphPoint(el, layerPath(el), x, y);
     Editor editor = el.editor();
     return editor.drag(
-        editor.fromShown(el.text().nearest(at[0], at[1])),
-        editor.fromShown(el.text().hit(at[0], at[1])));
+        editor.fromShown(el.text().nearest(at.x, at.y)),
+        editor.fromShown(el.text().hit(at.x, at.y)));
   }
 
   /** Whether {@code el} is a built read-only, unmasked text field with an attached editor. */
@@ -6916,10 +6893,10 @@ public final class App<S> {
       return false;
     }
     El target = targetSf.el;
-    float[] at = local(target, x, y);
+    GlyphPoint at = glyphPoint(target, layerPath(target), x, y);
     Editor targetEditor = target.editor();
-    int boundary = targetEditor.fromShown(target.text().nearest(at[0], at[1]));
-    int hit = targetEditor.fromShown(target.text().hit(at[0], at[1]));
+    int boundary = targetEditor.fromShown(target.text().nearest(at.x, at.y));
+    int hit = targetEditor.fromShown(target.text().hit(at.x, at.y));
     int fieldCmp = s.anchorFrom.compareField(targetSf.row, targetOrdinal);
     int rowsVersion = list == null ? 0 : list.rowsVersion();
     boolean endInRows = ScopePosition.inRows(targetSf.row);
@@ -7113,27 +7090,24 @@ public final class App<S> {
     return l < r && t < b ? new float[] {l, t, r, b} : null;
   }
 
-  /**
-   * A point of the window in the coordinates of a field's glyphs: physical pixels from the top
-   * left of its content box, moved by its scroll.
-   */
-  private float[] local(El field, float x, float y) {
-    List<El> path = new ArrayList<>();
-    pathTo(root, field, path);
-    float left = contentLeft(field);
+  /** Physical pixels from the top left of a field's text, including its scroll offset. */
+  private record GlyphPoint(float x, float y) {}
+
+  private static GlyphPoint glyphPoint(El field, List<El> path, float x, float y) {
+    float inset = contentLeft(field);
+    float left = inset;
     float top = contentTop(field);
-    for (El el : fromOverlay(path)) {
+    for (El el : path) {
       left += el.x();
       top += el.y();
     }
     Text text = field.text();
     float along = x - left;
-    if (along < 0 && along >= -contentLeft(field)) {
-      along = 0; // in the left padding, such as on an icon: the start of the text in view
+    if (along < 0 && along >= -inset) {
+      along = 0; // A press on an icon in the left padding selects the start of the visible text.
     }
-    return new float[] {
-      along * text.scale() + text.scroll(), (y - top) * text.scale() + text.scrollY()
-    };
+    return new GlyphPoint(
+        along * text.scale() + text.scroll(), (y - top) * text.scale() + text.scrollY());
   }
 
   /** The distance from an element's border box to its content box at the top. */
@@ -8392,7 +8366,7 @@ public final class App<S> {
     List<El> hit = hit(x, y);
     boolean below = false;
     if (hit.isEmpty() && modal() != null) {
-      hit = hitFrom(root, x, y); // the frame's own parts stay usable under a modal overlay
+      hit = HitTest.from(root, x, y); // the frame's own parts stay usable under a modal overlay
       below = true;
     }
     if (!below && !hit.isEmpty() && hit.getLast().barAt(x, y) != null) {
@@ -8400,7 +8374,7 @@ public final class App<S> {
     }
     for (int i = hit.size() - 1; i >= 0; i--) {
       El el = hit.get(i);
-      boolean takes = takesPress(el) || el.takesEdits();
+      boolean takes = HitTest.takesPress(el) || el.takesEdits();
       if (el.windowPart() != null || takes) {
         WindowPart part = el.windowPart();
         if (part != null && part != WindowPart.CONTENT) {
@@ -8440,163 +8414,7 @@ public final class App<S> {
         root.dump());
   }
 
-  /** An element under a point, with the path to it from the root. */
-  private record Target(El el, List<El> path) {
-    /** The identity that finds the element again after a rebuild. */
-    Object id() {
-      return Animator.identities(path).getLast();
-    }
-  }
-
-  /**
-   * The element a press at this position goes to: the topmost element under the point, or its
-   * nearest ancestor with a press or drag handler.
-   */
-  private Target target(float x, float y) {
-    return target(x, y, App::takesPress);
-  }
-
-  static boolean takesPress(El el) {
-    return el.onPress() != null || el.onDrag() != null;
-  }
-
-  /** The topmost element under the point, or its nearest ancestor that is {@code wanted}. */
-  private Target target(float x, float y, Predicate<El> wanted) {
-    List<El> hit = hit(x, y);
-    for (int i = hit.size() - 1; i >= 0; i--) {
-      if (wanted.test(hit.get(i))) {
-        return new Target(hit.get(i), hit.subList(0, i + 1));
-      }
-    }
-    return null;
-  }
-
-  /**
-   * The elements under the point, from the root or from the root of the topmost overlay there
-   * down to the topmost one; empty if none, and outside a modal overlay.
-   */
   private List<El> hit(float x, float y) {
-    return hit(root, x, y);
-  }
-
-  /** As {@link #hit(float, float)}, for the tree of {@code root} and its overlays. */
-  static List<El> hit(El root, float x, float y) {
-    if (root != null) {
-      for (El overlay : root.shownOverlays().reversed()) {
-        List<El> hit = hitFrom(overlay, x, y);
-        if (!hit.isEmpty() || overlay.blocksInputBelow()) {
-          return hit;
-        }
-      }
-    }
-    return hitFrom(root, x, y);
-  }
-
-  /** The elements under the point from {@code from} down, which is in window coordinates. */
-  private static List<El> hitFrom(El from, float x, float y) {
-    List<El> hit = new ArrayList<>();
-    if (from == null || !contains(from, 0, 0, x, y)) {
-      return hit;
-    }
-    El el = from;
-    float left = from.x();
-    float top = from.y();
-    while (true) {
-      hit.add(el);
-      if (el.barAt(x, y) != null) {
-        return hit; // a bar lies over the content
-      }
-      // shortcut: a child that sticks out of its parent is not hit outside the parent's box. That
-      // is also what clipping needs, so keep it for elements that clip when this changes.
-      El next = null;
-      List<El> children = el.children();
-      // Later children are drawn on top, so they are asked first.
-      for (int i = children.size() - 1; i >= 0 && next == null; i--) {
-        El child = children.get(i);
-        if (el.isFieldPart(child) && !inFieldContent(el, left, top, x, y)) {
-          continue;
-        }
-        if (contains(child, left, top, x, y)) {
-          next = child;
-        }
-      }
-      if (next == null) {
-        return hit;
-      }
-      left += next.x();
-      top += next.y();
-      el = next;
-    }
-  }
-
-  /**
-   * The index in {@code hit} of the editable field that takes a press, or -1: the last element if
-   * it takes edits; else inside a line block or inline hint, the field it is in if that field
-   * takes edits and nothing in the block or hint takes presses, drags or pointer-down.
-   */
-  private static int fieldPressIndex(List<El> hit) {
-    if (!hit.isEmpty() && hit.getLast().takesEdits()) {
-      return hit.size() - 1;
-    }
-    for (int i = hit.size() - 2; i >= 0; i--) {
-      El el = hit.get(i);
-      if (el.isFieldBlock(hit.get(i + 1)) || el.isFieldHint(hit.get(i + 1))) {
-        for (int j = i + 1; j < hit.size(); j++) {
-          El part = hit.get(j);
-          if (takesPress(part) || part.onPointerDown() != null) {
-            return -1;
-          }
-        }
-        return el.takesEdits() ? i : -1;
-      }
-      if (el.isFieldPart(hit.get(i + 1))) {
-        return -1;
-      }
-    }
-    return -1;
-  }
-
-  /** Whether {@code (x, y)} lies inside a multi-line field's content box (where its blocks and line-end elements clip). */
-  private static boolean inFieldContent(El field, float left, float top, float x, float y) {
-    float l = left + field.border(Side.LEFT) + field.padding(Side.LEFT);
-    float t = top + field.border(Side.TOP) + field.padding(Side.TOP);
-    float r = left + field.width() - field.border(Side.RIGHT) - field.padding(Side.RIGHT);
-    float b = top + field.height() - field.border(Side.BOTTOM) - field.padding(Side.BOTTOM);
-    return x >= l && x < r && y >= t && y < b;
-  }
-
-  /**
-   * Whether the point lies inside the element's rounded rectangle and the element takes input:
-   * neither invisible nor leaving nor {@link El#inert}.
-   */
-  private static boolean contains(El el, float parentX, float parentY, float x, float y) {
-    if (!el.canHit()) {
-      return false;
-    }
-    List<Text.Box> rows = el.rangeBoxes();
-    if (rows != null) { // over a range of its parent's text: only its rows
-      float rx = x - parentX - el.x();
-      float ry = y - parentY - el.y();
-      return rows.stream()
-          .anyMatch(
-              r -> rx >= r.x() && rx < r.x() + r.width() && ry >= r.y() && ry < r.y() + r.height());
-    }
-    float halfW = el.width() / 2;
-    float halfH = el.height() / 2;
-    float dx = x - (parentX + el.x() + halfW);
-    float dy = y - (parentY + el.y() + halfH);
-    if (!el.takesAngle(dx, dy)) {
-      return false;
-    }
-    // The corner on the point's side: top left, top right, bottom right, bottom left.
-    float[] radii = el.radii();
-    float radius =
-        Math.clamp(radii[dx > 0 ? dy > 0 ? 2 : 1 : dy > 0 ? 3 : 0], 0, Math.min(halfW, halfH));
-    float qx = Math.abs(dx) - halfW + radius;
-    float qy = Math.abs(dy) - halfH + radius;
-    if (qx <= 0 || qy <= 0) {
-      return Math.max(qx, qy) <= radius;
-    }
-    return qx * qx + qy * qy <= radius * radius;
+    return HitTest.at(root, x, y);
   }
 }

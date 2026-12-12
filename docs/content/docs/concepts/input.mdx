@@ -3,7 +3,7 @@ title: Input, focus and keys
 description: Handle mouse clicks, drags, keyboard shortcuts, focus, hover styles, and scroll wheel events.
 ---
 
-Elements respond to user interaction through event handlers on [`El`](/api/com/rethinkj/ui/El.html). When an input event arrives, `App` runs the matching handler and rebuilds the view. Kit components wire these up automatically; use the APIs below when building custom interactive elements.
+Attach event handlers to [`El`](/api/com/rethinkj/ui/El.html) when building custom interactive elements. The [app's frame](/docs/concepts/app#the-update-loop) dispatches queued input in order. Kit components already handle their standard interactions.
 
 ```java snippet="input"
 ```
@@ -17,17 +17,19 @@ Elements respond to user interaction through event handlers on [`El`](/api/com/r
 
 | Method | Description |
 | --- | --- |
-| `onPress(Runnable)` | Runs when the element is clicked (mouse down + up on the same element), or when Enter/Space is pressed while focused |
+| `onPress(Runnable)` | Runs when the primary button goes down and up on the same press target without starting a drag, or when the focused element receives an unhandled Enter or Space without modifiers |
 | `onPress(clicks -> …)` | Includes click count (`1` for single click or Enter/Space, `2` for double-click, etc.) |
 | `onPress((clicks, modifiers) -> …)` | Includes click count and held modifier keys |
-| `onPress((clicks, modifiers, x, y) -> …)` | Also includes click coordinates inside the element |
-| `onSecondaryPress((x, y) -> …)` | Right-click handler (for example, to open a context menu) |
-| `onPointerDown(...)` | Runs immediately when the mouse button goes down |
-| `onDrag(drag -> …)` | Drag handler (starts once the pointer moves more than 4 pixels) |
+| `onPress((clicks, modifiers, x, y) -> …)` | Also gives the release point in the element's content coordinates |
+| `onSecondaryPress((x, y) -> …)` | Opens a context menu or handles a right-click. The point is in window coordinates |
+| `onPointerDown(...)` | Runs on primary button down, before release. It can select a cell while an ancestor still handles a drag |
+| `onDrag(drag -> …)` | Starts after the pointer moves more than 4 logical pixels along either axis while the primary button is down |
 | `onPointerMove((x, y) -> …)` | Runs whenever the point under the pointer changes on this element (or a child), with the point inside the element, and once with `NaN, NaN` when the pointer leaves |
 | `cursor(Cursor)` | Sets the mouse cursor shape on hover: `DEFAULT`, `POINTER`, `TEXT`, `CROSSHAIR`, `NOT_ALLOWED`, `EW_RESIZE`, `NS_RESIZE`, `NWSE_RESIZE`, or `NESW_RESIZE` |
 
-Clicks go to the innermost element under the cursor that has an `onPress` or `onDrag` handler (so a child with `onDrag` prevents even a stationary click from reaching an ancestor's `onPress`).
+The innermost element with `onPress` or `onDrag` owns the press. A child with only `onDrag` still prevents a stationary click from reaching an ancestor's `onPress`. A child can receive a press only within its parent's bounds, even if it draws outside them. A scrollbar takes precedence over the content beneath it.
+
+**Content coordinates** are logical pixels from the top left of the element's border box, plus its own scroll offset. This applies to `onPress`, `onPointerDown`, `onDrag`, and `onWheel`. Earlier events in the same frame can move the element. Enter and Space use its center, adjusted for scrolling.
 
 ```java snippet="drag"
 ```
@@ -35,9 +37,9 @@ Clicks go to the innermost element under the cursor that has an `onPress` or `on
 ```java snippet="drag-handlers"
 ```
 
-A [`Drag`](/api/com/rethinkj/ui/Drag.html) provides `phase` (`START`, `MOVE`, `END`, `CANCEL`), distance from the start (`dx`, `dy`), and current position inside the element (`x`, `y`). Pressing **Escape** cancels an active drag.
+A [`Drag`](/api/com/rethinkj/ui/Drag.html) provides a phase (`START`, `MOVE`, `END`, `CANCEL`), distance from the start (`dx`, `dy`), and the current content coordinates (`x`, `y`). Pressing **Escape** cancels an active drag.
 
-To follow the pointer over an element, such as a crosshair on a chart, add `onPointerMove`. It reports the point in logical pixels from the element's top left corner, also inside the rows of a virtual list. While a press or a drag holds the pointer, it waits and reports where the pointer is after release. Moving over elements without the handler rebuilds nothing.
+For a crosshair or another pointer indicator, use `onPointerMove`. It reports logical pixels from the top left of the element's border box, including in virtual rows. While a press or drag holds the pointer, updates wait until release. A hover look can still cause a rebuild even if there is no move handler.
 
 ```java snippet="pointer-move"
 ```
@@ -86,13 +88,14 @@ Style an element dynamically based on hover, press, or focus state (combine with
 | `whenHovered(element -> …)` | Applies styles while hovered |
 | `onHover(hovered -> …)` | Runs with `true` when the pointer enters this element (or a child) and `false` when it leaves |
 | `whenPressed(element -> …)` | Applies styles while pressed |
-| `whenFocused(element -> …)`, `whenFocusWithin(element -> …)` | Applies styles while this element (or a child) is focused |
+| `whenFocused(element -> …)` | Applies styles while this element has focus |
+| `whenFocusWithin(element -> …)` | Applies styles while this element or a descendant has focus |
 | `onFocusIn(handler)` | Runs when keyboard focus moves from outside this element into it or a descendant (by pointer, Tab, or code) |
 | `whenHoveredFor(seconds, element -> …)` | Applies styles or attaches an overlay after hovering for a delay (used by [Tooltip](/docs/components/tooltip)) |
-| `whenFocusVisibleFor(seconds, element -> …)` | Same as above for keyboard focus (clears on blur or non-navigation key press) |
-| `onHoverFor(seconds, handler)` | Runs a handler once after hovering for a delay (`0` runs immediately); starts only when the pointer moves or the wheel turns over the element, not when scrolling by key or a rebuild brings it under a still pointer |
+| `whenFocusVisibleFor(seconds, element -> …)` | Applies the delayed look while this element has a focus ring. A key that leaves focus in place clears the look until focus returns |
+| `onHoverFor(seconds, handler)` | Runs once per stay after a pointer move or wheel event over the element. A delay of `0` runs the handler in that frame. Scrolling by key alone does not start the delay |
 
-Hover delays run on the app clock (advanced with `advance` in scripts). After clicking an element, delayed hover effects wait until the mouse leaves and re-enters. Once a delayed hover overlay (like a tooltip) has appeared, hovering adjacent items shows their tooltips immediately without waiting again.
+Hover delays use the app clock. In scripts, follow `advance` with `frame`. After a press, delayed hover effects wait for the pointer to leave and return. After leaving a visible tooltip, moving to another within its hover delay shows the next tooltip immediately.
 
 ## Global input observers
 
@@ -102,7 +105,7 @@ Sometimes a component needs to observe input anywhere in the window without cons
 | --- | --- |
 | `onAnyPointerDown(handler)` | Runs on any mouse button down anywhere in the window, before normal dispatch |
 | `onAnyKeyDown(key -> …)` | Runs on any key down, before `onKey` or text fields |
-| `onPressOutside(handler)` | Runs when a click lands outside this element and its children (overlays inside it count as outside) |
+| `onPressOutside(handler)` | Runs when a pointer button goes down outside this element and its children. An overlay attached inside the element counts as outside |
 
 System title-bar clicks on frameless windows do not trigger these observers.
 
@@ -112,9 +115,9 @@ System title-bar clicks on frameless windows do not trigger these observers.
 
 ## Scroll wheel
 
-Scrolling the mouse wheel scrolls the innermost scroll container under the cursor that can still scroll in that direction, bubbling outward if it is already at the edge. Holding **Shift** scrolls horizontally. To scroll from a handler, call `app.scrollTo(area, x, y)` or `app.scrollToRow(list, row)`.
+Each axis scrolls the innermost area that can still move in that direction. A vertical wheel can move a horizontal-only area such as a tab strip. In a desktop window, **Shift** turns a vertical wheel event into horizontal movement. Scripts and direct calls to `App.wheel` use the supplied deltas. To scroll from a handler, call `app.scrollTo(area, x, y)` or `app.scrollToRow(list, row)`.
 
-To handle the scroll wheel yourself (for example, a canvas that zooms with **Ctrl**+wheel and pans without it), add `onWheel((deltaX, deltaY, modifiers, x, y) -> …)`. The handler receives the scroll distance in logical pixels (positive is down or right), the held modifiers (`Key.CONTROL`, `SHIFT`, `ALT`, `META`), and the pointer position inside the element. Return `true` to consume the event. Wheel events bubble from the innermost element outward, and each element's `onWheel` runs before its own scrolling. An inner scroll container that can still scroll handles the wheel before an outer `onWheel` handler runs. If no handler consumes the event, the wheel scrolls as usual.
+To customize scrolling, add `onWheel((deltaX, deltaY, modifiers, x, y) -> …)`. It receives the deltas in logical pixels (positive is down or right), the held modifiers and the content coordinates. Return `true` to consume the event. Starting at the innermost element, each handler gets a chance before its own area scrolls. A scrollable child that can still move gets priority over an ancestor's handler.
 
 To notice when the user actually moved a scroll area or any scroll area inside an element — by the wheel, a scrollbar (dragging the thumb, clicking the track or a tick), **Page Up**, **Page Down**, **Home** or **End** outside a text field, **Home**, **End** or an arrow key without **Shift** in a read-only multi-line one, or a key that scrolled it to show the selection or the focus — without hearing layout clamps, `app.scrollTo`, `app.scrollToRow`, or `ScrollState`, add `onUserScroll(handler)`. Because it hears inner scroll areas too, attaching it to `DataGrid.dataGrid(...)` hears scrolls of the grid's rows and columns. Handlers run after the input that changed an offset, from innermost to outermost, and rebuild the view if state changes.
 

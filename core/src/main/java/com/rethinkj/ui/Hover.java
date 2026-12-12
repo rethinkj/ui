@@ -151,7 +151,7 @@ final class Hover {
       return changed;
     }
     for (El el : under.reversed()) {
-      if (App.takesPress(el) || el.takesEdits()) {
+      if (HitTest.takesPress(el) || el.takesEdits()) {
         marked = el;
         el.hovered(true);
         break;
