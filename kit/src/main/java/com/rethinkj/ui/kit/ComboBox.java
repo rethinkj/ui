@@ -71,12 +71,36 @@ public final class ComboBox {
     // The entries of the last build's choices, and the handler their entries call.
     private List<?> choices;
     private int chosen;
-    private List<FilterList.Entry> entries;
-    private IntConsumer choose;
+    private FilterList.Entries entries;
+    private IntConsumer onSelect;
     // What the typed forms made of their values last, handed on while it comes out the same, so
     // that the list keeps what it found although the app maps its values anew in every build.
     private List<?> typedValues;
-    private List<?> typed;
+    private List<String> typedTexts;
+    private List<Item> typedItems;
+
+    private void choose(int index) {
+      if (index != chosen) {
+        onSelect.accept(index);
+      }
+    }
+
+    /** Reuse the entries for an unchanged list, but call the handler of the latest build. */
+    private <T> FilterList.Entries entries(
+        List<T> values, int selected, IntConsumer handler, EntryFactory<T> factory) {
+      onSelect = handler;
+      if (values != choices || selected != chosen || entries == null) {
+        List<FilterList.Entry> rows = new ArrayList<>(values.size());
+        for (int i = 0; i < values.size(); i++) {
+          int index = i;
+          rows.add(factory.entry(values.get(i), () -> choose(index), i == selected));
+        }
+        choices = values;
+        chosen = selected;
+        entries = FilterList.Entries.of(List.copyOf(rows));
+      }
+      return entries;
+    }
 
     /**
      * Whether the list is open. A free-text box hides an empty list of suggestions while it
@@ -127,14 +151,10 @@ public final class ComboBox {
     boolean enabled = onSelect != null;
     String text = selected >= 0 && selected < choices.size() ? choices.get(selected) : "";
     if (!state.popup.prepare(ChoicePopup.Mode.SINGLE, enabled, selected)) {
-      return closed(theme, text, null, enabled, state);
+      return closed(theme, text, null, null, enabled, state, null);
     }
-    List<FilterList.Entry> entries = entries(state, choices, selected, i -> {
-      if (i != selected) {
-        onSelect.accept(i);
-      }
-    });
-    return choice(theme, text, null, state, FilterList.Entries.of(entries));
+    return choice(
+        theme, text, null, state, state.entries(choices, selected, onSelect, ComboBox::textEntry));
   }
 
   /**
@@ -158,7 +178,7 @@ public final class ComboBox {
     boolean enabled = entries != null;
     String text = current == null ? "" : current;
     if (!state.popup.prepare(ChoicePopup.Mode.SINGLE, enabled, -1)) {
-      return closed(theme, text, null, enabled, state, onClear);
+      return closed(theme, text, null, null, enabled, state, onClear);
     }
     return choice(theme, text, null, state, entries);
   }
@@ -182,29 +202,23 @@ public final class ComboBox {
    * @param text the text a value shows, and what a typed text is matched against
    * @param onSelect told the value chosen; null disables the combo box
    */
-  @SuppressWarnings("unchecked")
   public static <T> El comboBox(
       List<T> values,
       T selected,
       Function<? super T, String> text,
       State state,
       Consumer<? super T> onSelect) {
-    if (!state.isOpen() || onSelect == null) {
-      int index = Choices.index(values, selected);
-      List<T> current = index < 0 ? List.of() : values.subList(index, index + 1);
-      return comboBox(
-          Choices.texts(current, text),
-          current.isEmpty() ? -1 : 0,
-          state,
-          Choices.handler(current, onSelect));
-    }
-    values = Choices.distinct(values);
-    List<String> texts = Choices.texts(values, text);
-    if (texts.equals(state.typed)) {
-      texts = (List<String>) state.typed;
-    } else {
-      state.typed = texts;
-      state.typedValues = null;
+    boolean open = state.isOpen() && onSelect != null;
+    values = visible(values, selected, open);
+    List<String> texts = Choices.map(values, text);
+    if (open) {
+      if (texts.equals(state.typedTexts)) {
+        texts = state.typedTexts;
+      } else {
+        state.typedTexts = texts;
+        state.typedItems = null;
+        state.typedValues = null;
+      }
     }
     return comboBox(
         texts, Choices.index(values, selected), state, Choices.handler(values, onSelect));
@@ -321,28 +335,8 @@ public final class ComboBox {
       Font font = current == null ? null : FilterList.font(theme, current.font());
       return closed(theme, text, font, lead, enabled, state, null);
     }
-    // The handlers of the entries go through the state, which holds the handler of this build.
-    state.choose = i -> {
-      if (i != selected) {
-        onSelect.accept(i);
-      }
-    };
-    if (items != state.choices || selected != state.chosen || state.entries == null) {
-      List<FilterList.Entry> entries = new ArrayList<>(items.size());
-      for (int i = 0; i < items.size(); i++) {
-        int at = i;
-        Item item = items.get(i);
-        entries.add(FilterList.entry(item.text(), () -> state.choose.accept(at))
-            .leading(item.leading())
-            .detail(item.detail())
-            .font(item.font())
-            .checked(i == selected));
-      }
-      state.choices = items;
-      state.chosen = selected;
-      state.entries = List.copyOf(entries);
-    }
-    return choice(theme, text, lead, state, FilterList.Entries.of(state.entries));
+    return choice(
+        theme, text, lead, state, state.entries(items, selected, onSelect, ComboBox::itemEntry));
   }
 
   /**
@@ -367,32 +361,23 @@ public final class ComboBox {
    *     value -> ComboBox.item(value.name()).icon(...)}
    * @param onSelect told the value chosen; null disables the combo box
    */
-  @SuppressWarnings("unchecked")
   public static <T> El items(
       List<T> values,
       T selected,
       Function<? super T, Item> item,
       State state,
       Consumer<? super T> onSelect) {
-    if (!state.isOpen() || onSelect == null) {
-      int index = Choices.index(values, selected);
-      List<T> current = index < 0 ? List.of() : values.subList(index, index + 1);
-      List<Item> shown = new ArrayList<>(current.size());
-      for (T value : current) {
-        shown.add(item.apply(value));
+    boolean open = state.isOpen() && onSelect != null;
+    values = visible(values, selected, open);
+    List<Item> items = Choices.map(values, item);
+    if (open) {
+      if (values.equals(state.typedValues) && same(items, state.typedItems)) {
+        items = state.typedItems;
+      } else {
+        state.typedValues = new ArrayList<>(values); // detect in-place changes
+        state.typedItems = items;
+        state.typedTexts = null;
       }
-      return items(shown, current.isEmpty() ? -1 : 0, state, Choices.handler(current, onSelect));
-    }
-    values = Choices.distinct(values);
-    List<Item> items = new ArrayList<>(values.size());
-    for (T v : values) {
-      items.add(item.apply(v));
-    }
-    if (values.equals(state.typedValues) && same(items, (List<Item>) state.typed)) {
-      items = (List<Item>) state.typed;
-    } else {
-      state.typedValues = new ArrayList<>(values); // a copy, which a change in place does not reach
-      state.typed = items;
     }
     return items(items, Choices.index(values, selected), state, Choices.handler(values, onSelect));
   }
@@ -403,6 +388,15 @@ public final class ComboBox {
     Theme theme = Theme.CURRENT.get();
     return Prop.shown(
         theme, items(values, selected.get(), item, state, selected.onChange()), selected);
+  }
+
+  /** A closed field only needs the selected value, including null if present. */
+  private static <T> List<T> visible(List<T> values, T selected, boolean open) {
+    if (open) {
+      return Choices.distinct(values);
+    }
+    int index = Choices.index(values, selected);
+    return index < 0 ? List.of() : values.subList(index, index + 1);
   }
 
   /**
@@ -464,11 +458,15 @@ public final class ComboBox {
     if (!popup.isOpen()) {
       return box;
     }
-    List<FilterList.Entry> entries = entries(state, suggestions, -1, i -> {
-      state.picked++;
-      onChange.accept(suggestions.get(i));
-    });
-    return popup.attach(theme, box, state, value, FilterList.Entries.of(entries));
+    FilterList.Entries entries = state.entries(
+        suggestions,
+        -1,
+        i -> {
+          state.picked++;
+          onChange.accept(suggestions.get(i));
+        },
+        ComboBox::textEntry);
+    return popup.attach(theme, box, state, value, entries);
   }
 
   private static El choice(
@@ -479,39 +477,25 @@ public final class ComboBox {
     return popup.attach(theme, box, state, text, entries);
   }
 
-  /**
-   * The entries of these choices, made once for the same list and choice and kept in the state,
-   * so that the list's filter keeps what it found.
-   */
-  private static List<FilterList.Entry> entries(
-      State state, List<String> choices, int selected, IntConsumer choose) {
-    // The handlers of the entries go through the state, which holds the handler of this build.
-    state.choose = choose;
-    if (choices == state.choices && selected == state.chosen && state.entries != null) {
-      return state.entries;
-    }
-    List<FilterList.Entry> entries = new ArrayList<>(choices.size());
-    for (int i = 0; i < choices.size(); i++) {
-      int at = i;
-      FilterList.Entry e = FilterList.entry(choices.get(i), () -> state.choose.accept(at));
-      entries.add(i == selected ? e.symbol(Menu.CHECKED) : e);
-    }
-    state.choices = choices;
-    state.chosen = selected;
-    state.entries = List.copyOf(entries);
-    return state.entries;
+  @FunctionalInterface
+  private interface EntryFactory<T> {
+    FilterList.Entry entry(T value, Runnable choose, boolean selected);
   }
 
-  /** The closed look of {@link #comboBox}: the current choice and a chevron, as a select's. */
-  private static El closed(Theme theme, String text, El lead, boolean enabled, State state) {
-    return closed(theme, text, null, lead, enabled, state, null);
+  private static FilterList.Entry textEntry(String text, Runnable choose, boolean selected) {
+    FilterList.Entry row = FilterList.entry(text, choose);
+    return selected ? row.symbol(Menu.CHECKED) : row;
   }
 
-  private static El closed(
-      Theme theme, String text, El lead, boolean enabled, State state, Runnable onClear) {
-    return closed(theme, text, null, lead, enabled, state, onClear);
+  private static FilterList.Entry itemEntry(Item item, Runnable choose, boolean selected) {
+    return FilterList.entry(item.text(), choose)
+        .leading(item.leading())
+        .detail(item.detail())
+        .font(item.font())
+        .checked(selected);
   }
 
+  /** The current choice and a chevron, as in a select. */
   private static El closed(
       Theme theme,
       String text,

@@ -58,7 +58,7 @@ public final class Select {
       Consumer<? super T> onSelect) {
     values = Choices.distinct(values);
     return select(
-        Choices.texts(values, text),
+        Choices.map(values, text),
         Choices.index(values, selected),
         state,
         Choices.handler(values, onSelect));

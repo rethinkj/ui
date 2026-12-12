@@ -167,7 +167,7 @@ public final class Radio {
       List<T> values, T selected, Function<? super T, String> text, Consumer<? super T> onSelect) {
     values = Choices.distinct(values);
     return radioGroup(
-        Choices.texts(values, text),
+        Choices.map(values, text),
         Choices.index(values, selected),
         Choices.handler(values, onSelect));
   }

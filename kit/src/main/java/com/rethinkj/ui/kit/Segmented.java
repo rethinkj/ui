@@ -66,7 +66,7 @@ public final class Segmented {
       Size size) {
     values = Choices.distinct(values);
     return segmented(
-        Choices.texts(values, text),
+        Choices.map(values, text),
         Choices.index(values, selected),
         Choices.handler(values, onSelect),
         size);
