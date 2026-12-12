@@ -134,7 +134,7 @@ public final class Colors {
     int g = green(argb);
     int b = blue(argb);
     int max = Math.max(r, Math.max(g, b));
-    double range = max - Math.min(r, Math.min(g, b));
+    double range = (double) max - Math.min(r, Math.min(g, b));
     if (range == 0) {
       return new Hsv(0, 0, max / 255.0);
     }
