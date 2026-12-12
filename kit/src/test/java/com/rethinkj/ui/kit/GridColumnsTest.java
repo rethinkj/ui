@@ -397,11 +397,8 @@ class GridColumnsTest implements NeedsText {
     Ledger ledger = new Ledger(name.equals("dark") ? Theme.DARK : Theme.LIGHT, 40);
     App<Ledger> app = start(ledger, out.resolve("start"));
     String text = Files.readString(Path.of("src/test/resources/scripts/columns.txt"));
-    List<Path> files = Script.run(text, app, out.resolve(name)).stream()
-        .filter(f -> !f.toString().endsWith(".clipboard.txt"))
-        .toList();
+    List<Path> files = Script.run(text, app, out.resolve(name));
     Golden.assertSnaps("columns-" + name + "-", files, "chooser");
-    assertEquals(2, files.size());
   }
 
   private static List<Integer> ints(int[] values) {

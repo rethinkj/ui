@@ -66,11 +66,8 @@ class GridEditTest implements NeedsText {
     App<Ledger> app = ledger.app();
     Path folder = out.resolve(name);
     String text = Files.readString(Path.of("src/test/resources/scripts/edit.txt"));
-    List<Path> files = Script.run(text, app, folder).stream()
-        .filter(f -> !f.toString().endsWith(".clipboard.txt"))
-        .toList();
+    List<Path> files = Script.run(text, app, folder);
     Golden.assertSnaps("edit-" + name + "-", files, "choices", "states");
-    assertEquals(4, files.size());
   }
 
   /** A failed cell says what is wrong in its tooltip, also when it was a change that failed. */

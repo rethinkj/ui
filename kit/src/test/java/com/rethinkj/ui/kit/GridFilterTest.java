@@ -285,11 +285,8 @@ class GridFilterTest implements NeedsText {
     ledger.filtering = true;
     App<Ledger> app = ledger.app();
     String text = Files.readString(Path.of("src/test/resources/scripts/filter.txt"));
-    List<Path> files = Script.run(text, app, out.resolve(name)).stream()
-        .filter(f -> !f.toString().endsWith(".clipboard.txt"))
-        .toList();
-    Golden.assertSnaps("filter-" + name + "-", files);
-    assertEquals(4, files.size());
+    List<Path> files = Script.run(text, app, out.resolve(name));
+    Golden.assertSnaps("filter-" + name + "-", files, "popover", "set");
   }
 
   @Test

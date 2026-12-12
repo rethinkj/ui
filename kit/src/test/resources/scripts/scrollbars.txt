@@ -1,7 +1,7 @@
 # A list of the kit with the theme's scrollbars (ScrollbarsTest), after a size line that sets the
 # scale: the thumb at rest, under the pointer and dragged.
 frame
-snap rest              # the line of #tables ends in thumb-y 219,15 6x30.85
+snap rest
 
 move 222,30            # over the thumb, which turns lighter
 frame

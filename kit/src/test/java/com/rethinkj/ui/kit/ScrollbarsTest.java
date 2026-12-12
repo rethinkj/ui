@@ -3,7 +3,6 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
@@ -16,12 +15,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A list with the theme's scrollbars, {@code .scrollbars(theme.scrollbars())}: stored images of its
- * thumb at rest, under the pointer and dragged,.
+ * thumb at rest, under the pointer and dragged.
  */
 class ScrollbarsTest implements NeedsText {
 
@@ -75,22 +74,14 @@ class ScrollbarsTest implements NeedsText {
         .child(list);
   }
 
-  @ParameterizedTest(name = "{0} at {1}x")
-  @CsvSource({"dark, 2"})
-  void looksAsStored(String name, int scale) throws IOException {
-    Theme t = name.equals("dark") ? Theme.DARK : Theme.LIGHT;
+  @Test
+  void looksAsStored(@TempDir Path out) throws IOException {
     int[] selected = {1};
-    App<int[]> app = new App<>(selected, s -> view(t, s));
+    App<int[]> app = new App<>(selected, state -> view(Theme.DARK, state));
     app.textRendering(TextRendering.LINUX);
     String script = Files.readString(Path.of("src/test/resources/scripts/scrollbars.txt"));
-    Path folder = Path.of("target/scrollbars", name + "-" + scale + "x");
-    List<Path> files = Script.run("size 240 200 scale " + scale + "\n" + script, app, folder);
-    assertEquals(6, files.size());
-    Golden.assertSnaps("scrollbars-" + name + "-" + scale + "x-", files);
-    String rest = Files.readString(folder.resolve("rest.tree.txt"));
-    assertTrue(rest.contains(" rows 0-9/40 thumb-y 219,15 6x26.48\n"), rest);
-    String dragged = Files.readString(folder.resolve("dragged.tree.txt"));
-    assertTrue(dragged.contains(" scroll 0,465.29 thumb-y 219,85 6x26.48 hovered\n"), dragged);
+    List<Path> files = Script.run("size 240 200 scale 2\n" + script, app, out);
+    Golden.assertSnaps("scrollbars-dark-2x-", files, "rest", "hovered", "dragged");
     assertEquals(1, selected[0], "a press on the bar selects no row");
   }
 }

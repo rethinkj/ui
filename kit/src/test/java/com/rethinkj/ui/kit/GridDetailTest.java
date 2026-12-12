@@ -314,6 +314,5 @@ class GridDetailTest implements NeedsText {
     String script = Files.readString(Path.of("src/test/resources/scripts/details.txt"));
     List<Path> files = Script.run("size 900 240 scale " + scale + "\n" + script, app, out);
     Golden.assertSnaps("grid-details-" + name + "-" + scale + "x-", files, "details");
-    assertEquals(2, files.size());
   }
 }
