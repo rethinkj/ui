@@ -76,6 +76,21 @@ class FontTest {
   }
 
   @Test
+  void longEditsEvictOldRunsEvenWhenThereAreFewLines() throws IOException {
+    TextLibraries.assumeLoaded();
+    Atlas atlas = new Atlas();
+    try (Font font = Font.of(defaultFontBytes("Inter-Regular.ttf"))) {
+      String line = "0123456789".repeat(2000);
+      for (int i = 0; i < 30; i++) {
+        font.shape("edit " + i + " " + line, 14, 1);
+        atlas.nextFrame();
+      }
+      assertFalse(font.shaped("edit 0 "));
+      assertTrue(font.shaped("edit 29 "));
+    }
+  }
+
+  @Test
   void anotherWindowShapingTwoFramesKeepsTheRunsOfThisOne() throws IOException {
     TextLibraries.assumeLoaded();
     Atlas first = new Atlas();
