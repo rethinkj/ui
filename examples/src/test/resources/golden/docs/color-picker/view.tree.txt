@@ -1,0 +1,23 @@
+el 0,0 280x300
+  el role=group label="Stroke color" 12,12 256x274 value="#3976D3"
+    el role=slider label="Saturation and brightness" 12,12 256x128 value="73% 83%"
+      el 191,26 16x16
+    el role=slider label="Hue" 12,152 256x16 value="216°"
+      el 158,152 16x16
+    el 12,180 256x47
+      el 12,180 80x47
+        text "Red" 12,180 80x15
+        text role=textbox label="Red" "57" 12,199 80x28
+      el 100,180 80x47
+        text "Green" 100,180 80x15
+        text role=textbox label="Green" "118" 100,199 80x28
+      el 188,180 80x47
+        text "Blue" 188,180 80x15
+        text role=textbox label="Blue" "211" 188,199 80x28
+    el 12,239 256x47
+      el 12,239 168x47
+        text "Hex" 12,239 168x15
+        text role=textbox label="Hex" "#3976D3" 12,258 168x28
+      el 188,239 80x47
+        text "Color" 188,239 80x15
+        el 188,258 80x28

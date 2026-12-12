@@ -1,0 +1,1 @@
+- Choose any sRGB color with `ColorPicker` using the pointer, arrow keys, RGB channels, or a hex value with optional alpha. The preview updates as you edit.

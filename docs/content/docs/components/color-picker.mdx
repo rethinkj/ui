@@ -1,0 +1,38 @@
+---
+title: ColorPicker
+description: Choose an sRGB color with the pointer or keyboard, edit RGB channels or a hex value, and preview the result.
+---
+
+`ColorPicker.colorPicker` lets users choose any sRGB color. Drag across the spectrum to increase saturation and up to increase brightness. The strip below it sets the hue. The preview and fields follow the selection. For a choice among the theme's accent colors, use [HuePicker](/docs/components/hue-picker).
+
+<Shot src="examples/docs/color-picker/view-{theme}" alt="A blue selection in the spectrum, with a hue strip, red, green, blue and hex fields, and a matching preview" />
+
+## Example
+
+Keep the [color](/docs/concepts/themes#working-with-colors) as an ARGB integer and one [ColorPicker.State](/api/com/rethinkj/ui/kit/ColorPicker.State.html) per picker. The state remembers the hue even when the color turns gray.
+
+```java snippet="color-picker-state"
+```
+
+```java snippet="color-picker"
+```
+
+[`ColorPicker.colorPicker(color, state, onChange)`](/api/com/rethinkj/ui/kit/ColorPicker.html) calls the handler with each new color. A `null` handler disables the picker.
+
+## Enter a color
+
+- Each RGB field accepts an integer from 0 to 255. Editing a channel or dragging in the spectrum keeps the current alpha.
+- The hex field accepts `#RRGGBB` for an opaque color or `#AARRGGBB` with alpha first, following [`Colors.hex`](/api/com/rethinkj/ui/Colors.html). The `#` is optional and letters can be uppercase or lowercase.
+
+An incomplete or invalid entry stays in its field. The preview and app keep the last valid color. Choosing a color in the spectrum replaces the entry.
+
+Use `colorPicker(prop, state)` to bind a [`Prop<Integer>`](/docs/concepts/editing#components-that-take-a-prop). A read-only prop disables the picker. An `Editing` keeps the drafts and reports `valid() == false` while a field has an error.
+
+## Keyboard
+
+**Tab** visits the spectrum, the hue strip, then the red, green, blue and hex fields. In the spectrum, **Left** and **Right** adjust saturation and **Up** and **Down** adjust brightness by one percentage point. On the hue strip, the arrows move one degree. **Home** and **End** move to the left and right edges of either control.
+
+## In a tree dump
+
+```text file="examples/src/test/resources/golden/docs/color-picker/view.tree.txt" start="role=group" count="4"
+```

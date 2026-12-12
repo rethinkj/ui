@@ -87,6 +87,7 @@ Colors are 32-bit ARGB integers (`0xAARRGGBB`, sRGB, non-premultiplied alpha). U
 | `alpha(color, 0.4f)` | Set alpha from `0.0f` to `1.0f` |
 | `hex("#3D6FE6")`, `hex("#663D6FE6")`, `toHex(color)` | Parse or format hex strings |
 | `alpha(c)`, `red(c)`, `green(c)`, `blue(c)` | Extract 0–255 channels |
+| `hsv(c)`, `new Colors.Hsv(hue, saturation, value).argb(alpha)` | Convert between sRGB and HSV as in [ColorPicker](/docs/components/color-picker). Hue is in degrees from 0 to 360, saturation and value range from 0 to 1, and alpha from 0 to 255. |
 | `over(base, overlay)` | Blend a semi-transparent color over a base color in linear light |
 | `mix(from, to, amount)` | Interpolate between two colors in linear light |
 | `luminance(c)`, `contrast(c1, c2)`, `lightness(c)` | WCAG relative luminance, contrast ratio, and CIELAB L* |

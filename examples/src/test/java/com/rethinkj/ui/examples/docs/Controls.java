@@ -10,6 +10,7 @@ import static com.rethinkj.ui.kit.Button.Variant.PRIMARY;
 import static com.rethinkj.ui.kit.Button.Variant.SECONDARY;
 
 import com.rethinkj.ui.App;
+import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.FileDialog;
 import com.rethinkj.ui.Image;
@@ -22,6 +23,7 @@ import com.rethinkj.ui.kit.Calendar;
 import com.rethinkj.ui.kit.Card;
 import com.rethinkj.ui.kit.CheckList;
 import com.rethinkj.ui.kit.Checkbox;
+import com.rethinkj.ui.kit.ColorPicker;
 import com.rethinkj.ui.kit.ComboBox;
 import com.rethinkj.ui.kit.ConditionBuilder;
 import com.rethinkj.ui.kit.DataGrid;
@@ -97,6 +99,14 @@ final class Controls {
   int kind = -1;
   Theme.Hue color = Theme.Hue.TEAL;
   final Popover.State colorPopover = new Popover.State();
+  // docs:start color-picker-state
+  int stroke = Colors.rgb(0x3976D3);
+  final ColorPicker.State strokePicker = new ColorPicker.State();
+
+  void stroke(int color) {
+    stroke = color;
+  }
+  // docs:end color-picker-state
   int fontSize = 13;
   int zoom = 125;
   String filter = "";
@@ -471,6 +481,14 @@ final class Controls {
                 "Color", HuePicker.button(state.color, "None", state.colorPopover, state::color))));
     // docs:end hue-picker-button
     return Frame.of(form.w(320));
+  }
+
+  static El colorPicker(Controls state) {
+    // docs:start color-picker
+    El picker = ColorPicker.colorPicker(state.stroke, state.strokePicker, state::stroke)
+        .label("Stroke color");
+    // docs:end color-picker
+    return Frame.of(picker);
   }
 
   // docs:start choice-types
