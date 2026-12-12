@@ -29,12 +29,12 @@ Pass `options().footer(column -> …)` to enable the footer row:
 
 ## Selection summary
 
-Call `DataGrid.summary(columns, ranges, rowCount, limit)` from `onSelect`:
+Call `DataGrid.summary(columns, ranges, rowCount, limit)` from `onSelect`.
 
-- Pass the columns as shown (matching the indices in `selection.ranges()`).
-- Returns `null` when the clamped selection exceeds `limit` cells (`DataGrid.cellCount`), without reading any cells.
-- Inspects only `DataType.INTEGER` and `DataType.DECIMAL` columns, reading each selected cell once through `column.cell()` and parsing with `Format.DECIMAL`; `NULL` and non-numeric text are skipped.
-- For rows that load late, pass the grid's `loaded` predicate as a fifth argument, `DataGrid.summary(columns, ranges, rowCount, limit, loaded)`: rows it rejects are skipped without reading their cells, so `count` is the number of values read. Compute the summary again when rows of the selection load, not only from `onSelect`.
+- Pass the visible columns in display order to match `selection.ranges()`.
+- The grid clips the ranges to the data rows and columns. It checks `limit` against the size of a copy, including gaps and nonnumeric columns. If the limit is exceeded, it returns `null` before reading any cells.
+- `count` includes only values that `Format.DECIMAL` can parse in `INTEGER` and `DECIMAL` columns. Overlapping ranges count each selected cell once.
+- For rows that load later, pass the grid's `loaded` predicate as a fifth argument. Unloaded rows count toward the limit, but the grid skips their cells. Recompute the summary when selected rows finish loading.
 - When no numeric values are found, `count` is `0` and `sum`, `average`, `minimum`, and `maximum` are `null`.
 
 Pass the result to `DataGrid.summaryGroups(summary)` to build `StatusBar` groups (`Count`, `Sum`, `Avg`, `Min`, `Max` in the active `Texts`, using plain decimal notation). Returns an empty list for `null` or a count of `0`. The average is shown rounded to two digits past the values' largest scale (`Avg 2.33` for 1, 2 and 4), while `summary.average()` keeps the precision it was computed to. A value longer than 20 characters is shown to 6 significant digits, such as `Sum 1E+41`. A rounded value has the whole one in a tooltip.

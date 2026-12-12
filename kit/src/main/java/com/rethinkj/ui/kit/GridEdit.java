@@ -13,6 +13,7 @@ import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.DataGrid.Build;
+import com.rethinkj.ui.kit.DataGrid.CellHandler;
 import com.rethinkj.ui.kit.DataGrid.CellValue;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.DataType;
@@ -648,31 +649,32 @@ final class GridEdit {
    * The editable cells that a change of the selection reaches: the selected ones in cells, else
    * the cursor's alone; none when they are more than the copy limit.
    */
-  private static List<int[]> targets(Build b) {
+  private static void forEachTarget(Build b, CellHandler apply) {
+    if (b.o.copyLimit < 1) {
+      return;
+    }
     Selection sel = b.sel;
     int n = b.columns.size();
-    List<int[]> cells = new ArrayList<>();
     List<Range> ranges = sel.ranges();
     if (!b.cells || ranges.isEmpty()) {
       int column = n == 0 ? -1 : Math.clamp(sel.column(), 0, n - 1);
       if (editable(b, sel.row(), column) && sel.row() < b.rowCount) {
-        cells.add(new int[] {sel.row(), column});
+        apply.accept(sel.row(), column);
       }
-      return cells;
+      return;
     }
     GridRanges selection = new GridRanges(ranges, n);
     if (selection.cellCount() > b.o.copyLimit) {
-      return cells;
+      return;
     }
     GridRanges.Cursor selected = selection.cursor();
     for (int r = selected.nextRow(); r >= 0 && r < b.rowCount; r = selected.nextRow()) {
       for (int c = selection.nextColumn(0); c >= 0; c = selection.nextColumn(c + 1)) {
         if (selected.contains(c) && editable(b, r, c)) {
-          cells.add(new int[] {r, c});
+          apply.accept(r, c);
         }
       }
     }
-    return cells;
   }
 
   /**
@@ -682,14 +684,14 @@ final class GridEdit {
    */
   static void clear(Build b, boolean toNull) {
     List<CellValue> cells = new ArrayList<>();
-    for (int[] at : targets(b)) {
-      Column c = b.columns.get(at[1]);
+    forEachTarget(b, (row, column) -> {
+      Column c = b.columns.get(column);
       boolean empty = textLike(c) || c.editing().choices().contains("");
-      String value = c.editing().nullable() ? null : !toNull && empty ? "" : null;
+      String value = !c.editing().nullable() && !toNull && empty ? "" : null;
       if (check(c, value) == null) {
-        cells.add(new CellValue(at[0], at[1], value));
+        cells.add(new CellValue(row, column, value));
       }
-    }
+    });
     if (!cells.isEmpty()) {
       b.o.onPaste.accept(List.copyOf(cells));
     }
@@ -710,9 +712,7 @@ final class GridEdit {
     List<CellValue> cells = new ArrayList<>();
     if (rows.size() == 1 && rows.getFirst().size() == 1) {
       String field = rows.getFirst().getFirst();
-      for (int[] at : targets(b)) {
-        add(b, cells, at[0], at[1], field);
-      }
+      forEachTarget(b, (row, column) -> add(b, cells, row, column, field));
     } else {
       long count = 0;
       for (List<String> fields : rows) {

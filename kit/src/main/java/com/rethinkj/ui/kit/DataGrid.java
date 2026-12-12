@@ -2829,7 +2829,10 @@ public final class DataGrid {
           .onLargeCopy(handler == null ? null : (copy, limit) -> handler.accept(copy));
     }
 
-    /** Copies at most {@code cells} cells itself, without changing the large-copy handler. */
+    /**
+     * Limits synchronous copies and batch edits through {@link #onPaste} to {@code cells} fields.
+     * Keeps the large-copy handler. A limit of zero prevents pasting and clearing cells.
+     */
     public Options copyLimit(long cells) {
       this.copyLimit = cells;
       return this;
@@ -2986,7 +2989,8 @@ public final class DataGrid {
      * Lets Control+V and Shift+Insert paste tab-separated text, as {@link #copyText} writes it and
      * spreadsheets copy it ({@link #parseText}), from the cursor's cell on, and Delete clear the
      * selected cells and Control+0 set them NULL: told the editable cells and their new values as
-     * one change, at most {@link #copyLimit} cells. A single value pastes into every selected cell.
+     * one change, at most {@link #copyLimit} cells. A single value fills the selected cells in
+     * cell mode or just the cursor's cell in row mode.
      * Clearing gives NULL in a {@link Column#nullable} column and empty text in another column of
      * text. Pasting reads {@link #copy}'s clipboard, and a field equal to a {@link #nullText} that
      * is not empty is NULL.

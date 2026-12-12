@@ -949,6 +949,22 @@ class GridEditTest implements NeedsText {
   }
 
   @Test
+  void pastingAndClearingAtTheRowCursorRespectTheCellLimit() throws IOException {
+    Ledger ledger = new Ledger(T, 4, DataGrid.Mode.ROWS);
+    List<DataGrid.CellValue> edits = new ArrayList<>();
+    ledger.more = options -> options.copyLimit(0).onPaste(edits::addAll);
+    App<Ledger> app = start(ledger);
+    run(app, "press #cell-2-1\nframe\nclipboard \"Ann\"\nkey V control\nkey Delete\nframe");
+    assertTrue(edits.isEmpty(), edits.toString());
+
+    ledger.more = options -> options.copyLimit(1).onPaste(edits::addAll);
+    app.invalidate();
+    run(app, "frame\nkey V control\nkey Delete\nframe");
+    assertEquals(
+        List.of(new DataGrid.CellValue(2, 1, "Ann"), new DataGrid.CellValue(2, 1, "")), edits);
+  }
+
+  @Test
   void pastedTextGoesFromTheCursorOnAndASingleValueIntoEverySelectedCell() throws IOException {
     Ledger ledger = new Ledger(T, 40);
     App<Ledger> app = start(ledger);
