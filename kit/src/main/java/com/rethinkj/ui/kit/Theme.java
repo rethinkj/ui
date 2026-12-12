@@ -2394,6 +2394,11 @@ public record Theme(
     return mix(surface.panel(), text.muted(), 0.30);
   }
 
+  /** Checkboxes and radio buttons share the same outline and accent tint. */
+  float checkStroke(boolean marked) {
+    return marked ? size.stroke() * 1.25f : size.stroke();
+  }
+
   record CheckColors(int fill, int edge, int mark) {}
 
   CheckColors checkColors(boolean marked, boolean enabled) {

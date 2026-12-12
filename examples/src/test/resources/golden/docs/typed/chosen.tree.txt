@@ -11,7 +11,6 @@ el 0,0 360x420
       text "Repeatable read" 36,68 100x16
     el role=radio label="Serializable" 12,88 124x16 checked
       el 12,88 16x16
-        el 17,93 6x6
       text "Serializable" 36,88 70x16
   el role=radiogroup label="Show" 12,112 351x28
     el #choice-0 role=radio label="Read committed" 15,115 123x22 checked=false

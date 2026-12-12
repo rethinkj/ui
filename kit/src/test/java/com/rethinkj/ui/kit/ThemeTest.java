@@ -98,7 +98,7 @@ class ThemeTest {
     Theme.CheckColors checked = t.checkColors(true, true);
     check(
         failures,
-        "checkbox mark",
+        "checkbox and radio marks",
         checked.mark(),
         Map.of(
             "box", checked.fill(),

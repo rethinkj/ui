@@ -52,7 +52,7 @@ public final class Checkbox {
     Theme.CheckColors colors = theme.checkColors(marked, enabled);
     float side = theme.size().checkbox();
     float stroke = theme.size().stroke();
-    float edge = marked ? stroke * 1.25f : stroke;
+    float edge = theme.checkStroke(marked);
     boolean open = checked && !mixed && side > 0;
     El box = el().size(side, side)
         .radius(theme.radius().small() + stroke / 2)
