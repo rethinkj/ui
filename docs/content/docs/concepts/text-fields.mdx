@@ -60,6 +60,7 @@ To let two multi-line fields scroll together, give each a `ScrollState` and call
 | `onTextPointerMove(handler)` | Multi-line only: calls `(position, modifiers)` when the character under the pointer or the held modifier keys change (`-1` when outside text, over a block band, past a line's end, or on a scrollbar) |
 | `onTextHoverFor(seconds, handler)` | Multi-line only: calls `(position, modifiers)` once after the pointer rests on a character for `seconds` (suppressed after a press until moving) |
 | `lineEnds(line -> elements)` | Multi-line only: places elements after the end of lines in view, such as inline blame or a diagnostic's message |
+| `lineEndsTabStop()` | Multi-line only: tells Tab to look for focusable line-end elements in rows of a virtual list that are not built yet. It builds the row to find the actual stop and passes it if none appears; line-end callbacks still run only for shown, unfolded lines |
 | `hints(hints, hint)` | Multi-line only: places inline hint elements (`El.Hint(at, affinity, text)`) inside lines, reserving width during shaping and wrapping |
 | `coveredTop(height)` | Multi-line only: tells the field that something (such as a find bar) covers its top `height`. The field can scroll that far above its first line (where the scrollbar thumb sits at the top), and `app.select` scrolls selections into view below it |
 

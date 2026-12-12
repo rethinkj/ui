@@ -1682,7 +1682,7 @@ public final class Markdown {
       // Its own padding stands in for the gap lineEnds leaves before it (4 px), which drops an
       // element that starts past the edge: so a row that ends just short of it keeps the anchor.
       anchor.margin(0, 0, 0, -4).padding(0, 0, 0, 4);
-      content.lineEnds(line -> line == last ? List.of(anchor) : null);
+      content.lineEnds(line -> line == last ? List.of(anchor) : null).lineEndsTabStop();
       return box.whenHovered(e -> glyph.opacity(1));
     }
     anchor.style().position = Style.Position.ABSOLUTE;
