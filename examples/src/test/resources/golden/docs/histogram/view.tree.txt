@@ -1,0 +1,51 @@
+el 0,0 560x308
+  el 12,12 536x284
+    el 29,29 502x38
+      el 29,29 502x38
+        text role=heading "Response times" 29,29 502x19 level=3
+        text "Requests by duration" 29,52 502x15
+    el role=figure label="Response times" 29,79 502x200
+      el 29,79 480x179
+        el #values 29,87 16x171
+          text "0" 37,251 8x15
+          text "2" 37,216 8x15
+          text "4" 37,182 8x15
+          text "6" 37,148 8x15
+          text "8" 37,113 8x15
+          text "10" 29,79 16x15
+        el #plot 53,87 456x171
+          el 53,258 456x1
+          el 53,223 456x1
+          el 53,189 456x1
+          el 53,155 456x1
+          el 53,120 456x1
+          el 53,86 456x1
+          el #bin-0 label="[10 ms, 20 ms)" 53,87 45x171 value="2"
+            el 53,224 45x34
+          el #bin-1 label="[20 ms, 30 ms)" 98,87 46x171 value="6"
+            el 98,155 46x103
+          el #bin-2 label="[30 ms, 40 ms)" 144,87 46x171 value="10"
+            el 144,87 46x171
+          el #bin-3 label="[40 ms, 50 ms)" 190,87 45x171 value="7"
+            el 190,138 45x120
+          el #bin-4 label="[50 ms, 60 ms)" 235,87 46x171 value="6"
+            el 235,155 46x103
+          el #bin-5 label="[60 ms, 70 ms)" 281,87 46x171 value="4"
+            el 281,189 46x69
+          el #bin-6 label="[70 ms, 80 ms)" 327,87 45x171 value="2"
+            el 327,224 45x34
+          el #bin-7 label="[80 ms, 90 ms)" 372,87 46x171 value="3"
+            el 372,207 46x51
+          el #bin-8 label="[90 ms, 100 ms)" 418,87 46x171 value="1"
+            el 418,241 46x17
+          el #bin-9 label="[100 ms, 110 ms]" 464,87 45x171 value="1"
+            el 464,241 45x17
+          el #zero 53,258 456x1
+      el 29,264 480x15
+        el 29,264 24x15
+        el #x-values 53,264 456x15
+          text "20 ms" 80,264 36x15
+          text "40 ms" 172,264 35x15
+          text "60 ms" 263,264 36x15
+          text "80 ms" 355,264 35x15
+          text "100 ms" 442,264 43x15

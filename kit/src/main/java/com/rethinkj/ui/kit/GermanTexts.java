@@ -1292,6 +1292,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String histogramBin(String lower, String upper, boolean last) {
+    return "[" + lower + "; " + upper + (last ? "]" : ")");
+  }
+
+  @Override
   public String chartPoint(String x, String y, String size) {
     String pair = "(" + x + " | " + y + ")";
     return size == null ? pair : pair + " · Größe " + size;

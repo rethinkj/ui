@@ -1,0 +1,40 @@
+---
+title: Histogram
+description: Show a frequency distribution from raw measurements or precomputed bins, with numeric axes and a tooltip for each interval.
+---
+
+`Histogram.histogram` shows how often measurements fall in each interval. The bars touch. Their widths follow the numeric x axis and their heights show counts. Hover over any interval, including an empty one, to see its bounds and count.
+
+<Shot src="examples/docs/histogram/view-{theme}" alt="Response times in ten adjacent bars. The tallest bar shows ten requests from 30 ms up to but excluding 40 ms." />
+
+## Raw values
+
+```java snippet="histogram"
+```
+
+The example divides 10 to 110 ms into ten equal bins. A request at exactly 30 ms belongs to `[30 ms, 40 ms)`. Only the last bin includes both ends, so 110 ms counts there.
+
+Omit `bins(count)` to use Sturges' rule, which gives one plus the base-two logarithm of the number of finite values, rounded up. The chart skips NaN and infinities. Identical values produce a single centered bar. Boundaries that round to the same `double` merge.
+
+## Precomputed bins
+
+Pass a list of [`Histogram.Bin`](/api/com/rethinkj/ui/kit/Histogram.Bin.html) values in ascending order. Each bin's upper bound must equal the next bin's lower bound. Use a zero count for an empty interval. Bounds must be finite and counts must be nonnegative. Unequal widths are allowed. The height still gives the count.
+
+```java snippet="histogram-bins"
+```
+
+## Display
+
+[`Histogram.Options`](/api/com/rethinkj/ui/kit/Histogram.Options.html) accepts `formatX` for the x axis and bin bounds and `format` for counts. Both default to plain numbers. The same formats apply to the axes, tooltips and tree dump.
+
+The chart uses color zero of [`Theme.Chart`](/api/com/rethinkj/ui/kit/Theme.Chart.html). It takes no focus and fills its parent, so give it a height if the parent has none. With no finite observations or only zero counts, it shows `Texts.noData()`.
+
+## In a tree dump
+
+[`Histogram`](/api/com/rethinkj/ui/kit/Histogram.html) has `role=figure` and the label you supply. Each `#bin-<index>` has its interval as `label` and its count as `value`.
+
+```text file="examples/src/test/resources/golden/docs/histogram/view.tree.txt" start="#bin-2" count="1"
+```
+
+```text file="examples/src/test/resources/golden/docs/histogram/view.tree.txt" start="#bin-9" count="1"
+```

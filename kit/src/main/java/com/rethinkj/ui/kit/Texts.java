@@ -1234,6 +1234,11 @@ public interface Texts {
     return "No data";
   }
 
+  /** A {@link Histogram} interval, including its upper bound only in the last bin. */
+  default String histogramBin(String lower, String upper, boolean last) {
+    return "[" + lower + ", " + upper + (last ? "]" : ")");
+  }
+
   /** Coordinates and optional bubble size of a {@link ScatterChart} point. */
   default String chartPoint(String x, String y, String size) {
     String pair = "(" + x + ", " + y + ")";
