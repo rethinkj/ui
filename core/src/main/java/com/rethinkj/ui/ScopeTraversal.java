@@ -304,6 +304,26 @@ final class ScopeTraversal {
     return ordinal < fields.size() ? fields.get(ordinal) : null;
   }
 
+  /**
+   * The identity of the field at {@code at} below its row of {@code list}, or null: of the built
+   * row, or else of the row as the row function builds it, as the scope's index read it.
+   */
+  Object fieldIdInRow(El list, ScopePosition at) {
+    El field = builtField(list, at.row(), at.field());
+    El rowEl;
+    if (field != null) {
+      rowEl = list.children().get(at.row() - list.firstRow());
+    } else {
+      rowEl = list.rowElement(at.row()); // a row layout deferred, such as after a rebuild
+      field = fieldInRow(rowEl, at.field());
+      if (field == null) {
+        return null;
+      }
+    }
+    List<El> path = new ArrayList<>();
+    return Animator.pathTo(rowEl, field, path) ? Animator.identities(path).getLast() : null;
+  }
+
   /** Returns the built read-only field at {@code (row, ordinal)} inside {@code list}, or null. */
   El builtField(El list, int row, int ordinal) {
     if (list == null || !list.hasRow(row)) {

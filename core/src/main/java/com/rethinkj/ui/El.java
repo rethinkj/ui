@@ -3716,10 +3716,11 @@ public final class El {
    * #atCaret}.
    *
    * <p>On a {@link #selectionScope} it is told the scope's selection as indexes into {@link
-   * App#scopeText}, as {@link App#select} takes them, whenever they change: by presses, {@link
-   * App#select}, and rows inserted or removed above it, which it follows by their keys. After a
-   * press elsewhere ends the selection, it still follows where the selection was until another
-   * selection starts or its row or field is gone, in rows only by their keys.
+   * App#scopeText}, as {@link App#select} takes them. It runs when the offsets or the scope text
+   * change, even if the change is after the selection. It follows rows by key when rows above them
+   * are inserted or removed. After a press elsewhere clears the selection, it still tracks the last
+   * range until another selection starts or its row or field disappears. This requires row keys
+   * for a range in a virtual list.
    */
   public El onSelect(SelectHandler handler) {
     if (!selectionScope) {
