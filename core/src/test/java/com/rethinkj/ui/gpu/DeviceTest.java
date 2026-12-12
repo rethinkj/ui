@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -45,15 +46,14 @@ class DeviceTest {
     try (Instance instance = Gpus.instance(Backend.forPlatform())) {
       Adapter adapter = Gpus.adapter(instance);
       Adapter.Info info = adapter.info();
-      System.out.println("wgpu-native " + Instance.version() + ", adapter: " + info);
       assertEquals("29.0.1.1", Instance.version());
-      assertEquals(Backend.forPlatform(), info.backend());
+      assertEquals(Backend.forPlatform(), info.backend(), info::toString);
       assertTrue(
           adapter.limits().maxTextureDimension2D() >= 2048, adapter.limits().toString());
 
       Device device = adapter.requestDevice("renderer");
       assertTrue(device.limits().maxTextureDimension2D() >= 2048);
-      assertEquals(false, device.isLost());
+      assertFalse(device.isLost());
       assertEquals(List.of(adapter, device), instance.children());
     }
   }
