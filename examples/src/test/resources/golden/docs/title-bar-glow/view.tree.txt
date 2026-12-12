@@ -14,11 +14,11 @@ el 0,0 640x200
             el 295,6 0x28
             el label="Ctrl+Shift+P" 319,11 95x18
               el label="Ctrl" 319,11 33x18
-                text "Ctrl" 325,13 21x15
+                text "Ctrl" 325,12 21x15
               el label="Shift" 354,11 38x18
-                text "Shift" 360,13 26x15
+                text "Shift" 360,12 26x15
               el label="P" 394,11 20x18
-                text "P" 400,13 8x15
+                text "P" 400,12 8x15
     el 434,20 24x0
     el 458,0 44x40
       el 458,6 28x28

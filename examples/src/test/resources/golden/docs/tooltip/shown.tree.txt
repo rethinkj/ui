@@ -9,5 +9,5 @@ overlay bottom center gap 4 on #refresh role=button label="Refresh" 12,12 96x28
         text "Refresh the schema" 13,51 113x15
         el label="F5" 134,49 26x18
           el label="F5" 134,49 26x18
-            text "F5" 140,51 14x15
+            text "F5" 140,50 14x15
       text "Reads the tables, views and columns of the connection again." 13,69 320x30

@@ -32,9 +32,9 @@ overlay bottom start gap 4 on #actions role=button label="Actions" 12,12 73x28
           el 146,49 0x28
           el label="Ctrl+Enter" 158,54 77x18
             el label="Ctrl" 158,54 33x18
-              text "Ctrl" 164,56 21x14
+              text "Ctrl" 164,55 21x15
             el label="Enter" 193,54 42x18
-              text "Enter" 199,56 30x14
+              text "Enter" 199,55 30x15
     el #item-1 role=menuitem label="Format SQL" 17,77 226x28
       el 17,77 226x28
         el 25,83 16x16
@@ -44,11 +44,11 @@ overlay bottom start gap 4 on #actions role=button label="Actions" 12,12 73x28
           el 129,77 0x28
           el label="Ctrl+Shift+F" 141,82 94x18
             el label="Ctrl" 141,82 33x18
-              text "Ctrl" 147,84 21x14
+              text "Ctrl" 147,83 21x15
             el label="Shift" 176,82 38x18
-              text "Shift" 182,84 26x14
+              text "Shift" 182,83 26x15
             el label="F" 216,82 19x18
-              text "F" 222,84 7x14
+              text "F" 222,83 7x15
     el 17,107 226x1
     el #item-3 role=menuitem label="Export CSV" 17,110 226x28
       el 17,110 226x28

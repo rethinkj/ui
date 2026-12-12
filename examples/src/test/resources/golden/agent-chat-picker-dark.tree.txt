@@ -384,9 +384,9 @@ overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 731,742 
                     el 634,463 0x28
                     el label="Alt+1" 638,468 47x18
                       el label="Alt" 638,468 28x18
-                        text "Alt" 644,470 16x14
+                        text "Alt" 644,469 16x15
                       el label="1" 668,468 17x18
-                        text "1" 674,470 5x14
+                        text "1" 674,469 5x15
                   text label="checkmark" "\u{E305}" 693,469 16x16
               el #option-2 role=option label="Atlas 3 Mini" 457,491 260x28 pos=3/9
                 el 457,491 260x28
@@ -398,9 +398,9 @@ overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 731,742 
                     el 656,491 0x28
                     el label="Alt+2" 660,496 49x18
                       el label="Alt" 660,496 28x18
-                        text "Alt" 666,498 16x14
+                        text "Alt" 666,497 16x15
                       el label="2" 690,496 19x18
-                        text "2" 696,498 7x14
+                        text "2" 696,497 7x15
               el #group-3 role=group label="Solstice" 457,519 260x28 pos=4/9
                 text "Solstice" 465,527 48x16
               el #option-4 role=option label="Comet Pro" 457,547 260x28 pos=5/9
@@ -413,9 +413,9 @@ overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 731,742 
                     el 656,547 0x28
                     el label="Alt+3" 660,552 49x18
                       el label="Alt" 660,552 28x18
-                        text "Alt" 666,554 16x14
+                        text "Alt" 666,553 16x15
                       el label="3" 690,552 19x18
-                        text "3" 696,554 7x14
+                        text "3" 696,553 7x15
               el #option-5 role=option label="Comet Flash" 457,575 260x28 pos=6/9
                 el 457,575 260x28
                   el 465,581 16x16
@@ -434,9 +434,9 @@ overlay top end gap 2 on #model-picker role=button label="Atlas 3 High" 731,742 
                     el 655,631 0x28
                     el label="Alt+4" 659,636 50x18
                       el label="Alt" 659,636 28x18
-                        text "Alt" 665,638 16x14
+                        text "Alt" 665,637 16x15
                       el label="4" 689,636 20x18
-                        text "4" 695,638 8x14
+                        text "4" 695,637 8x15
               el #option-8 role=option label="Pine 8B" 457,659 260x28 pos=9/9
                 el 457,659 260x28
                   el 465,665 16x16

@@ -53,7 +53,7 @@ overlay at 121,123 bottom start on #tables role=list label="Tables" 12,48 218x15
           el 265,118 0x28
           el label="F2" 277,123 26x18
             el label="F2" 277,123 26x18
-              text "F2" 283,125 14x14
+              text "F2" 283,124 14x15
     el #item-2 role=menuitem label="Copy name" 126,146 185x28
       el 126,146 185x28
         el 134,160 16x0
@@ -62,9 +62,9 @@ overlay at 121,123 bottom start on #tables role=list label="Tables" 12,48 218x15
           el 236,146 0x28
           el label="Ctrl+C" 248,151 55x18
             el label="Ctrl" 248,151 32x18
-              text "Ctrl" 254,153 20x14
+              text "Ctrl" 254,152 20x15
             el label="C" 282,151 21x18
-              text "C" 288,153 9x14
+              text "C" 288,152 9x15
     el 126,176 185x1
     el #item-4 role=menuitem label="Duplicate" 126,179 185x28
       el 126,179 185x28
