@@ -3,7 +3,9 @@ title: Divider
 description: Horizontal or vertical separator line with an optional centered label for dividing sections and toolbar groups.
 ---
 
-`Divider.divider` draws a thin horizontal line across a column (with an optional centered label such as `"or"`). `Divider.vertical` draws a vertical separator between button groups in a row.
+`Divider.divider()` draws a thin horizontal line across a column. `Divider.vertical()` separates groups of buttons in a row.
+
+`Divider.divider("or")` centers a small semibold label between two lines that fade toward the outer edges. If the label is too long, it ends in an ellipsis. The tree dump retains the full label.
 
 Javadoc: [`Divider`](/api/com/rethinkj/ui/kit/Divider.html).
 
@@ -18,5 +20,5 @@ Javadoc: [`Divider`](/api/com/rethinkj/ui/kit/Divider.html).
 
 Appears as `role=separator` (with `label` if provided):
 
-```text file="examples/src/test/resources/golden/docs/dividers/view.tree.txt" start="role=separator" count="3"
+```text file="examples/src/test/resources/golden/docs/dividers/view.tree.txt" start="role=separator label=" count="4"
 ```

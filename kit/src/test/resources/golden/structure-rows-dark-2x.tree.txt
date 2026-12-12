@@ -78,11 +78,11 @@ el 0,0 520x656
         el 455,535 32x18
           el 459,539 10x10
   el role=separator 16,583 488x1
-  el role=separator label="or" 16,596 488x15
-    el 16,603 230x1
-    text "or" 254,596 12x15
-    el 274,603 230x1
-  el 16,623 488x17
-    text "Left" 16,624 23x15
-    el role=separator 47,623 1x17
-    text "Right" 56,624 32x15
+  el role=separator label="or" 16,596 488x14
+    el 16,602 228x1
+    text "or" 254,596 12x14
+    el 276,602 228x1
+  el 16,622 488x18
+    text "Left" 16,623 23x16
+    el role=separator 47,622 1x18
+    text "Right" 56,623 32x16

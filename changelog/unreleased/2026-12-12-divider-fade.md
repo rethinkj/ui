@@ -1,0 +1,1 @@
+- Labeled dividers now center a small semibold label between lines that fade toward the edges. Long labels end in an ellipsis in narrow layouts.

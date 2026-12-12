@@ -1401,9 +1401,9 @@ public record Theme(
    *     the fill of a {@link Meter}'s track and the base color for a {@link Progress} bar's track
    * @param track translucent, a faint line that keeps one contrast on every surface, band and
    *     selection it lies on: a {@link Progress#spinner}'s ring
-   * @param divider a hairline that separates content on a surface: a {@link Divider}, under a tab bar, above a card's
-   *     footer and between a split's parts; 1.2:1 or more on every
-   *     surface, stronger than {@code subtle}, which a raised surface would almost hide
+   * @param divider a plain {@link Divider} and the hairline under a tab bar, above a card's
+   *     footer and between a split's parts. It has at least 1.2:1 contrast on every surface,
+   *     stronger than {@code subtle}, which a raised surface would almost hide
    * @param trackOnAccent translucent, a spinner's ring on a primary button's fill, the accent's or
    *     a dangerous one's, from which the arc in the button's text color stands out 3:1
    * @param input the frame of an input or select at rest
@@ -2504,6 +2504,12 @@ public record Theme(
 
   int segmentText() {
     return accentText(lightness(surface.segmentTrack()) < 0.5, surface.segment());
+  }
+
+  /** The line next to a divider's label, before it fades out toward the edge. */
+  int labeledDivider() {
+    int panel = surface.panel();
+    return mix(panel, text.muted(), lightness(panel) < 0.5 ? 0.26 : 0.57);
   }
 
   int breadcrumbText() {
