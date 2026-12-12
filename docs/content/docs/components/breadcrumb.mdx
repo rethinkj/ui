@@ -1,11 +1,11 @@
 ---
 title: Breadcrumb
-description: Path navigation bar with child dropdown menus and automatic overflow collapsing.
+description: Navigate a path with chevrons or dots, dropdown menus, and automatic overflow handling.
 ---
 
 `Breadcrumb.breadcrumb` displays a hierarchical path (such as server › database › schema › table) with optional icons. Clickable items act as links, and the final item represents the current location. Items with children show a chevron that opens a dropdown menu of sub-items.
 
-Javadoc: [`Breadcrumb`](/api/com/rethinkj/ui/kit/Breadcrumb.html), [`Breadcrumb.Crumb`](/api/com/rethinkj/ui/kit/Breadcrumb.Crumb.html), [`Breadcrumb.State`](/api/com/rethinkj/ui/kit/Breadcrumb.State.html).
+Javadoc: [`Breadcrumb`](/api/com/rethinkj/ui/kit/Breadcrumb.html), [`Breadcrumb.Crumb`](/api/com/rethinkj/ui/kit/Breadcrumb.Crumb.html), [`Breadcrumb.State`](/api/com/rethinkj/ui/kit/Breadcrumb.State.html), [`Breadcrumb.Variant`](/api/com/rethinkj/ui/kit/Breadcrumb.Variant.html).
 
 <Shot src="examples/docs/details/children-{theme}" crop="role=navigation|role=menu" alt="A breadcrumb from localhost to orders, with the chevron after public open on a menu of its tables" />
 
@@ -17,6 +17,15 @@ Javadoc: [`Breadcrumb`](/api/com/rethinkj/ui/kit/Breadcrumb.html), [`Breadcrumb.
 Keep a `Breadcrumb.State` instance in your app state.
 
 Create crumbs with `Breadcrumb.crumb(text, onPress)` (pass `null` for a non-clickable crumb). Chain `.icon(Icon)` for an icon and `.children(supplier)` to add a chevron dropdown whose items are built lazily when opened.
+
+## Dot separators
+
+The default (`Breadcrumb.Variant.CHEVRONS`) uses chevrons throughout. Pass `Breadcrumb.Variant.DOTS` to highlight the current label and icon in the accent color and use dots between items. Chevrons that open menus stay in place. Both variants fit the same number of items.
+
+<Shot src="examples/docs/breadcrumb-dots/view-{theme}" alt="A dot separates shop from public, a chevron opens the tables menu, and orders is highlighted" />
+
+```java snippet="breadcrumb-dots"
+```
 
 ## Overflow behavior
 

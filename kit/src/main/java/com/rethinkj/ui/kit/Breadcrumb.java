@@ -19,7 +19,8 @@ import java.util.function.Supplier;
  * icon if it has one: {@code localhost › shop › public › orders}. A crumb with a press goes there;
  * the last is the current place, which takes none. The chevron after a crumb with {@link
  * Crumb#children} is a button that opens a menu of the places inside it, as a file manager's
- * address bar has it; the other chevrons only separate. Where the path does not fit, the crumbs
+ * address bar has it. {@link Variant#DOTS} replaces only the chevrons without menus with dots
+ * and accents the current place. Where the path does not fit, the crumbs
  * after the first go into a menu behind an ellipsis, from the start on; where that is not enough,
  * the first one too, and only then is the current place shortened, with an ellipsis and its whole
  * name in a tooltip. The breadcrumb learns its width from the layout ({@link El#onResize}) and
@@ -39,6 +40,14 @@ import java.util.function.Supplier;
  */
 public final class Breadcrumb {
 
+  /** How the path separates its crumbs and marks the current place. */
+  public enum Variant {
+    /** Chevrons and a strong label for the current place, the default. */
+    CHEVRONS,
+    /** Dots between crumbs, chevrons for menus and an accent on the current label and icon. */
+    DOTS
+  }
+
   private Breadcrumb() {}
 
   /**
@@ -49,7 +58,7 @@ public final class Breadcrumb {
    *     place, which takes no press
    * @param icon before the text, such as a table's; null for none
    * @param children the places inside it, for the menu of the chevron after it, asked for only
-   *     while that menu is open; null for a chevron that only separates, and none after the last
+   *     while that menu is open; null for a plain separator, and none after the last
    */
   public record Crumb(
       String text, Runnable onPress, Icon icon, Supplier<List<Menu.Item>> children) {
@@ -185,6 +194,12 @@ public final class Breadcrumb {
 
   /** @param crumbs the path from its start to the current place, at least one */
   public static El breadcrumb(State state, List<Crumb> crumbs) {
+    return breadcrumb(state, crumbs, Variant.CHEVRONS);
+  }
+
+  /** A path in the given variant. A crumb with a menu always has a chevron. */
+  public static El breadcrumb(State state, List<Crumb> crumbs, Variant variant) {
+    Objects.requireNonNull(variant, "variant");
     Theme theme = Theme.CURRENT.get();
     if (crumbs.isEmpty()) {
       throw new IllegalArgumentException("A breadcrumb needs at least the current place.");
@@ -203,23 +218,23 @@ public final class Breadcrumb {
     boolean[] menus = new boolean[crumbs.size()];
     for (int i = 0; i <= last; i++) {
       if (i == plan.start() && plan.start() < plan.from()) {
-        bar.child(more(theme, state, crumbs, plan, stops));
+        bar.child(more(theme, state, crumbs, plan, stops, variant));
         i = plan.from();
       }
       Crumb crumb = crumbs.get(i);
       El unit = row().key("crumb-" + i).gap(theme.space().xs()).align(Style.Align.CENTER);
-      El part = part(theme, state, crumb, i == last);
+      El part = part(theme, state, crumb, i == last, variant);
       unit.child(part);
       if (part.isFocusable()) {
         stops.add(part, new Stop(i, false));
       }
-      El chevron = chevron(theme, state, crumb, i, i == last);
-      if (chevron != null) {
+      if (crumb.children() != null) {
+        El chevron = chevron(theme, state, crumb, i);
         unit.child(chevron);
-        if (crumb.children() != null) {
-          stops.add(chevron, new Stop(i, true));
-          menus[i] = true;
-        }
+        stops.add(chevron, new Stop(i, true));
+        menus[i] = true;
+      } else if (i != last) {
+        unit.child(mark(theme, variant));
       }
       bar.child(i == last && plan.squeeze() ? unit.shrink(1).minSize(0, 0) : unit.shrink(0));
     }
@@ -283,7 +298,7 @@ public final class Breadcrumb {
   }
 
   /**
-   * The width of a crumb with the chevron after it, from the theme and the width of its text
+   * The width of a crumb with the separator after it, from the theme and the width of its text
    * alone, so that it does not depend on where layout puts it or on what the last build showed.
    */
   static float width(Theme theme, Crumb crumb, boolean current, float text) {
@@ -297,14 +312,19 @@ public final class Breadcrumb {
     return width;
   }
 
-  /** The width of the ellipsis with the chevron after it. */
+  /** The width of the ellipsis with the separator after it. */
   static float moreWidth(Theme theme) {
     return theme.size().control() + theme.space().xs() + theme.size().icon();
   }
 
-  /** The ellipsis, with its menu of the crumbs it stands for, and the chevron after it. */
+  /** The ellipsis, with its menu of the crumbs it stands for, and the separator after it. */
   private static El more(
-      Theme theme, State state, List<Crumb> crumbs, Plan plan, Roving.Stops<Stop> stops) {
+      Theme theme,
+      State state,
+      List<Crumb> crumbs,
+      Plan plan,
+      Roving.Stops<Stop> stops,
+      Variant variant) {
     List<Menu.Item> items = new ArrayList<>();
     for (int i = plan.start(); i < plan.from(); i++) {
       Crumb crumb = crumbs.get(i);
@@ -323,13 +343,16 @@ public final class Breadcrumb {
         .align(Style.Align.CENTER)
         .shrink(0)
         .child(Menu.dropdown(button, state.hidden, items))
-        .child(mark(theme));
+        .child(mark(theme, variant));
   }
 
   /** A crumb: muted, primary under the pointer where it takes a press; the current place strong. */
-  private static El part(Theme theme, State state, Crumb crumb, boolean current) {
+  private static El part(Theme theme, State state, Crumb crumb, boolean current, Variant variant) {
     Runnable onPress = current ? null : crumb.onPress();
-    int color = current ? theme.text().primary() : theme.text().muted();
+    int color = theme.text().muted();
+    if (current) {
+      color = variant == Variant.DOTS ? theme.breadcrumbText() : theme.text().primary();
+    }
     El words = words(theme, crumb, current).color(color).ellipsis().minSize(0, 0);
     words.onResize(state.learn(theme, crumb, current, words));
     El icon = crumb.icon() == null
@@ -380,14 +403,8 @@ public final class Breadcrumb {
     return current ? theme.type().strong() : theme.type().body();
   }
 
-  /**
-   * The chevron after a crumb: a button that opens the menu of its children, pointing down while
-   * it is open, or a mark between two crumbs; null after the last crumb without children.
-   */
-  private static El chevron(Theme theme, State state, Crumb crumb, int index, boolean last) {
-    if (crumb.children() == null) {
-      return last ? null : mark(theme);
-    }
+  /** A button that opens the menu of a crumb's children, pointing down while it is open. */
+  private static El chevron(Theme theme, State state, Crumb crumb, int index) {
     Menu.State menu = state.children(index);
     boolean open = menu.isOpen();
     El glyph = glyph(theme, open ? Symbol.CHEVRON_DOWN : Symbol.CHEVRON_RIGHT)
@@ -416,10 +433,14 @@ public final class Breadcrumb {
     return Menu.dropdown(button, menu, open ? crumb.children().get() : List.of());
   }
 
-  /** A chevron that only separates, in the color of the edges controls are known by. */
-  private static El mark(Theme theme) {
-    return box(theme)
-        .child(glyph(theme, Symbol.CHEVRON_RIGHT).color(theme.border().strong()));
+  /** Both separators occupy the same box so the same crumbs fit. */
+  private static El mark(Theme theme, Variant variant) {
+    int color = theme.border().strong();
+    if (variant == Variant.DOTS) {
+      float dot = theme.breadcrumbDot();
+      return box(theme).child(El.el().size(dot, dot).radius(dot / 2).fill(color));
+    }
+    return box(theme).child(glyph(theme, Symbol.CHEVRON_RIGHT).color(color));
   }
 
   /** A chevron at the size of small text, as a status bar's menu has it. */
