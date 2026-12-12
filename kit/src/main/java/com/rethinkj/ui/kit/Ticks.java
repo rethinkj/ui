@@ -126,10 +126,15 @@ record Ticks(double min, double max, List<Double> values) {
    * as {@code 1E+60}. The default label of a chart's values.
    */
   static String plain(double value) {
+    return plain(value, new MathContext(12));
+  }
+
+  /** Use full precision for interval boundaries that may be only one double apart. */
+  static String plain(double value, MathContext precision) {
     if (!Double.isFinite(value)) {
       return Double.toString(value);
     }
-    BigDecimal rounded = BigDecimal.valueOf(value).round(new MathContext(12)).stripTrailingZeros();
+    BigDecimal rounded = BigDecimal.valueOf(value).round(precision).stripTrailingZeros();
     if (rounded.signum() == 0) {
       return "0";
     }

@@ -79,6 +79,7 @@
     "metric",
     "meter",
     "bar-chart",
+    "histogram",
     "line-chart",
     "callout",
     "empty-state",

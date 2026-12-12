@@ -1,0 +1,1 @@
+- Added `Histogram` to show frequency distributions from raw measurements or precomputed bins. Choose a bin count or let the chart pick one, format both numeric axes, and hover over an interval to see its bounds and count.

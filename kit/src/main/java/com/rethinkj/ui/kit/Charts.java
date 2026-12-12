@@ -10,7 +10,7 @@ import com.rethinkj.ui.Style;
 import java.util.List;
 import java.util.function.DoubleFunction;
 
-/** The look {@link BarChart} and {@link LineChart} share: labels, axes, gridlines and legend. */
+/** The look the charts share: labels, axes, gridlines and legend. */
 final class Charts {
 
   private Charts() {}
@@ -67,6 +67,23 @@ final class Charts {
       }
       return new Axis(axis, width, height, widths[0], widths[widths.length - 1]);
     }
+  }
+
+  /** The plot with a numeric axis on the left and another below it. */
+  static El axes(Theme theme, El chart, El plot, Axis ys, Axis xs) {
+    float gap = theme.space().m();
+    // the first x label, centered on the plot's left edge, reaches over the value axis
+    float left = Math.max(ys.width(), xs.first() / 2 - gap);
+    ys.el().w(left);
+    El body = row().grow(1).basis(0).minSize(0, 0).gap(gap).child(ys.el()).child(plot);
+    body.style().paddingTop = Len.px(ys.height() / 2);
+    El below = row()
+        .shrink(0)
+        .child(el().w(left + gap).shrink(0))
+        .child(xs.el().grow(1).basis(0).minSize(0, 0));
+    below.style().marginTop = Len.px(theme.space().xs());
+    chart.style().paddingRight = Len.px(xs.last() / 2);
+    return chart.child(body).child(below);
   }
 
   /** Where a value lies along an axis, from 0 at {@code min} to 1 at {@code max}, clamped. */

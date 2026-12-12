@@ -1292,6 +1292,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String histogramBin(String lower, String upper, boolean last) {
+    return "[" + lower + "; " + upper + (last ? "]" : ")");
+  }
+
+  @Override
   public String chartBar(String category, String series) {
     return series.isEmpty() ? category : category + ", " + series;
   }

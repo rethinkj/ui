@@ -1234,6 +1234,11 @@ public interface Texts {
     return "No data";
   }
 
+  /** A {@link Histogram} interval, including its upper bound only in the last bin. */
+  default String histogramBin(String lower, String upper, boolean last) {
+    return "[" + lower + ", " + upper + (last ? "]" : ")");
+  }
+
   /**
    * The name of a {@link BarChart}'s bar, in its tooltip and its label: its category, and its
    * series where it has a name.

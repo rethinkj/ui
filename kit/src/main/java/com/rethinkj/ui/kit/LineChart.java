@@ -554,19 +554,7 @@ public final class LineChart {
 
     Charts.Axis values = Charts.Axis.of(theme, "values", ys, y, options.format, true);
     Charts.Axis times = Charts.Axis.of(theme, "x-values", xs, x, options.formatX, false);
-    float gap = theme.space().m();
-    // the first x label, centered on the plot's left edge, reaches over the value axis
-    float left = Math.max(values.width(), times.first() / 2 - gap);
-    values.el().w(left);
-    El body = row().grow(1).basis(0).minSize(0, 0).gap(gap).child(values.el()).child(plot);
-    body.style().paddingTop = Len.px(values.height() / 2);
-    El below = row()
-        .shrink(0)
-        .child(el().w(left + gap).shrink(0))
-        .child(times.el().grow(1).basis(0).minSize(0, 0));
-    below.style().marginTop = Len.px(theme.space().xs());
-    chart.style().paddingRight = Len.px(times.last() / 2);
-    return chart.child(body).child(below);
+    return Charts.axes(theme, chart, plot, values, times);
   }
 
   /** The scale, color and fill of a small line. */
