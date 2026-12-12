@@ -39,9 +39,9 @@ overlay bottom start gap 4 on role=button label="Bearbeiten" 12,94 113x28
           el 233,131 0x28
           el label="Strg+C" 245,136 58x18
             el label="Strg" 245,136 35x18
-              text "Strg" 251,138 23x15
+              text "Strg" 251,137 23x15
             el label="C" 282,136 21x18
-              text "C" 288,138 9x15
+              text "C" 288,137 9x15
     el #item-1 role=menuitem label="Speichern unter…" 17,159 294x28
       el 17,159 294x28
         el 25,165 16x16
@@ -51,11 +51,11 @@ overlay bottom start gap 4 on role=button label="Bearbeiten" 12,94 113x28
           el 165,159 0x28
           el label="Strg+Umschalt+S" 177,164 126x18
             el label="Strg" 177,164 36x18
-              text "Strg" 183,166 24x15
+              text "Strg" 183,165 24x15
             el label="Umschalt" 215,164 66x18
-              text "Umschalt" 221,166 54x15
+              text "Umschalt" 221,165 54x15
             el label="S" 283,164 20x18
-              text "S" 289,166 8x15
+              text "S" 289,165 8x15
     el 17,189 294x1
     el #item-3 role=menuitem label="Löschen" 17,192 294x28
       el 17,192 294x28
@@ -66,4 +66,4 @@ overlay bottom start gap 4 on role=button label="Bearbeiten" 12,94 113x28
           el 256,192 0x28
           el label="Entf" 268,197 35x18
             el label="Entf" 268,197 35x18
-              text "Entf" 274,199 23x15
+              text "Entf" 274,198 23x15

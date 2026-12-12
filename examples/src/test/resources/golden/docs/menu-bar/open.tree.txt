@@ -17,9 +17,9 @@ overlay bottom start gap 2 on #title-0 role=menuitem label="File" 4,4 37x28
           el 116,39 0x28
           el label="Ctrl+N" 128,44 55x18
             el label="Ctrl" 128,44 32x18
-              text "Ctrl" 134,46 20x15
+              text "Ctrl" 134,45 20x15
             el label="N" 162,44 21x18
-              text "N" 168,46 9x15
+              text "N" 168,45 9x15
     el #item-1 role=menuitem label="Exit" 9,67 182x28
       el 9,67 182x28
         el 17,81 16x0

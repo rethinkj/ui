@@ -29,9 +29,9 @@ overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,2 37x28
           el 140,37 0x28
           el label="Ctrl+N" 152,42 55x18
             el label="Ctrl" 152,42 32x18
-              text "Ctrl" 158,44 20x14
+              text "Ctrl" 158,43 20x15
             el label="N" 186,42 21x18
-              text "N" 192,44 9x14
+              text "N" 192,43 9x15
     el #item-1 role=menuitem label="Open…" 33,65 182x28
       el 33,65 182x28
         el 41,71 16x16
@@ -41,9 +41,9 @@ overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,2 37x28
           el 139,65 0x28
           el label="Ctrl+O" 151,70 56x18
             el label="Ctrl" 151,70 33x18
-              text "Ctrl" 157,72 21x14
+              text "Ctrl" 157,71 21x15
             el label="O" 186,70 21x18
-              text "O" 192,72 9x14
+              text "O" 192,71 9x15
     el #item-2 role=menuitem label="Save" 33,93 182x28
       el 33,93 182x28
         el 41,99 16x16
@@ -53,9 +53,9 @@ overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,2 37x28
           el 141,93 0x28
           el label="Ctrl+S" 153,98 54x18
             el label="Ctrl" 153,98 33x18
-              text "Ctrl" 159,100 21x14
+              text "Ctrl" 159,99 21x15
             el label="S" 188,98 19x18
-              text "S" 194,100 7x14
+              text "S" 194,99 7x15
     el 33,123 182x1
     el #item-4 role=menuitem label="Export" 33,126 182x28 expanded=false
       el 33,126 182x28
@@ -71,9 +71,9 @@ overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,2 37x28
           el 137,159 0x28
           el label="Ctrl+W" 149,164 58x18
             el label="Ctrl" 149,164 32x18
-              text "Ctrl" 155,166 20x14
+              text "Ctrl" 155,165 20x15
             el label="W" 183,164 24x18
-              text "W" 189,166 12x14
+              text "W" 189,165 12x15
     el #item-7 role=menuitem label="Quit" 33,187 182x28
       el 33,187 182x28
         el 41,201 16x0
@@ -82,6 +82,6 @@ overlay bottom start gap 2 on #title-0 role=menuitem label="File" 28,2 37x28
           el 139,187 0x28
           el label="Ctrl+Q" 151,192 56x18
             el label="Ctrl" 151,192 33x18
-              text "Ctrl" 157,194 21x14
+              text "Ctrl" 157,193 21x15
             el label="Q" 186,192 21x18
-              text "Q" 192,194 9x14
+              text "Q" 192,193 9x15

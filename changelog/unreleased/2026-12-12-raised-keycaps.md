@@ -1,0 +1,1 @@
+- `Kbd` now shows keyboard shortcuts as raised keycaps with a thin outline and a thicker bottom edge in menus, tooltips, and shortcut fields.

@@ -2370,6 +2370,19 @@ public record Theme(
     return mix(surface.panel(), text.muted(), lightness(surface.panel()) < 0.5 ? 0.02 : 0.06);
   }
 
+  record KeycapColors(int fill, int edge, int bottom, int ink) {}
+
+  KeycapColors keycapColors() {
+    int panel = surface.panel();
+    int ink = text.primary();
+    boolean dark = lightness(panel) < 0.5;
+    return new KeycapColors(
+        mix(panel, ink, dark ? 0.025 : 0.065),
+        mix(panel, ink, dark ? 0.095 : 0.27),
+        mix(panel, ink, dark ? 0.15 : 0.37),
+        mix(panel, ink, dark ? 0.75 : 0.935));
+  }
+
   static int segmentFill(int track, int accent) {
     // A bright accent on a dark track needs a lighter touch to keep the label legible.
     double amount = lightness(track) < 0.5 ? 0.25 : 0.14;

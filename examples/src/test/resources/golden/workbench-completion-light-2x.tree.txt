@@ -58,9 +58,9 @@ el 0,0 1000x600
                 el 142,61 0x24
                 el label="Ctrl+P" 166,64 54x18
                   el label="Ctrl" 166,64 32x18
-                    text "Ctrl" 172,66 20x14
+                    text "Ctrl" 172,65 20x15
                   el label="P" 200,64 20x18
-                    text "P" 206,66 8x14
+                    text "P" 206,65 8x15
             el 11,85 226x40
               text role=heading "Connections" 27,97 85x17 level=3
               el 120,105 69x0

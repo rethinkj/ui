@@ -1,9 +1,9 @@
 ---
 title: Kbd and ShortcutField
-description: Keycap badges for keyboard shortcuts and a focusable field that records key combinations.
+description: Raised keycaps for keyboard shortcuts and a focusable field that records key combinations.
 ---
 
-`Kbd.kbd` renders a key or key combination as compact keycap badges, reusing [`Menu.shortcutText`](/api/com/rethinkj/ui/kit/Menu.html#shortcutText(com.rethinkj.ui.Key)) platform modifier formatting and `Texts.CURRENT` key translations (`Ctrl`/`Strg`, `Win`/`Super`). `ShortcutField.shortcutField` is a focusable input that records the next key combination, displays it with `Kbd`, and supports clearing and cancelling.
+`Kbd.kbd` draws each key with a thin outline and a thicker bottom edge that gives it a raised appearance. For a `Key`, it uses the platform modifier order of [`Menu.shortcutText`](/api/com/rethinkj/ui/kit/Menu.html#shortcutText(com.rethinkj.ui.Key)) and the key names from `Texts.CURRENT` (`Ctrl`/`Strg`, `Win`/`Super`). `ShortcutField.shortcutField` records the next key combination, displays it with `Kbd`, and supports clearing and canceling.
 
 Javadoc: [`Kbd`](/api/com/rethinkj/ui/kit/Kbd.html), [`ShortcutField`](/api/com/rethinkj/ui/kit/ShortcutField.html).
 

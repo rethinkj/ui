@@ -19,11 +19,11 @@ import java.util.Objects;
  * Kbd.kbd("Ctrl", "K")
  * }</pre>
  *
- * <p>Each keycap is a quiet neutral {@link Badge} in a non-shrinking row with {@link
- * Theme.Spacing#xs} between caps. The row's label is the combination joined with {@code "+"} (such
- * as {@code Ctrl+Shift+P}), and its first baseline is the baseline of the keycap text so it sits
- * cleanly on the baseline of body and small text in a {@link com.rethinkj.ui.Style.Align#BASELINE}
- * row.
+ * <p>Each keycap has a thin outline with a thicker bottom edge. The caps use the same height
+ * and font as a {@link Badge} in a list. They sit in a non-shrinking row with {@link
+ * Theme.Spacing#xs} between them. The row's label joins the key names with {@code "+"}, as in
+ * {@code Ctrl+Shift+P}. Its first baseline aligns the keycap text with body or small text in a
+ * {@link com.rethinkj.ui.Style.Align#BASELINE} row.
  */
 public final class Kbd {
 
@@ -102,11 +102,28 @@ public final class Kbd {
 
   private static El caps(Theme theme, List<String> keys) {
     El row = row().gap(theme.space().xs()).shrink(0);
-    if (!keys.isEmpty()) {
-      row.label(String.join("+", keys));
+    if (keys.isEmpty()) {
+      return row;
     }
+    row.label(String.join("+", keys));
+    Theme.KeycapColors colors = theme.keycapColors();
+    Theme.TextStyle type = theme.badge().text();
+    float stroke = theme.size().stroke();
+    // Keep the outline inside the padding so shortcuts still fit in the same space.
+    float padding = Math.max(0, theme.space().s() + theme.space().xs() - stroke);
     for (String key : keys) {
-      row.child(Badge.badge(key));
+      row.child(row()
+          .label(key)
+          .h(theme.badge().row())
+          .shrink(0)
+          .align(Style.Align.CENTER)
+          .padding(0, padding)
+          .radius(theme.radius().small() + stroke / 2)
+          .fill(colors.fill())
+          .border(stroke, stroke, 2 * stroke, stroke, colors.edge())
+          .borderColors(colors.edge(), colors.edge(), colors.bottom(), colors.edge())
+          .motion(theme.motion().feedback())
+          .child(El.text(key).font(type.font().get()).fontSize(type.size()).color(colors.ink())));
     }
     return row;
   }

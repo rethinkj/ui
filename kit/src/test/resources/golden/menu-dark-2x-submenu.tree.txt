@@ -49,9 +49,9 @@ overlay bottom start gap 4 on #file role=button label="File" 12,12 48x28
           el 124,49 0x28
           el label="Ctrl+N" 136,54 55x18
             el label="Ctrl" 136,54 32x18
-              text "Ctrl" 142,56 20x14
+              text "Ctrl" 142,55 20x15
             el label="N" 170,54 21x18
-              text "N" 176,56 9x14
+              text "N" 176,55 9x15
     el #item-1 role=menuitem label="Open…" 17,77 182x28
       el 17,77 182x28
         el 25,91 16x0
@@ -60,9 +60,9 @@ overlay bottom start gap 4 on #file role=button label="File" 12,12 48x28
           el 123,77 0x28
           el label="Ctrl+O" 135,82 56x18
             el label="Ctrl" 135,82 33x18
-              text "Ctrl" 141,84 21x14
+              text "Ctrl" 141,83 21x15
             el label="O" 170,82 21x18
-              text "O" 176,84 9x14
+              text "O" 176,83 9x15
     el 17,107 182x1
     el #item-3 role=menuitem label="Export" 17,110 182x28 current expanded
       el 17,110 182x28
