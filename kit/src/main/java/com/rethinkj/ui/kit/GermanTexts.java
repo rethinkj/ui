@@ -462,6 +462,21 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String stepper() {
+    return "Schritte";
+  }
+
+  @Override
+  public String stepCompleted() {
+    return "Erledigt";
+  }
+
+  @Override
+  public String stepPending() {
+    return "Ausstehend";
+  }
+
+  @Override
   public String mainMenu() {
     return "Hauptmenü";
   }

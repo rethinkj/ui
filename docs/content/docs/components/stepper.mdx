@@ -1,0 +1,43 @@
+---
+title: Stepper
+description: Show progress through a wizard and let users revisit the steps your app allows.
+---
+
+`Stepper.stepper` shows the pages of a wizard in order. Completed steps have check marks. A filled circle highlights the current step and outlined circles show what comes next.
+
+<Shot src="examples/docs/stepper/access-{theme}" alt="Workspace setup on the Access step. Workspace is complete, Review is pending, and Everyone on my team is selected." />
+
+Javadoc for [`Stepper`](/api/com/rethinkj/ui/kit/Stepper.html) and [`Stepper.State`](/api/com/rethinkj/ui/kit/Stepper.State.html).
+
+## Build a wizard
+
+Keep the zero-based current index and the form values in your app. Keep one `Stepper.State` per wizard for keyboard focus.
+
+```java snippet="stepper-state"
+```
+
+By default, users can return to any earlier step. Only **Next** advances this wizard, so leaving the name blank blocks progress. **Back** preserves the form values. **Finish** sets the index to the number of steps to show all of them as complete. Passing a `null` handler turns off navigation.
+
+```java snippet="stepper"
+```
+
+To run the example from the repository root, use JDK 25 and Maven.
+
+```sh
+mvn -q -pl examples -am test-compile exec:exec -Dexec.classpathScope=test -Dexample=docs.Wizard
+```
+
+## Control navigation
+
+Pass an `IntPredicate` before the handler to choose exactly which steps users can visit, including later ones. The stepper checks the predicate when the view builds. Activating an allowed step calls the handler with its index. The current step changes only when your app supplies a new index.
+
+Use short labels. If a label gets cut off, hover over the step or focus it with the keyboard to see its full name.
+
+**Tab** enters the stepper once, initially at the current step. **Left** and **Right** move focus and wrap at the ends. **Home** and **End** focus the first and last available steps. **Enter** or **Space** requests the focused step. Unavailable steps are skipped. When there are no destinations, **Tab** skips the stepper.
+
+## In a tree dump
+
+The navigation row contains a button per step. Each has a position and a label. The current button has `current`, the others have a localized status in `value`, and unavailable destinations have `disabled`.
+
+```text file="examples/src/test/resources/golden/docs/stepper/access.tree.txt" start="role=navigation" count="15"
+```

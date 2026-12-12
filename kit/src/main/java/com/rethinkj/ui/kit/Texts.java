@@ -450,6 +450,19 @@ public interface Texts {
     return "Go to page";
   }
 
+  /** Default label of a {@link Stepper}. */
+  default String stepper() {
+    return "Steps";
+  }
+
+  default String stepCompleted() {
+    return "Completed";
+  }
+
+  default String stepPending() {
+    return "Pending";
+  }
+
   /** The button of a collapsed {@link MenuBar#button menu bar}. */
   default String mainMenu() {
     return "Main menu";
