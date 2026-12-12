@@ -238,6 +238,16 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String dropFilesHere() {
+    return "Dateien hier ablegen";
+  }
+
+  @Override
+  public String chooseFiles() {
+    return "Dateien auswählen";
+  }
+
+  @Override
   public String pressShortcut() {
     return "Tastenkombination drücken";
   }

@@ -247,6 +247,16 @@ public interface Texts {
     return "Browse";
   }
 
+  /** The drop hint in a {@link FileDropZone}. */
+  default String dropFilesHere() {
+    return "Drop files here";
+  }
+
+  /** The action and label of a {@link FileDropZone}. */
+  default String chooseFiles() {
+    return "Choose files";
+  }
+
   /** The placeholder of an empty {@link ShortcutField}. */
   default String pressShortcut() {
     return "Press a shortcut";

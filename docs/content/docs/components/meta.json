@@ -62,6 +62,7 @@
     "format",
     "condition-builder",
     "file-field",
+    "file-drop-zone",
     "---Display---",
     "label",
     "icon",

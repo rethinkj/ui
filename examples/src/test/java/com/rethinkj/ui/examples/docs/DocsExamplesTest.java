@@ -97,6 +97,7 @@ class DocsExamplesTest {
       Map.entry("tile-grid", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
       Map.entry("file-field", List.of("view")),
+      Map.entry("file-drop-zone", List.of("view")),
       Map.entry("check-list", List.of("view")),
       Map.entry("multi-select", List.of("open")),
       Map.entry("condition-builder", List.of("view")),
@@ -243,6 +244,7 @@ class DocsExamplesTest {
             340,
             340));
     controls(all, "file-field", Controls::fileFields, 224, 128);
+    controls(all, "file-drop-zone", Controls::fileDropZone, 324, 126);
     layouts(all, "cards", Layouts::cards, 420, 360);
     layouts(all, "groups", Layouts::groups, 460, 200);
     layouts(all, "sections", Layouts::sections, 520, 400);

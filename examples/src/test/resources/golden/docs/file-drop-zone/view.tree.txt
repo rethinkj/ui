@@ -1,0 +1,5 @@
+el 0,0 324x126
+  el role=button label="Choose files" 12,12 300x102
+    text label="arrow_upload" "\u{F1A5}" 148,29 28x28
+    text "Drop files here" 29,61 266x16
+    text "Choose files" 29,81 266x16
