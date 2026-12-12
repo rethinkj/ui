@@ -5401,7 +5401,7 @@ public final class App<S> {
     int start = Math.min(from, caret);
     int finish = Math.max(from, caret);
     String text = index.text();
-    int[] span = index.rowSpan(s.anchorFrom.row());
+    ScopeIndex.RowSpan span = index.rowSpan(s.anchorFrom.row());
     if (span == null) {
       return null;
     }
@@ -5409,9 +5409,9 @@ public final class App<S> {
     Object fieldId = fieldIdInRow(list, s.start());
     boolean sameField = s.fieldId == null || fieldId == null || fieldId.equals(s.fieldId);
     if (s.text == null
-        || (sameField && (span[2] == s.fields || (field != null && field.equals(s.field))))) {
+        || (sameField && (span.fields() == s.fields || (field != null && field.equals(s.field))))) {
       if (s.text == null) {
-        if (start >= finish || start < span[0] || finish > span[1]) {
+        if (start >= finish || start < span.start() || finish > span.end()) {
           s.text = "";
           return null;
         }
@@ -5420,10 +5420,10 @@ public final class App<S> {
       } else if (fieldId != null) {
         s.fieldId = fieldId;
       }
-      s.fields = span[2];
+      s.fields = span.fields();
       s.field = field;
       s.occurrence = 0;
-      for (int i = text.indexOf(s.text, span[0]);
+      for (int i = text.indexOf(s.text, span.start());
           i >= 0 && i < start;
           i = text.indexOf(s.text, i + 1)) {
         s.occurrence++;
@@ -5431,10 +5431,10 @@ public final class App<S> {
       return null;
     }
     int found = -1;
-    int at = span[0];
+    int at = span.start();
     for (int n = 0; n <= s.occurrence; n++) {
       at = text.indexOf(s.text, at);
-      if (at < 0 || at + s.text.length() > span[1]) {
+      if (at < 0 || at + s.text.length() > span.end()) {
         return null;
       }
       found = at;
@@ -5443,7 +5443,7 @@ public final class App<S> {
     int foundEnd = found + s.text.length();
     ScopePosition startPos = index.position(index.fieldAt(found), found);
     ScopePosition endPos = index.position(index.fieldAt(foundEnd), foundEnd);
-    s.fields = span[2];
+    s.fields = span.fields();
     s.field = index.fieldText(startPos);
     s.fieldId = fieldIdInRow(list, startPos);
     if (s.forward()) {
@@ -5815,7 +5815,7 @@ public final class App<S> {
         capture = IDLE;
       }
       ScopeIndex index = scopeIndex(now);
-      if (index.size() == 0) {
+      if (index.isEmpty()) {
         clearScopeSelection(null);
         keptScope = null;
         return false;
@@ -5824,8 +5824,8 @@ public final class App<S> {
       int caretAt = index.fieldAt(caret);
       ScopePosition anchorPos = index.position(anchorAt, anchor);
       ScopePosition caretPos = index.position(caretAt, caret);
-      El anchorField = index.fields()[anchorAt];
-      El caretField = index.fields()[caretAt];
+      El anchorField = index.field(anchorAt);
+      El caretField = index.field(caretAt);
       El list = scopeList(now);
       Object listId = list == null ? null : animator.identity(list);
       int rowsVersion = list == null ? 0 : list.rowsVersion();
@@ -7175,10 +7175,7 @@ public final class App<S> {
           field
               .text()
               .scopeDecorator(
-                  i < 0
-                      ? null
-                      : new ScopeFieldDecorator(
-                          decorator, index.lines()[i], index.starts()[i]));
+                  i < 0 ? null : new ScopeFieldDecorator(decorator, index.line(i), index.start(i)));
         }
       });
     } else {

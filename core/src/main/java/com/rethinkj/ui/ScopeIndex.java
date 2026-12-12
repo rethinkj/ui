@@ -7,8 +7,44 @@ import java.util.Arrays;
  * row and ordinal, where it starts, how many lines come before it, and the field itself outside
  * the rows of a virtual list.
  */
-record ScopeIndex(
-    String text, int size, int[] rows, int[] ordinals, int[] starts, int[] lines, El[] fields) {
+final class ScopeIndex {
+  private final String text;
+  private final int size;
+  private final int[] rows;
+  private final int[] ordinals;
+  private final int[] starts;
+  private final int[] lines;
+  private final El[] fields;
+
+  private ScopeIndex(Builder builder) {
+    text = builder.text.toString();
+    size = builder.size;
+    rows = builder.rows;
+    ordinals = builder.ordinals;
+    starts = builder.starts;
+    lines = builder.lines;
+    fields = builder.fields;
+  }
+
+  String text() {
+    return text;
+  }
+
+  boolean isEmpty() {
+    return size == 0;
+  }
+
+  El field(int i) {
+    return fields[i];
+  }
+
+  int start(int i) {
+    return starts[i];
+  }
+
+  int line(int i) {
+    return lines[i];
+  }
 
   private int end(int i) {
     return i + 1 < size ? starts[i + 1] - 1 : text.length();
@@ -61,11 +97,11 @@ record ScopeIndex(
     return i < 0 ? null : text.substring(starts[i], end(i));
   }
 
-  /**
-   * {@code {start, end, fields}} of row {@code row}: its text in {@link #text} and its number of
-   * fields, or null if it has none.
-   */
-  int[] rowSpan(int row) {
+  /** A row's text range and the number of fields it contains. */
+  record RowSpan(int start, int end, int fields) {}
+
+  /** The span of {@code row}, or null when it has no fields in the index. */
+  RowSpan rowSpan(int row) {
     int first = slot(row, 0);
     if (first < 0) {
       first = ~first;
@@ -77,7 +113,7 @@ record ScopeIndex(
     if (after < 0) {
       after = ~after;
     }
-    return new int[] {starts[first], end(after - 1), after - first};
+    return new RowSpan(starts[first], end(after - 1), after - first);
   }
 
   /** The field at {@code (row, ordinal)}, or {@code ~insertionPoint} if it is not in the index. */
@@ -136,7 +172,7 @@ record ScopeIndex(
     }
 
     ScopeIndex build() {
-      return new ScopeIndex(text.toString(), size, rows, ordinals, starts, lines, fields);
+      return new ScopeIndex(this);
     }
   }
 }
