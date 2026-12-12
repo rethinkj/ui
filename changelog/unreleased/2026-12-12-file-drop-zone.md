@@ -1,0 +1,1 @@
+- Added `FileDropZone` to the kit. Users can drop files or open the system file dialog with a click, Enter, or Space. Both actions deliver the paths to the same handler.

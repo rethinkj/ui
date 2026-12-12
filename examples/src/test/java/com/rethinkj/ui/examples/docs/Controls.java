@@ -26,6 +26,7 @@ import com.rethinkj.ui.kit.ComboBox;
 import com.rethinkj.ui.kit.ConditionBuilder;
 import com.rethinkj.ui.kit.DataGrid;
 import com.rethinkj.ui.kit.DatePicker;
+import com.rethinkj.ui.kit.FileDropZone;
 import com.rethinkj.ui.kit.FileField;
 import com.rethinkj.ui.kit.FilterList;
 import com.rethinkj.ui.kit.Form;
@@ -53,6 +54,7 @@ import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.svg.Svg;
 import com.rethinkj.ui.text.Font;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -169,6 +171,10 @@ final class Controls {
   String exportPath = "exports/orders.csv";
   String backupFolder = "backups";
   // docs:end file-field-state
+  // docs:start file-drop-zone-state
+  final FileDropZone.State dropZone = new FileDropZone.State();
+  final List<Path> attachments = new ArrayList<>();
+  // docs:end file-drop-zone-state
   // docs:start kbd-state
   Key runShortcut = new Key("Enter", Key.CONTROL, false);
   Key formatShortcut;
@@ -953,6 +959,17 @@ final class Controls {
                 FileField.options().placeholder("Choose folder"))));
     // docs:end file-field
     return Frame.of(form);
+  }
+
+  static El fileDropZone(Controls state) {
+    // docs:start file-drop-zone
+    El zone = FileDropZone.fileDropZone(
+        state.app,
+        FileDialog.open("Attach files").many(),
+        state.dropZone,
+        state.attachments::addAll);
+    // docs:end file-drop-zone
+    return Frame.of(zone);
   }
 
   void saveForm() {

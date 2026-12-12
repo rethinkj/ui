@@ -1,0 +1,29 @@
+---
+title: FileDropZone
+description: Drop files or choose them in the system file dialog.
+---
+
+[`FileDropZone.fileDropZone`](/api/com/rethinkj/ui/kit/FileDropZone.html) gives your app a list of paths when someone drops files from a file manager or chooses them in the system dialog. Click anywhere in the zone to open the dialog, or focus it with **Tab** and press **Enter** or **Space**.
+
+<Shot src="examples/docs/file-drop-zone/view-{theme}" alt="A file drop zone with an upload arrow, Drop files here, and Choose files" />
+
+## Attach files
+
+Keep one [`FileDropZone.State`](/api/com/rethinkj/ui/kit/FileDropZone.State.html) per zone across builds. It tracks the drag highlight. Your app keeps the attachments.
+
+```java snippet="file-drop-zone-state"
+```
+
+```java snippet="file-drop-zone"
+```
+
+Use [`FileDialog.open`](/api/com/rethinkj/ui/FileDialog.html) with `many()` to allow multiple selections. Dialog filters and selection limits apply only to the dialog. A drop delivers every path in order. Check the paths in your handler before reading or importing files.
+
+The highlight clears when a drag leaves, ends, or is canceled. Dropped text and canceled dialogs leave the attachments unchanged. Pass `null` for the file handler to disable the zone. To handle dialog errors, pass a `Consumer<String>` as the fifth argument.
+
+## In a script
+
+Target the zone as a button. Use [`drop` or `dialog`](/docs/testing/scripts#system-dialogs-and-file-drops) to exercise either input path.
+
+```text file="examples/src/test/resources/golden/docs/file-drop-zone/view.tree.txt" start="role=button" count="4"
+```
