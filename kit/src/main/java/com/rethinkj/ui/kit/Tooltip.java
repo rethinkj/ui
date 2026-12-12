@@ -163,7 +163,7 @@ public final class Tooltip {
     showWhole(theme, anchor, text);
   }
 
-  private static void showWhole(Theme theme, El anchor, String text) {
+  static void showWhole(Theme theme, El anchor, String text) {
     if (anchor.overlays().stream().noneMatch(o -> WHOLE.equals(o.key()) || KEY.equals(o.key()))) {
       anchor.overlay(whole(theme, text));
     }

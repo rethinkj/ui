@@ -2427,6 +2427,10 @@ public record Theme(
         mix(hue, text.primary(), dark ? 0.50 : 0.34));
   }
 
+  int toastHalo() {
+    return mix(surface.popup(), accent.edge(), 0.16);
+  }
+
   record EmptyStateStyle(int fill, int edge, int ink) {}
 
   EmptyStateStyle emptyStateStyle() {

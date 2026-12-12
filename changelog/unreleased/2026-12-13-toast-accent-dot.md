@@ -1,0 +1,1 @@
+- `Toast.toast` now marks the message with an accent dot and separates the optional action with a vertical line. Long messages wrap onto two lines and show their full text in a tooltip on hover or when the action has focus.

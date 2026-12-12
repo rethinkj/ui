@@ -2,7 +2,10 @@ el 0,0 420x200
   el role=button label="Drop orders" 12,12 99x28
     text "Drop orders" 25,18 73x16
 overlay edge bottom center gap 16 on 0,0 420x200
-  el #toast role=status label="Dropped orders" 121,150 179x34
-    text "Dropped orders" 134,159 96x16
-    el #action role=button label="Undo" 238,153 59x28
-      text "Undo" 251,159 33x16
+  el #toast role=status label="Dropped orders" 105,146 210x38
+    el 118,159 12x12
+      el 121,162 6x6
+    text "Dropped orders" 138,157 96x16
+    el role=separator 246,157 1x16
+    el #action role=button label="Undo" 248,151 59x28
+      text "Undo" 261,157 33x16

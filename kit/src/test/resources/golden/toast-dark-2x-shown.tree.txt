@@ -19,7 +19,10 @@ el 0,0 360x240
     text #query role=textbox label="Query" "" 12,44 336x28 focused caret 0
     text #status "Ready · wrap" 12,80 336x16
 overlay edge bottom center gap 16 on 0,0 360x240
-  el #toast role=status label="Query cleared" 96,190 169x34
-    text "Query cleared" 109,199 86x16
-    el #action role=button label="Undo" 203,193 59x28
-      text "Undo" 216,199 33x16
+  el #toast role=status label="Query cleared" 80,186 200x38
+    el 93,199 12x12
+      el 96,202 6x6
+    text "Query cleared" 113,197 86x16
+    el role=separator 211,197 1x16
+    el #action role=button label="Undo" 213,191 59x28
+      text "Undo" 226,197 33x16
