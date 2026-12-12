@@ -15,50 +15,57 @@ Use [`Image.decode(bytes)`](/api/com/rethinkj/ui/Image.html) to decode PNG or JP
 
 ## HiDPI scale
 
-Each `Image` has a scale factor (physical pixels per logical pixel, default `1`). For example, a 200×100 pixel image created with `Image.decode(bytes, 2)` or `Image.of(pixels, 2)` displays at 100×50 logical pixels and renders crisp on 2× displays.
+The scale is the number of physical pixels per logical pixel. It defaults to `1`. A 200×100 image loaded with `Image.decode(bytes, 2)` or `Image.of(pixels, 2)` has a logical size of 100×50.
 
-## Decode on a background thread
+## Decode once
 
-Decoding large images can take noticeable time. Always decode inside `app.background` and store the resulting `Image` in your state — never decode inside your view function. The renderer caches uploaded GPU textures by `Image` instance identity.
+Keep the decoded `Image` in your state and reuse it across builds. The GPU caches textures by image instance. For large files, decode off the UI thread with [`app.background`](/docs/concepts/background-work).
 
-**Supported formats:** All PNG color types and bit depths (including Adam7 interlaced), plus baseline and progressive JPEG (with automatic EXIF orientation). CMYK JPEG throws an error.
+The decoder reads all PNG color types and bit depths, including Adam7 interlacing. It reads baseline and progressive JPEG, applies EXIF orientation, and rejects four-component JPEG files (CMYK and YCCK).
 
 ## Sizing and fit
 
-By default, an image renders at its logical size, shrinking proportionally if the container is narrower. Setting one dimension scales proportionally. Setting both width and height uses `.fit(...)` (`Image.Fit.FILL`, `CONTAIN`, or `COVER`, just like CSS `object-fit`). Corner radius, borders, shadows, opacity, and motion work on images just like any other element. Calling `El.color(argb)` on an image draws it as a mask whose alpha gives the shape filled with that color, for example for one-color icons (`0` draws the image in its own colors).
+By default, the image keeps its logical size and shrinks proportionally in a narrower container. Set just the width or height to scale the other dimension proportionally. With both dimensions set, `fit(...)` controls how the image fills the content box inside the border and padding.
+
+| `Image.Fit` | Result |
+| --- | --- |
+| `FILL` (default) | Stretches to the box, which can change the aspect ratio. |
+| `CONTAIN` | Centers the whole image at its original aspect ratio. The fill shows in the remaining space. |
+| `COVER` | Centers the image at its original aspect ratio and crops the excess to cover the box. |
+
+Rounded corners, borders, shadows, opacity, and motion work as on other elements. For a single-color icon, call `El.color(argb)` to use the image's alpha as a mask. Pass `0` to restore the original colors.
 
 ## Image backgrounds
 
-To paint an image behind an element's content without giving it an intrinsic size, pass [`Background.image(image, fit)`](/api/com/rethinkj/ui/Background.html) to `El.background(...)`:
+Use [`Background.image(image, fit)`](/api/com/rethinkj/ui/Background.html) to paint behind the content, inside the border. The same fit modes apply to the **padding box**, so the picture extends under the padding. A background contributes no intrinsic size and has no effect on hit testing.
 
 ```java snippet="image-backgrounds"
 ```
 
 <Shot src="examples/docs/image-backgrounds/view-{theme}" alt="Two rounded bordered cards side by side with a geometric pattern painted behind their labels: Cover fills the card edge to edge, Contain centers the square image with the card's fill visible on both sides" />
 
-- Painted over `fill`, inside the border and clipped to its inner rounded corners, under the element's `El.image`, lines, text, and children.
-- Centered in the padding box and fitted with `Image.Fit.FILL`, `CONTAIN`, or `COVER`; transparent pixels and uncovered parts show `fill`.
-- Has no intrinsic size and no effect on layout or hit testing. Text over it gets the glyph correction for an unknown backdrop unless `textBackground(...)` names one.
-- For scalable vector graphics, [`Background.vector(vector, fit)`](/api/com/rethinkj/ui/Background.html) and `Background.vector(vector, fit, color)` paint a `Vector` the same way (see [Vector graphics and SVG](#vector-graphics-and-svg)).
+The background is clipped to the inner rounded corners. Transparent pixels and uncovered areas show the fill. Opacity applies separately to the fill and the picture, so the fill can show through an opaque image on a translucent element. Text over a picture gets the glyph correction for an unknown backdrop unless `textBackground(...)` names one.
 
 ## Vector graphics and SVG
 
-[`Vector`](/api/com/rethinkj/ui/Vector.html) represents a scalable graphic rasterized on demand for the element's physical pixel size and display scale. Display one with `El.vector(vector)` — sizing, `fit(...)`, rounded corners, borders, shadows, opacity, and motion work just like `El.image`, and `El.color(argb)` tints the graphic when `vector.usesCurrentColor()` is `true`. You can also paint a `Vector` behind content with `Background.vector(vector, fit)` or `Background.vector(vector, fit, color)`. Keep the same `Vector` instance in state so the renderer caches rasterized bitmaps by identity.
+Display a scalable [`Vector`](/api/com/rethinkj/ui/Vector.html) with `El.vector(vector)`. Sizing and fit work as for `El.image`. For graphics that use `currentColor`, set the color with `El.color(argb)`. To paint behind the content, use [`Background.vector(vector, fit)`](/api/com/rethinkj/ui/Background.html) for black as the current color or `Background.vector(vector, fit, color)` to choose one.
 
-The optional `rethinkj-ui-svg` module provides [`Svg`](/api/com/rethinkj/ui/svg/Svg.html), a pure-Java SVG parser and rasterizer with no native, `java.desktop`, or `java.xml` dependencies:
+Reuse the vector across builds. The renderer caches the rasterized pixels by vector, raster size, and color when `usesCurrentColor()` is true. If you implement `Vector`, make sure equal vectors produce the same pixels for the same arguments.
+
+The optional `rethinkj-ui-svg` module provides [`Svg`](/api/com/rethinkj/ui/svg/Svg.html), a pure-Java SVG parser and rasterizer with no native, `java.desktop`, or `java.xml` dependencies.
 
 ```java snippet="vector-svg"
 ```
 
 <Shot src="examples/docs/vector-svg/view-{theme}" alt="Three SVG vectors rendered via El.vector: a multi-color gradient badge and a monochrome currentColor icon tinted with primary text and accent colors" />
 
-- Parse an SVG with `Svg.parse(byte[])` or `Svg.parse(String)` (store the parsed `Svg` in state, never parse inside your view).
+- Parse an SVG with `Svg.parse(byte[])` or `Svg.parse(String)` (store the parsed `Svg` in state to avoid parsing on each build).
 - Call `svg.monochrome()` on single-color icons that hardcode a color (like `#212121`) so every non-transparent fill and stroke uses `currentColor` and inherits `El.color(argb)`, keeping each paint's alpha including gradient alpha ramps. It returns the same cached instance on repeated calls.
 - **Supported SVG features:** `viewBox`, `<path>` (including elliptical arcs), `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<g>`, nested `<svg>`, `<defs>`, `<symbol>`, `<use>`, `<clipPath>`, `<linearGradient>`, `<radialGradient>`, `transform` (attribute or CSS), inline and `<style>` CSS, `fill`, `stroke` (width, caps, joins, miter limit, dash arrays), `opacity`, `currentColor`, and percentage lengths. A `color` that the SVG sets on an element or one of its ancestors, including the ancestors of a gradient's `<stop>`, fixes `currentColor` there; elsewhere it follows `El.color(argb)`.
 
 ## GPU memory limit
 
-`app.imageMemory(bytes)` sets the GPU texture cache limit (default: 256 MB). When full, least-recently-used images are evicted and re-uploaded if displayed again. Images visible in the current frame are never evicted.
+`app.imageMemory(bytes)` sets the GPU texture cache limit (256 MiB by default). When full, least-recently-used images are evicted and re-uploaded if displayed again. Images visible in the current frame are never evicted.
 
 ## In a tree dump
 
