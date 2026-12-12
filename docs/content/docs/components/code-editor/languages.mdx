@@ -58,7 +58,7 @@ Javadoc: [`Json`](/api/com/rethinkj/ui/json/Json.html), [`Formatted`](/api/com/r
 
 ## JavaScript and TypeScript
 
-`JavaScript.of()` and `TypeScript.of()` highlight JavaScript and TypeScript: keywords (TypeScript adds its own and its primitive types), strings, template literals with `${...}`, regular expression literals, numbers, comments, and brackets. As a [`Language`](/api/com/rethinkj/ui/editor/Language.html), each reports its `//`, `/* ... */` and `/** ... */` comments and parses JSDoc and TSDoc into a [`DocComment`](/api/com/rethinkj/ui/editor/DocComment.html). JSX is not highlighted. Both live in `rethinkj-ui-javascript`, in package `com.rethinkj.ui.javascript`:
+Use `JavaScript.of()` or `TypeScript.of()` from `com.rethinkj.ui.javascript`. Both implement [`Language`](/api/com/rethinkj/ui/editor/Language.html) and ship in `rethinkj-ui-javascript`.
 
 ```xml
 <dependency>
@@ -68,13 +68,19 @@ Javadoc: [`Json`](/api/com/rethinkj/ui/json/Json.html), [`Formatted`](/api/com/r
 </dependency>
 ```
 
+Both recognize keywords, strings, template literals with `${...}`, regular expressions, numbers, comments and brackets. TypeScript adds its own keywords and primitive types. JSX is unsupported.
+
+Both parse `/** ... */` as JSDoc or TSDoc for [rendered doc comments](/docs/components/code-editor/navigation-and-docs#rendered-doc-comments). Use `@param`, `@returns`, `@throws`, `@see` and `@deprecated` for separate sections. A bare `@deprecated` still marks the item as deprecated. An `@example` becomes a code block in the current language. Include your own fenced block to mix prose and code or specify another language. Tags inside fenced code remain literal.
+
 <Shot src="languages/javascript/typescript-{theme}-2x-view" alt="TypeScript in the code editor with a JSDoc comment, interface and type keywords, a template literal with interpolation, a regular expression literal and a matching bracket pair highlighted" />
 
 Javadoc: [`JavaScript`](/api/com/rethinkj/ui/javascript/JavaScript.html), [`TypeScript`](/api/com/rethinkj/ui/javascript/TypeScript.html).
 
 ## Java
 
-`Java.of()` implements `Language` for Java: it highlights keywords, annotations, strings, character literals, text blocks, numbers, line and block comments, and operators, marks brackets outside strings and comments, toggles line comments with `//`, reports comment and doc-comment ranges (`/** ... */` and runs of `///`), and parses Javadoc and `///` Markdown doc comments (including inline tags and reference links) into `DocComment`. `Java` lives in its own module, `rethinkj-ui-java`, in package `com.rethinkj.ui.java`:
+Use `Java.of()` from `com.rethinkj.ui.java` to highlight Java keywords, annotations, literals, text blocks, comments and operators. It marks brackets outside strings and comments and uses `//` for line comments.
+
+In [reader mode](/docs/components/code-editor/navigation-and-docs#rendered-doc-comments), the editor renders Javadoc blocks and Markdown documentation comments, including inline tags and reference links. Start each Markdown line with `///` after any indentation. A blank line without `///` ends the comment. The Java language ships in `rethinkj-ui-java`.
 
 ```xml
 <dependency>
@@ -112,7 +118,11 @@ To also report comment and doc-comment ranges and parse doc comments into [`DocC
 
 Switching highlighters also clears cached line widths, because font spans may change. Unwrapped editors measure line widths as lines enter view.
 
-`Spans` ranges use `[from, to)` character offsets within the line (later overlapping ranges win). Available methods: `color`, `font`, `background` (optionally with horizontal room and a corner radius), `underline`, `squiggle`, `strike`, `guide` (vertical indentation guide), and `lineBackground`. See [`Spans` Javadoc](/api/com/rethinkj/ui/Spans.html).
+[`Spans`](/api/com/rethinkj/ui/Spans.html) uses UTF-16 offsets within the line. A range includes `from` and excludes `to`. When ranges of the same kind overlap, the later one wins.
+
+- Use `color`, `font` and `background` to style text. A background can add horizontal space and rounded corners.
+- In multiline fields, use `underline`, `squiggle`, `strike`, `guide` and `lineBackground` for additional marks.
+- Use `bracket` in a highlighter to mark a position for matching. Decorators cannot change bracket matching.
 
 ## Custom decorators
 
