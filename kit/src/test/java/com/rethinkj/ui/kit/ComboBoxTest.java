@@ -12,6 +12,7 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Headless;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;

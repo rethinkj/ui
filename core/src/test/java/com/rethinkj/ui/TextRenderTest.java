@@ -14,6 +14,7 @@ import com.rethinkj.ui.motion.Spring;
 import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Scene;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Atlas;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.GlyphRun;

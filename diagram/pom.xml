@@ -47,22 +47,14 @@
   <build>
     <plugins>
       <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+      </plugin>
+      <plugin>
         <artifactId>maven-source-plugin</artifactId>
       </plugin>
       <plugin>
         <artifactId>maven-javadoc-plugin</artifactId>
-      </plugin>
-      <plugin>
-        <artifactId>maven-surefire-plugin</artifactId>
-        <configuration>
-          <!-- The tests run on the class path, where core is an unnamed module. -->
-          <argLine>--enable-native-access=ALL-UNNAMED</argLine>
-          <systemPropertyVariables>
-            <!-- Stored images are compared on Linux and Windows: one text rendering for both. -->
-            <rethinkj.ui.textRendering>linux</rethinkj.ui.textRendering>
-            <rethinkj.ui.natives.cache>${project.build.directory}/natives-cache</rethinkj.ui.natives.cache>
-          </systemPropertyVariables>
-        </configuration>
       </plugin>
     </plugins>
   </build>

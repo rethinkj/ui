@@ -15,6 +15,7 @@ import com.rethinkj.ui.Examples.Lights;
 import com.rethinkj.ui.motion.Spring;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Scene;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextLibraries;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;

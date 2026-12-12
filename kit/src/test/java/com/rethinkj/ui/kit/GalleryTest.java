@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import com.rethinkj.ui.Headless;
+import com.rethinkj.ui.testing.Golden;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;

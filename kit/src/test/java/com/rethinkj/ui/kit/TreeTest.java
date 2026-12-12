@@ -15,6 +15,7 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Button.Variant;
 import com.rethinkj.ui.kit.Catalog.Node;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;

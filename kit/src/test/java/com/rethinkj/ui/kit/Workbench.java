@@ -13,6 +13,7 @@ import com.rethinkj.ui.kit.Label.Variant;
 import com.rethinkj.ui.kit.Split.Direction;
 import com.rethinkj.ui.kit.Split.Position;
 import com.rethinkj.ui.kit.Tabs.Tab;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;

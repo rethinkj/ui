@@ -13,6 +13,7 @@ import com.rethinkj.ui.RowHeights;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;

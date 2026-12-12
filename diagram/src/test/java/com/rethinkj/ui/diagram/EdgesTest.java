@@ -17,6 +17,7 @@ import com.rethinkj.ui.diagram.Canvas.Port;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -147,7 +148,7 @@ class EdgesTest {
   }
 
   @Test
-  void savesALoopOutsideTheNodesWhole() throws IOException {
+  void savesALoopOutsideTheNodesWhole() {
     List<Node> nodes = List.of(Board.table("category", 0, 0, 120, 2));
     List<Edge> edges = List.of(new Edge(
         "parent_fk",

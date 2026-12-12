@@ -21,6 +21,7 @@ import com.rethinkj.ui.kit.TabGroups.Frame;
 import com.rethinkj.ui.kit.TabGroups.Group;
 import com.rethinkj.ui.kit.Tabs.Tab;
 import com.rethinkj.ui.render.Png;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.window.Window;
 import com.rethinkj.ui.window.Windows;
 import java.io.IOException;

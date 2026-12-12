@@ -16,6 +16,11 @@
   <name>rethinkj UI :: SVG</name>
   <description>Pure-Java SVG parser and rasterizer for rethinkj-ui-core.</description>
 
+  <properties>
+    <!-- SVG tests do not load native libraries. -->
+    <test.nativeAccess/>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>com.rethinkj.ui</groupId>
@@ -31,6 +36,10 @@
 
   <build>
     <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+      </plugin>
       <plugin>
         <artifactId>maven-source-plugin</artifactId>
       </plugin>

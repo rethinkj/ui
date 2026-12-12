@@ -12,6 +12,7 @@ import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.Filter;
 import com.rethinkj.ui.kit.DataGrid.Layout;
 import com.rethinkj.ui.kit.DataGrid.SortKey;
+import com.rethinkj.ui.testing.Golden;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

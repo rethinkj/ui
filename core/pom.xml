@@ -15,6 +15,10 @@
   <name>rethinkj UI :: Core</name>
   <description>The framework itself.</description>
 
+  <properties>
+    <test.nativeAccess>--enable-native-access=com.rethinkj.ui</test.nativeAccess>
+  </properties>
+
   <dependencies>
     <!-- The default fonts, for the tests. Apps that use them add this module themselves. -->
     <dependency>
@@ -40,22 +44,14 @@
   <build>
     <plugins>
       <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+      </plugin>
+      <plugin>
         <artifactId>maven-source-plugin</artifactId>
       </plugin>
       <plugin>
         <artifactId>maven-javadoc-plugin</artifactId>
-      </plugin>
-      <plugin>
-        <artifactId>maven-surefire-plugin</artifactId>
-        <configuration>
-          <argLine>--enable-native-access=com.rethinkj.ui</argLine>
-          <systemPropertyVariables>
-            <!-- Stored images are compared on Linux and Windows: one text rendering for both. -->
-            <rethinkj.ui.textRendering>linux</rethinkj.ui.textRendering>
-            <!-- Unpack the libraries the tests load here, not into the user's cache. -->
-            <rethinkj.ui.natives.cache>${project.build.directory}/natives-cache</rethinkj.ui.natives.cache>
-          </systemPropertyVariables>
-        </configuration>
       </plugin>
     </plugins>
   </build>

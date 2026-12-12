@@ -20,6 +20,7 @@ import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.GlyphRun;
 import com.rethinkj.ui.text.TextRendering;

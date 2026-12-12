@@ -15,9 +15,9 @@ import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Scene;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Atlas;
 import com.rethinkj.ui.text.TextRendering;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -321,7 +321,7 @@ class SvgTest {
   }
 
   @Test
-  void symbolUseMapsViewBoxClipsViewportAndSkipsBareSymbols() throws IOException {
+  void symbolUseMapsViewBoxClipsViewportAndSkipsBareSymbols() {
     String sprite = """
         <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
           <symbol id="meet-icon" viewBox="10 20 10 10" fill="#2563EB">
@@ -391,7 +391,7 @@ class SvgTest {
   }
 
   @Test
-  void percentageLengthsResolveAgainstCurrentViewportAndSymbolViewBox() throws IOException {
+  void percentageLengthsResolveAgainstCurrentViewportAndSymbolViewBox() {
     String xml = """
         <svg width="100%" height="100%" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -451,7 +451,7 @@ class SvgTest {
   }
 
   @Test
-  void nestedSvgViewportsAndInheritedSymbolPaint() throws IOException {
+  void nestedSvgViewportsAndInheritedSymbolPaint() {
     String xml = """
         <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -563,7 +563,7 @@ class SvgTest {
   }
 
   @Test
-  void closedPathDashesJoinStartCornerAndResolvePercentLengths() throws IOException {
+  void closedPathDashesJoinStartCornerAndResolvePercentLengths() {
     String xml = """
         <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -808,7 +808,7 @@ class SvgTest {
   }
 
   @Test
-  void clipPathObjectBoundingBoxMapsToElementAndGroupBounds() throws IOException {
+  void clipPathObjectBoundingBoxMapsToElementAndGroupBounds() {
     String xml = """
         <svg viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
           <defs>

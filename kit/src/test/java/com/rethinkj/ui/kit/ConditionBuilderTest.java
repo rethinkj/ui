@@ -15,6 +15,7 @@ import com.rethinkj.ui.kit.ConditionBuilder.Field;
 import com.rethinkj.ui.kit.ConditionBuilder.Join;
 import com.rethinkj.ui.kit.ConditionBuilder.Operator;
 import com.rethinkj.ui.kit.DataGrid.DataType;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
