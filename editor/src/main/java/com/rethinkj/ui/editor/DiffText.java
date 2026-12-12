@@ -14,14 +14,14 @@ final class DiffText {
   private final String source;
   final String displayed;
   private final String[] lines;
-  private int[] starts;
+  private LineIndex index;
   private Highlighter highlighter;
   private Object[] states;
   private int through;
 
   DiffText(String source) {
     this.source = source;
-    displayed = CodeEditor.displayed(source);
+    displayed = LineIndex.displayed(source);
     lines = displayed.isEmpty() ? new String[0] : displayed.split("\n", -1);
   }
 
@@ -39,29 +39,22 @@ final class DiffText {
 
   /** UTF-16 offset of the line, clamped to the text for a hunk at either end. */
   int start(int line) {
-    if (line <= 0) {
-      return 0;
-    }
-    return line >= count() ? displayed.length() : starts()[line];
+    return index().start(line);
   }
 
-  /** The line feed after this line or the end of the text. */
   int end(int line) {
-    return line >= count() - 1 ? displayed.length() : starts()[line + 1] - 1;
+    return index().end(line);
   }
 
   int lineAt(int offset) {
-    return count() == 0 ? 0 : CodeEditor.lineOf(starts(), offset);
+    return index().at(offset);
   }
 
-  private int[] starts() {
-    if (starts == null) {
-      starts = new int[count()];
-      for (int i = 1; i < starts.length; i++) {
-        starts[i] = starts[i - 1] + lines[i - 1].length() + 1;
-      }
+  private LineIndex index() {
+    if (index == null) {
+      index = LineIndex.forLines(displayed, lines);
     }
-    return starts;
+    return index;
   }
 
   /** The lines in [from, to), without the last line's separator. */

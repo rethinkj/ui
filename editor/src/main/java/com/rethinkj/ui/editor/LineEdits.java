@@ -1,5 +1,8 @@
 package com.rethinkj.ui.editor;
 
+import static com.rethinkj.ui.editor.LineIndex.endAt;
+import static com.rethinkj.ui.editor.LineIndex.startAt;
+
 /**
  * The line commands of {@link CodeEditor}, as edits of a text with line feeds: each replaces one
  * range, so that it is one step of the undo history, and says where the caret and the anchor go.
@@ -31,23 +34,12 @@ final class LineEdits {
     return new Edit(from, to, original, from, from);
   }
 
-  /** The start of the line that holds {@code at}. */
-  static int lineStart(String text, int at) {
-    return text.lastIndexOf('\n', at - 1) + 1;
-  }
-
-  /** The end of the line that holds {@code at}: its line feed, or the end of the text. */
-  static int lineEnd(String text, int at) {
-    int feed = text.indexOf('\n', at);
-    return feed < 0 ? text.length() : feed;
-  }
-
   /** {first line's start, last line's end} of the lines of the selection. */
   static int[] block(String text, int caret, int anchor) {
     int s = Math.min(caret, anchor);
     int e = Math.max(caret, anchor);
-    int last = e > s && e == lineStart(text, e) ? e - 1 : e;
-    return new int[] {lineStart(text, s), lineEnd(text, last)};
+    int last = e > s && e == startAt(text, e) ? e - 1 : e;
+    return new int[] {startAt(text, s), endAt(text, last)};
   }
 
   /** A copy of the lines below them, selected as they were. */
@@ -66,7 +58,7 @@ final class LineEdits {
       if (b[0] == 0) {
         return null;
       }
-      int above = lineStart(text, b[0] - 1);
+      int above = startAt(text, b[0] - 1);
       String line = text.substring(above, b[0] - 1);
       int shift = -(line.length() + 1);
       return new Edit(above, b[1], lines + "\n" + line, caret + shift, anchor + shift);
@@ -74,7 +66,7 @@ final class LineEdits {
     if (b[1] == text.length()) {
       return null;
     }
-    int below = lineEnd(text, b[1] + 1);
+    int below = endAt(text, b[1] + 1);
     String line = text.substring(b[1] + 1, below);
     int shift = line.length() + 1;
     return new Edit(b[0], below, line + "\n" + lines, caret + shift, anchor + shift);
@@ -86,14 +78,14 @@ final class LineEdits {
    */
   static Edit delete(String text, int caret, int anchor) {
     int[] b = block(text, caret, anchor);
-    int column = caret - lineStart(text, caret);
+    int column = caret - startAt(text, caret);
     if (b[1] < text.length()) { // the next line moves up into their place
-      int next = lineEnd(text, b[1] + 1) - (b[1] + 1);
+      int next = endAt(text, b[1] + 1) - (b[1] + 1);
       int at = b[0] + Math.min(column, next);
       return new Edit(b[0], b[1] + 1, "", at, at);
     }
     if (b[0] > 0) { // the last lines: the line feed before them goes, and the caret goes up
-      int above = lineStart(text, b[0] - 1);
+      int above = startAt(text, b[0] - 1);
       int at = above + Math.min(column, b[0] - 1 - above);
       return new Edit(b[0] - 1, b[1], "", at, at);
     }
@@ -165,7 +157,7 @@ final class LineEdits {
     int lineStart = start;
     int delta = 0;
     for (int n = 0; n < at.length; n++) {
-      int lineEnd = lineEnd(text, lineStart);
+      int lineEnd = endAt(text, lineStart);
       if (position <= lineEnd || n == at.length - 1) {
         int column = position - lineStart;
         if (column >= at[n]) {

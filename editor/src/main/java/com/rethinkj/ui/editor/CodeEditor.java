@@ -2,6 +2,7 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.editor.LineIndex.lineCount;
 import static com.rethinkj.ui.editor.LineIndex.lineEnd;
+import static com.rethinkj.ui.editor.LineIndex.lineOf;
 import static com.rethinkj.ui.editor.LineIndex.lineStart;
 
 import com.rethinkj.ui.App;
@@ -887,7 +888,7 @@ public final class CodeEditor {
         return this;
       }
       Objects.requireNonNull(text, "text");
-      String shown = displayed(text);
+      String shown = LineIndex.displayed(text);
       boolean known = shown.equals(builtText);
       long rev = known ? builtRevision : revisionOf(shown);
       if (known) { // or the field's newer revision, if its edits since lead to the same string
@@ -3155,8 +3156,8 @@ public final class CodeEditor {
     int len = text.length();
     int s = Math.clamp(Math.min(caret, anchor), 0, len);
     int e = Math.clamp(Math.max(caret, anchor), 0, len);
-    int last = e > s && e == LineEdits.lineStart(text, e) ? e - 1 : e;
-    return new Lines(LineIndex.lineOf(text, s), LineIndex.lineOf(text, last));
+    int last = e > s && e == LineIndex.startAt(text, e) ? e - 1 : e;
+    return new Lines(lineOf(text, s), lineOf(text, last));
   }
 
   /**
@@ -3566,7 +3567,7 @@ public final class CodeEditor {
   }
 
   private static void foldAtCaret(App<?> app, State state, El editor, String text, int caret) {
-    int line = LineIndex.lineOf(text, caret);
+    int line = lineOf(text, caret);
     El.BracketFold best = null;
     for (El.BracketFold range : state.ranges) {
       if (range.lines().first() > line) {
@@ -3584,7 +3585,7 @@ public final class CodeEditor {
   }
 
   private static void unfoldAtCaret(State state, String text, int caret) {
-    int line = LineIndex.lineOf(text, caret);
+    int line = lineOf(text, caret);
     El.Fold best = null;
     for (Folded f : state.folds) {
       if (f.lines().first() > line) {
@@ -3604,8 +3605,8 @@ public final class CodeEditor {
     state.fold(pair);
     El.Fold range = pair.lines();
     String text = editor.text().string();
-    int caretLine = LineIndex.lineOf(text, Math.min(state.caret, text.length()));
-    int anchorLine = LineIndex.lineOf(text, Math.min(state.anchor, text.length()));
+    int caretLine = lineOf(text, state.caret);
+    int anchorLine = lineOf(text, state.anchor);
     boolean hidden = (caretLine > range.first() && caretLine <= range.last())
         || (anchorLine > range.first() && anchorLine <= range.last());
     if (alwaysMoveCaret || hidden) {
@@ -3648,14 +3649,6 @@ public final class CodeEditor {
   /** The bracket positions of a range of {@link State#foldRanges}, which has no brackets. */
   static final int NO_BRACKETS = -2;
 
-  /** {@code text} as a field shows it, with each line break one line feed ({@link El#multiline}). */
-  static String displayed(String text) {
-    return text.replace("\r\n", "\n")
-        .replace('\r', '\n')
-        .replace('\u2028', '\n')
-        .replace('\u2029', '\n');
-  }
-
   /** The folds sorted by their first line, the widest where several start on one line. */
   private static List<Folded> sorted(List<Folded> folds) {
     Map<Integer, Folded> byFirst = new HashMap<>();
@@ -3680,7 +3673,7 @@ public final class CodeEditor {
       if (f.open() == NO_BRACKETS) { // its lines move with the start of its first line
         int start = edits.mapLineStart(lineStart(before, f.lines().first()));
         if (start >= 0) {
-          int shift = LineIndex.lineOf(after, start) - f.lines().first();
+          int shift = lineOf(after, start) - f.lines().first();
           out.add(new Folded(
               new El.Fold(f.lines().first() + shift, f.lines().last() + shift),
               NO_BRACKETS,
@@ -3748,8 +3741,8 @@ public final class CodeEditor {
       if (pair != null && pair.close() == f.close()) {
         out.add(new Folded(pair.lines(), pair.open(), pair.close()));
       } else if (!found.complete()) {
-        int first = LineIndex.lineOf(value, f.open());
-        int closing = LineIndex.lineOf(value, f.close());
+        int first = lineOf(value, f.open());
+        int closing = lineOf(value, f.close());
         if (closing >= scanned && closing > first + 1) {
           out.add(new Folded(new El.Fold(first, closing - 1), f.open(), f.close()));
         }
@@ -3790,7 +3783,7 @@ public final class CodeEditor {
       Theme theme, State state, El editor, DocRange doc, float spaceWidth) {
     String raw = state.builtText.substring(doc.start(), doc.end());
     DocComment parsed = state.docComment(state.language, raw);
-    int firstStart = state.builtText.lastIndexOf('\n', doc.start() - 1) + 1;
+    int firstStart = LineIndex.startAt(state.builtText, doc.start());
     float indent =
         TabStops.columns(state.builtText, firstStart, doc.start(), editor.text().tabSize())
             * spaceWidth;
@@ -3863,7 +3856,7 @@ public final class CodeEditor {
     if (state.language == null) {
       return;
     }
-    int line = LineIndex.lineOf(text, caret);
+    int line = lineOf(text, caret);
     state.ensureDocRanges(text, line + 1);
     DocRange target = state.docContainingLine(line);
     if (target == null) {
@@ -3894,8 +3887,8 @@ public final class CodeEditor {
     boolean nowRendered = state.flipDoc(doc);
     String text = editor.text().string();
     if (nowRendered) {
-      int caretLine = LineIndex.lineOf(text, Math.min(state.caret, text.length()));
-      int anchorLine = LineIndex.lineOf(text, Math.min(state.anchor, text.length()));
+      int caretLine = lineOf(text, state.caret);
+      int anchorLine = lineOf(text, state.anchor);
       boolean inside = (caretLine >= doc.firstLine() && caretLine <= doc.lastLine())
           || (anchorLine >= doc.firstLine() && anchorLine <= doc.lastLine());
       if (inside) {
@@ -4177,12 +4170,6 @@ public final class CodeEditor {
       }
     }
     return sortedDocToggles(out);
-  }
-
-  /** 0-based line of an offset in the displayed text, including its end. */
-  static int lineOf(int[] starts, int offset) {
-    int line = Arrays.binarySearch(starts, offset);
-    return line >= 0 ? line : -line - 2;
   }
 
   /** Attaches the open quick-documentation popover overlay and manages its leave grace timer. */
