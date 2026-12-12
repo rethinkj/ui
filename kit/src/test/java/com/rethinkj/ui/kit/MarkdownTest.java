@@ -730,21 +730,6 @@ class MarkdownTest implements NeedsText {
   }
 
   @Test
-  void textLeavesOneEmptyLineAfterACodeBlock() {
-    assertEquals("int a;\n\nafter", Markdown.text(Markdown.parse("```java\nint a;\n```\n\nafter")));
-    assertEquals(
-        "- int a;\n\n  after",
-        Markdown.text(Markdown.parse("- ```java\n  int a;\n  ```\n\n  after")));
-    assertEquals(
-        "int a;\n\nafter", Markdown.text(Markdown.parse("> ```java\n> int a;\n> ```\n>\n> after")));
-    assertEquals(
-        "int a;\n\nafter",
-        Markdown.text(new MarkdownDocument(List.of(
-            new MarkdownDocument.CodeBlock("java", "int a;"),
-            new MarkdownDocument.Paragraph(List.of(new MarkdownDocument.Text("after")))))));
-  }
-
-  @Test
   void aCodeBlockHeaderShowsLanguageAndCopiesCode() throws IOException {
     App<Doc> app = app(DOC);
     String tree = run(app, "frame");

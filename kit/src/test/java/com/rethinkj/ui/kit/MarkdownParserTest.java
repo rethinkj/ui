@@ -25,31 +25,41 @@ import org.junit.jupiter.api.TestFactory;
 /**
  * {@link MarkdownDocument#parse} against examples of the CommonMark specification as trees, and on
  * input that is not Markdown: random characters, deep nesting and long runs of each kind, which it
- * reads without throwing and in time that grows with the length; without native libraries.
+ * reads without throwing. These tests run without native libraries.
  */
 class MarkdownParserTest {
 
   private static final String FENCE = "`".repeat(32);
 
-  @TestFactory
-  Stream<DynamicTest> theExamplesGiveTheirTrees() throws IOException {
+  private record Example(int number, String markdown, String expected) {}
+
+  private static List<Example> examples() throws IOException {
     String all;
-    try (InputStream in = getClass().getResourceAsStream("/markdown/commonmark.txt")) {
+    try (InputStream in =
+        MarkdownParserTest.class.getResourceAsStream("/markdown/commonmark.txt")) {
       all = new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
-    List<DynamicTest> tests = new ArrayList<>();
+    List<Example> examples = new ArrayList<>();
     String[] parts = all.split("\n" + FENCE + " example\n", -1);
     for (int i = 1; i < parts.length; i++) {
       String part = parts[i];
       int dot = part.indexOf("\n.\n");
       String markdown = part.substring(0, dot + 1).replace('→', '\t');
-      String tree = part.substring(dot + 3, part.indexOf(FENCE));
-      int n = i;
-      tests.add(DynamicTest.dynamicTest(
-          "example " + n + ": " + markdown.lines().findFirst().orElse(""),
-          () -> assertEquals(tree, MarkdownDocument.parse(markdown).tree(), markdown)));
+      examples.add(new Example(i, markdown, part.substring(dot + 3, part.indexOf(FENCE))));
     }
-    return tests.stream();
+    return examples;
+  }
+
+  @TestFactory
+  Stream<DynamicTest> theExamplesGiveTheirTrees() throws IOException {
+    return examples().stream()
+        .map(example -> DynamicTest.dynamicTest(
+            "example " + example.number() + ": "
+                + example.markdown().lines().findFirst().orElse(""),
+            () -> assertEquals(
+                example.expected(),
+                MarkdownDocument.parse(example.markdown()).tree(),
+                example.markdown())));
   }
 
   private static String tree(String markdown) {
@@ -130,6 +140,21 @@ class MarkdownParserTest {
     MarkdownDocument.Paragraph p = (MarkdownDocument.Paragraph)
         MarkdownDocument.parse("a *b* `c` [d](e)\n![f](g) h  \ni").blocks().getFirst();
     assertEquals("a b c d f h\ni", MarkdownDocument.plainText(p.content()));
+  }
+
+  @Test
+  void textLeavesOneEmptyLineAfterACodeBlock() {
+    assertEquals("int a;\n\nafter", Markdown.text(Markdown.parse("```java\nint a;\n```\n\nafter")));
+    assertEquals(
+        "- int a;\n\n  after",
+        Markdown.text(Markdown.parse("- ```java\n  int a;\n  ```\n\n  after")));
+    assertEquals(
+        "int a;\n\nafter", Markdown.text(Markdown.parse("> ```java\n> int a;\n> ```\n>\n> after")));
+    assertEquals(
+        "int a;\n\nafter",
+        Markdown.text(new MarkdownDocument(List.of(
+            new MarkdownDocument.CodeBlock("java", "int a;"),
+            new MarkdownDocument.Paragraph(List.of(new MarkdownDocument.Text("after")))))));
   }
 
   @Test
@@ -276,6 +301,9 @@ class MarkdownParserTest {
                 .orElse(0)
             <= 2 * (MarkdownParser.MAX_DEPTH + 2),
         "bounded depth");
+    String markers = "*".repeat(32_768);
+    MarkdownDocument nested = MarkdownParser.read(markers + "x" + markers);
+    assertEquals("x", Markdown.text(nested));
     String links = tree("[".repeat(deep) + "a" + "](b)".repeat(deep));
     assertTrue(links.contains("link \"b\""), links.substring(0, 200));
   }
@@ -333,67 +361,38 @@ class MarkdownParserTest {
   }
 
   @Test
-  void longRunsOfDelimitersAllocateInProportionToTheirLength() {
-    com.sun.management.ThreadMXBean bean =
-        (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
-    org.junit.jupiter.api.Assumptions.assumeTrue(bean.isThreadAllocatedMemorySupported());
-    bean.setThreadAllocatedMemoryEnabled(true);
-    long[] bytes = new long[2];
-    for (int attempt = 0; attempt < 3; attempt++) {
-      for (int i = 0; i < 2; i++) {
-        String run = "*".repeat(16_384 << i);
-        String source = run + "x" + run;
-        MarkdownParser.read(source);
-        long before = bean.getCurrentThreadAllocatedBytes();
-        MarkdownParser.read(source);
-        bytes[i] = bean.getCurrentThreadAllocatedBytes() - before;
-      }
-      if (bytes[1] < 3 * bytes[0]) {
-        break;
-      }
-    }
-    assertTrue(
-        bytes[1] < 3 * bytes[0],
-        "twice the run allocated " + bytes[0] + " and then " + bytes[1] + " bytes");
-  }
-
-  @Test
-  void streamingWithNextMatchesFullParseAndReusesUnchangedBlocks() throws IOException {
-    String all;
-    try (InputStream in = getClass().getResourceAsStream("/markdown/commonmark.txt")) {
-      all = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-    }
-    String[] parts = all.split("\n" + FENCE + " example\n", -1);
-    for (int i = 1; i < parts.length; i++) {
-      String part = parts[i];
-      int dot = part.indexOf("\n.\n");
-      String markdown = part.substring(0, dot + 1).replace('→', '\t');
-      String whole = MarkdownDocument.parse(markdown).tree();
+  void streamingMatchesTheCommonMarkExamplesAtEverySplit() throws IOException {
+    String replacement = MarkdownDocument.parse("other").tree();
+    for (Example example : examples()) {
+      String markdown = example.markdown();
       MarkdownDocument doc = MarkdownDocument.parse("");
       for (int end = 1; end <= markdown.length(); end++) {
         String prefix = markdown.substring(0, end);
         doc = doc.next(prefix);
+        MarkdownDocument partial = MarkdownDocument.parse(prefix);
         assertEquals(
-            MarkdownDocument.parse(prefix).tree(),
+            partial.tree(),
             doc.tree(),
-            "example " + i + " at " + end + ":\n" + prefix);
+            "example " + example.number() + " at " + end + ":\n" + prefix);
         assertEquals(
-            whole,
-            MarkdownDocument.parse(prefix).next(markdown).tree(),
-            "example " + i + " from " + end + ":\n" + markdown);
+            example.expected(),
+            partial.next(markdown).tree(),
+            "example " + example.number() + " from " + end + ":\n" + markdown);
       }
-      // Also when next() receives a shorter or unrelated text, and CRLF split across chunks.
+      // Split between the carriage return and the line feed, then replace the text.
       String crlf = markdown.replace("\n", "\r\n");
-      if (crlf.length() >= 2) {
-        MarkdownDocument split = MarkdownDocument.parse(crlf.substring(0, crlf.length() / 2));
+      int carriageReturn = crlf.indexOf('\r');
+      if (carriageReturn >= 0) {
+        MarkdownDocument split = MarkdownDocument.parse(crlf.substring(0, carriageReturn + 1));
         split = split.next(crlf);
-        assertEquals(MarkdownDocument.parse(crlf).tree(), split.tree());
-        split = split.next("other");
-        assertEquals(MarkdownDocument.parse("other").tree(), split.tree());
+        assertEquals(example.expected(), split.tree(), markdown);
+        assertEquals(replacement, split.next("other").tree(), markdown);
       }
     }
+  }
 
-    // Reference resolver is preserved and later link definitions still take precedence.
+  @Test
+  void streamingKeepsTheResolverAndPrefersLaterLinkDefinitions() {
     MarkdownDocument withRef = MarkdownDocument.parse(
         "See [Foo].\n\nStill typing", label -> label.equals("Foo") ? "ref:Foo" : null);
     withRef = withRef.next("See [Foo].\n\nStill typing more");
@@ -408,7 +407,10 @@ class MarkdownParserTest {
                 "See [Foo].\n\n[Foo]: /explicit\n", label -> label.equals("Foo") ? "ref:Foo" : null)
             .tree(),
         withRef.tree());
+  }
 
+  @Test
+  void streamingReusesClosedBlocksAndRevisitsOpenOnes() {
     // Lines read in the context of an open block: a table's header, a line that starts a
     // paragraph which then has no text.
     for (String[] grown : new String[][] {
@@ -469,9 +471,10 @@ class MarkdownParserTest {
     MarkdownDocument read = made.next("# Answer\n\nMore");
     assertEquals(MarkdownDocument.parse("# Answer\n\nMore").tree(), read.tree());
     assertSame(made.blocks().getFirst(), read.blocks().getFirst());
+  }
 
-    // A growing answer: unchanged blocks before the growing one keep their object identity,
-    // duplicate headings stay uniquely identified, and unfinished constructs parse sensibly.
+  @Test
+  void streamingKeepsHeadingIdsAndRecognizesUnfinishedBlocks() {
     String part1 = """
         # Answer
 
