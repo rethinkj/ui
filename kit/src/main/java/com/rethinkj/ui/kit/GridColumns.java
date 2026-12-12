@@ -86,7 +86,8 @@ final class GridColumns {
       sel.columns.menu.close();
     } else {
       header.onSecondaryPress((x, y) -> {}); // beside the cells it opens nothing
-      Menu.contextMenu(header, sel.columns.menu, items(b, sel.columns.menuColumn));
+      Menu.contextMenu(
+          header, sel.columns.menu, items(b, sel.columns.menuColumn, b.o.compactMenus));
     }
     Layout l = b.o.layout;
     if (l != null) {
@@ -128,7 +129,7 @@ final class GridColumns {
   }
 
   /** The items of the menu of a header cell, as far as the grid does what they do. */
-  static List<Menu.Item> items(Build b, int c) {
+  static List<Menu.Item> items(Build b, int c, boolean compact) {
     DataGrid.Options o = b.o;
     Column column = b.columns.get(c);
     Texts texts = b.texts;
@@ -153,6 +154,24 @@ final class GridColumns {
           .icon(Symbol.FILTER)
           .shortcut(texts.keys("Alt", "Down")));
     }
+    var columns = layoutItems(b, c);
+    if (items.isEmpty()) {
+      return columns;
+    }
+    if (!columns.isEmpty()) {
+      items.add(Menu.separator());
+      if (compact && columns.size() > 1) {
+        items.add(Menu.submenu(texts.columnLayout(), columns).icon(Symbol.COLUMN_SINGLE));
+      } else {
+        items.addAll(columns);
+      }
+    }
+    return items;
+  }
+
+  private static List<Menu.Item> layoutItems(Build b, int c) {
+    DataGrid.Options o = b.o;
+    Texts texts = b.texts;
     List<Menu.Item> columns = new ArrayList<>();
     if (o.layout != null) {
       Layout l = o.layout;
@@ -181,11 +200,7 @@ final class GridColumns {
           })
           .icon(Symbol.COLUMN_SINGLE));
     }
-    if (!items.isEmpty() && !columns.isEmpty()) {
-      items.add(Menu.separator());
-    }
-    items.addAll(columns);
-    return items;
+    return columns;
   }
 
   /**

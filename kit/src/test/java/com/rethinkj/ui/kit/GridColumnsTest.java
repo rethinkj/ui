@@ -233,6 +233,74 @@ class GridColumnsTest {
     assertEquals(List.of(3, 4), List.copyOf(change.getFirst().values().keySet()));
   }
 
+  @Test
+  void compactMenusKeepCellActionsAndBothSectionsOnTheOriginalColumn() throws IOException {
+    Ledger ledger = new Ledger(T, 40);
+    var app = start(ledger, out);
+    var base = ledger.more;
+    ledger.more = o -> base.apply(o)
+        .compactMenus(true)
+        .contextMenu(
+            ledger.menu,
+            (r, c) -> List.of(Menu.item("Visit " + r + "," + c, () -> {})),
+            (r, c) -> List.of(Menu.item("Reload " + r + "," + c, () -> {})));
+    app.invalidate();
+    run(app, """
+        frame
+        press #column-1 right
+        frame
+        advance 1
+        frame
+        press label="Column layout"
+        frame
+        advance 1
+        frame
+        press label="Hide column"
+        frame
+        advance 1
+        frame
+        press #cell-2-1 right
+        frame
+        advance 1
+        frame""");
+    String menu = app.tree().dump();
+    assertTrue(menu.contains("label=\"Visit 2,2\""), menu);
+    assertTrue(menu.indexOf("Visit 2,2") < menu.indexOf("label=\"Paste\""), menu);
+    assertTrue(menu.contains("label=\"Reload 2,2\""), menu);
+    assertFalse(menu.contains("label=\"Insert row\""), menu);
+    run(app, """
+        press label="Rows"
+        frame
+        advance 1
+        frame
+        press label="Insert row"
+        frame""");
+    assertEquals(41, ledger.changes.rowCount());
+  }
+
+  @Test
+  void actionsArrivingAfterCopyCannotRetargetAnOpenRowMenu() throws IOException {
+    var ledger = new Ledger(T, 10);
+    boolean[] ready = {false};
+    ledger.more = o -> o.compactMenus(true)
+        .contextMenu(
+            ledger.menu,
+            (r, c) -> ready[0] ? List.of(Menu.item("Visit", () -> {})) : List.of(),
+            (r, c) -> List.of());
+    var app = ledger.app().provide(Texts.CURRENT, _ -> new GermanTexts());
+    run(
+        app,
+        "frame\npress #cell-1-1 right\nframe\nadvance 1\nframe\npress label=\"Zeilen\"\nframe");
+    assertTrue(ledger.menu.submenu() >= 0);
+    ready[0] = true;
+    app.invalidate();
+    run(app, "frame\nkey Enter\nframe");
+    assertTrue(ledger.menu.isOpen());
+    assertEquals(-1, ledger.menu.active());
+    assertEquals(-1, ledger.menu.submenu());
+    assertEquals(10, ledger.changes.rowCount());
+  }
+
   /** The keyboard reaches the header's menu of the cursor's column through the cells' menu. */
   @Test
   void theCellsMenuHasTheHeadersMenuOfTheCursorsColumn() throws IOException {

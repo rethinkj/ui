@@ -49,7 +49,7 @@ Fitting first measures names and loaded values, including reserved action space.
 
 Store a `DataGrid.Layout` (initialized with all column titles) in your state and pass `options().columns(layout)` to enable:
 - Drag-and-drop column reordering
-- Header context menu (Sort, Filter, Hide, Freeze up to here, Fit width, Fit all columns, Columns…)
+- Header context menu (Sort, Filter, Hide, Freeze up to here, Fit width, Fit all columns, Columns…). With `compactMenus(true)`, headers with sorting or filtering group multiple layout commands under **Column layout**. A header with only layout commands shows them directly.
 - `DataGrid.columnsButton(layout)` — a toolbar button opening a [CheckList](/docs/components/check-list) of columns. With more than eight columns, type to narrow the list. **Alt+Up/Down** moves the focused column. **Show all** restores hidden columns in their current order. **Reset** also restores the original order.
 
 <Shot src="kit/columns-{theme}-chooser" alt="The chooser of columns, with a checkbox per column" />

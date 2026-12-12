@@ -366,6 +366,7 @@ public final class TabGroups<T> {
   private boolean splits;
   private boolean hueIndicator;
   private boolean hideEmptyBar;
+  private boolean compactMenus;
 
   private enum Zone {
     LEFT("left", Side.LEFT),
@@ -515,6 +516,16 @@ public final class TabGroups<T> {
    */
   public TabGroups<T> hideEmptyBar(boolean on) {
     this.hideEmptyBar = on;
+    return this;
+  }
+
+  /**
+   * Hides bulk close commands with no tabs to close, splits of a single tab and moving a
+   * detached window's only tab to another new window. Commands that only need more room stay
+   * visible but disabled. Off by default. Leaves {@link #tabMenu} items as given.
+   */
+  public TabGroups<T> compactMenus(boolean on) {
+    this.compactMenus = on;
     return this;
   }
 
@@ -853,6 +864,34 @@ public final class TabGroups<T> {
       Group<T> group, List<Tabs.Tab> uiTabs, T target, boolean alone, Theme theme) {
     Texts texts = Texts.CURRENT.get();
     List<Menu.Item> items = new ArrayList<>();
+    addCloseItems(items, group, uiTabs, target, texts);
+    if (splits && (!compactMenus || group.tabs.size() > 1)) {
+      boolean canRight = target != null && canSplit(group, Split.Direction.ROW, theme);
+      boolean canDown = target != null && canSplit(group, Split.Direction.COLUMN, theme);
+      addMenuSection(
+          items,
+          List.of(
+              Menu.item(
+                      texts.splitRight(),
+                      canRight ? () -> splitAt(group, target, Side.RIGHT) : null)
+                  .shortcut(Key.CONTROL, "\\"),
+              Menu.item(
+                  texts.splitDown(), canDown ? () -> splitAt(group, target, Side.BOTTOM) : null)));
+    }
+    if (opener != null) {
+      addMenuSection(items, windowItems(group, target, alone, texts));
+    }
+    if (tabMenu != null && target != null) {
+      List<Menu.Item> extra = tabMenu.apply(group, target);
+      if (extra != null && !extra.isEmpty()) {
+        addMenuSection(items, trimSeparators(extra));
+      }
+    }
+    return items;
+  }
+
+  private void addCloseItems(
+      List<Menu.Item> items, Group<T> group, List<Tabs.Tab> uiTabs, T target, Texts texts) {
     int targetIndex = target == null ? -1 : indexOf(group, target);
     boolean targetClosable = targetIndex >= 0 && uiTabs.get(targetIndex).closable();
     List<T> others = new ArrayList<>();
@@ -868,31 +907,21 @@ public final class TabGroups<T> {
         toRight.add(group.tabs.get(i));
       }
     }
-    addMenuSection(
-        items,
-        List.of(
-            Menu.item(texts.close(), targetClosable ? () -> closeTab(group, target) : null)
-                .shortcut(Key.CONTROL, "W"),
-            Menu.item(
-                texts.closeOthers(), others.isEmpty() ? null : () -> closeTabs(group, others)),
-            Menu.item(
-                texts.closeToTheRight(),
-                toRight.isEmpty() ? null : () -> closeTabs(group, toRight))));
-    if (splits) {
-      boolean canRight = target != null && canSplit(group, Split.Direction.ROW, theme);
-      boolean canDown = target != null && canSplit(group, Split.Direction.COLUMN, theme);
-      addMenuSection(
-          items,
-          List.of(
-              Menu.item(
-                      texts.splitRight(),
-                      canRight ? () -> splitAt(group, target, Side.RIGHT) : null)
-                  .shortcut(Key.CONTROL, "\\"),
-              Menu.item(
-                  texts.splitDown(), canDown ? () -> splitAt(group, target, Side.BOTTOM) : null)));
+    items.add(Menu.item(texts.close(), targetClosable ? () -> closeTab(group, target) : null)
+        .shortcut(Key.CONTROL, "W"));
+    addBulkClose(items, texts.closeOthers(), group, others);
+    addBulkClose(items, texts.closeToTheRight(), group, toRight);
+  }
+
+  private void addBulkClose(List<Menu.Item> items, String label, Group<T> group, List<T> tabs) {
+    if (!compactMenus || !tabs.isEmpty()) {
+      items.add(Menu.item(label, tabs.isEmpty() ? null : () -> closeTabs(group, tabs)));
     }
-    if (opener != null) {
-      List<Menu.Item> windowItems = new ArrayList<>();
+  }
+
+  private List<Menu.Item> windowItems(Group<T> group, T target, boolean alone, Texts texts) {
+    List<Menu.Item> windowItems = new ArrayList<>();
+    if (!compactMenus || !alone) {
       windowItems.add(Menu.item(
           texts.moveToNewWindow(),
           alone || target == null
@@ -903,27 +932,20 @@ public final class TabGroups<T> {
                   toNewWindow(group, at);
                 }
               }));
-      if (group.frame != main) {
-        windowItems.add(Menu.item(
-            texts.moveToMainWindow(),
-            target == null
-                ? null
-                : () -> {
-                  int at = indexOf(group, target);
-                  if (at >= 0) {
-                    dock(group, at, main.active, main.active.tabs.size());
-                  }
-                }));
-      }
-      addMenuSection(items, windowItems);
     }
-    if (tabMenu != null && target != null) {
-      List<Menu.Item> extra = tabMenu.apply(group, target);
-      if (extra != null && !extra.isEmpty()) {
-        addMenuSection(items, trimSeparators(extra));
-      }
+    if (group.frame != main) {
+      windowItems.add(Menu.item(
+          texts.moveToMainWindow(),
+          target == null
+              ? null
+              : () -> {
+                int at = indexOf(group, target);
+                if (at >= 0) {
+                  dock(group, at, main.active, main.active.tabs.size());
+                }
+              }));
     }
-    return items;
+    return windowItems;
   }
 
   private static List<Menu.Item> trimSeparators(List<Menu.Item> items) {
