@@ -26,7 +26,6 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -1646,11 +1645,7 @@ public final class DataGrid {
 
     /** The number of rows with a selected cell, without counting a row twice. */
     public long rowCount() {
-      long count = 0;
-      for (int[] span : rowSpans(ranges)) {
-        count += span[1] - span[0] + 1L;
-      }
-      return count;
+      return GridRanges.spans(ranges).count();
     }
 
     public void clear() {
@@ -5295,11 +5290,13 @@ public final class DataGrid {
     if (ranges.isEmpty()) {
       return;
     }
-    long cells = cellCount(ranges, b.columns.size());
+    GridRanges selection = new GridRanges(ranges, b.columns.size());
+    long cells = selection.cellCount();
     boolean missing = cells > b.o.copyLimit;
     if (!missing && b.o.loaded != null) {
-      for (int[] span : rowSpans(ranges)) {
-        for (int r = span[0]; r <= span[1] && !missing; r++) {
+      GridRanges.Spans spans = selection.spans();
+      while (!missing && spans.next()) {
+        for (int r = spans.top(); r <= spans.bottom() && !missing; r++) {
           missing = !b.pending(r) && !b.o.loaded.test(r);
         }
       }
@@ -5310,8 +5307,8 @@ public final class DataGrid {
       }
       return;
     }
-    b.o.clipboard.write(
-        copyText(b.columns, ranges, headers, b.o.nullText, b.o.tree == null ? null : b::pending));
+    b.o.clipboard.write(copyText(
+        b.columns, selection, headers, b.o.nullText, b.o.tree == null ? null : b::pending));
   }
 
   /**
@@ -5325,21 +5322,20 @@ public final class DataGrid {
    */
   public static String copyText(
       List<Column> columns, List<Range> ranges, boolean headers, String nullText) {
-    return copyText(columns, ranges, headers, nullText, null);
+    return copyText(columns, new GridRanges(ranges, columns.size()), headers, nullText, null);
   }
 
   private static String copyText(
       List<Column> columns,
-      List<Range> ranges,
+      GridRanges selection,
       boolean headers,
       String nullText,
       IntPredicate skip) {
-    BitSet shown = shownColumns(ranges, columns.size());
-    GridRanges selected = new GridRanges(ranges, shown.length());
-    int firstColumn = shown.nextSetBit(0);
+    GridRanges.Cursor selected = selection.cursor();
+    int firstColumn = selection.nextColumn(0);
     StringBuilder out = new StringBuilder();
     if (headers) {
-      for (int c = firstColumn; c >= 0; c = shown.nextSetBit(c + 1)) {
+      for (int c = firstColumn; c >= 0; c = selection.nextColumn(c + 1)) {
         field(out, c == firstColumn, columns.get(c).title());
       }
     }
@@ -5352,7 +5348,7 @@ public final class DataGrid {
       first = false;
       lastLine = out.length();
       boolean skipped = skip != null && skip.test(r);
-      for (int c = firstColumn; c >= 0; c = shown.nextSetBit(c + 1)) {
+      for (int c = firstColumn; c >= 0; c = selection.nextColumn(c + 1)) {
         String value = null;
         if (!skipped && selected.contains(c)) {
           value = columns.get(c).cell().apply(r);
@@ -5361,7 +5357,7 @@ public final class DataGrid {
         field(out, c == firstColumn, value == null ? "" : value);
       }
     }
-    if (!ranges.isEmpty() && shown.cardinality() == 1 && out.length() == lastLine) {
+    if (out.length() == lastLine && firstColumn >= 0 && selection.nextColumn(firstColumn + 1) < 0) {
       out.append("\"\""); // a last line of one empty field, which would read as no line
     }
     return out.toString();
@@ -5463,11 +5459,7 @@ public final class DataGrid {
    * times the columns with one, the header not counted.
    */
   public static long cellCount(List<Range> ranges, int columns) {
-    long rows = 0;
-    for (int[] span : rowSpans(ranges)) {
-      rows += span[1] - span[0] + 1L;
-    }
-    return rows * shownColumns(ranges, columns).cardinality();
+    return new GridRanges(ranges, columns).cellCount();
   }
 
   /**
@@ -5510,17 +5502,15 @@ public final class DataGrid {
         }
       }
     }
-    if (cellCount(clamped, columnCount) > limit) {
+    GridRanges selection = new GridRanges(clamped, columnCount);
+    if (selection.cellCount() > limit) {
       return null;
     }
-    if (clamped.isEmpty()) {
-      return new Summary(0, null, null, null, null);
-    }
-    BitSet numeric = shownColumns(clamped, columnCount);
-    for (int c = numeric.nextSetBit(0); c >= 0; c = numeric.nextSetBit(c + 1)) {
+    BitSet numeric = new BitSet();
+    for (int c = selection.nextColumn(0); c >= 0; c = selection.nextColumn(c + 1)) {
       DataType type = columns.get(c).type();
-      if (type != DataType.INTEGER && type != DataType.DECIMAL) {
-        numeric.clear(c);
+      if (type == DataType.INTEGER || type == DataType.DECIMAL) {
+        numeric.set(c);
       }
     }
     if (numeric.isEmpty()) {
@@ -5530,7 +5520,7 @@ public final class DataGrid {
     BigDecimal sum = null;
     BigDecimal minimum = null;
     BigDecimal maximum = null;
-    GridRanges selected = new GridRanges(clamped, numeric.length());
+    GridRanges.Cursor selected = selection.cursor();
     for (int r = selected.nextRow(); r >= 0; r = selected.nextRow()) {
       if (loaded != null && !loaded.test(r)) {
         continue;
@@ -5634,31 +5624,6 @@ public final class DataGrid {
     } else {
       out.append('"').append(value.replace("\"", "\"\"")).append('"');
     }
-  }
-
-  /** The columns, of {@code count}, with a selected cell. */
-  static BitSet shownColumns(List<Range> ranges, int count) {
-    BitSet shown = new BitSet(count);
-    for (Range range : ranges) {
-      if (range.left() < count) {
-        shown.set(range.left(), (int) Math.min(range.right() + 1L, count));
-      }
-    }
-    return shown;
-  }
-
-  /** The rows of the ranges as spans that neither overlap nor touch, first to last. */
-  static List<int[]> rowSpans(List<Range> ranges) {
-    List<int[]> spans = new ArrayList<>();
-    ranges.stream().sorted(Comparator.comparingInt(Range::top)).forEach(range -> {
-      int[] last = spans.isEmpty() ? null : spans.getLast();
-      if (last != null && range.top() <= last[1] + 1L) {
-        last[1] = Math.max(last[1], range.bottom());
-      } else {
-        spans.add(new int[] {range.top(), range.bottom()});
-      }
-    });
-    return spans;
   }
 
   // Parts

@@ -21,7 +21,6 @@ import com.rethinkj.ui.kit.DataGrid.RowKey;
 import com.rethinkj.ui.kit.DataGrid.Selection;
 import com.rethinkj.ui.kit.DataGrid.Status;
 import java.util.ArrayList;
-import java.util.BitSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -619,9 +618,10 @@ final class GridEdit {
   private static List<Range> rowsOf(Build b) {
     List<Range> rows = new ArrayList<>();
     boolean any = false; // a selected span reaches the data rows, pending ones included
-    for (int[] span : DataGrid.rowSpans(b.sel.ranges())) {
-      int top = span[0];
-      int bottom = Math.min(span[1], b.rowCount - 1);
+    GridRanges.Spans spans = GridRanges.spans(b.sel.ranges());
+    while (spans.next()) {
+      int top = spans.top();
+      int bottom = Math.min(spans.bottom(), b.rowCount - 1);
       any |= top <= bottom;
       for (int r = top; b.o.tree != null && r <= bottom; r++) {
         if (b.pending(r)) { // splits the span
@@ -660,13 +660,13 @@ final class GridEdit {
       }
       return cells;
     }
-    if (DataGrid.cellCount(ranges, n) > b.o.copyLimit) {
+    GridRanges selection = new GridRanges(ranges, n);
+    if (selection.cellCount() > b.o.copyLimit) {
       return cells;
     }
-    BitSet shown = DataGrid.shownColumns(ranges, n);
-    GridRanges selected = new GridRanges(ranges, shown.length());
+    GridRanges.Cursor selected = selection.cursor();
     for (int r = selected.nextRow(); r >= 0 && r < b.rowCount; r = selected.nextRow()) {
-      for (int c = shown.nextSetBit(0); c >= 0; c = shown.nextSetBit(c + 1)) {
+      for (int c = selection.nextColumn(0); c >= 0; c = selection.nextColumn(c + 1)) {
         if (selected.contains(c) && editable(b, r, c)) {
           cells.add(new int[] {r, c});
         }
