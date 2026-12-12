@@ -2352,6 +2352,19 @@ public record Theme(
     return mix(surface.panel(), accent.edge(), lightness(surface.panel()) < 0.5 ? 0.105 : 0.13);
   }
 
+  record TabTint(int active, int idle, int hover, int pressed) {}
+
+  /** An opaque selected tab and translucent inactive tabs over the window background. */
+  TabTint titleTabTint(Hue hue) {
+    int panel = surface.panel();
+    int edge = (lightness(surface.raised()) < 0.5 ? hue.dark() : hue.light()).edge();
+    boolean dark = lightness(panel) < 0.5;
+    int selected = dark ? mix(panel, edge, 0.66) : edge;
+    int idle = dark ? mix(panel, edge, 0.32) : edge;
+    return new TabTint(
+        mix(panel, selected, 0.19), alpha(idle, 0.07f), alpha(idle, 0.13f), alpha(idle, 0.17f));
+  }
+
   int menuFill() {
     return lightness(surface.panel()) < 0.5
         ? mix(surface.panel(), text.muted(), 0.032)

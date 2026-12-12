@@ -369,6 +369,7 @@ public final class TabGroups<T> {
   private Windows windows = Windows.NONE;
   private boolean splits;
   private boolean hueIndicator;
+  private boolean tintTitleTabs;
   private boolean hideEmptyBar;
   private boolean compactMenus;
 
@@ -499,6 +500,16 @@ public final class TabGroups<T> {
    */
   public TabGroups<T> hueIndicator(boolean on) {
     this.hueIndicator = on;
+    return this;
+  }
+
+  /**
+   * Tints each tab in the window's title bar with its {@link Tabs.Tab#hue}, more strongly on
+   * the active tab, in place of the leading tick. Off by default. Tabs without a hue and bars
+   * above the content keep their usual appearance.
+   */
+  public TabGroups<T> tintTitleTabs(boolean on) {
+    this.tintTitleTabs = on;
     return this;
   }
 
@@ -772,7 +783,7 @@ public final class TabGroups<T> {
         .hueIndicator(hueIndicator)
         .hideEmptyBar(hideEmptyBar)
         .onTablist(list -> group.tablist = list)
-        .titleBar(titleBar)
+        .titleBar(titleBar, tintTitleTabs)
         .onAdd(
             onAdd == null
                 ? null

@@ -139,8 +139,8 @@ public final class Tabs {
    *     tab's right end; a tree dump says {@code modified}
    * @param icon before the title, in the title's color, such as a table's; null for none
    * @param hue a color that marks the tab as one of a group, as the tabs of a connection to
-   *     production: a vertical tick in the leading padding in the hue's edge color of the theme;
-   *     null for none
+   *     production. By default a vertical tick in the leading padding, or a tint with
+   *     {@link TabGroups#tintTitleTabs}. Null for none.
    * @param busy whether its content works, as a query that runs: a {@link Progress#spinner} in
    *     place of the icon, or before the title without one, so that it shows while another tab is
    *     active; a tree dump says {@code busy}
@@ -435,6 +435,7 @@ public final class Tabs {
     private El panelOverlay;
     private Consumer<El> onTablist;
     private Consumer<El> titleBar;
+    private boolean tintTitleTabs;
     private Predicate<Object> acceptsExternal;
     private ObjIntConsumer<Object> onExternalDrop;
     private BiConsumer<El, Drop> onPanelDrop;
@@ -593,8 +594,9 @@ public final class Tabs {
     }
 
     /** Hand a single group's bar to its window instead of placing it above the panel. */
-    Options titleBar(Consumer<El> titleBar) {
+    Options titleBar(Consumer<El> titleBar, boolean tint) {
       this.titleBar = titleBar;
+      this.tintTitleTabs = titleBar != null && tint;
       return this;
     }
 
@@ -917,6 +919,8 @@ public final class Tabs {
     List<El> built = new ArrayList<>();
     for (int i = 0; i < tabs.size(); i++) {
       boolean grabbed = dragging != null && dragging.on(options.id, i);
+      Theme.Hue hue = tabs.get(i).hue();
+      Theme.TabTint tint = options.tintTitleTabs && hue != null ? theme.titleTabTint(hue) : null;
       // While a tab is dragged the others do not light up: the drag's element is the one under
       // the pointer, by its key, which another tab has once the dragged one left.
       El tab = tab(
@@ -925,13 +929,14 @@ public final class Tabs {
               i,
               i == active,
               line || inTitle,
+              tint,
               height,
               grabbed && !dragging.torn,
               dragging != null && dragging.isActive(),
               select,
               close)
           .grabbed(grabbed);
-      if (inTitle && i == active) {
+      if (inTitle && i == active && tint == null) {
         tab.radius(theme.radius().medium())
             .fill(theme.surface().panel())
             .border(theme.size().stroke(), theme.border().subtle());
@@ -940,12 +945,11 @@ public final class Tabs {
       if (tabs.get(i).tooltip() != null && (dragging == null || !dragging.isActive())) {
         Tooltip.tooltip(tab, tabs.get(i).tooltip());
       }
-      Theme.Hue hue = tabs.get(i).hue();
       if (hue != null) {
         tab.value(hue.name().toLowerCase(java.util.Locale.ROOT));
         boolean carriedByIndicator =
             options.hueIndicator && i == active && (line || options.active);
-        if (!carriedByIndicator) {
+        if (tint == null && !carriedByIndicator) {
           float indicatorWidth = theme.size().indicator();
           float tickH = theme.size().icon() - theme.space().s();
           float innerH = line ? height : height - theme.size().stroke();
@@ -1237,6 +1241,7 @@ public final class Tabs {
       int index,
       boolean active,
       boolean line,
+      Theme.TabTint tint,
       float height,
       boolean muted,
       boolean quiet,
@@ -1282,7 +1287,14 @@ public final class Tabs {
       }
     }
     El hoverPill = null;
-    if (enabled && !active && !quiet) {
+    if (tint != null) {
+      el.radius(theme.radius().medium())
+          .fill(active ? tint.active() : tint.idle())
+          .motion(theme.motion().feedback(), false);
+      if (active) {
+        el.border(theme.size().stroke(), 0); // Keep the size of a plain active title tab.
+      }
+    } else if (enabled && !active && !quiet) {
       if (!line) {
         float stroke = theme.size().stroke();
         hoverPill = el().inert()
@@ -1385,7 +1397,9 @@ public final class Tabs {
     if (quiet || active) {
       return el;
     }
-    El pill = hoverPill;
+    El pill = tint == null ? hoverPill : el;
+    int hover = tint == null ? s.hover() : tint.hover();
+    int pressed = tint == null ? s.pressed() : tint.pressed();
     El closeDot = slotDot;
     El trailDot = trailingDot;
     Consumer<El> lit = e -> {
@@ -1399,8 +1413,8 @@ public final class Tabs {
         closeDot.fill(theme.text().primary());
       }
     };
-    return el.whenHovered(lit.andThen(e -> pill.fill(s.hover())))
-        .whenPressed(lit.andThen(e -> pill.fill(s.pressed())));
+    return el.whenHovered(lit.andThen(e -> pill.fill(hover)))
+        .whenPressed(lit.andThen(e -> pill.fill(pressed)));
   }
 
   /** The icon of a tab's error, else of its warning, {@code side} square; null for neither. */

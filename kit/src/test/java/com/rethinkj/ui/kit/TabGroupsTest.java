@@ -1635,6 +1635,39 @@ class TabGroupsTest implements NeedsText {
   }
 
   @Test
+  void titleTabsCanCarryTheirHueInTheBackground() throws IOException {
+    var groups = new TabGroups<>(List.of(
+        new Tab("prod").hue(Theme.Hue.RED),
+        new Tab("local").hue(Theme.Hue.GREEN),
+        new Tab("help")));
+    var app = new App<>(groups, g -> {
+      El window = col().wFull().hFull();
+      El panel = g.tabs(g.main(), tab -> tab, tab -> null, window::child);
+      return window.child(panel.grow(1));
+    });
+    Script.run("size 400 160\nframe\n", app, out);
+    assertNotNull(find(app.tree(), "hue-0"));
+    assertNotNull(find(app.tree(), "hue-1"));
+
+    groups.tintTitleTabs(true);
+    app.invalidate();
+    Script.run("frame\nadvance 1\nframe\n", app, out);
+    var red = Theme.DARK.titleTabTint(Theme.Hue.RED);
+    var green = Theme.DARK.titleTabTint(Theme.Hue.GREEN);
+    assertNull(find(app.tree(), "hue-0"));
+    assertNull(find(app.tree(), "hue-1"));
+    assertEquals(red.active(), find(app.tree(), "tab-0").fill());
+    assertEquals(green.idle(), find(app.tree(), "tab-1").fill());
+    assertEquals(0, find(app.tree(), "tab-2").fill());
+
+    Script.run("move #tab-1\nframe\nadvance 1\nframe\n", app, out);
+    assertEquals(green.hover(), find(app.tree(), "tab-1").fill());
+    Script.run("press #tab-1\nframe\nadvance 1\nframe\n", app, out);
+    assertEquals(red.idle(), find(app.tree(), "tab-0").fill());
+    assertEquals(green.active(), find(app.tree(), "tab-1").fill());
+  }
+
+  @Test
   void singleWindowConstructorSplitsWithoutTearOffOrWindowMenuItems() throws IOException {
     TabGroups<String> groups = new TabGroups<>(List.of("a", "b", "c")).splits(true);
     App<Object> app = new App<>(new Object(), s -> {
