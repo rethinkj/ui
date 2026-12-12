@@ -35,11 +35,11 @@ import java.util.function.Supplier;
 /**
  * Displays the {@link Diff} between two texts side by side or unified, using {@link CodeEditor}:
  * changed lines are tinted with {@link Theme.Diff} (added green, removed red, modified blue in side
- * by side), changed words inside modified lines carry a stronger tint of the same hue, gutter
+ * by side), changed words on paired lines carry a stronger tint of the same hue, gutter
  * change bars and scrollbar ticks mark each hunk, and long unchanged regions collapse into
  * clickable rows that expand on press.
  *
- * <p>Pressing **F7** moves to the next change and **Shift+F7** moves to the previous change,
+ * <p>Pressing {@code F7} moves to the next change and {@code Shift+F7} moves to the previous change,
  * wrapping around at both ends; {@link State#nextChange} and {@link State#previousChange} perform
  * the same navigation from toolbar buttons or menus. Both sides are read-only; the app supplies
  * both texts and the framework holds no version control state.

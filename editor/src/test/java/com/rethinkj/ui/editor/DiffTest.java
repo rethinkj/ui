@@ -152,10 +152,13 @@ class DiffTest {
     assertEquals(List.of(new CodeEditor.Change(4, 14, CodeEditor.Change.Kind.MODIFIED)), mixed);
     assertEquals(mixed, Diff.lines(oldText, newText).changes(newText));
 
-    // Empty added line has to > from so changeBar treats it as a range covering only that line.
+    // An empty line includes its separator, except at the end of the file.
     String withBlank = "a\n\nb";
     List<CodeEditor.Change> blank = Diff.changes("a\nb", withBlank);
     assertEquals(List.of(new CodeEditor.Change(2, 3, CodeEditor.Change.Kind.ADDED)), blank);
+    assertEquals(
+        List.of(new CodeEditor.Change(2, 2, CodeEditor.Change.Kind.ADDED)),
+        Diff.changes("a", "a\n"));
 
     // Deletion in the middle points at the start of the line after it; at EOF points at length().
     assertEquals(
