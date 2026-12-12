@@ -77,6 +77,7 @@ class DocsExamplesTest {
       Map.entry("value-diff", List.of("view")),
       Map.entry("command-palette-preview", List.of("open")),
       Map.entry("meter", List.of("view")),
+      Map.entry("scatter-chart", List.of("view")),
       Map.entry("bar-chart", List.of("view")),
       Map.entry("histogram", List.of("view")),
       Map.entry("line-chart", List.of("view")),
@@ -284,6 +285,7 @@ class DocsExamplesTest {
         "linked-charts",
         new Example(t -> new App<>(new Monitoring(), Monitoring::charts), 540, 384));
     layouts(all, "meter", state -> Layouts.meter(), 520, 56);
+    all.put("scatter-chart", new Example(t -> new App<>(new Scatter(), Scatter::view), 560, 348));
     layouts(all, "bar-chart", state -> Layouts.barChart(), 560, 308);
     layouts(all, "histogram", state -> ResponseTimes.view(), 560, 308);
     layouts(all, "line-chart", state -> Layouts.lineChart(), 560, 360);

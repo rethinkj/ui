@@ -1,0 +1,1 @@
+- Added `ScatterChart` for unordered pairs of numbers, with named series, customizable colors, axis ranges and formats, and a tooltip that lists overlapping points. A third value can set each bubble's area.

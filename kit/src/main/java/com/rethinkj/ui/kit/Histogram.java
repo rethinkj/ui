@@ -203,7 +203,7 @@ public final class Histogram {
         x,
         constant ? ignored -> options.formatX.apply(min) : options.formatX,
         false);
-    return Charts.axes(theme, chart, plot, counts, values);
+    return Charts.axes(theme, chart, plot, counts, values, 0);
   }
 
   /** Check adjacency as we find the highest count. */

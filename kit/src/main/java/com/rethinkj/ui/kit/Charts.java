@@ -10,7 +10,7 @@ import com.rethinkj.ui.Style;
 import java.util.List;
 import java.util.function.DoubleFunction;
 
-/** The look the charts share: labels, axes, gridlines and legend. */
+/** Labels, axes, gridlines and legends shared by the charts. */
 final class Charts {
 
   private Charts() {}
@@ -69,20 +69,21 @@ final class Charts {
     }
   }
 
-  /** The plot with a numeric axis on the left and another below it. */
-  static El axes(Theme theme, El chart, El plot, Axis ys, Axis xs) {
+  /** A numeric axis left of the plot and one below it, aligned with its inset drawing area. */
+  static El axes(Theme theme, El chart, El plot, Axis ys, Axis xs, float inset) {
     float gap = theme.space().m();
     // the first x label, centered on the plot's left edge, reaches over the value axis
-    float left = Math.max(ys.width(), xs.first() / 2 - gap);
-    ys.el().w(left);
+    float left = Math.max(ys.width(), xs.first() / 2 - gap - inset);
+    ys.el().w(left).margin(inset, 0, inset, 0);
     El body = row().grow(1).basis(0).minSize(0, 0).gap(gap).child(ys.el()).child(plot);
-    body.style().paddingTop = Len.px(ys.height() / 2);
+    body.style().paddingTop = Len.px(Math.max(0, ys.height() / 2 - inset));
     El below = row()
+        .padding(0, inset)
         .shrink(0)
         .child(el().w(left + gap).shrink(0))
         .child(xs.el().grow(1).basis(0).minSize(0, 0));
     below.style().marginTop = Len.px(theme.space().xs());
-    chart.style().paddingRight = Len.px(xs.last() / 2);
+    chart.style().paddingRight = Len.px(Math.max(0, xs.last() / 2 - inset));
     return chart.child(body).child(below);
   }
 

@@ -78,6 +78,7 @@
     "skeleton",
     "metric",
     "meter",
+    "scatter-chart",
     "bar-chart",
     "histogram",
     "line-chart",
