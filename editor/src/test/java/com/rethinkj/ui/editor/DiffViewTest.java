@@ -2,6 +2,8 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
+import static com.rethinkj.ui.editor.EditorTree.findByKey;
+import static com.rethinkj.ui.editor.EditorTree.findByKeyOrNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -564,8 +566,8 @@ class DiffViewTest {
     // Blocks on both sides at line 2 pair with each other (taller side wins, no spacer).
     assertEquals(60, findByKey(oldPane, "old-shared").height(), 0.5f);
     assertEquals(60, findByKey(newPane, "new-shared").height(), 0.5f);
-    assertEquals(null, findByKeyOrNull(oldPane, "spacer-3-3"));
-    assertEquals(null, findByKeyOrNull(newPane, "spacer-3-3"));
+    assertNull(findByKeyOrNull(oldPane, "spacer-3-3"));
+    assertNull(findByKeyOrNull(newPane, "spacer-3-3"));
     // Spacer inside split filler aligns added lines and trailing unchanged line 4 / line 7.
     El fillerSpacer = findByKey(oldPane, "spacer-4-6");
     assertEquals(50, fillerSpacer.height(), 0.5f, "spacer inside filler matches added thread");
@@ -865,27 +867,6 @@ class DiffViewTest {
             new DiffView.Lines(DiffView.Side.OLD, 2, 3),
             new DiffView.Lines(DiffView.Side.NEW, 1, 1)),
         pressed);
-  }
-
-  private static El findByKey(El root, String key) {
-    El found = findByKeyOrNull(root, key);
-    if (found == null) {
-      throw new AssertionError("no element #" + key + " in\n" + root.dump());
-    }
-    return found;
-  }
-
-  private static El findByKeyOrNull(El root, String key) {
-    if (key.equals(root.key())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = findByKeyOrNull(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   private static float elementTop(El pane, String key) {

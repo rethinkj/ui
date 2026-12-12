@@ -2,6 +2,7 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
+import static com.rethinkj.ui.editor.EditorTree.findBlock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -166,12 +167,5 @@ class CodeVisionTest {
         frame
         """, app, out);
     assertEquals("code", app.focused().key(), "Shift+Tab returns to editor");
-  }
-
-  private static El findBlock(El field, String key) {
-    return field.children().stream()
-        .filter(c -> key.equals(c.key()))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("No block " + key));
   }
 }

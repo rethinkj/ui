@@ -2,6 +2,7 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
+import static com.rethinkj.ui.editor.EditorTree.findBlock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,7 +18,6 @@ import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -218,22 +218,16 @@ class DocCommentRenderTest {
     Doc doc = new Doc(SAMPLE);
     assertFalse(doc.editor.readerMode());
     App<Doc> app = app(doc, false);
-    Script.run("size 560 320 scale 2\nframe\nsnap off\n", app, out);
-    String offTree = Files.readString(out.resolve("off.tree.txt"));
+    Script.run("size 560 320 scale 2\nframe", app, out);
+    String offTree = app.tree().dump();
     assertFalse(offTree.contains("#doc-"), offTree);
 
     // 2. Reader mode on: standalone /** and /// render; inline and empty stay raw; links work.
     doc.editor.readerMode(true);
     app.invalidate();
     assertTrue(doc.editor.readerMode());
-    Script.run("""
-        size 560 320 scale 2
-        frame
-        snap on
-        press role=link label="Guide"
-        frame
-        """, app, out);
-    String onTree = Files.readString(out.resolve("on.tree.txt"));
+    app.frame();
+    String onTree = app.tree().dump();
     assertTrue(onTree.contains("#doc-2 "), onTree);
     assertTrue(onTree.contains("#doc-10 "), onTree);
     assertTrue(onTree.contains("el #doc-line-2 role=button label=\"Edit doc comment\""), onTree);
@@ -243,6 +237,7 @@ class DocCommentRenderTest {
     assertTrue(onTree.contains("label=\"Params:\""), onTree);
     assertTrue(onTree.contains("label=\"factor\""), onTree);
     assertTrue(onTree.contains("label=\"Returns:\""), onTree);
+    Script.run("press role=link label=\"Guide\"\nframe", app, out);
     assertEquals(List.of("#guide"), doc.links);
 
     // 3. Arrows step over rendered block; copying across it copies raw source without revealing.
@@ -254,19 +249,19 @@ class DocCommentRenderTest {
         key ArrowDown
         key ArrowDown
         frame
-        snap afterDown
+        """, app, out);
+    String afterDown = app.tree().dump();
+    Script.run("""
         key ArrowUp
         key ArrowDown shift
         key C control
         frame
-        snap afterCopy
         """, app, out);
-    String afterDown = Files.readString(out.resolve("afterDown.tree.txt"));
     assertTrue(
         afterDown.contains(" (8:1)"), "ArrowDown skipped lines 3..7 onto line 8: " + afterDown);
     String copied = app.clipboard().read();
     assertTrue(copied.contains("@param factor multiplier"), "copied raw source: " + copied);
-    String afterCopy = Files.readString(out.resolve("afterCopy.tree.txt"));
+    String afterCopy = app.tree().dump();
     assertTrue(afterCopy.contains("#doc-2 "), "copying did not reveal the rendered block");
   }
 
@@ -281,9 +276,8 @@ class DocCommentRenderTest {
         frame
         press #doc-line-2
         frame
-        snap rawByPencil
         """, app, out);
-    String rawByPencil = Files.readString(out.resolve("rawByPencil.tree.txt"));
+    String rawByPencil = app.tree().dump();
     assertFalse(rawByPencil.contains("#doc-2 "), rawByPencil);
     assertTrue(
         rawByPencil.contains("el #doc-line-2 role=button label=\"Render doc comment\""),
@@ -303,9 +297,8 @@ class DocCommentRenderTest {
         key Home control
         key Enter
         frame
-        snap afterEdits
         """, app, out);
-    String afterEdits = Files.readString(out.resolve("afterEdits.tree.txt"));
+    String afterEdits = app.tree().dump();
     assertTrue(doc.text.contains("scale multiplier"));
     assertFalse(afterEdits.contains("#doc-3 "), "edited doc comment stayed raw");
     assertTrue(
@@ -318,9 +311,8 @@ class DocCommentRenderTest {
         frame
         press #doc-line-3
         frame
-        snap backRendered
         """, app, out);
-    String backRendered = Files.readString(out.resolve("backRendered.tree.txt"));
+    String backRendered = app.tree().dump();
     assertTrue(backRendered.contains("#doc-3 "), backRendered);
 
     // Move caret to class line right after rendered block (line 9), toggle raw and back with
@@ -330,12 +322,12 @@ class DocCommentRenderTest {
     app.invalidate();
     Script.run("size 560 320 scale 2\nframe\nfocus #code\nframe\n", app, out);
     CodeEditor.run(app, doc.editor, CodeEditor.Command.TOGGLE_DOC_COMMENT);
-    Script.run("frame\nsnap rawByKey\n", app, out);
+    app.frame();
+    String rawByKey = app.tree().dump();
     CodeEditor.run(app, doc.editor, CodeEditor.Command.TOGGLE_DOC_COMMENT);
-    Script.run("frame\nsnap renderedByKey\n", app, out);
-    String rawByKey = Files.readString(out.resolve("rawByKey.tree.txt"));
+    app.frame();
     assertFalse(rawByKey.contains("#doc-3 "), rawByKey);
-    String renderedByKey = Files.readString(out.resolve("renderedByKey.tree.txt"));
+    String renderedByKey = app.tree().dump();
     assertTrue(renderedByKey.contains("#doc-3 "), renderedByKey);
     assertTrue(
         renderedByKey.contains(" (9:1)"),
@@ -351,9 +343,8 @@ class DocCommentRenderTest {
         type "scale multiplier"
         key Enter
         frame
-        snap found
         """, app, out);
-    String found = Files.readString(out.resolve("found.tree.txt"));
+    String found = app.tree().dump();
     assertFalse(found.contains("#doc-3 "), "find into rendered comment revealed it: " + found);
 
     // 6. Go to line into the second rendered doc comment (line 12, 1-based) reveals it raw.
@@ -366,9 +357,8 @@ class DocCommentRenderTest {
         type "12"
         key Enter
         frame
-        snap gotoLine
         """, app, out);
-    String gotoLine = Files.readString(out.resolve("gotoLine.tree.txt"));
+    String gotoLine = app.tree().dump();
     assertFalse(gotoLine.contains("#doc-11 "), "go-to-line into rendered comment revealed it");
 
     // 7. Read-only editor with readerMode off supports per-comment toggling and scroll.
@@ -378,18 +368,17 @@ class DocCommentRenderTest {
     ro.editor.select(inFirstDoc, inFirstDoc);
     Script.run("size 560 220 scale 2\nframe\n", roApp, out);
     CodeEditor.run(roApp, ro.editor, CodeEditor.Command.TOGGLE_DOC_COMMENT);
+    roApp.frame();
+    assertTrue(roApp.tree().dump().contains("#doc-2 "));
     Script.run("""
-        frame
-        snap roRendered
         wheel #code 0 200
         frame
         wheel #code 0 -200
         frame
         """, roApp, out);
     CodeEditor.run(roApp, ro.editor, CodeEditor.Command.TOGGLE_DOC_COMMENT);
-    Script.run("frame\nsnap roRaw\n", roApp, out);
-    assertTrue(Files.readString(out.resolve("roRendered.tree.txt")).contains("#doc-2 "));
-    assertFalse(Files.readString(out.resolve("roRaw.tree.txt")).contains("#doc-2 "));
+    roApp.frame();
+    assertFalse(roApp.tree().dump().contains("#doc-2 "));
   }
 
   @Test
@@ -399,21 +388,21 @@ class DocCommentRenderTest {
     doc.editor.select(doc.text.length(), doc.text.length());
     App<Doc> app = app(doc, false);
     // Without input, the scan goes on by itself, a bounded part per frame.
-    Script.run("size 560 320 scale 2\n" + "frame\n".repeat(8) + "snap far\n", app, out);
-    assertTrue(Files.readString(out.resolve("far.tree.txt")).contains("#doc-20000 "));
+    Script.run("size 560 320 scale 2\n" + "frame\n".repeat(8), app, out);
+    assertTrue(app.tree().dump().contains("#doc-20000 "));
     // Typing above starts the scan over; the comment found before stays rendered meanwhile.
     doc.editor.replace(0, 0, "x", 1);
     Script.run("frame\n", app, out);
     doc.editor.select(doc.text.length(), doc.text.length());
-    Script.run("frame\nsnap typed\n", app, out);
-    assertTrue(Files.readString(out.resolve("typed.tree.txt")).contains("#doc-20000 "));
+    app.frame();
+    assertTrue(app.tree().dump().contains("#doc-20000 "));
     // A shorter text and another language (as another palette gives) in one build.
     doc.text = "int a;\n".repeat(5_000) + SAMPLE;
     doc.language = new Lang();
     doc.editor.select(doc.text.length(), doc.text.length());
     app.invalidate();
-    Script.run("frame\nframe\nframe\nsnap shorter\n", app, out);
-    assertTrue(Files.readString(out.resolve("shorter.tree.txt")).contains("#doc-5010 "));
+    Script.run("frame\nframe\nframe", app, out);
+    assertTrue(app.tree().dump().contains("#doc-5010 "));
   }
 
   @Test
@@ -427,8 +416,8 @@ class DocCommentRenderTest {
         new CodeEditor.Marker(param, Symbol.RECORD, Icon.Variant.DANGER, "Later line", null),
         new CodeEditor.Marker(param, Symbol.RECORD, Icon.Variant.MUTED, "Later line", null)));
     App<Doc> app = app(doc, true);
-    Script.run("size 560 320 scale 2\nframe\nsnap markers\n", app, out);
-    String tree = Files.readString(out.resolve("markers.tree.txt"));
+    Script.run("size 560 320 scale 2\nframe", app, out);
+    String tree = app.tree().dump();
     int from = tree.indexOf("#line-2 ");
     String cell = tree.substring(from, tree.indexOf("#line-7 ", from));
     assertTrue(cell.contains("el #marker-1 role=img label=\"First line\""), cell);
@@ -443,8 +432,8 @@ class DocCommentRenderTest {
     Script.run("size 560 320 scale 2\nframe\n", headerApp, out);
     header.editor.readerMode(true);
     headerApp.invalidate();
-    Script.run("frame\nsnap header\n", headerApp, out);
-    assertTrue(Files.readString(out.resolve("header.tree.txt")).contains("#doc-0 "));
+    headerApp.frame();
+    assertTrue(headerApp.tree().dump().contains("#doc-0 "));
 
     // Going to a doc comment past the first scan reveals it raw once the scan reaches it.
     Doc doc = new Doc("int a;\n".repeat(20_000) + "/** Far down. */\nint b;");
@@ -453,8 +442,8 @@ class DocCommentRenderTest {
     // The first frame scans only the first 4,000 lines.
     Script.run("size 560 320 scale 2\nframe\n", app, out);
     assertTrue(Find.goToLine(doc.editor.find(), "20001"));
-    Script.run("frame\n".repeat(8) + "snap arrived\n", app, out);
-    String arrived = Files.readString(out.resolve("arrived.tree.txt"));
+    Script.run("frame\n".repeat(8), app, out);
+    String arrived = app.tree().dump();
     assertFalse(arrived.contains("#doc-20000 "), arrived);
     assertTrue(
         arrived.contains("el #doc-line-20000 role=button label=\"Render doc comment\""), arrived);
@@ -478,12 +467,12 @@ class DocCommentRenderTest {
     assertTrue(
         scanned.get() <= 2 * Comments.LINE_BUDGET,
         "expected bounded scan past caret, scanned " + scanned.get() + " lines");
-    Script.run("frame\nsnap toggledOn\n", app, out);
-    assertTrue(Files.readString(out.resolve("toggledOn.tree.txt")).contains("#doc-3996 "));
+    app.frame();
+    assertTrue(app.tree().dump().contains("#doc-3996 "));
 
     CodeEditor.run(app, doc.editor, CodeEditor.Command.TOGGLE_DOC_COMMENT);
-    Script.run("frame\nsnap toggledOff\n", app, out);
-    assertFalse(Files.readString(out.resolve("toggledOff.tree.txt")).contains("#doc-3996 "));
+    app.frame();
+    assertFalse(app.tree().dump().contains("#doc-3996 "));
   }
 
   @Test
@@ -573,12 +562,5 @@ class DocCommentRenderTest {
     float fourSpaces = findBlock(field, "doc-5").children().getFirst().x();
     assertEquals(eightSpaces, tabIndent, 0.01f, "tab doc comment aligns at 8 columns");
     assertTrue(tabIndent > fourSpaces, "tab doc comment is indented past 4 columns");
-  }
-
-  private static El findBlock(El field, String key) {
-    return field.children().stream()
-        .filter(c -> key.equals(c.key()))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("No block " + key));
   }
 }

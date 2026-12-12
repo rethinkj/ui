@@ -2,6 +2,8 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
+import static com.rethinkj.ui.editor.EditorTree.findByKey;
+import static com.rethinkj.ui.editor.EditorTree.findOverlay;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -88,31 +90,8 @@ class QuickDocumentationTest {
     return app;
   }
 
-  private static El findByKey(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = findByKey(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
-  private static El findOverlay(App<?> app, String key) {
-    for (El overlay : app.tree().shownOverlays()) {
-      if (key.equals(overlay.key())) {
-        return overlay;
-      }
-    }
-    return null;
-  }
-
   private static float[] wordPoint(App<?> app, String text, String word) {
     El editor = findByKey(app.tree(), "code");
-    assertNotNull(editor);
     int offset = text.indexOf(word) + 1;
     // Use the word's bounding box via textPositionAt scan along the editor's rows.
     for (float y = 4; y < editor.height() - 4; y += 6) {

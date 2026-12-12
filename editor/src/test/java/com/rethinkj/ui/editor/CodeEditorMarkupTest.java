@@ -2,6 +2,15 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
+import static com.rethinkj.ui.editor.EditorTree.blockX;
+import static com.rethinkj.ui.editor.EditorTree.blockY;
+import static com.rethinkj.ui.editor.EditorTree.cell;
+import static com.rethinkj.ui.editor.EditorTree.change;
+import static com.rethinkj.ui.editor.EditorTree.elementSize;
+import static com.rethinkj.ui.editor.EditorTree.elementY;
+import static com.rethinkj.ui.editor.EditorTree.findByKey;
+import static com.rethinkj.ui.editor.EditorTree.gutterWidth;
+import static com.rethinkj.ui.editor.EditorTree.lineY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -21,7 +30,6 @@ import com.rethinkj.ui.kit.TextField;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -170,8 +178,8 @@ class CodeEditorMarkupTest {
     app.textRendering(TextRendering.LINUX);
 
     // 1. Both layers show together: diagnostic squiggle from "analysis" and marker from "app".
-    Script.run("size 480 240 scale 2\nframe\nsnap initial", app, out);
-    String initial = Files.readString(out.resolve("initial.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String initial = app.tree().dump();
     assertTrue(initial.contains("squiggle " + orders + "-" + (orders + 6)), initial);
     assertTrue(initial.contains("error=\"Unknown table\""), initial);
     assertTrue(initial.contains("el #marker-1 role=img label=\"Run statement\""), initial);
@@ -180,20 +188,17 @@ class CodeEditorMarkupTest {
     String prefix = "-- header\n";
     doc.text = prefix + textA;
     app.invalidate();
-    Script.run("size 480 240 scale 2\nframe\nsnap shifted", app, out);
-    String shifted = Files.readString(out.resolve("shifted.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String shifted = app.tree().dump();
     int shiftedOrders = orders + prefix.length();
     assertTrue(shifted.contains("squiggle " + shiftedOrders + "-" + (shiftedOrders + 6)), shifted);
-    assertTrue(
-        shifted.matches(
-            "(?s).*#line-1 [^\n]*\n\\s+el [^\n]*\n\\s+el #marker-1 role=img label=\"Run statement\".*"),
-        shifted);
+    assertTrue(cell(shifted, 1).contains("el #marker-1 role=img label=\"Run statement\""), shifted);
 
     // 3. Edit the diagnostic's own characters: diagnostic is dropped, other layer's marker stays.
     doc.text = textA.replace("orders", "ordXrs");
     app.invalidate();
-    Script.run("size 480 240 scale 2\nframe\nsnap touched", app, out);
-    String touched = Files.readString(out.resolve("touched.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String touched = app.tree().dump();
     assertFalse(touched.contains("squiggle"), touched);
     assertFalse(touched.contains("error="), touched);
     assertTrue(touched.contains("el #marker-1 role=img label=\"Run statement\""), touched);
@@ -201,16 +206,16 @@ class CodeEditorMarkupTest {
     // 4. Back to text A (as after undo): the diagnostic comes back at its original range.
     doc.text = new String(textA);
     app.invalidate();
-    Script.run("size 480 240 scale 2\nframe\nsnap restored", app, out);
-    String restored = Files.readString(out.resolve("restored.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String restored = app.tree().dump();
     assertTrue(restored.contains("squiggle " + orders + "-" + (orders + 6)), restored);
     assertTrue(restored.contains("el #marker-1 role=img label=\"Run statement\""), restored);
 
     // 5. Clearing one layer leaves the other intact.
     doc.editor.noMarkup("analysis");
     app.invalidate();
-    Script.run("size 480 240 scale 2\nframe\nsnap cleared", app, out);
-    String cleared = Files.readString(out.resolve("cleared.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String cleared = app.tree().dump();
     assertFalse(cleared.contains("squiggle"), cleared);
     assertTrue(cleared.contains("el #marker-1 role=img label=\"Run statement\""), cleared);
 
@@ -221,8 +226,8 @@ class CodeEditorMarkupTest {
         List.of(new CodeEditor.Diagnostic(2, 5, CodeEditor.Severity.WARNING, "Unused")));
     doc.text = "a\r\nfoo!";
     app.invalidate();
-    Script.run("size 480 240 scale 2\nframe\nsnap crlf", app, out);
-    String crlf = Files.readString(out.resolve("crlf.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String crlf = app.tree().dump();
     assertTrue(crlf.contains("squiggle 2-5"), crlf);
   }
 
@@ -265,8 +270,8 @@ class CodeEditorMarkupTest {
 
     // Diagnostic plus two app markers (layer first, then State.markers) all show on line 0, and
     // the modified/deleted change bars show on lines 1 and 2.
-    Script.run("size 480 240 scale 2\nframe\nsnap before", app, out);
-    String before = Files.readString(out.resolve("before.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String before = app.tree().dump();
     String first = cell(before, 0);
     int error = first.indexOf("el #marker role=img label=\"Error\"");
     int run = first.indexOf("el #marker-1 role=img label=\"Run statement\"");
@@ -278,8 +283,8 @@ class CodeEditorMarkupTest {
     // Insert a line before: both Change bars move down by one line.
     doc.text = "-- header\n" + text;
     app.invalidate();
-    Script.run("size 480 240 scale 2\nframe\nsnap after", app, out);
-    String after = Files.readString(out.resolve("after.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String after = app.tree().dump();
     assertNull(change(after, 1), after);
     assertEquals("2x16", change(after, 2), after);
     assertEquals("2x4", change(after, 3), after);
@@ -328,8 +333,8 @@ class CodeEditorMarkupTest {
     doc.app = app;
     app.textRendering(TextRendering.LINUX);
 
-    Script.run("size 480 240 scale 2\nframe\nsnap caps", app, out);
-    String tree = Files.readString(out.resolve("caps.tree.txt"));
+    Script.run("size 480 240 scale 2\nframe", app, out);
+    String tree = app.tree().dump();
 
     // Line 0: full bar + top cap at the cell's top, no bottom cap.
     assertEquals("2x16", change(tree, 0), tree);
@@ -394,16 +399,16 @@ class CodeEditorMarkupTest {
     app.textRendering(TextRendering.LINUX);
 
     // Off by default: no line-end diagnostic elements.
-    Script.run("size 480 180 scale 2\nframe\nsnap off", app, out);
-    String off = Files.readString(out.resolve("off.tree.txt"));
+    Script.run("size 480 180 scale 2\nframe", app, out);
+    String off = app.tree().dump();
     assertFalse(off.contains("#end-"), off);
 
     // On: ERROR beats an earlier WARNING on line 0; empty ERROR skipped and earlier WARNING wins
     // on line 1; line 2 has no diagnostic.
     doc.editor.inlineDiagnostics(true);
     app.invalidate();
-    Script.run("size 480 180 scale 2\nframe\nsnap on", app, out);
-    String on = Files.readString(out.resolve("on.tree.txt"));
+    Script.run("size 480 180 scale 2\nframe", app, out);
+    String on = app.tree().dump();
     assertTrue(on.contains("text #end-0 \"Unknown column tax\""), on);
     assertTrue(on.contains("text #end-1 \"Table alias missing\""), on);
     assertFalse(on.contains("#end-2"), on);
@@ -442,10 +447,9 @@ class CodeEditorMarkupTest {
         focus #code
         key K control shift
         frame
-        snap after
         """, app, out);
     assertEquals("SELECT id\nFROM orders;", doc.text);
-    String after = Files.readString(out.resolve("after.tree.txt"));
+    String after = app.tree().dump();
     assertFalse(after.contains("First line error"), after);
     assertTrue(after.contains("warning=\"Second line warning\""), after);
     assertTrue(after.contains("squiggle 0-6"), after);
@@ -458,8 +462,8 @@ class CodeEditorMarkupTest {
             new CodeEditor.Diagnostic(0, 6, CodeEditor.Severity.ERROR, "Late first"),
             new CodeEditor.Diagnostic(10, 16, CodeEditor.Severity.WARNING, "Late second")));
     app.invalidate();
-    Script.run("size 480 200 scale 2\nframe\nsnap late", app, out);
-    String late = Files.readString(out.resolve("late.tree.txt"));
+    Script.run("size 480 200 scale 2\nframe", app, out);
+    String late = app.tree().dump();
     assertFalse(late.contains("Late first"), late);
     assertTrue(late.contains("warning=\"Late second\""), late);
   }
@@ -533,8 +537,8 @@ class CodeEditorMarkupTest {
     assertTrue(shiftedBadCol > 0);
     doc.editor.select(shiftedBadCol, shiftedBadCol);
     app.invalidate();
-    Script.run("size 640 320 scale 2\nframe\nsnap middle", app, out);
-    String middle = Files.readString(out.resolve("middle.tree.txt"));
+    Script.run("size 640 320 scale 2\nframe", app, out);
+    String middle = app.tree().dump();
     assertTrue(middle.contains("error=\"Unknown column\""), middle);
     assertTrue(
         middle.contains("squiggle " + shiftedBadCol + "-" + (shiftedBadCol + "bad_col".length())),
@@ -577,10 +581,9 @@ class CodeEditorMarkupTest {
         focus #code
         key K control shift
         frame
-        snap after
         """, app, out);
     assertEquals("SELECT id\nFROM orders;", doc.text);
-    String after = Files.readString(out.resolve("after.tree.txt"));
+    String after = app.tree().dump();
     String line0 = cell(after, 0);
     assertFalse(line0.contains("First marker"), line0);
     assertTrue(line0.contains("Second marker"), line0);
@@ -613,37 +616,37 @@ class CodeEditorMarkupTest {
     doc.app = app;
     app.textRendering(TextRendering.LINUX);
 
-    Script.run("size 480 200 scale 2\nframe\nsnap before", app, out);
-    String before = Files.readString(out.resolve("before.tree.txt"));
+    Script.run("size 480 200 scale 2\nframe", app, out);
+    String before = app.tree().dump();
     assertTrue(cell(before, 0).contains("Top marker"), before);
     assertTrue(cell(before, 1).contains("Bottom marker"), before);
 
     // Insert "x\n" at 0 and delete the last "x\n": string stays "x\nx\n", Top marker moves from 0
     // to 2 (line 1) and Bottom marker on the deleted line goes.
     app.edit(doc.editor.editor(), List.of(new TextEdit(0, 0, "x\n"), new TextEdit(2, 4, "")), 0);
-    Script.run("size 480 200 scale 2\nframe\nsnap after", app, out);
+    Script.run("size 480 200 scale 2\nframe", app, out);
     assertEquals("x\nx\n", doc.text);
-    String after = Files.readString(out.resolve("after.tree.txt"));
+    String after = app.tree().dump();
     assertFalse(cell(after, 0).contains("Top marker"), after);
     assertFalse(cell(after, 0).contains("Bottom marker"), after);
     assertTrue(cell(after, 1).contains("Top marker"), after);
     assertFalse(cell(after, 1).contains("Bottom marker"), after);
 
     // Alt+Down on line 0 replaces the two identical lines by themselves: the moved markers stay.
-    Script.run("size 480 200 scale 2\nfocus #code\nkey ArrowDown alt\nframe\nsnap moved", app, out);
+    Script.run("size 480 200 scale 2\nfocus #code\nkey ArrowDown alt\nframe", app, out);
     assertEquals("x\nx\n", doc.text);
-    String moved = Files.readString(out.resolve("moved.tree.txt"));
+    String moved = app.tree().dump();
     assertFalse(cell(moved, 0).contains("Top marker"), moved);
     assertTrue(cell(moved, 1).contains("Top marker"), moved);
     assertFalse(moved.contains("Bottom marker"), moved);
 
     // Undoing Alt+Down keeps them; undoing the batch logs no edit and brings back the originals.
-    Script.run("size 480 200 scale 2\nkey Z control\nframe\nsnap kept", app, out);
-    String kept = Files.readString(out.resolve("kept.tree.txt"));
+    Script.run("size 480 200 scale 2\nkey Z control\nframe", app, out);
+    String kept = app.tree().dump();
     assertTrue(cell(kept, 1).contains("Top marker"), kept);
     assertFalse(kept.contains("Bottom marker"), kept);
-    Script.run("size 480 200 scale 2\nkey Z control\nframe\nsnap undone", app, out);
-    String undone = Files.readString(out.resolve("undone.tree.txt"));
+    Script.run("size 480 200 scale 2\nkey Z control\nframe", app, out);
+    String undone = app.tree().dump();
     assertTrue(cell(undone, 0).contains("Top marker"), undone);
     assertTrue(cell(undone, 1).contains("Bottom marker"), undone);
   }
@@ -680,9 +683,9 @@ class CodeEditorMarkupTest {
     app.textRendering(TextRendering.LINUX);
 
     // Measure the gutter width without any NOTE highlight.
-    Script.run("size 480 180 scale 2\nframe\nsnap plain", app, out);
-    String plain = Files.readString(out.resolve("plain.tree.txt"));
-    String plainGutterWidth = gutterWidth(plain);
+    Script.run("size 480 180 scale 2\nframe", app, out);
+    String plain = app.tree().dump();
+    int plainGutterWidth = gutterWidth(plain);
 
     // Add an occurrence highlight on line 1 and a multi-line NOTE highlight across lines 2 and 3.
     int ordersFrom = text.indexOf("orders");
@@ -700,7 +703,7 @@ class CodeEditorMarkupTest {
 
     List<Path> files = Script.run("size 480 180 scale 2\nframe\nsnap view", app, out);
     Golden.assertSnaps("note-tone-dark-2x-", files, "view");
-    String view = Files.readString(out.resolve("view.tree.txt"));
+    String view = app.tree().dump();
     assertEquals(plainGutterWidth, gutterWidth(view), "gutter width stays unchanged with notes");
     assertNull(elementSize(view, 0, "note"), view);
     assertNull(elementSize(view, 1, "note"), view);
@@ -711,22 +714,12 @@ class CodeEditorMarkupTest {
     // Inserting a line above shifts the NOTE highlight down while keeping its tone.
     doc.text = "-- review\n" + text;
     app.invalidate();
-    Script.run("size 480 180 scale 2\nframe\nsnap shifted", app, out);
-    String shifted = Files.readString(out.resolve("shifted.tree.txt"));
+    Script.run("size 480 180 scale 2\nframe", app, out);
+    String shifted = app.tree().dump();
     assertNull(elementSize(shifted, 2, "note"), shifted);
     assertEquals("2x16", elementSize(shifted, 3, "note"), shifted);
     assertEquals("2x16", elementSize(shifted, 4, "note"), shifted);
     assertNull(elementSize(shifted, 5, "note"), shifted);
-  }
-
-  /** The width of {@code #gutter} from its tree line. */
-  private static String gutterWidth(String tree) {
-    String line = tree.lines()
-        .filter(l -> l.contains("el #gutter "))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Missing #gutter:\n" + tree));
-    String size = line.substring(line.lastIndexOf(' ') + 1);
-    return size.substring(0, size.indexOf('x'));
   }
 
   @Test
@@ -810,8 +803,8 @@ class CodeEditorMarkupTest {
 
     // 1. Doc comment block placed after rendered doc (lines 0..1), two blocks on line 3 stay
     // distinct and appear before line 4's CodeVision row.
-    Script.run("size 520 360 scale 2\nframe\nsnap initial", app, out);
-    String initial = Files.readString(out.resolve("initial.tree.txt"));
+    Script.run("size 520 360 scale 2\nframe", app, out);
+    String initial = app.tree().dump();
     assertTrue(initial.contains("#tail-note "), initial); // blockY fails on the others' absence
     int docY = blockY(initial, "doc-0");
     int docNoteY = blockY(initial, "doc-note");
@@ -832,8 +825,8 @@ class CodeEditorMarkupTest {
     app.scrollTo(codeEl, 160, 0);
     app.frame();
     double scrolledX = findByKey(app.tree(), "code").scrollX();
-    Script.run("size 520 360 scale 2\nframe\nsnap scrolled", app, out);
-    String scrolled = Files.readString(out.resolve("scrolled.tree.txt"));
+    Script.run("size 520 360 scale 2\nframe", app, out);
+    String scrolled = app.tree().dump();
     assertTrue(
         blockX(scrolled, "review-card") == cardX0
             && blockX(scrolled, "doc-0") < docX0 - 80
@@ -862,17 +855,17 @@ class CodeEditorMarkupTest {
     assertEquals("looks good", reply[0], "typed text updated live state");
     assertEquals("reply-field", app.focused().key(), "focus stayed in reply field across rebuilds");
     app.invalidate();
-    Script.run("size 520 360 scale 2\nframe\nsnap typed", app, out);
+    Script.run("size 520 360 scale 2\nframe", app, out);
     assertEquals("reply-field", app.focused().key(), "focus survived extra rebuild");
-    String typed = Files.readString(out.resolve("typed.tree.txt"));
+    String typed = app.tree().dump();
     assertTrue(typed.contains("\"looks good\""), typed);
 
     // 3. Folding the method body (lines 2..4) hides blocks on lines 3 and 4 (last hidden line),
     // and shows the one on line 2 below its pill.
     doc.editor.folds(List.of(new El.Fold(2, 4)));
     app.invalidate();
-    Script.run("size 520 360 scale 2\nframe\nsnap folded", app, out);
-    String folded = Files.readString(out.resolve("folded.tree.txt"));
+    Script.run("size 520 360 scale 2\nframe", app, out);
+    String folded = app.tree().dump();
     assertTrue(folded.contains("#doc-note "), folded);
     assertTrue(folded.contains("#header-note "), folded);
     assertFalse(folded.contains("#review-card "), folded);
@@ -890,9 +883,8 @@ class CodeEditorMarkupTest {
         focus #code
         key Enter
         frame
-        snap shifted
         """, app, out);
-    String shifted = Files.readString(out.resolve("shifted.tree.txt"));
+    String shifted = app.tree().dump();
     assertTrue(shifted.contains("#review-card "), shifted);
     int shiftedCardY = blockY(shifted, "review-card");
     int shiftedLine4Y = lineY(shifted, 4);
@@ -910,9 +902,8 @@ class CodeEditorMarkupTest {
         focus #code
         key K control shift
         frame
-        snap deleted
         """, app, out);
-    String deleted = Files.readString(out.resolve("deleted.tree.txt"));
+    String deleted = app.tree().dump();
     assertFalse(deleted.contains("#review-card "), deleted);
     assertFalse(deleted.contains("#second-note "), deleted);
     assertTrue(deleted.contains("#tail-note "), deleted);
@@ -923,9 +914,8 @@ class CodeEditorMarkupTest {
         frame
         key Z control
         frame
-        snap undone
         """, app, out);
-    String undone = Files.readString(out.resolve("undone.tree.txt"));
+    String undone = app.tree().dump();
     assertTrue(undone.contains("#review-card "), undone);
     assertTrue(undone.contains("#second-note "), undone);
     assertTrue(undone.contains("\"looks good\""), undone);
@@ -955,81 +945,5 @@ class CodeEditorMarkupTest {
 
     List<Path> files = Script.run("size 320 140 scale 2\nframe\nsnap view", app, out);
     Golden.assertSnaps("indent-guides-tab-size-dark-2x-", files, "view");
-  }
-
-  /** The x coordinate of the block element with key {@code key} in {@code tree}. */
-  private static int blockX(String tree, String key) {
-    String line = tree.lines()
-        .filter(l -> l.contains(" #" + key + " "))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Missing #" + key + " in:\n" + tree));
-    String[] parts = line.trim().split(" ");
-    String coords = parts[parts.length - 2];
-    return Integer.parseInt(coords.substring(0, coords.indexOf(',')));
-  }
-
-  /** Finds the element with key {@code key} under {@code el}. */
-  private static El findByKey(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = findByKey(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
-  /** The y coordinate of the block element with key {@code key} in {@code tree}. */
-  private static int blockY(String tree, String key) {
-    String line = tree.lines()
-        .filter(l -> l.contains(" #" + key + " "))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Missing #" + key + " in:\n" + tree));
-    String[] parts = line.trim().split(" ");
-    String coords = parts[parts.length - 2];
-    return Integer.parseInt(coords.substring(coords.indexOf(',') + 1));
-  }
-
-  /** The y coordinate of the gutter cell of line {@code index} in {@code tree}. */
-  private static int lineY(String tree, int index) {
-    return blockY(tree, "line-" + index);
-  }
-
-  /** The tree dump of the gutter cell of line {@code index}. */
-  private static String cell(String tree, int index) {
-    int from = tree.indexOf("#line-" + index + " ");
-    int to = tree.indexOf("#line-" + (index + 1) + " ", from);
-    return from < 0 ? "" : tree.substring(from, to < 0 ? tree.length() : to);
-  }
-
-  /** The size of the change bar in the cell of line {@code index}, or null without one. */
-  private static String change(String tree, int index) {
-    return elementSize(tree, index, "change");
-  }
-
-  /** The size of element {@code key} in the cell of line {@code index}, or null without one. */
-  private static String elementSize(String tree, int index, String key) {
-    return cell(tree, index)
-        .lines()
-        .filter(line -> line.contains("el #" + key + " "))
-        .map(line -> line.substring(line.lastIndexOf(' ') + 1))
-        .findFirst()
-        .orElse(null);
-  }
-
-  /** The y coordinate of element {@code key} in the cell of line {@code index}. */
-  private static int elementY(String tree, int index, String key) {
-    String line = cell(tree, index)
-        .lines()
-        .filter(l -> l.contains("el #" + key + " "))
-        .findFirst()
-        .orElseThrow(
-            () -> new AssertionError("Missing #" + key + " in cell " + index + ":\n" + tree));
-    String[] parts = line.trim().split(" ");
-    String coords = parts[parts.length - 2];
-    return Integer.parseInt(coords.substring(coords.indexOf(',') + 1));
   }
 }
