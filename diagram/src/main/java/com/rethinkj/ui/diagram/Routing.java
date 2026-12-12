@@ -228,8 +228,7 @@ final class Routing {
       boolean changed = false;
       for (Duplicate duplicate : duplicates) {
         int i = duplicate.slot();
-        if (paths[i] != duplicate.straight() && occupied(paths[i])) {
-          paths[i] = duplicate.straight();
+        if (paths[i] != duplicate.straight() && occupied(paths[i], i)) {
           paths[i] = bumped(duplicate);
           avoidMarkers(paths[i], edgeIndex(i), obstacles, markers, style);
           changed = true;
@@ -238,8 +237,8 @@ final class Routing {
       return changed;
     }
 
-    private boolean occupied(Path bump) {
-      return taken(bump, paths, style.lane())
+    private boolean occupied(Path bump, int slot) {
+      return taken(bump, paths, slot, style.lane())
           || drag != null && drag.takenByKept(bump, style.lane());
     }
 
@@ -270,7 +269,9 @@ final class Routing {
         fitLeg(path, 3, obstacles, style.stub());
         obstacles.price(path, style);
       }
-      return path.hits <= duplicate.straight().hits && !occupied(path) ? path : null;
+      return path.hits <= duplicate.straight().hits && !occupied(path, duplicate.slot())
+          ? path
+          : null;
     }
 
     private Markers markers() {
@@ -1564,15 +1565,17 @@ final class Routing {
   }
 
   /** Whether a bump's crossbar lies within half a lane of another route's horizontal run. */
-  private static boolean taken(Path bump, Path[] paths, double lane) {
+  private static boolean taken(Path bump, Path[] paths, int slot, double lane) {
     double y = bump.ys[2];
     double from = Math.min(bump.xs[2], bump.xs[3]);
     double to = Math.max(bump.xs[2], bump.xs[3]);
     double halfLane = lane / 2 - EPSILON;
     double toEps = to - EPSILON;
     double fromEps = from + EPSILON;
-    for (Path path : paths) {
-      if (path == null || path == bump) {
+    // A replacement may use the line its previous path occupied.
+    for (int i = 0; i < paths.length; i++) {
+      Path path = paths[i];
+      if (path == null || i == slot) {
         continue;
       }
       double[] pxs = path.xs;
