@@ -2403,19 +2403,20 @@ public final class El {
    * Backspace and Delete, Control+A, C, X, V, Z and Y, and Control+Shift+Z. Typed text comes
    * from {@link App#textInput}. Enter, Escape and Tab go on to the {@link #onKey} handlers, of
    * this element first, which also see every key before the field does and can take it. A press
-   * places the caret, a drag selects, a double press selects a word, a triple press everything,
-   * and Shift with a press extends the selection. A press in the field is the field's, even
-   * inside an element with an {@link #onPress} or {@link #onDrag} handler, and while it selects
-   * the field counts as the element under the pointer, as a dragged element does.
+   * places the caret and a drag selects. A double press selects a word. A triple press selects
+   * the whole field or, in a {@link #multiline} field, the line including its line feed. A fourth
+   * press selects the whole multi-line field. Shift with a press extends the selection.
+   * The field handles presses even inside an element with an {@link #onPress} or {@link #onDrag}
+   * handler. During a selection drag the field counts as the element under the pointer.
    *
    * <p>The field is as tall as a line of its text, centered in its content box, and takes its
    * width from its style, as layout measures it 0 wide; the text scrolls sideways inside its
    * content box and is clipped to it. Line breaks in typed or pasted text become spaces; {@link
    * #multiline} makes a field that keeps them.
    *
-   * @param onEdit receives the new string after each edit; null disables the field, which then
-   *     shows its string or placeholder, takes neither focus nor input, and lets presses go to its
-   *     ancestors
+   * @param onEdit receives the new string after each edit. A null handler disables the field
+   *     unless it is {@link #readOnly}. A disabled field shows its string or placeholder, takes
+   *     neither focus nor input, and lets presses go to its ancestors.
    */
   public El editable(Consumer<String> onEdit) {
     textOnly("editable").field(true);
@@ -2451,10 +2452,9 @@ public final class El {
    * text and in the app's string, which the field shows and edits so, handing the app the string
    * with line feeds at the first edit.
    *
-   * <p>Only the rows in view are laid out and only their lines shaped, and the field keeps where
-   * its lines start across rebuilds and edits, so that a frame costs the same for a text of 100 000
-   * lines as for one of ten. An edit still replaces the app's string, which costs in proportion to
-   * its length.
+   * <p>The field keeps line starts across rebuilds and edits and lays out rows as they come into
+   * view. With {@link #fitLines}, it lays out every row. An edit still replaces the app's string,
+   * which costs in proportion to its length.
    *
    * @throws IllegalStateException if the field is {@link #masked}: a password has one line
    */
@@ -3707,13 +3707,13 @@ public final class El {
    * moved them, as a handler of input does, and the next input sees the view built from what it
    * stored: the line of the caret for {@link #decorate}, the word before it for completions. After
    * an edit, it runs once the app answered the edit with the next tree, also when the selection
-   * stayed, so the positions are always those of the app's string: after a refused edit those it
-   * went back to. The build that answers the edit still has what the handler stored before it;
-   * the view is built once more after the handler. A selection that a build applied or moved, a
-   * {@link FieldState}'s or the app's answer to an edit, is told before the next input. A field in
-   * a row of a virtual list that layout left out of the tree is not told; it is told once its row
-   * is back, also when scrolling brought it. For the caret's rectangle, place an overlay {@link
-   * #atCaret}.
+   * stayed. The offsets are in the text as the field shows it, with line feeds in a multi-line
+   * field. A refused edit restores the previous selection. The build that answers the edit still
+   * has what the handler stored before it. The view is built again after the handler.
+   *
+   * <p>If a build moves the selection, for example through a {@link FieldState}, the handler runs
+   * before the next input. A field in an unbuilt row of a virtual list gets the call when its row
+   * returns to the tree. To position an overlay at the caret, see {@link #atCaret}.
    *
    * <p>On a {@link #selectionScope} it is told the scope's selection as indexes into {@link
    * App#scopeText}, as {@link App#select} takes them. It runs when the offsets or the scope text
@@ -3796,12 +3796,13 @@ public final class El {
   }
 
   /**
-   * Makes the keys and presses that go by words in an {@link #editable} field take the words of
-   * code: a word is a run of letters, digits, marks and {@code _}, and of the characters the
-   * {@link #highlight highlighter}'s language adds ({@link Highlighter#wordCharacters}), and
-   * everything else separates words, so that a double press on {@code orders} in {@code shop.public.orders} selects {@code orders}
-   * and Control+Backspace after it deletes only that. Other fields take words as text has them,
-   * where a point between letters does not end a word.
+   * Makes an {@link #editable} field use code words for word navigation, deletion, and double
+   * presses. In {@code shop.public.orders}, a double press on {@code orders} selects just that
+   * word, and Control+Backspace after it deletes just that word.
+   *
+   * <p>Each grapheme counts by its first code point. Letters, digits, combining marks, {@code _},
+   * and characters added by {@link Highlighter#wordCharacters} form words. A mark attached to a
+   * punctuation character stays with it. See {@link CodeWords} for scanning by code point.
    */
   public El codeWords() {
     editableOnly("codeWords");

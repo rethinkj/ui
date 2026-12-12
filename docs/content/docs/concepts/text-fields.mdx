@@ -3,7 +3,7 @@ title: Text fields and editors
 description: Build single-line inputs and multi-line code editors with selection, undo/redo, IME support, and syntax highlighting.
 ---
 
-Call `El.text(value).editable(onEdit)` to create a single-line text input, and add `.multiline()` for a multi-line editor capable of handling 100,000+ lines. Your app owns the string: you pass the current value on every build, and `onEdit` receives the updated string on each edit.
+Call `El.text(value).editable(onEdit)` for a single-line input. Add `.multiline()` for an editor that lays out rows as they come into view. Pass the current string on each build and store the updated string in `onEdit`.
 
 For styled inputs out of the box, use the kit's [TextField](/docs/components/text-field) and [CodeEditor](/docs/components/code-editor).
 
@@ -17,17 +17,22 @@ For styled inputs out of the box, use the kit's [TextField](/docs/components/tex
 
 ## Filtering or modifying edits
 
-Your `onEdit` handler can reject an edit (by not updating state) or transform it (for example, keeping only digits). The field always displays your state's string and adjusts the cursor accordingly. If you replace the string programmatically, the undo history resets.
+Reject an edit by leaving the stored string unchanged, or transform it in `onEdit`, for example by keeping only digits. The field adjusts the caret to the result. Replacing the string outside the edit resets the undo history.
 
 To inspect what changed between two strings, call `TextChange.between(before, after)` to get the UTF-16 start and exclusive end offsets in both strings.
 
 ## Preserving cursor and undo across tabs
 
-By default, `App` tracks a field's cursor, selection, scroll offset, undo history (100 steps), and IME composition per element key, and discards them when the field leaves the tree (such as switching tabs).
+`App` keeps the caret, selection, scroll position, undo history (up to 100 steps), and input method composition by [element identity](/docs/concepts/app). By default, removing the field from the tree discards this state.
 
-To preserve cursor, selection, scroll position, and undo history across tab switches or windows, store a `FieldState` in your app state and pass it to `.fieldState(...)`. Active IME composition is not preserved and ends if the field leaves the tree. You can also set the selection ahead of the next build with `fieldState.select(caret, anchor)`.
+Keep a `FieldState` in your app and pass it to `.fieldState(...)` to preserve the caret, selection, scrolling, and undo history across tabs or windows. Leaving the tree ends active composition. Use `fieldState.select(caret, anchor)` to set the selection on the next build, even while the field is away.
 
-From a handler (such as a button that inserts a snippet), call `fieldState.replaceSelection(text)`. It replaces the selection right after the handler, as one undo step. The cursor moves to the end of the inserted text, or to `caret` within it when you call `replaceSelection(text, caret)`. To replace a specific range instead of the selection, call `fieldState.replace(from, to, text, caret)`. It replaces characters `from` to `to`, and Ctrl+Z restores the previous selection. Edits asked before the field's first build (for example, in a tab not yet shown) are kept in order and run when the field first attaches, after any pending `select` and before the field takes any input. To follow the edits a field itself made (for example, to shift markup without diffing), call `fieldState.revision(text)` and `fieldState.editsSince(revision, text)`, which return sequential `TextEdit`s when all changes since `revision` came from the field.
+Field positions are zero-based UTF-16 offsets in the displayed text. A multi-line field converts CRLF, CR, and the Unicode line and paragraph separators to LF. Its first edit passes that normalized string to `onEdit`. The caret and selection snap to the preceding grapheme boundary if an offset falls inside a letter with accents or an emoji sequence.
+
+- Call `fieldState.replaceSelection(text)` in a handler to insert text as one undo step. The caret ends up after the inserted text. Pass `replaceSelection(text, caret)` to position it within the insertion.
+- To replace a range, use `fieldState.replace(from, to, text, caret)`. The end is exclusive and `caret` is relative to `text`. Choose whole character boundaries yourself. Undo restores the previous selection.
+- Edits requested before the first build run in order after any pending `select` and before input. Later requests apply only while the field is present and editable.
+- Save `fieldState.revision(text)` to track changes. `fieldState.editsSince(revision, text)` returns edits in order, each relative to the preceding result. An empty list can mean no change, an older revision outside the log, or a change the app made or transformed. Check the revision and refresh from the current string when the edit history is unavailable.
 
 ## One document in several views
 
@@ -45,11 +50,11 @@ To let two multi-line fields scroll together, give each a `ScrollState` and call
 | `multiline()`, `lines(n)`, `maxLines(n)`, `fitLines()` | Multi-line mode; fixed height of `n` lines; growing height between `lines` and `maxLines` before scrolling; or auto-height to fit all lines |
 | `wrapText()` | Wraps long lines to the field width instead of horizontal scrolling. A single-line field without a set width grows to fit its text, up to the space its layout allows |
 | `textAlign(Style.Align)` | Aligns each wrapped row (`START`, `CENTER`, `END`) in a wrapping multi-line field, with caret, selection, hit testing, marks, and range elements at the aligned positions |
-| `readOnly()`, `editable(null)` | Read-only (selectable/copyable) vs. disabled |
-| `maxLength(n)` | Maximum length in Unicode code points |
+| `readOnly()`, `editable(null)` | `editable(null)` alone disables input. Add `.readOnly()` to allow focus, selection, and copying without editing |
+| `maxLength(n)` | Limits input to `n` Unicode code points and keeps graphemes whole. A longer value supplied by your app remains intact |
 | `masked()`, `masked(boolean)`, `revealed(boolean)` | Password field (displays `•`); `revealed(true)` shows plain text on screen while keeping tree dumps masked |
 | `placeholder(text, argb)` | Placeholder text shown when empty |
-| `codeWords()` | Treats letters, digits, `_`, and any extra characters from the highlighter (`Highlighter.wordCharacters()`, such as `$`) as word characters for Ctrl+Arrow and double-click |
+| `codeWords()` | Groups letters, digits, combining marks, `_`, and characters from `Highlighter.wordCharacters()` for word navigation, deletion, and double-click selection |
 | `highlight(key, highlighter)` | Syntax highlighting via [`Spans`](/api/com/rethinkj/ui/Spans.html) (`color`, `font`, `background`, `underline`, `squiggle`, `strike`, `guide`, `lineBackground`, `bracket`); a multi-line field keeps the highlighter's answers while `key` stays equal across builds, so pass a new key only when the highlighting changes, such as another language or theme |
 | `decorate(decorator)`, `alsoDecorate(decorator)` | Multi-line fields and selection scopes: adds dynamic [`Spans`](/api/com/rethinkj/ui/Spans.html) (`background`, `underline`, `squiggle`, `strike`, `guide`, `lineBackground`) for search matches, errors, or caret highlights (`alsoDecorate` layers on top of an existing decorator; colors and fonts are ignored) |
 | `outline(from, to, argb)` | Multi-line (non-wrapping) only: draws a thin outline behind the text around characters `[from, to)` |
@@ -63,7 +68,9 @@ To let two multi-line fields scroll together, give each a `ScrollState` and call
 | `hints(hints, hint)` | Multi-line only: places inline hint elements (`El.Hint(at, affinity, text)`) inside lines, reserving width during shaping and wrapping |
 | `coveredTop(height)` | Multi-line only: tells the field that something (such as a find bar) covers its top `height`. The field can scroll that far above its first line (where the scrollbar thumb sits at the top), and `app.select` scrolls selections into view below it |
 
-See [`El` Javadoc](/api/com/rethinkj/ui/El.html#method-summary) for additional options (custom mask character, caret/selection colors, `tabIndents`, tab width, `onSelect`, and `textPositionAt(x, y)` to query the character offset at an element-local point). `onSelect` runs after every edit once your app has handled it, so its offsets always match your app's string. A field that is not in the tree, such as one in a row scrolled out of view, gets the call once it is back. If your app rejects an edit, `onSelect` reports the restored selection. The build right after an edit still sees the caret your `onSelect` handler stored before the edit. The following build, after `onSelect` runs, sees the new caret.
+`onSelect` reports the caret and anchor when a field appears, when the selection changes, and after the app answers an edit. If you reject an edit, it reports the restored selection. The build that answers the edit still sees the previous selection stored by the handler. The next build sees its update. A virtual row gets the callback when it returns to the tree.
+
+See the [`El` methods](/api/com/rethinkj/ui/El.html#method-summary) for custom mask characters, colors, tab stops, and `textPositionAt(x, y)` in element-local coordinates.
 
 From event handlers, you can programmatically edit or undo/redo a field with `app.edit(field, from, to, text, caret)`, `app.edit(field, edits, caret)` (for several non-overlapping `TextEdit`s in one undo step), `app.select(field, caret, anchor)`, `app.undo(field)`, and `app.redo(field)`. You can also pass an `anchor` argument to `app.edit` to select text with the edit, and an `expected` string after it to skip the edit if the field's string changed before it runs. If your app rejects the edit, the selection stays unchanged.
 
@@ -116,10 +123,12 @@ Pass `hints(List<El.Hint>, Function<El.Hint, El>)` on a multi-line field to plac
 
 ## Finding the word at the cursor
 
-For autocomplete or rename actions, `CodeWords.start(text, index)` and `CodeWords.end(text, index)` return the start and end offsets of the identifier (`letters`, `digits`, `_`) at `index`. For a language with extra word characters, pass them as a third argument (for example, from `field.text().wordCharacters()`):
+For autocomplete or rename, `CodeWords.start(text, index)` scans backward from `index` and `CodeWords.end(text, index)` scans forward. Both stop at the first non-word code point. Use a UTF-16 offset between code points. Pass extra word characters as the third argument to both methods when a language allows them, such as `$` in JavaScript.
 
 ```java snippet="code-words"
 ```
+
+`CodeWords` counts a combining mark wherever it occurs. For navigation and selection, `codeWords()` keeps each grapheme together and uses its first code point. A double-click on punctuation selects that character, and a double-click on spaces or tabs selects the run.
 
 ## Inline links in selectable text
 
@@ -163,7 +172,8 @@ When the field's highlighter marks code brackets with `Spans.bracket(at)`, brack
 
 ## Built-in keyboard and mouse shortcuts
 
-- **Navigation & selection:** Arrow keys, Home, End, Page Up/Down (with **Shift** to select and **Ctrl** to jump by word), double-click to select a word, triple-click to select all text in a single-line field or a line in a multi-line field, and quadruple-click to select all text in a multi-line field.
+- Use the arrow keys, Home, End, Page Up, and Page Down to move. Hold **Shift** to select. **Ctrl+Left** goes to the start of the current or previous word. **Ctrl+Right** goes to the end of the current or next word on Linux and the start of the next word on Windows.
+- Double-click to select a word. Triple-click to select a single-line field or a line with its line feed in a multi-line field. Four clicks select the entire multi-line field. Drag after a double- or triple-click to select whole words or lines.
 - **Editing:** Backspace, Delete, **Ctrl+A** (select all), **Ctrl+C/X/V** (copy/cut/paste), **Ctrl+Z** (undo), **Ctrl+Y** / **Ctrl+Shift+Z** (redo).
 - **Multi-line:** **Enter** inserts a newline (auto-indenting when `tabIndents` is enabled). **Ctrl+Enter** bubbles to your app's `onKey` handlers, and **Enter** also bubbles in a read-only field.
 - **Read-only text:** A focused read-only field without a selection shows no caret and blinks none; with a selection, its caret shows and blinks. In a read-only multi-line field, **Home** and **End** without **Shift** (alone or with **Ctrl**) scroll the field, or the area around it, to its start or end, as in a browser, and the arrow keys without modifiers scroll it by a line (**Left** and **Right** only where it scrolls sideways), while **Shift** with an arrow key selects from where the hidden caret is; in a read-only `fitLines()` field, **Page Up/Down** scroll the area around it.

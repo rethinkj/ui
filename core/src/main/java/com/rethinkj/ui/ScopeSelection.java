@@ -92,8 +92,9 @@ final class ScopeSelection {
   }
 
   /** The scope offsets reported to {@link El#onSelect}, in drag order. */
-  Range offsets(ScopeIndex index) {
-    return new Range(index.offset(forward() ? anchor.from() : anchor.to()), index.offset(end));
+  SelectionRange offsets(ScopeIndex index) {
+    return new SelectionRange(
+        index.offset(forward() ? anchor.from() : anchor.to()), index.offset(end));
   }
 
   void resetTracking() {
@@ -104,7 +105,7 @@ final class ScopeSelection {
    * Follows a selection in one keyed row when its fields reshape, for example when a paragraph
    * becomes a table. Returns true if the endpoints moved to the same occurrence of the text.
    */
-  boolean trackInRow(ScopeTraversal scopes, El list, ScopeIndex index, Range range) {
+  boolean trackInRow(ScopeTraversal scopes, El list, ScopeIndex index, SelectionRange range) {
     if (match == RowMatch.SKIPPED) {
       return false;
     }
@@ -168,19 +169,8 @@ final class ScopeSelection {
     }
   }
 
-  /** A selection in drag order. Copy reads it in text order. */
-  record Range(int anchor, int caret) {
-    int from() {
-      return Math.min(anchor, caret);
-    }
-
-    int to() {
-      return Math.max(anchor, caret);
-    }
-  }
-
   /** The selection in one field, or null outside it. */
-  Range rangeFor(int row, int field, int length) {
+  SelectionRange rangeFor(int row, int field, int length) {
     if (!covers(row, field)) {
       return null;
     }
@@ -188,7 +178,7 @@ final class ScopeSelection {
     ScopePosition last = finish();
     int from = first.compareField(row, field) == 0 ? Math.clamp(first.offset(), 0, length) : 0;
     int to = last.compareField(row, field) == 0 ? Math.clamp(last.offset(), from, length) : length;
-    return forward() ? new Range(from, to) : new Range(to, from);
+    return forward() ? new SelectionRange(from, to) : new SelectionRange(to, from);
   }
 
   boolean sameEndpoints(ScopeSelection other) {

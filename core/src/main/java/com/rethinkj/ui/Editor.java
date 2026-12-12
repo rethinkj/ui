@@ -3,9 +3,7 @@ package com.rethinkj.ui;
 import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.function.IntPredicate;
 
 /**
  * The editing state of one {@link El#editable} element, which {@link App} keeps by the element's
@@ -22,12 +20,11 @@ import java.util.function.IntPredicate;
  *
  * <p>Positions are indexes into the Java string. The caret only stops at grapheme boundaries
  * ({@link BreakIterator#getCharacterInstance}), so it never splits a surrogate pair, a letter from
- * its combining mark or an emoji sequence, and Backspace removes a whole grapheme. Words come from
- * {@link BreakIterator#getWordInstance}: a segment with a letter or a digit is a word; in a field of
- * {@link El#codeWords}, a run of letters, digits and {@code _} is, and of the characters the
- * highlighter's language adds ({@link Highlighter#wordCharacters}). The JDK's
- * grapheme iterator reads its whole text when it is set, so a multi-line field asks it about the
- * line of a position alone, which a line feed bounds on both sides.
+ * its combining mark or an emoji sequence, and Backspace removes a whole grapheme.
+ * {@link Graphemes} limits how much text a caret move has to read. A word between the boundaries
+ * of {@link BreakIterator#getWordInstance} contains at least one letter or digit. A field with
+ * {@link El#codeWords} groups letters, digits, marks, {@code _} and the extra characters from
+ * {@link Highlighter#wordCharacters}.
  *
  * <p>A single-line field turns line breaks into spaces, and Home and End go to the ends of the
  * text. A multi-line field keeps them as line feeds, turning a carriage return with its line feed,
@@ -1541,7 +1538,7 @@ final class Editor {
     if (room <= 0) {
       return "";
     }
-    BreakIterator chars = characters(inserted);
+    BreakIterator chars = Graphemes.iterator(inserted);
     int end = 0;
     for (int b = chars.next(); b != BreakIterator.DONE; b = chars.next()) {
       if (inserted.codePointCount(0, b) > room) {
@@ -1684,14 +1681,14 @@ final class Editor {
     }
     boolean multi = multiline();
     unit = Math.clamp(clicks, 1, multi ? 4 : 3);
-    int[] range = switch (unit) {
-      case 1 -> new int[] {boundary, boundary};
+    SelectionRange range = switch (unit) {
+      case 1 -> new SelectionRange(boundary, boundary);
       case 2 -> wordAt(hit);
-      case 3 -> multi ? lineAt(hit) : new int[] {0, text.length()};
-      default -> new int[] {0, text.length()};
+      case 3 -> multi ? lineAt(hit) : new SelectionRange(0, text.length());
+      default -> new SelectionRange(0, text.length());
     };
-    pressFrom = range[0];
-    pressTo = range[1];
+    pressFrom = range.from();
+    pressTo = range.to();
     anchor = pressFrom;
     caret = pressTo;
     stopOn(unit == 1 ? stop : Text.HintStop.DEFAULT);
@@ -1709,13 +1706,13 @@ final class Editor {
         if (unit == 3 && !multi) {
           break;
         }
-        int[] range = unit == 2 ? wordAt(hit) : lineAt(hit);
-        if (range[0] < pressFrom) {
+        SelectionRange range = unit == 2 ? wordAt(hit) : lineAt(hit);
+        if (range.from() < pressFrom) {
           anchor = pressTo;
-          caret = range[0];
+          caret = range.from();
         } else {
           anchor = pressFrom;
-          caret = Math.max(range[1], pressTo);
+          caret = Math.max(range.to(), pressTo);
         }
       }
       default -> {}
@@ -1762,11 +1759,11 @@ final class Editor {
         if (dragUnit == 3 && !multi) {
           yield setRange(0, text.length(), true);
         }
-        int[] range = dragUnit == 2 ? wordAt(hit) : lineAt(hit);
-        if (range[0] < from) {
-          yield setRange(to, range[0], true);
+        SelectionRange range = dragUnit == 2 ? wordAt(hit) : lineAt(hit);
+        if (range.from() < from) {
+          yield setRange(to, range.from(), true);
         }
-        yield setRange(from, Math.max(range[1], to), true);
+        yield setRange(from, Math.max(range.to(), to), true);
       }
       default -> setRange(0, text.length(), true);
     };
@@ -1777,18 +1774,18 @@ final class Editor {
     boolean multi = multiline();
     return switch (dragUnit) {
       case 1 -> boundary;
-      case 2 -> wordAt(hit)[forward ? 1 : 0];
-      case 3 -> multi ? lineAt(hit)[forward ? 1 : 0] : (forward ? text.length() : 0);
+      case 2 -> wordAt(hit).end(forward);
+      case 3 -> multi ? lineAt(hit).end(forward) : (forward ? text.length() : 0);
       default -> forward ? text.length() : 0;
     };
   }
 
   /** The line of a multi-line field at {@code index}, with its line feed and any folded lines. */
-  private int[] lineAt(int index) {
+  private SelectionRange lineAt(int index) {
     Lines ls = lines();
     int line = ls.line(Math.clamp(index, 0, text.length()));
     int next = ls.nextUnfolded(line);
-    return new int[] {ls.start(line), next < ls.count() ? ls.start(next) : text.length()};
+    return new SelectionRange(ls.start(line), next < ls.count() ? ls.start(next) : text.length());
   }
 
   /** A position of the shown string as a position of the string. */
@@ -2182,12 +2179,7 @@ final class Editor {
   }
 
   private int wordStart(int at) {
-    return masked()
-        ? 0
-        : snap(
-            el.isCodeWords()
-                ? codeWordLeft(text, at, el.text().wordCharacters())
-                : wordLeft(text, at));
+    return masked() ? 0 : words().left(at);
   }
 
   /** Where Ctrl+Right goes from the caret; to the end in a masked field. */
@@ -2196,13 +2188,7 @@ final class Editor {
   }
 
   private int wordEnd(int at) {
-    if (masked()) {
-      return text.length();
-    }
-    return snapUp(
-        el.isCodeWords()
-            ? codeWordRight(text, at, WORD_ENDS, el.text().wordCharacters())
-            : wordRight(text, at, WORD_ENDS));
+    return masked() ? text.length() : words().right(at, WORD_ENDS);
   }
 
   private int visiblePrevious(int index) {
@@ -2297,309 +2283,26 @@ final class Editor {
     return last >= 0 ? lines.end(last) : 0;
   }
 
-  /** The word a double press at {@code hit} selects; all of a masked field. */
-  private int[] wordAt(int hit) {
-    if (masked()) {
-      return new int[] {0, text.length()};
-    }
-    int[] word =
-        el.isCodeWords() ? codeWord(text, hit, el.text().wordCharacters()) : word(text, hit);
-    return new int[] {snap(word[0]), snapUp(word[1])};
+  private WordBoundaries words() {
+    return el.isCodeWords()
+        ? new WordBoundaries.Code(text, el.text().wordCharacters())
+        : new WordBoundaries.Prose(text);
   }
 
-  // Enough context on each side of a position for BreakIterator to find grapheme boundaries
-  // without scanning an entire megabyte-long line.
-  private static final int GRAPHEME_WINDOW = 64;
-
-  /**
-   * The part of the text that grapheme boundaries near {@code index} depend on: all of a
-   * single-line field, or the line of a multi-line one, narrowed to a window around {@code index}
-   * bounded by sure grapheme boundaries when the line is long.
-   */
-  private int[] around(int index) {
-    int from = 0;
-    int to = text.length();
-    if (lines != null) {
-      int line = lines.line(index);
-      from = lines.start(line);
-      to = lines.end(line);
-    }
-    if (to - from > GRAPHEME_WINDOW * 4) {
-      if (index - from > GRAPHEME_WINDOW) {
-        for (int i = index - GRAPHEME_WINDOW; i > from; i--) {
-          if (Text.graphemeBreak(text, i)) {
-            from = i;
-            break;
-          }
-        }
-      }
-      if (to - index > GRAPHEME_WINDOW) {
-        for (int i = index + GRAPHEME_WINDOW; i < to; i++) {
-          if (Text.graphemeBreak(text, i)) {
-            to = i;
-            break;
-          }
-        }
-      }
-    }
-    return new int[] {from, to};
+  /** A masked field treats the whole string as one word. */
+  private SelectionRange wordAt(int hit) {
+    return masked() ? new SelectionRange(0, text.length()) : words().at(hit);
   }
 
-  /** The grapheme boundary at or before {@code index}. */
   private int snap(int index) {
-    index = Math.clamp(index, 0, text.length());
-    int[] part = around(index);
-    if (part[0] == 0 && part[1] == text.length()) {
-      return snap(text, index);
-    }
-    return part[0] + snap(text.substring(part[0], part[1]), index - part[0]);
+    return new Graphemes(text).snap(index);
   }
 
-  /** The grapheme boundary at or after {@code index}. */
-  private int snapUp(int index) {
-    int at = snap(index);
-    return at == index ? at : next(at);
-  }
-
-  /** The grapheme boundary before {@code index}, or 0; a line feed is one. */
   private int previous(int index) {
-    if (lines == null || index <= 0) {
-      return previous(text, index);
-    }
-    int[] part = around(index);
-    if (index == part[0]) {
-      return index - 1; // over the line feed before the line
-    }
-    return part[0] + previous(text.substring(part[0], part[1]), index - part[0]);
+    return new Graphemes(text).previous(index);
   }
 
-  /** The grapheme boundary after {@code index}, or the end; a line feed is one. */
   private int next(int index) {
-    if (lines == null || index >= text.length()) {
-      return next(text, index);
-    }
-    int[] part = around(index);
-    if (index == part[1]) {
-      return index + 1; // over the line feed after the line
-    }
-    return part[0] + next(text.substring(part[0], part[1]), index - part[0]);
-  }
-
-  private static BreakIterator characters(String text) {
-    BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-    chars.setText(text);
-    return chars;
-  }
-
-  /** The grapheme boundary at or before {@code index}. */
-  static int snap(String text, int index) {
-    index = Math.clamp(index, 0, text.length());
-    BreakIterator chars = characters(text);
-    return chars.isBoundary(index) ? index : chars.preceding(index);
-  }
-
-  /** The grapheme boundary before {@code index}, or 0. */
-  static int previous(String text, int index) {
-    return index <= 0 ? 0 : characters(text).preceding(index);
-  }
-
-  /** The grapheme boundary after {@code index}, or the end. */
-  static int next(String text, int index) {
-    return index >= text.length() ? text.length() : characters(text).following(index);
-  }
-
-  private static BreakIterator words(String text) {
-    BreakIterator words = BreakIterator.getWordInstance(Locale.ROOT);
-    words.setText(text);
-    return words;
-  }
-
-  /** Whether a segment between two word boundaries is a word: it has a letter or a digit. */
-  private static boolean isWord(String text, int from, int to) {
-    return text.substring(from, to).codePoints().anyMatch(Character::isLetterOrDigit);
-  }
-
-  /** Where Ctrl+Left goes: the start of the word the caret is in or after. */
-  static int wordLeft(String text, int index) {
-    BreakIterator words = words(text);
-    int at = index;
-    while (at > 0) {
-      int start = words.preceding(at);
-      if (isWord(text, start, words.following(start))) {
-        return start;
-      }
-      at = start;
-    }
-    return 0;
-  }
-
-  /**
-   * Where Ctrl+Right goes: the end of the word the caret is in or before ({@code ends}), or the
-   * start of the next word.
-   */
-  static int wordRight(String text, int index, boolean ends) {
-    BreakIterator words = words(text);
-    int at = index;
-    if (!ends && at < text.length()) {
-      int end = words.following(at);
-      if (isWord(text, words.isBoundary(at) ? at : words.preceding(at), end)) {
-        at = end; // out of the word the caret is in
-      }
-    }
-    while (at < text.length()) {
-      int start = words.isBoundary(at) ? at : words.preceding(at);
-      int end = words.following(at);
-      if (isWord(text, start, end)) {
-        return ends ? end : at;
-      }
-      at = end;
-    }
-    return text.length();
-  }
-
-  /** The segment between word boundaries that the grapheme at {@code index} is in. */
-  static int[] word(String text, int index) {
-    if (text.isEmpty()) {
-      return new int[] {0, 0};
-    }
-    index = Math.clamp(index, 0, text.length() - 1);
-    BreakIterator words = words(text);
-    int start = words.isBoundary(index) ? index : words.preceding(index);
-    return new int[] {start, words.following(index)};
-  }
-
-  // ---- The words of code (El#codeWords): runs of letters, digits and '_'
-
-  // CodeWords supplies the classifier, but its code-point ranges cannot replace these scans:
-  // marks stay with their grapheme's base, and word keys skip punctuation by platform rules.
-
-  /**
-   * Whether the code point at {@code index} extends the grapheme before it, as far as the words of
-   * code need to know: a mark, a joiner, a variation selector or an emoji modifier or tag, not
-   * after a line break or another control character, or an emoji after an emoji and a zero width
-   * joiner. A scan by code points thus never splits a letter from its mark or an emoji sequence,
-   * never joins what {@link BreakIterator#getCharacterInstance} does not, and needs none.
-   */
-  private static boolean extending(String text, int index) {
-    if (index == 0) {
-      return false;
-    }
-    int c = text.codePointAt(index);
-    int before = text.codePointBefore(index);
-    if (before == 0x200D && Character.isExtendedPictographic(c)) {
-      // An emoji sequence: an emoji, what extends it and the joiner, then the next emoji.
-      int at = index - 1;
-      while (at > 0) {
-        int p = text.codePointBefore(at);
-        if (!extend(p)) {
-          return Character.isExtendedPictographic(p);
-        }
-        at -= Character.charCount(p);
-      }
-      return false;
-    }
-    int type = Character.getType(before);
-    if (type == Character.CONTROL
-        || type == Character.LINE_SEPARATOR
-        || type == Character.PARAGRAPH_SEPARATOR) {
-      return false;
-    }
-    return extend(c);
-  }
-
-  /** Whether a code point extends a grapheme wherever it stands. */
-  private static boolean extend(int c) {
-    int type = Character.getType(c);
-    return type == Character.NON_SPACING_MARK
-        || type == Character.COMBINING_SPACING_MARK
-        || type == Character.ENCLOSING_MARK
-        || c == 0x200D
-        || c == 0x200C
-        || c >= 0x1F3FB && c <= 0x1F3FF
-        || c >= 0xE0020 && c <= 0xE007F;
-  }
-
-  /** The start of the cluster that the code point at {@code index} belongs to. */
-  private static int clusterStart(String text, int index) {
-    if (index > 0
-        && index < text.length()
-        && Character.isLowSurrogate(text.charAt(index))
-        && Character.isHighSurrogate(text.charAt(index - 1))) {
-      index--;
-    }
-    while (index > 0 && index < text.length() && extending(text, index)) {
-      index -= Character.charCount(text.codePointBefore(index));
-    }
-    return index;
-  }
-
-  /** The end of the cluster that starts at {@code index}. */
-  private static int clusterEnd(String text, int index) {
-    index += Character.charCount(text.codePointAt(index));
-    while (index < text.length() && extending(text, index)) {
-      index += Character.charCount(text.codePointAt(index));
-    }
-    return index;
-  }
-
-  /** Whether a cluster that starts with {@code c} is a space or a tab. */
-  private static boolean blank(int c) {
-    return c == ' ' || c == '\t';
-  }
-
-  /** The position before the run of clusters from {@code index} back that start with {@code kind}. */
-  private static int backOver(String text, int index, IntPredicate kind) {
-    while (index > 0) {
-      int start = clusterStart(text, index - 1);
-      if (!kind.test(text.codePointAt(start))) {
-        break;
-      }
-      index = start;
-    }
-    return index;
-  }
-
-  /** The position after the run of clusters from {@code index} on that start with {@code kind}. */
-  private static int forwardOver(String text, int index, IntPredicate kind) {
-    while (index < text.length()) {
-      if (!kind.test(text.codePointAt(index))) {
-        break;
-      }
-      index = clusterEnd(text, index);
-    }
-    return index;
-  }
-
-  /** {@link #wordLeft} with the words of code. */
-  static int codeWordLeft(String text, int index, String extra) {
-    IntPredicate word = c -> CodeWords.isWordChar(c, extra);
-    return backOver(text, backOver(text, Math.clamp(index, 0, text.length()), word.negate()), word);
-  }
-
-  /** {@link #wordRight} with the words of code. */
-  static int codeWordRight(String text, int index, boolean ends, String extra) {
-    int at = Math.clamp(index, 0, text.length());
-    IntPredicate word = c -> CodeWords.isWordChar(c, extra);
-    return ends
-        ? forwardOver(text, forwardOver(text, at, word.negate()), word)
-        : forwardOver(text, forwardOver(text, at, word), word.negate());
-  }
-
-  /**
-   * {@link #word} with the words of code: the run of word characters at {@code index}, a run of
-   * spaces and tabs, or else the one character there, such as a point or a line feed.
-   */
-  static int[] codeWord(String text, int index, String extra) {
-    if (text.isEmpty()) {
-      return new int[] {0, 0};
-    }
-    index = clusterStart(text, Math.clamp(index, 0, text.length() - 1));
-    int c = text.codePointAt(index);
-    IntPredicate word = w -> CodeWords.isWordChar(w, extra);
-    IntPredicate kind = word.test(c) ? word : blank(c) ? Editor::blank : null;
-    if (kind != null) {
-      return new int[] {backOver(text, index, kind), forwardOver(text, index, kind)};
-    }
-    return new int[] {index, clusterEnd(text, index)};
+    return new Graphemes(text).next(index);
   }
 }

@@ -5144,7 +5144,7 @@ public final class App<S> {
       return null;
     }
     ScopeIndex index = scopes.index(scope);
-    ScopeSelection.Range range = s.offsets(index);
+    SelectionRange range = s.offsets(index);
     El list = scopeList(scope);
     if (s.trackInRow(scopes, list, index, range)) {
       nested(s, list);
@@ -5595,7 +5595,7 @@ public final class App<S> {
       }
       if (target != null && target.editor() != null) {
         Editor editor = target.editor();
-        ScopeSelection.Range range =
+        SelectionRange range =
             next.rangeFor(caretPos.row(), caretPos.field(), editor.text().length());
         if (range != null) {
           editor.select(range.caret(), range.anchor());
@@ -5987,8 +5987,7 @@ public final class App<S> {
         }
       }
     }
-    ScopeSelection.Range range =
-        scopeSelection.rangeFor(row, ordinal, editor.text().length());
+    SelectionRange range = scopeSelection.rangeFor(row, ordinal, editor.text().length());
     if (range == null) {
       return false;
     }
@@ -6037,7 +6036,7 @@ public final class App<S> {
     ScopePosition f = scopeSelection.finish();
     for (ScopeField sf : scopeFields(scope, r -> r == s.row() || r == f.row())) {
       Editor editor = sf.el.editor();
-      ScopeSelection.Range range =
+      SelectionRange range =
           scopeSelection.rangeFor(sf.row, sf.ordinal, editor.text().length());
       if (range != null) {
         selected.add(editor);
@@ -6209,12 +6208,13 @@ public final class App<S> {
   }
 
   private void appendScopeSlice(StringBuilder out, String text, int row, int ordinal) {
-    ScopeSelection.Range slice = scopeSelection.rangeFor(row, ordinal, text.length());
+    SelectionRange slice = scopeSelection.rangeFor(row, ordinal, text.length());
     if (slice == null || slice.from() == slice.to()) {
       return;
     }
     // On the boundaries Editor#setRange snaps the highlight to.
-    String part = text.substring(Editor.snap(text, slice.from()), Editor.snap(text, slice.to()));
+    Graphemes graphemes = new Graphemes(text);
+    String part = text.substring(graphemes.snap(slice.from()), graphemes.snap(slice.to()));
     if (!part.isEmpty()) {
       if (!out.isEmpty()) {
         out.append('\n');
@@ -6606,7 +6606,7 @@ public final class App<S> {
           ? selectionOrdinal(sf, list, listId)
           : sf.ordinal;
       Editor editor = sf.el.editor();
-      ScopeSelection.Range range =
+      SelectionRange range =
           scopeSelection.rangeFor(sf.row, ordinal, editor.text().length());
       if (range != null) {
         changed |= editor.setRange(range.anchor(), range.caret(), sf.el == target);

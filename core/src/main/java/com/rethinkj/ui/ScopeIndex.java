@@ -69,7 +69,7 @@ final class ScopeIndex {
   ScopePosition position(int i, int offset) {
     String field = text.substring(starts[i], end(i));
     int local = Math.clamp((long) offset - starts[i], 0, field.length());
-    return new ScopePosition(rows[i], ordinals[i], Editor.snap(field, local));
+    return new ScopePosition(rows[i], ordinals[i], new Graphemes(field).snap(local));
   }
 
   /**
