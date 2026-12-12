@@ -31,14 +31,16 @@ el 0,0 400x560
         el 104,175 184x6
       el 96,168 4x20
   el role=note label="Restart to apply" 16,204 368x75
-    text label="warning" "\u{F868}" 33,217 16x16
-    el 61,217 306x49
-      el 61,217 228x49
-        text "Restart to apply" 61,217 228x16
-        text "The interface font changes after the next start." 61,235 228x31
-      el 297,227 70x28
-        el role=button label="Restart" 297,227 70x28
-          text "Restart" 310,234 44x15
+    el 28,218 32x32
+      el 32,222 24x24
+        text label="warning" "\u{F868}" 36,226 16x16
+    el 72,216 300x51
+      el 72,216 222x51
+        text "Restart to apply" 72,216 222x16
+        text "The interface font changes after the next start." 72,236 222x31
+      el 302,227 70x28
+        el role=button label="Restart" 302,227 70x28
+          text "Restart" 315,234 44x15
   el role=status label="No connections match" 16,291 368x253
     text label="search" "\u{EA7E}" 172,346 56x56
     text "No connections match" 40,410 320x15

@@ -695,12 +695,11 @@ public record Theme(
   }
 
   /**
-   * The colors of a {@link Callout} of one kind: in {@link Callout.Variant#TINTED}, the fill and
-   * hairline border of the whole callout; in {@link Callout.Variant#NEUTRAL}, the fill and border
-   * of the icon's badge, with {@code mark} for the icon in both.
+   * The colors of a {@link Callout} of one kind. The tinted variant takes its surface and
+   * circular icon surround from this tone. The neutral variant uses the badge on its own surface.
    *
-   * @param fill opaque, the tinted callout's background
-   * @param border opaque, the tinted callout's hairline border
+   * @param fill opaque, the base tint for the callout and its matching tooltip
+   * @param border opaque, the icon ring for a custom tone and the border of a custom tooltip
    * @param mark the icon's color, 3:1 on {@code fill} and on {@code badge}
    * @param badge opaque, the neutral callout's icon badge fill
    * @param badgeBorder opaque, the neutral callout's icon badge hairline border
@@ -708,14 +707,13 @@ public record Theme(
   public record CalloutTone(int fill, int border, int mark, int badge, int badgeBorder) {}
 
   /**
-   * How {@link Callout}s look in their two variants: {@link Callout.Variant#TINTED} draws a soft
-   * tinted fill inside a matching hairline border ({@link CalloutTone#fill} and {@link
-   * CalloutTone#border}), and {@link Callout.Variant#NEUTRAL} draws a quiet neutral surface ({@code
-   * surface} inside {@code surfaceBorder}) with the icon in a tinted badge ({@link
-   * CalloutTone#badge} and {@link CalloutTone#badgeBorder}). The tints are mixed with {@link
-   * Colors#over} so primary text, body text, prose links and inline code keep 4.5:1, icons and
-   * focus rings keep 3:1, and secondary buttons keep their outline. {@code info} is the theme's
-   * blue, as links and the grid's selection are: it does not follow {@link #withAccent}.
+   * The {@link Callout.Variant#TINTED} callout has a soft tint and a ring around its icon.
+   * The {@link Callout.Variant#NEUTRAL} callout draws a quiet neutral surface ({@code surface}
+   * inside {@code surfaceBorder}) with the icon in a tinted badge ({@link CalloutTone#badge} and
+   * {@link CalloutTone#badgeBorder}). The built-in tints are mixed so primary text, body text,
+   * prose links and inline code keep 4.5:1, icons and focus rings keep 3:1, and secondary
+   * buttons keep their outline. {@code info} uses the theme's blue and stays the same when the
+   * accent changes ({@link #withAccent}).
    *
    * @param info something to know
    * @param warning something that needs attention
@@ -2427,6 +2425,28 @@ public record Theme(
         mix(panel, hue, dark ? 0.55 : 0.39),
         size.stroke(),
         mix(hue, text.primary(), dark ? 0.50 : 0.34));
+  }
+
+  record CalloutStyle(int fill, int actionFill, int center, int ring) {}
+
+  CalloutStyle calloutStyle(Callout.Kind kind) {
+    CalloutTone tone = callout.of(kind);
+    boolean light = lightness(callout.surface()) > 0.5;
+    Callouts defaults = light ? Callouts.LIGHT : Callouts.DARK;
+    // Keep an application's custom surface and badge paired with its icon.
+    if (!tone.equals(defaults.of(kind))) {
+      return new CalloutStyle(tone.fill(), tone.fill(), tone.badge(), tone.border());
+    }
+    int mark = tone.mark();
+    int base = mix(tone.fill(), mark, light ? 0.025 : 0.014);
+    int fill = mix(base, mark, light ? 0.008 : 0.009);
+    int soft = mix(tone.fill(), callout.surface(), light ? 0.38 : 0.47);
+    // On dark surfaces a secondary button needs the deeper tint to keep its outline visible.
+    return new CalloutStyle(
+        fill,
+        light ? fill : tone.fill(),
+        mix(soft, mark, light ? 0.126 : 0.146),
+        mix(soft, mark, light ? 0.27 : 0.22));
   }
 
   record TooltipStyle(

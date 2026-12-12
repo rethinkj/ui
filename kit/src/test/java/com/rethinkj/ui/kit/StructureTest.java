@@ -45,7 +45,7 @@ class StructureTest implements NeedsText {
     float[] commit = rect(line(tree, "label=\"Commit\""));
     assertTrue(commit[1] >= text[1] + text[3], "below the text: " + tree);
     float[] note = rect(line(tree, "#narrow role=note"));
-    float trailing = Theme.DARK.space().xl() + Theme.DARK.size().stroke();
+    float trailing = Theme.DARK.space().l();
     assertTrue(
         Math.abs(commit[0] + commit[2] - (note[0] + note[2] - trailing)) <= 1,
         "at the right: " + tree);

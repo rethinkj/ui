@@ -1,0 +1,1 @@
+- Tinted callouts and Markdown alerts now use a borderless tint with a fine ring around the status icon. Neutral callouts keep their existing appearance.
