@@ -169,7 +169,7 @@ public final class Toolbar {
   public static final class State {
     final Menu.State more = new Menu.State();
     final Fitting fitting = new Fitting();
-    final Roving keys = new Roving();
+    final Roving<Stop> keys = Roving.horizontal();
     private List<String> overflow = List.of();
     private Stop restore;
 
@@ -340,9 +340,8 @@ public final class Toolbar {
         .row(theme, () -> state.restore = focused[0])
         .role("toolbar")
         .label(label);
-    List<El> stops = new ArrayList<>();
+    Roving.Stops<Stop> stops = new Roving.Stops<>();
     El group = null;
-    List<Stop> ids = new ArrayList<>();
     int lastGroup = -1;
     for (int i = 0; i < tools.size(); i++) {
       if (forms[i] == Form.HIDDEN) {
@@ -350,20 +349,17 @@ public final class Toolbar {
       }
       Tool tool = tools.get(i);
       Item item = tool.item;
-      int first = stops.size();
-      El el = build(item, stops, forms[i] == Form.ICON);
+      El el = build(item, forms[i] == Form.ICON);
       if (item.kind == Kind.SPACER) {
         bar.child(el);
         continue;
       }
       String id = tool.id;
+      addStops(stops, item, el, adaptive ? id : null);
       if (adaptive) {
         el.key("tool-" + i).motion(el.motion(), false);
         if (item.kind == Kind.CONTROL) {
           el.whenFocusWithin(e -> focused[0] = new Stop(id, false));
-        }
-        for (int j = first; j < stops.size(); j++) {
-          ids.add(new Stop(id, j != first));
         }
         if (forms[i] == Form.FULL) {
           el.onResize(state.fitting.measure(id, i));
@@ -413,33 +409,36 @@ public final class Toolbar {
               state.more::toggle)
           .key("more")
           .onResize(state.fitting.measure("more"));
-      stops.add(more);
-      ids.add(MORE);
+      stops.add(more, MORE);
       bar.child(Menu.dropdown(more, state.more, hidden).overlay(confirmTimer[0]));
     } else {
       state.more.close(); // without its button, the menu would else open again when it returns
     }
     Stop restore = state.restore;
     state.restore = null;
-    if (adaptive && restore != null) {
+    if (!adaptive) {
+      state.keys.applyByIndex(bar, stops);
+      return bar;
+    }
+    if (restore != null) {
       if (overflow.contains(restore.item())) {
         restore = MORE;
       }
-      if (ids.contains(restore)) {
+      if (stops.contains(restore)) {
         state.keys.at(restore);
       }
     }
-    state.keys.apply(bar, stops, adaptive ? ids : null);
-    if (adaptive && !stops.isEmpty()) {
+    state.keys.apply(bar, stops);
+    if (!stops.isEmpty()) {
       for (int i = 0; i < stops.size(); i++) {
-        Stop id = ids.get(i);
+        Stop id = stops.id(i);
         El stop = stops.get(i).whenFocused(e -> focused[0] = id);
         if (id.equals(restore)) {
           stop.autofocus(new Object());
         }
       }
       var move = bar.onKey();
-      bar.onKey(key -> stops.stream().anyMatch(El::isFocused) && move.test(key));
+      bar.onKey(key -> stops.focused() && move.test(key));
     }
     return bar;
   }
@@ -581,44 +580,45 @@ public final class Toolbar {
     return tools;
   }
 
-  /** Builds an item; the elements Tab and the arrows reach go into {@code stops}. */
-  private static El build(Item item, List<El> stops, boolean compact) {
+  private static El build(Item item, boolean compact) {
     return switch (item.kind) {
       case BUTTON ->
-        stop(
-            stops, Button.icon(item.variant, item.icon, item.label, item.onPress, item.with(null)));
-      case TEXT ->
-        stop(
-            stops, Button.button(item.variant, item.label, item.onPress, item.appearance(compact)));
-      case TOGGLE -> stop(stops, Button.toggleIcon(item.icon, item.label, item.on, item.onToggle));
+        Button.icon(item.variant, item.icon, item.label, item.onPress, item.with(null));
+      case TEXT -> Button.button(item.variant, item.label, item.onPress, item.appearance(compact));
+      case TOGGLE -> Button.toggleIcon(item.icon, item.label, item.on, item.onToggle);
       case MENU ->
-        stop(
-            stops,
-            Button.menu(item.variant, item.label, item.menu, item.items, item.appearance(compact)));
-      case SPLIT -> {
-        El split = Button.split(
+        Button.menu(item.variant, item.label, item.menu, item.items, item.appearance(compact));
+      case SPLIT ->
+        Button.split(
             item.variant,
             item.label,
             item.onPress,
             item.menu,
             item.items,
             item.appearance(compact));
-        stop(stops, split.children().getFirst());
-        stop(stops, split.children().getLast());
-        yield split;
-      }
       case CONTROL -> El.row().shrink(0).child(item.control);
       case SPACER -> el().grow(1);
       case GROUP -> throw new IllegalStateException("a group's members are built in its place");
     };
   }
 
-  /** Adds an element to the stops of the keys if it takes the focus: not one that is off. */
-  private static El stop(List<El> stops, El el) {
-    if (el.isFocusable()) {
-      stops.add(el);
+  private static void addStops(Roving.Stops<Stop> stops, Item item, El element, String id) {
+    if (item.kind == Kind.CONTROL) {
+      return; // Embedded controls handle their own keys.
     }
-    return el;
+    boolean split = item.kind == Kind.SPLIT;
+    El main = split ? element.children().getFirst() : element;
+    // A split with only its arrow enabled still has just one focus stop.
+    boolean hasMain = main.isFocusable();
+    if (hasMain) {
+      stops.add(main, id == null ? null : new Stop(id, false));
+    }
+    if (split) {
+      El arrow = element.children().getLast();
+      if (arrow.isFocusable()) {
+        stops.add(arrow, id == null ? null : new Stop(id, hasMain));
+      }
+    }
   }
 
   /** The menu entry of an item that does not fit, or null for a spacer. */

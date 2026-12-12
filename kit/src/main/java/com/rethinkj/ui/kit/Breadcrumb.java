@@ -92,7 +92,7 @@ public final class Breadcrumb {
     // The width of a crumb's text as layout shaped it, at the window's scale.
     private final Map<Shaped, Float> texts = new HashMap<>();
     final Fitting fitting = new Fitting();
-    final Roving keys = new Roving();
+    final Roving<Stop> keys = Roving.horizontal();
 
     /** The menu of the crumbs the ellipsis stands for. */
     public Menu.State hidden() {
@@ -199,13 +199,11 @@ public final class Breadcrumb {
     Plan plan = plan(theme, state.fitting.width(), widths);
     El bar =
         state.fitting.row(theme).role("navigation").label(Texts.CURRENT.get().breadcrumb());
-    List<El> stops = new ArrayList<>();
-    List<Stop> ids = new ArrayList<>();
+    Roving.Stops<Stop> stops = new Roving.Stops<>();
     boolean[] menus = new boolean[crumbs.size()];
     for (int i = 0; i <= last; i++) {
       if (i == plan.start() && plan.start() < plan.from()) {
         bar.child(more(theme, state, crumbs, plan, stops));
-        ids.add(new Stop(-1, false));
         i = plan.from();
       }
       Crumb crumb = crumbs.get(i);
@@ -213,15 +211,13 @@ public final class Breadcrumb {
       El part = part(theme, state, crumb, i == last);
       unit.child(part);
       if (part.isFocusable()) {
-        stops.add(part);
-        ids.add(new Stop(i, false));
+        stops.add(part, new Stop(i, false));
       }
       El chevron = chevron(theme, state, crumb, i, i == last);
       if (chevron != null) {
         unit.child(chevron);
         if (crumb.children() != null) {
-          stops.add(chevron);
-          ids.add(new Stop(i, true));
+          stops.add(chevron, new Stop(i, true));
           menus[i] = true;
         }
       }
@@ -233,13 +229,14 @@ public final class Breadcrumb {
     }
     // As the focus does (App#focused), the stop stays in its crumb where it can: on the chevron
     // of a crumb that became the current place.
-    if (state.keys.active() instanceof Stop stop && !ids.contains(stop)) {
+    Stop stop = state.keys.active();
+    if (stop != null && !stops.contains(stop)) {
       Stop other = new Stop(stop.crumb(), !stop.chevron());
-      if (ids.contains(other)) {
+      if (stops.contains(other)) {
         state.keys.at(other);
       }
     }
-    state.keys.apply(bar, stops, ids);
+    state.keys.apply(bar, stops);
     return bar;
   }
 
@@ -306,7 +303,8 @@ public final class Breadcrumb {
   }
 
   /** The ellipsis, with its menu of the crumbs it stands for, and the chevron after it. */
-  private static El more(Theme theme, State state, List<Crumb> crumbs, Plan plan, List<El> stops) {
+  private static El more(
+      Theme theme, State state, List<Crumb> crumbs, Plan plan, Roving.Stops<Stop> stops) {
     List<Menu.Item> items = new ArrayList<>();
     for (int i = plan.start(); i < plan.from(); i++) {
       Crumb crumb = crumbs.get(i);
@@ -318,7 +316,7 @@ public final class Breadcrumb {
             Texts.CURRENT.get().hiddenParts(),
             state.hidden::toggle)
         .expanded(state.hidden.isOpen());
-    stops.add(button);
+    stops.add(button, new Stop(-1, false));
     return row()
         .key("more")
         .gap(theme.space().xs())

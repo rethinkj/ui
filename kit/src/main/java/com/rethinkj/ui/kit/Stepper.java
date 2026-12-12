@@ -7,7 +7,6 @@ import static com.rethinkj.ui.kit.Label.label;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Style;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
@@ -28,21 +27,21 @@ public final class Stepper {
 
   /** Keeps the keyboard position between builds, one per stepper. */
   public static final class State {
-    private final Roving keys = new Roving();
+    private final Roving<Integer> keys = Roving.horizontal();
 
-    private void navigation(Theme theme, El bar, List<El> stops, List<Integer> ids, int current) {
+    private void navigation(Theme theme, El bar, Roving.Stops<Integer> stops, int current) {
       for (int index = 0; index < stops.size(); index++) {
         int stop = index;
         stops
             .get(stop)
             .focusable()
             .focusRing(theme.accent().edge())
-            .onFocusIn(() -> keys.at(stop, ids.get(stop)));
+            .onFocusIn(() -> keys.at(stop, stops.id(stop)));
       }
-      if (!ids.contains(keys.active())) {
+      if (!stops.contains(keys.active())) {
         keys.at(current);
       }
-      keys.apply(bar, stops, ids);
+      keys.apply(bar, stops);
     }
   }
 
@@ -75,8 +74,7 @@ public final class Stepper {
         .wFull()
         .gap(theme.space().s())
         .align(Style.Align.CENTER);
-    List<El> stops = new ArrayList<>();
-    List<Integer> ids = new ArrayList<>();
+    Roving.Stops<Integer> stops = new Roving.Stops<>();
     boolean navigable = false;
     for (int index = 0; index < steps.size(); index++) {
       if (index > 0) {
@@ -86,8 +84,7 @@ public final class Stepper {
       El step = step(theme, texts, steps.get(index), index, current, allowed)
           .position(index + 1, steps.size());
       if (allowed || index == current) {
-        stops.add(step);
-        ids.add(index);
+        stops.add(step, index);
       }
       if (allowed) {
         navigable = true;
@@ -101,7 +98,7 @@ public final class Stepper {
       bar.child(step);
     }
     if (navigable) {
-      state.navigation(theme, bar, stops, ids, current);
+      state.navigation(theme, bar, stops, current);
     }
     return bar.disabled(!navigable);
   }

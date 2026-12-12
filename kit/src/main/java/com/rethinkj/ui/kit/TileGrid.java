@@ -92,7 +92,7 @@ public final class TileGrid {
   public static final class State {
     final ScrollState scroll = new ScrollState();
     private float width = Float.NaN;
-    final Roving keys = Roving.grid();
+    final Roving<String> keys = Roving.grid();
   }
 
   /** Layout options for a {@link TileGrid}. */
@@ -178,8 +178,7 @@ public final class TileGrid {
     root.style().minHeight = Len.ZERO;
 
     int count = tiles.size();
-    List<El> stops = new ArrayList<>(count);
-    List<String> ids = new ArrayList<>(count);
+    Roving.Stops<String> stops = new Roving.Stops<>(enabled ? count : 0);
 
     float inset =
         theme.space().m() + Math.max(theme.size().stroke(), theme.size().indicator());
@@ -201,8 +200,7 @@ public final class TileGrid {
               selected,
               state,
               onSelect,
-              stops,
-              ids)
+              stops)
           .shrink(0);
       if (columns == 0) {
         cell.w(tileWidth);
@@ -218,10 +216,10 @@ public final class TileGrid {
     root.child(wrap);
 
     if (enabled && !stops.isEmpty()) {
-      if (state.keys.active() == null && selected >= 0 && selected < ids.size()) {
-        state.keys.at(selected, ids.get(selected));
+      if (state.keys.active() == null && selected >= 0 && selected < stops.size()) {
+        state.keys.at(selected, stops.id(selected));
       }
-      state.keys.apply(root, stops, ids);
+      state.keys.apply(root, stops);
     }
     return root;
   }
@@ -293,11 +291,11 @@ public final class TileGrid {
    * minTile}: fewer columns where that many would not fit; NaN before the width is measured.
    */
   static float column(float width, int columns, float minTile, float gap) {
-    if (!(width > 0)) {
-      return Float.NaN;
+    if (width > 0) {
+      int fit = Math.clamp((long) ((width + gap) / (minTile + gap)), 1, columns);
+      return Math.max(minTile, (width - (fit - 1) * gap) / fit);
     }
-    int fit = Math.clamp((long) ((width + gap) / (minTile + gap)), 1, columns);
-    return Math.max(minTile, (width - (fit - 1) * gap) / fit);
+    return Float.NaN;
   }
 
   private static El buildTile(
@@ -308,8 +306,7 @@ public final class TileGrid {
       int selected,
       State state,
       IntConsumer onSelect,
-      List<El> stops,
-      List<String> ids) {
+      Roving.Stops<String> stops) {
     boolean enabled = onSelect != null;
     boolean isSelected = index == selected;
     String key = tile.key() != null ? tile.key() : "tile-" + index;
@@ -361,8 +358,7 @@ public final class TileGrid {
       cell.whenHovered(e -> e.fill(hoverFill).border(stroke, theme.border().strong()))
           .whenPressed(e -> e.fill(pressedFill).border(stroke, theme.border().strong()));
     }
-    stops.add(cell);
-    ids.add(key);
+    stops.add(cell, key);
     return cell;
   }
 }
