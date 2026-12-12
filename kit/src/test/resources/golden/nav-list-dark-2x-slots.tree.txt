@@ -11,12 +11,12 @@ el 0,0 220x168
                   text "Refactor layout engine for slots" 29,23 119x16
                   text "4h" 152,24 15x14
                 el 29,41 138x18
-                  el 29,43 107x14
-                    el 29,43 107x14
+                  el 29,43 103x14
+                    el 29,43 103x14
                       text label="server" "\u{F0360}" 29,44 12x12
-                      text "workstation-eu-west-01" 43,43 93x14
-                  el label="PR" 140,41 27x18
-                    text "PR" 146,43 15x14
+                      text "workstation-eu-west-01" 43,43 89x14
+                  el label="PR" 136,41 31x18
+                    text "PR" 144,43 15x14
             el 175,31 20x20
               el role=button label="Pin refactor" 175,31 20x20
                 text label="pin" "\u{F600}" 177,33 16x16
@@ -29,12 +29,12 @@ el 0,0 220x168
                   text "Fix keyboard focus after split" 29,71 111x16
                   text "12m" 144,72 23x14
                 el 29,89 138x18
-                  el 29,91 110x14
-                    el 29,91 110x14
+                  el 29,91 106x14
+                    el 29,91 106x14
                       text label="server" "\u{F0360}" 29,92 12x12
-                      text "build-linux-runner-04" 43,91 96x14
-                  el label="CI" 143,89 24x18
-                    text "CI" 149,91 12x14
+                      text "build-linux-runner-04" 43,91 92x14
+                  el label="CI" 139,89 28x18
+                    text "CI" 147,91 12x14
             el 175,79 20x20
               el role=button label="Pin focus" 175,79 20x20
                 text label="pin" "\u{F600}" 177,81 16x16
@@ -47,11 +47,11 @@ el 0,0 220x168
                   text "Ship release notes" 29,119 119x16
                   text "2d" 152,120 15x14
                 el 29,137 138x18
-                  el 29,137 94x18
-                    el label="release-notes-and-migration" 29,137 178x18
-                      text "release-notes-and-migration" 35,139 166x14
-                  el label="Draft" 127,137 40x18
-                    text "Draft" 133,139 28x14
+                  el 29,137 90x18
+                    el label="release-notes-and-migration" 29,137 182x18
+                      text "release-notes-and-migration" 37,139 166x14
+                  el label="Draft" 123,137 44x18
+                    text "Draft" 131,139 28x14
             el 175,127 20x20
               el role=button label="Pin release" 175,127 20x20
                 text label="pin" "\u{F600}" 177,129 16x16

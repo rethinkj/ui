@@ -36,9 +36,9 @@ el 0,0 820x320
             text role=paragraph "Adding a composite index on (status, created_at) drops execution time from 4.2 s to 12 ms." 50,199 720x17 readonly lines 1-1/1
             el role=group 50,224 720x55
               el 51,225 718x29
-                el label="sql" 59,230 29x18
-                  text "sql" 65,232 17x14
-                el 92,239 665x0
+                el label="sql" 59,230 33x18
+                  text "sql" 67,232 17x14
+                el 96,239 661x0
                 el 761,239 0x0
               text role=code label="sql" "CREATE INDEX CONCURRENTLY orders_status_created ON orders (status, created_at);" 51,254 718x24 readonly lines 1-1/1
             text role=paragraph "Run ANALYZE orders; after creating the index so the planner uses it." 50,287 720x17 readonly lines 1-1/1

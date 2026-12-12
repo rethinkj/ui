@@ -45,8 +45,8 @@ overlay bottom start gap 2 on role=button label="main" 12,12 78x28
             text label="branch" "\u{F0A6}" 41,218 16x16
           el 61,217 236x18
             text "main" 61,218 29x16
-            el label="current" 94,217 54x18
-              text "current" 100,219 42x15
+            el label="current" 94,217 58x18
+              text "current" 102,219 42x15
           el 301,218 16x16
             text label="chevron_right" "\u{F2AF}" 301,218 16x16
         el #row-6 role=treeitem label="feat/" 25,240 300x28 expanded level=2 pos=2/2

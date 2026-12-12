@@ -608,13 +608,11 @@ public record Theme(
   }
 
   /**
-   * The colors of a {@link Badge} of one kind: a quiet one is {@code softText} on {@code soft},
-   * a translucent tint laid over whatever the badge lies on, a strong one {@code strongText} on
-   * {@code strong}.
+   * The colors of a {@link Badge} of one kind. A quiet pill uses {@code softText} on a tint of
+   * the panel. A strong badge uses {@code strongText} on {@code strong}.
    *
-   * @param soft translucent, the quiet badge's fill, a quiet step off the surfaces it lies on:
-   *     1.08:1 or more on each and in a dark theme about 1.2:1 on a card, so that the text carries
-   *     the kind
+   * @param soft translucent tint for the badge and its pointer feedback, with a contrast of
+   *     1.08:1 or more on each surface and about 1.2:1 on a card in a dark theme
    * @param softText the quiet badge's text and icon, 4.5:1 on its fill over the surfaces, the
    *     grid's rows and its selection
    * @param strong opaque, the strong badge's fill
@@ -2368,6 +2366,24 @@ public record Theme(
 
   int disabledControl() {
     return mix(surface.panel(), text.muted(), lightness(surface.panel()) < 0.5 ? 0.02 : 0.06);
+  }
+
+  int badgeFill(Tone tone, Badge.Variant variant) {
+    if (variant == Badge.Variant.MINIMAL) {
+      return Colors.TRANSPARENT;
+    }
+    int panel = surface.panel();
+    return mix(over(panel, tone.soft()), panel, 0.16);
+  }
+
+  int badgeDot(Tone tone) {
+    int panel = surface.panel();
+    if (lightness(panel) < 0.5) {
+      return mix(tone.softText(), tone.strong(), 0.30);
+    }
+    // A bright fill such as amber would fade into a selected row on a light theme.
+    return mix(
+        tone.softText(), tone.strong(), Colors.contrast(panel, tone.strong()) < 3 ? 0.22 : 0.54);
   }
 
   record KeycapColors(int fill, int edge, int bottom, int ink) {}

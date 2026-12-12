@@ -13,12 +13,12 @@ el 0,0 380x240
       text "99.8 %" 268,74 92x14
   el 12,104 356x91
     el 29,121 322x18
-      el label="PRIMARY" 29,121 66x18
-        text "PRIMARY" 35,123 54x14
-      el label="REPLICA" 99,121 62x18
-        text "REPLICA" 105,123 50x14
-      el label="LAG 12 ms" 165,121 72x18
-        text "LAG 12 ms" 171,123 60x14
+      el label="PRIMARY" 29,121 70x18
+        text "PRIMARY" 37,123 54x14
+      el label="REPLICA" 103,121 66x18
+        text "REPLICA" 111,123 50x14
+      el label="LAG 12 ms" 173,121 76x18
+        text "LAG 12 ms" 181,123 60x14
     text "SELECT id, total FROM orders WHERE region = 'eu'" 29,143 322x16
     text "Updated two seconds ago on cluster prod-eu" 29,163 322x15
 overlay bottom start gap 4 on #actions role=button label="Actions" 12,12 73x28

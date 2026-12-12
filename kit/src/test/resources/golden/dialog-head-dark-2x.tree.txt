@@ -17,8 +17,8 @@ overlay center modal scrim on 0,0 480x240
     el 103,48 274x28
       el #mark 103,54 16x16
       text role=heading label="Edit connection" "Edit connection" 127,52 118x20 level=2
-      el 253,62 11x0
-      el #badge label="Read only" 272,53 69x18
-        text "Read only" 278,55 57x14
+      el 253,62 7x0
+      el #badge label="Read only" 268,53 73x18
+        text "Read only" 276,55 57x14
       el #close role=button label="Close" 349,48 28x28
         text label="dismiss" "\u{F368}" 355,54 16x16

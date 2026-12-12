@@ -8,16 +8,16 @@ el 0,0 440x220
           el 17,51 210x28
             el 19,58 2x14
             text label="table" "\u{EBF4}" 29,57 16x16
-            text "Tables" 53,57 134x16
-            el label="12" 195,56 24x18
-              text "12" 201,58 12x15
+            text "Tables" 53,57 130x16
+            el label="12" 191,56 28x18
+              text "12" 199,58 12x15
         el #item-2 role=option label="Views" 17,81 210x32 pos=3/5
           el 17,83 210x28
             el 19,90 2x14
             text label="code" "\u{F339}" 29,89 16x16
-            text "Views" 53,89 139x16
-            el label="3" 200,88 19x18
-              text "3" 206,90 7x15
+            text "Views" 53,89 135x16
+            el label="3" 196,88 23x18
+              text "3" 204,90 7x15
         el #item-3 17,113 210x32
           text "Server" 25,128 38x15
         el #item-4 role=option label="Roles" 17,145 210x32 pos=5/5

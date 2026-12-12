@@ -154,7 +154,9 @@ public final class MultiSelect {
         options.onRemove(() -> onChange.accept(without(selected, at)));
       }
       String key = seen.add(value) ? "token-" + value : "token-" + value + "-" + i;
-      El badge = Badge.badge(value, options).key(key);
+      // Tint the field itself so the pills stay distinct on the input and its hover fill.
+      El badge =
+          Badge.badge(value, options).key(key).fill(theme.badge().neutral().soft());
       // A value longer than the frame shortens with an ellipsis, so that its cross stays inside.
       badge.style().maxWidth = Len.percent(1);
       badge.children().getFirst().ellipsis().shrink(1).minSize(0, 0);

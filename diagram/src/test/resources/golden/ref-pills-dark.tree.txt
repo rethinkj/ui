@@ -40,5 +40,5 @@ el 0,0 368x172
     el label="Remote branch origin/staging" 203,142 108x18
       text label="cloud" "\u{E382}" 210,145 12x12
       text "origin/staging" 224,144 80x14
-    el label="2 more refs: v2.0.0-rc.1, v2.0.0" 315,142 27x18
-      text "+2" 321,144 15x14
+    el label="2 more refs: v2.0.0-rc.1, v2.0.0" 315,142 31x18
+      text "+2" 323,144 15x14

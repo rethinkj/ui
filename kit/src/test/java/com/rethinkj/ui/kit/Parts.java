@@ -66,10 +66,13 @@ final class Parts {
           .children(
               Badge.badge(kind, name),
               Badge.badge(name, Badge.options().kind(kind).strong()),
-              Badge.badge(name, Badge.options().kind(kind).icon(Symbol.KEY)),
+              Badge.badge(
+                  name,
+                  Badge.options().kind(kind).variant(Badge.Variant.MINIMAL).icon(Symbol.KEY)),
               Badge.badge(name, Badge.options().kind(kind).toolbar()),
               Badge.badge(
-                  name, Badge.options().kind(kind).toolbar().strong().icon(Symbol.CHECKMARK))));
+                  name, Badge.options().kind(kind).toolbar().strong().icon(Symbol.CHECKMARK)),
+              Badge.badge(name, Badge.options().kind(kind).variant(Badge.Variant.MINIMAL))));
     }
     // Rows of a grid at its height, at rest and selected, with badges in them.
     Theme.Grid g = t.grid();

@@ -291,9 +291,9 @@ public final class Meter {
         .gap(theme.space().s())
         .margin(0, pad, 0, pad);
     for (El badge : badges) {
-      // on the window's color, so that a quiet, translucent badge reads on any segment's fill
+      // Match the badge's corners so the backing stays inside a pill on a contrasting segment.
       trailing.child(el().shrink(0)
-          .radius(theme.radius().small())
+          .radius(Math.max(theme.radius().small(), badge.radius()))
           .fill(theme.surface().window())
           .child(badge));
     }

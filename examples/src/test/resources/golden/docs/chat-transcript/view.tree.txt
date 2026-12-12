@@ -28,9 +28,9 @@ el 0,0 680x340
               text role=paragraph "Yes — build it concurrently so writes keep running:" 29,123 622x17 readonly lines 1-1/1
               el role=group 29,148 622x71
                 el 30,149 620x29
-                  el label="sql" 38,154 29x18
-                    text "sql" 44,156 17x15
-                  el 71,163 567x0
+                  el label="sql" 38,154 33x18
+                    text "sql" 46,156 17x15
+                  el 75,163 563x0
                   el 642,163 0x0
                 text role=code label="sql" "CREATE INDEX CONCURRENTLY orders_status_created\n  ON orders (status, created_at);" 30,178 620x40 readonly lines 1-2/2
         el 29,227 622x51 pos=7/10

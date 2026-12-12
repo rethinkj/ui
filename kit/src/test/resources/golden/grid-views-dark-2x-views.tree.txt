@@ -26,8 +26,8 @@ el 0,0 520x200
                   text label="delete" "\u{E47B}" 167,37 16x16
           el 187,33 1x23
           el #cell-0-1 role=gridcell label="PK" 188,33 103x23 pos=2/4
-            el label="PK" 192,36 28x18
-              text "PK" 198,37 16x15
+            el label="PK" 192,36 32x18
+              text "PK" 200,37 16x15
           el 291,33 1x23
           el #cell-0-2 role=gridcell label="24 %" 292,33 131x23 pos=3/4
             el 327,37 92x16
@@ -51,8 +51,8 @@ el 0,0 520x200
                   text label="delete" "\u{E47B}" 167,61 16x16
           el 187,57 1x23
           el #cell-1-1 role=gridcell label="ACTIVE" 188,57 103x23 pos=2/4
-            el label="ACTIVE" 192,60 56x18
-              text "ACTIVE" 198,61 44x15
+            el label="ACTIVE" 192,60 60x18
+              text "ACTIVE" 200,61 44x15
           el 291,57 1x23
           el #cell-1-2 role=gridcell label="82 %" 292,57 131x23 pos=3/4
             el 327,61 92x16
@@ -76,8 +76,8 @@ el 0,0 520x200
                   text label="delete" "\u{E47B}" 167,85 16x16
           el 187,81 1x23
           el #cell-2-1 role=gridcell label="DEGRADED" 188,81 103x23 pos=2/4
-            el label="DEGRADED" 192,84 78x18
-              text "DEGRADED" 198,85 66x15
+            el label="DEGRADED" 192,84 82x18
+              text "DEGRADED" 200,85 66x15
           el 291,81 1x23
           el #cell-2-2 role=gridcell label="68 %" 292,81 131x23 pos=3/4
             el 327,85 92x16
@@ -101,8 +101,8 @@ el 0,0 520x200
                   text label="delete" "\u{E47B}" 167,109 16x16
           el 187,105 1x23
           el #cell-3-1 role=gridcell label="FAILED" 188,105 103x23 pos=2/4
-            el label="FAILED" 192,108 52x18
-              text "FAILED" 198,109 40x15
+            el label="FAILED" 192,108 56x18
+              text "FAILED" 200,109 40x15
           el 291,105 1x23
           el #cell-3-2 role=gridcell label="96 %" 292,105 131x23 pos=3/4
             el 327,109 92x16
@@ -150,8 +150,8 @@ el 0,0 520x200
                   text label="delete" "\u{E47B}" 167,157 16x16
           el 187,153 1x23
           el #cell-5-1 role=gridcell label="ACTIVE" 188,153 103x23 pos=2/4
-            el label="ACTIVE" 192,156 56x18
-              text "ACTIVE" 198,157 44x15
+            el label="ACTIVE" 192,156 60x18
+              text "ACTIVE" 200,157 44x15
           el 291,153 1x23
           el #cell-5-2 role=gridcell label="45 %" 292,153 131x23 pos=3/4
             el 327,157 92x16

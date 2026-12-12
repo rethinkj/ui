@@ -513,8 +513,7 @@ class ThemeTest {
             "panel hovered", over(s.panel(), s.hover()),
             "panel pressed", over(s.panel(), s.pressed())),
         4.5);
-    // Badges: a quiet one's text on its tint over the surfaces and the grid's rows, selected or
-    // not, and under the pointer where it is pressable; a strong one's text on its fill.
+    // Both badge variants use the kind's color for an icon. The minimal one may have just a dot.
     Theme.Badges badges = t.badge();
     Map<String, Integer> under = new java.util.HashMap<>(surfaces);
     under.putAll(grid);
@@ -523,6 +522,8 @@ class ThemeTest {
         badges.neutral(), badges.accent(), badges.success(), badges.warning(), badges.danger())) {
       Map<String, Integer> tinted = new java.util.HashMap<>();
       under.forEach((what, color) -> tinted.put(what, over(color, tone.soft())));
+      tinted.put("pill", t.badgeFill(tone, Badge.Variant.PILL));
+      check(failures, "minimal badge icon", tone.softText(), under, 3);
       // The fill is a quiet step off the surface, but one that shows.
       surfaces.forEach((what, color) -> {
         double step = contrast(over(color, tone.soft()), color);
@@ -535,6 +536,8 @@ class ThemeTest {
         tinted.put(what + " hovered", over(color, Badge.deeper(tone.soft(), Badge.HOVER)));
         tinted.put(what + " pressed", over(color, Badge.deeper(tone.soft(), Badge.PRESSED)));
       });
+      check(failures, "minimal badge dot", t.badgeDot(tone), under, 3);
+      check(failures, "minimal badge dot", t.badgeDot(tone), tinted, 3);
       check(
           failures,
           "badge text " + Integer.toHexString(tone.softText()),

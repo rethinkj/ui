@@ -24,8 +24,8 @@ el 0,0 500x180
                   text label="copy" "\u{F32A}" 152,42 16x16
             el 172,38 1x23
             el #cell-0-1 role=gridcell label="PRIMARY" 173,38 103x23 pos=2/4
-              el label="PRIMARY" 177,41 66x18
-                text "PRIMARY" 183,42 54x15
+              el label="PRIMARY" 177,41 70x18
+                text "PRIMARY" 185,42 54x15
             el 276,38 1x23
             el #cell-0-2 role=gridcell label="24 %" 277,38 127x23 pos=3/4
               el 308,42 92x16
@@ -46,8 +46,8 @@ el 0,0 500x180
                   text label="copy" "\u{F32A}" 152,66 16x16
             el 172,62 1x23
             el #cell-1-1 role=gridcell label="ACTIVE" 173,62 103x23 pos=2/4
-              el label="ACTIVE" 177,65 56x18
-                text "ACTIVE" 183,66 44x15
+              el label="ACTIVE" 177,65 60x18
+                text "ACTIVE" 185,66 44x15
             el 276,62 1x23
             el #cell-1-2 role=gridcell label="82 %" 277,62 127x23 pos=3/4
               el 308,66 92x16
@@ -68,8 +68,8 @@ el 0,0 500x180
                   text label="copy" "\u{F32A}" 152,90 16x16
             el 172,86 1x23
             el #cell-2-1 role=gridcell label="DEGRADED" 173,86 103x23 pos=2/4
-              el label="DEGRADED" 177,89 78x18
-                text "DEGRADED" 183,90 66x15
+              el label="DEGRADED" 177,89 82x18
+                text "DEGRADED" 185,90 66x15
             el 276,86 1x23
             el #cell-2-2 role=gridcell label="68 %" 277,86 127x23 pos=3/4
               el 308,90 92x16
@@ -90,8 +90,8 @@ el 0,0 500x180
                   text label="copy" "\u{F32A}" 152,114 16x16
             el 172,110 1x23
             el #cell-3-1 role=gridcell label="FAILED" 173,110 103x23 pos=2/4
-              el label="FAILED" 177,113 53x18
-                text "FAILED" 183,114 41x15
+              el label="FAILED" 177,113 57x18
+                text "FAILED" 185,114 41x15
             el 276,110 1x23
             el #cell-3-2 role=gridcell label="96 %" 277,110 127x23 pos=3/4
               el 308,114 92x16
@@ -112,8 +112,8 @@ el 0,0 500x180
                   text label="copy" "\u{F32A}" 152,138 16x16
             el 172,134 1x23
             el #cell-4-1 role=gridcell label="ACTIVE" 173,134 103x23 pos=2/4
-              el label="ACTIVE" 177,137 56x18
-                text "ACTIVE" 183,138 44x15
+              el label="ACTIVE" 177,137 60x18
+                text "ACTIVE" 185,138 44x15
             el 276,134 1x23
             el #cell-4-2 role=gridcell label="14 %" 277,134 127x23 pos=3/4
               el 308,138 92x16

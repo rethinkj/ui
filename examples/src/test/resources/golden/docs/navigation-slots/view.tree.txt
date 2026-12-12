@@ -11,12 +11,12 @@ el 0,0 284x124
                   text "Fix login redirect" 29,23 172x16
                   text "2m" 205,24 18x15
                 el 29,41 194x18
-                  el 29,43 163x15
-                    el 29,43 163x15
+                  el 29,43 159x15
+                    el 29,43 159x15
                       text label="branch" "\u{F0A6}" 29,44 12x12
                       text "feat/auth" 43,43 51x15
-                  el label="PR" 196,41 27x18
-                    text "PR" 202,43 15x15
+                  el label="PR" 192,41 31x18
+                    text "PR" 200,43 15x15
             el 231,27 28x28
               el role=button label="Pin" 231,27 28x28
                 text label="pin" "\u{F600}" 237,33 16x16
@@ -29,12 +29,12 @@ el 0,0 284x124
                   text "Rate limits" 29,71 176x16
                   text "7h" 209,72 14x15
                 el 29,89 194x18
-                  el 29,91 163x15
-                    el 29,91 163x15
+                  el 29,91 159x15
+                    el 29,91 159x15
                       text label="branch" "\u{F0A6}" 29,92 12x12
                       text "main" 43,91 27x15
-                  el label="PR" 196,89 27x18
-                    text "PR" 202,91 15x15
+                  el label="PR" 192,89 31x18
+                    text "PR" 200,91 15x15
             el 231,75 28x28
               el role=button label="Pin" 231,75 28x28
                 text label="pin" "\u{F600}" 237,81 16x16
