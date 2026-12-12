@@ -82,7 +82,7 @@ el 0,0 440x472
           el 123,346 182x0
           el role=switch label="Dark theme" 301,335 118x22 checked=false
             el 305,337 32x18
-              el 307,339 14x14
+              el 309,341 10x10
             text "Dark theme" 345,338 70x16
         el 25,363 390x39
           text "The server refused the connection" 25,386 390x16

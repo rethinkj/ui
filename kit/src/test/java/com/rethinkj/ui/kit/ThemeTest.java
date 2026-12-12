@@ -101,7 +101,17 @@ class ThemeTest {
         t.accent().color(),
         Map.of("panel", s.panel(), "raised", s.raised()),
         3);
-    check(failures, "knob", t.text().onAccent(), Map.of("track off", t.border().strong()), 3);
+    Theme.SwitchColors idle = t.switchColors(false, true);
+    check(failures, "switch outline", idle.edge(), surfaces, 3);
+    check(
+        failures,
+        "switch knob",
+        idle.knob(),
+        Map.of(
+            "track", idle.track(),
+            "hovered", over(idle.track(), s.hover()),
+            "pressed", over(idle.track(), s.pressed())),
+        3);
     // A hue picker: each hue's swatch, and the ring around the chosen swatch, which the surface
     // separates from it, on the surfaces a picker lies on.
     Map<String, Integer> picker = Map.of("panel", s.panel(), "raised", s.raised());
