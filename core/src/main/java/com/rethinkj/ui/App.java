@@ -1,5 +1,6 @@
 package com.rethinkj.ui;
 
+import static com.rethinkj.ui.Animator.pathTo;
 import static com.rethinkj.ui.HitTest.fieldPressIndex;
 import static com.rethinkj.ui.HitTest.nearest;
 import static com.rethinkj.ui.ScopeTraversal.fieldText;
@@ -24,7 +25,6 @@ import com.rethinkj.ui.window.Windows;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -279,7 +279,7 @@ public final class App<S> {
   private final Focus focus = new Focus(animator); // the keyboard focus
   private Object toldFocus; // the focus identity last told to El#onFocusIn handlers
   private FieldState toldState; // and its field's FieldState, which keeps it when the field moves
-  private Object[] toldScope; // the scope, caret, anchor and text last told to its El#onSelect
+  private ScopeReport toldScope;
   // The state changed outside the app's handlers (invalidate): build the view before the next
   // input.
   private boolean changedOutside;
@@ -3128,26 +3128,6 @@ public final class App<S> {
     return path;
   }
 
-  /** Appends the path from {@code el} down to {@code target} if {@code target} is below it. */
-  private static boolean pathTo(El el, El target, List<El> path) {
-    path.add(el);
-    if (el == target) {
-      return true;
-    }
-    for (El child : el.children()) {
-      if (pathTo(child, target, path)) {
-        return true;
-      }
-    }
-    for (El overlay : el.overlays()) {
-      if (pathTo(overlay, target, path)) {
-        return true;
-      }
-    }
-    path.removeLast();
-    return false;
-  }
-
   /**
    * Scrolls the scroll areas around {@code el}, the innermost first, just far enough to show its
    * border box whole inside theirs and clear of the bars over their ends, or its start if it is
@@ -5199,26 +5179,25 @@ public final class App<S> {
     return told;
   }
 
+  /** A change of text reports the selection again even if its offsets stay the same. */
+  private record ScopeReport(Object scopeId, int caret, int anchor, String text) {}
+
   /** Tells a selection scope's {@link El#onSelect} handler where its selection is now. */
   private boolean tellScopeSelection() {
-    Object[] at = scopeSelectionAt();
-    if (at == null || Arrays.equals(at, toldScope)) {
-      toldScope = at;
+    ScopeReport at = scopeSelectionAt();
+    ScopeReport previous = toldScope;
+    toldScope = at;
+    if (at == null || at.equals(previous)) {
       return false;
     }
-    toldScope = at;
-    animator.liveElement(at[0]).onSelect().select((int) at[1], (int) at[2]);
+    animator.liveElement(at.scopeId()).onSelect().select(at.caret(), at.anchor());
     return true;
   }
 
-  /**
-   * The scope, caret, anchor and scope text that {@link #tellScopeSelection} tells, or null for a
-   * selection scope without a handler or no tracked selection. The text is there so that a change
-   * of the text tells the offsets again, also when they stay the same.
-   */
-  private Object[] scopeSelectionAt() {
+  /** The current or last selection, if its scope has a listener. */
+  private ScopeReport scopeSelectionAt() {
     if (scopeSelection == null && keptScope != null && !remap(keptScope, true)) {
-      keptScope = null; // remapped here too: its scope may have been out of the tree at the remap
+      keptScope = null; // its scope may have been out of the tree at the last remap
     }
     ScopeSelection s = scopeSelection != null ? scopeSelection : keptScope;
     El scope = s == null ? null : animator.liveElement(s.scopeId);
@@ -5226,122 +5205,21 @@ public final class App<S> {
       return null;
     }
     ScopeIndex index = scopes.index(scope);
-    ScopePosition anchor = s.end.compareTo(s.anchorFrom) < 0 ? s.anchorTo : s.anchorFrom;
-    int caret = index.offset(s.end);
-    int from = index.offset(anchor);
+    ScopeSelection.Range range = s.offsets(index);
     El list = scopeList(scope);
-    int[] tracked = trackInRow(s, list, index, caret, from);
-    if (tracked != null) {
-      nested(s, list); // its fields are others now
-      caret = tracked[0];
-      from = tracked[1];
-      stale |= s == scopeSelection; // its fields' ranges come from the next build
+    if (s.trackInRow(scopes, list, index, range)) {
+      nested(s, list);
+      range = s.offsets(index);
+      stale |= s == scopeSelection; // the next build places the new field ranges
     }
-    return new Object[] {s.scopeId, caret, from, index.text()};
-  }
-
-  /**
-   * Keeps a scope selection inside one keyed row on its text when the row's fields reshape: while
-   * the start field's identity below its row is unchanged (or unknown) and either the row has as
-   * many fields as it had or the start field's text is as it was, records the selected text and
-   * its occurrence in the row; otherwise moves {@code s} onto that occurrence. Returns {@code
-   * {caret, from}} when moved, else null.
-   */
-  private int[] trackInRow(ScopeSelection s, El list, ScopeIndex index, int caret, int from) {
-    if (!s.anchorFrom.inRows() || s.anchorFrom.row() != s.end.row() || s.anchorRowKey == null) {
-      if (s.text == null) {
-        s.text = "";
-      }
-      return null;
-    }
-    if ("".equals(s.text)) {
-      return null;
-    }
-    int start = Math.min(from, caret);
-    int finish = Math.max(from, caret);
-    String text = index.text();
-    ScopeIndex.RowSpan span = index.rowSpan(s.anchorFrom.row());
-    if (span == null) {
-      return null;
-    }
-    String field = index.fieldText(s.start());
-    Object fieldId = fieldIdInRow(list, s.start());
-    boolean sameField = s.fieldId == null || fieldId == null || fieldId.equals(s.fieldId);
-    if (s.text == null
-        || (sameField && (span.fields() == s.fields || (field != null && field.equals(s.field))))) {
-      if (s.text == null) {
-        if (start >= finish || start < span.start() || finish > span.end()) {
-          s.text = "";
-          return null;
-        }
-        s.text = text.substring(start, finish);
-        s.fieldId = fieldId;
-      } else if (fieldId != null) {
-        s.fieldId = fieldId;
-      }
-      s.fields = span.fields();
-      s.field = field;
-      s.occurrence = 0;
-      for (int i = text.indexOf(s.text, span.start());
-          i >= 0 && i < start;
-          i = text.indexOf(s.text, i + 1)) {
-        s.occurrence++;
-      }
-      return null;
-    }
-    int found = -1;
-    int at = span.start();
-    for (int n = 0; n <= s.occurrence; n++) {
-      at = text.indexOf(s.text, at);
-      if (at < 0 || at + s.text.length() > span.end()) {
-        return null;
-      }
-      found = at;
-      at++;
-    }
-    int foundEnd = found + s.text.length();
-    ScopePosition startPos = index.position(index.fieldAt(found), found);
-    ScopePosition endPos = index.position(index.fieldAt(foundEnd), foundEnd);
-    s.fields = span.fields();
-    s.field = index.fieldText(startPos);
-    s.fieldId = fieldIdInRow(list, startPos);
-    if (s.forward()) {
-      s.anchorFrom = startPos;
-      s.anchorTo = startPos;
-      s.end = endPos;
-      return new int[] {index.offset(endPos), index.offset(startPos)};
-    }
-    s.anchorFrom = endPos;
-    s.anchorTo = endPos;
-    s.end = startPos;
-    return new int[] {index.offset(startPos), index.offset(endPos)};
-  }
-
-  /**
-   * The identity of the field at {@code at} below its row of {@code list}, or null: of the built
-   * row, or else of the row as the row function builds it, as the scope's index read it.
-   */
-  private Object fieldIdInRow(El list, ScopePosition at) {
-    El field = scopes.builtField(list, at.row(), at.field());
-    El rowEl;
-    if (field != null) {
-      rowEl = list.children().get(at.row() - list.firstRow());
-    } else {
-      rowEl = list.rowElement(at.row()); // a row layout deferred, such as after a rebuild
-      field = scopes.fieldInRow(rowEl, at.field());
-      if (field == null) {
-        return null;
-      }
-    }
-    List<El> path = new ArrayList<>();
-    return pathTo(rowEl, field, path) ? Animator.identities(path).getLast() : null;
+    return new ScopeReport(s.scopeId, range.caret(), range.anchor(), index.text());
   }
 
   /** Whether a field of the tree has a selection that {@link #tellSelections} would tell. */
   private boolean untold() {
     if (scopeSelection != null || keptScope != null) {
-      Object[] at = scopeSelectionAt();
-      if (at != null && !Arrays.equals(at, toldScope)) {
+      ScopeReport at = scopeSelectionAt();
+      if (at != null && !at.equals(toldScope)) {
         return true;
       }
     }
@@ -5598,9 +5476,9 @@ public final class App<S> {
   }
 
   /**
-   * The text of all read-only, unmasked fields inside a {@link El#selectionScope selection scope},
-   * in tree order and joined with {@code "\n"}—the same text Control+C copies for a whole-scope
-   * selection. For a scope that contains a {@link El#rows virtual list}, rows that are not built yet
+   * The non-empty text of the shown, read-only, unmasked fields inside a {@link El#selectionScope
+   * selection scope}, in tree order and joined with {@code "\n"}. This is what Control+C copies
+   * for a whole-scope selection. For a {@link El#rows virtual list}, rows that are not built yet
    * are built for this call without being kept, unless the list's {@link RowHeights} has a row
    * version ({@link RowHeights#RowHeights(java.util.function.IntToDoubleFunction,
    * java.util.function.IntFunction, java.util.function.IntFunction)}) that has not changed since the
@@ -6205,7 +6083,7 @@ public final class App<S> {
     boolean anchorMoved = moved(list, s.anchorFrom, s.anchorNest);
     boolean endMoved = moved(list, s.end, s.endNest);
     if (anchorMoved || endMoved) {
-      s.text = null; // the keys placed it: trackInRow records its text anew
+      s.resetTracking(); // the nested keys have placed it
     }
     if (anchorMoved) {
       ScopePosition from = followNest(list, s.anchorFrom, s.anchorNest);

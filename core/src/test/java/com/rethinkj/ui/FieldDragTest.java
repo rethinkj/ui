@@ -811,15 +811,18 @@ class FieldDragTest {
 
   @Test
   void scopeTextSelectAndDecorateSpanFieldsAndVirtualRows() {
+    record Selection(int caret, int anchor) {}
+    List<Selection> reports = new ArrayList<>();
     int[] mark = {0, 0};
-    App<Object> app = new App<>(
-        new Object(),
-        state -> col()
+    App<StringBuilder> app = new App<>(
+        new StringBuilder("tail"),
+        tail -> col()
             .wFull()
             .hFull()
             .child(col()
                 .key("scope")
                 .selectionScope()
+                .onSelect((caret, anchor) -> reports.add(new Selection(caret, anchor)))
                 .grow(1)
                 .minSize(0, 0)
                 .decorate((line, start, text, out) -> {
@@ -831,18 +834,9 @@ class FieldDragTest {
                     out.underline(a, b, 0xFFFFCC00);
                   }
                 })
-                .child(El.text("lead")
-                    .editable(v -> {})
-                    .readOnly()
-                    .key("lead")
-                    .w(180)
-                    .h(24))
-                .child(El.text("hidden")
-                    .editable(v -> {})
-                    .readOnly()
-                    .masked()
-                    .w(180)
-                    .h(24))
+                .child(readOnly("lead", "lead"))
+                .child(readOnly("hidden", "hidden").masked())
+                .child(readOnly("", "empty"))
                 .child(col().key("list").grow(1).minSize(0, 0).rows(30, 30, i -> {
                   El field = El.text("row " + i + " item")
                       .editable(v -> {})
@@ -856,12 +850,7 @@ class FieldDragTest {
                   }
                   return field;
                 }))
-                .child(El.text("tail")
-                    .editable(v -> {})
-                    .readOnly()
-                    .key("tail")
-                    .w(180)
-                    .h(24))));
+                .child(readOnly(tail.toString(), "tail"))));
     app.textRendering(TextRendering.LINUX);
     app.resize(220, 160, 2);
     app.frame();
@@ -886,7 +875,7 @@ class FieldDragTest {
 
     // Select a match in an out-of-view row: scrolls it into view, decorates it, and Ctrl+C copies.
     int row25Start = all.indexOf("row 25 item");
-    assertEquals(null, find(app, "r25"), "row 25 is not built yet");
+    assertNull(find(app, "r25"), "row 25 is not built yet");
     mark[0] = row25Start + 4;
     mark[1] = row25Start + 11; // "25 item"
     app.select(find(app, "scope"), mark[1], mark[0]);
@@ -902,6 +891,13 @@ class FieldDragTest {
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
     assertEquals("25 item", app.clipboard().read());
+    Selection match = new Selection(mark[1], mark[0]);
+    assertEquals(List.of(match), reports);
+
+    app.state().append('!');
+    app.invalidate();
+    app.frame();
+    assertEquals(List.of(match, match), reports, "new scope text at unchanged offsets");
   }
 
   @Test

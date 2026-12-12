@@ -17,15 +17,8 @@ final class ScopeSelection {
   final Object endRowKey;
   final Object anchorFieldId;
   final Object endFieldId;
-  // The selected text, its occurrence in its row, the row's number of fields and the text and
-  // within-row identity of the field it starts in, recorded when first told (new endpoints make a
-  // new selection) so a row whose fields reshape (a paragraph becoming a table) still finds the
-  // same text; "" when skipped.
-  String text;
-  int occurrence;
-  int fields;
-  String field;
-  Object fieldId;
+  private RowMatch match;
+
   Nest anchorNest; // where anchorFrom and anchorTo lie in a list in their row, or null
   Nest endNest;
 
@@ -75,7 +68,85 @@ final class ScopeSelection {
     return start().compareField(row, field) >= 0 && finish().compareField(row, field) <= 0;
   }
 
-  /** The part of a field to highlight, in drag order. Copy reads it in text order. */
+  /** The scope offsets reported to {@link El#onSelect}, in drag order. */
+  Range offsets(ScopeIndex index) {
+    return new Range(index.offset(forward() ? anchorFrom : anchorTo), index.offset(end));
+  }
+
+  void resetTracking() {
+    match = null;
+  }
+
+  /**
+   * Follows a selection in one keyed row when its fields reshape, for example when a paragraph
+   * becomes a table. Returns true if the endpoints moved to the same occurrence of the text.
+   */
+  boolean trackInRow(ScopeTraversal scopes, El list, ScopeIndex index, Range range) {
+    if (match == RowMatch.SKIPPED) {
+      return false;
+    }
+    if (!anchorFrom.inRows() || anchorFrom.row() != end.row() || anchorRowKey == null) {
+      if (match == null) {
+        match = RowMatch.SKIPPED;
+      }
+      return false;
+    }
+    ScopeIndex.RowSpan row = index.rowSpan(anchorFrom.row());
+    if (row == null) {
+      return false;
+    }
+    if (match == null && !row.contains(range.from(), range.to())) {
+      match = RowMatch.SKIPPED;
+      return false;
+    }
+    ScopePosition start = start();
+    String field = index.fieldText(start);
+    Object id = scopes.fieldIdInRow(list, start);
+    if (match != null && !match.stillInField(id, field, row)) {
+      return moveToMatch(scopes, list, index, row);
+    }
+    String selected =
+        match == null ? index.text().substring(range.from(), range.to()) : match.selected();
+    Object knownId = id == null && match != null ? match.fieldId() : id;
+    int before = row.occurrencesBefore(selected, range.from());
+    match = new RowMatch(selected, before, row.fields(), field, knownId);
+    return false;
+  }
+
+  private boolean moveToMatch(
+      ScopeTraversal scopes, El list, ScopeIndex index, ScopeIndex.RowSpan row) {
+    int found = row.occurrence(match.selected(), match.occurrence());
+    if (found < 0) {
+      return false;
+    }
+    int finish = found + match.selected().length();
+    ScopePosition first = index.position(index.fieldAt(found), found);
+    ScopePosition last = index.position(index.fieldAt(finish), finish);
+    match = new RowMatch(
+        match.selected(),
+        match.occurrence(),
+        row.fields(),
+        index.fieldText(first),
+        scopes.fieldIdInRow(list, first));
+    boolean forwards = forward();
+    anchorFrom = forwards ? first : last;
+    anchorTo = anchorFrom;
+    end = forwards ? last : first;
+    return true;
+  }
+
+  /** The same text can occur more than once, even in the same field of a row. */
+  private record RowMatch(
+      String selected, int occurrence, int fields, String field, Object fieldId) {
+    static final RowMatch SKIPPED = new RowMatch("", 0, 0, null, null);
+
+    boolean stillInField(Object id, String text, ScopeIndex.RowSpan row) {
+      boolean sameField = fieldId == null || id == null || id.equals(fieldId);
+      return sameField && (fields == row.fields() || (text != null && text.equals(field)));
+    }
+  }
+
+  /** A selection in drag order. Copy reads it in text order. */
   record Range(int anchor, int caret) {
     int from() {
       return Math.min(anchor, caret);

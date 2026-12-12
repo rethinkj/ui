@@ -148,9 +148,11 @@ Attach a context menu to an editable field with `El.fieldMenu(FieldMenu)`. It op
 
 ## Selection scopes
 
-Mark a container with `El.selectionScope()` to let users drag-select and copy across multiple read-only text fields inside it (including unbuilt rows of a virtual list), joining selected fields with newlines on **Ctrl+C**.
+Use `El.selectionScope()` to let users drag across read-only fields, even across rows of a virtual list. **Shift+click** extends the selection. **Ctrl+C** copies the selected text in tree order with a newline between fields. Empty, hidden and masked fields are skipped. When scopes are nested, the outermost one handles the drag.
 
-To search or highlight across the entire scope as one combined string, read it with `app.scopeText(scope)`, highlight matches with `scope.decorate(Decorator)` (using line indices and offsets into `scopeText`), and jump to or select a range with `app.select(scope, caret, anchor)`.
+Search the combined string from `app.scopeText(scope)`. Use its UTF-16 offsets with `app.select(scope, caret, anchor)` to reveal a match or with `scope.decorate(decorator)` to highlight matches. Reading the whole scope can build offscreen rows. For long lists, give [`RowHeights`](/api/com/rethinkj/ui/RowHeights.html) stable row keys and a version that changes when a row's text or fields change.
+
+Call `onSelect` on the scope to receive the caret and anchor again when either offset or the scope text changes. A click in a search field can clear the highlight while the scope keeps tracking the last match. In a virtual list, this requires row keys.
 
 ## Bracket matching and folding
 

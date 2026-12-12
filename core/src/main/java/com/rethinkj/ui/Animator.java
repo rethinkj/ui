@@ -213,6 +213,26 @@ final class Animator {
     return leaf.el;
   }
 
+  /** Appends the path from {@code el} down to {@code target} if {@code target} is below it. */
+  static boolean pathTo(El el, El target, List<El> path) {
+    path.add(el);
+    if (el == target) {
+      return true;
+    }
+    for (El child : el.children()) {
+      if (pathTo(child, target, path)) {
+        return true;
+      }
+    }
+    for (El overlay : el.overlays()) {
+      if (pathTo(overlay, target, path)) {
+        return true;
+      }
+    }
+    path.removeLast();
+    return false;
+  }
+
   /**
    * The identities of a path of elements of the current tree, from the root down, such as hit
    * testing finds; none of them is leaving.

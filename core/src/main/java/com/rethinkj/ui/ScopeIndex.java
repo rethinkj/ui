@@ -97,8 +97,32 @@ final class ScopeIndex {
     return i < 0 ? null : text.substring(starts[i], end(i));
   }
 
-  /** A row's text range and the number of fields it contains. */
-  record RowSpan(int start, int end, int fields) {}
+  /** One row's range in the scope text. */
+  record RowSpan(String text, int start, int end, int fields) {
+    boolean contains(int from, int to) {
+      return from >= start && from < to && to <= end;
+    }
+
+    /** Overlapping matches count. A match never extends into the next row. */
+    int occurrencesBefore(String selected, int offset) {
+      int count = 0;
+      for (int i = text.indexOf(selected, start, end);
+          i >= 0 && i < offset;
+          i = text.indexOf(selected, i + 1, end)) {
+        count++;
+      }
+      return count;
+    }
+
+    /** The start of the zero-based occurrence, or -1 if it no longer exists. */
+    int occurrence(String selected, int ordinal) {
+      int at = text.indexOf(selected, start, end);
+      for (int n = 0; at >= 0 && n < ordinal; n++) {
+        at = text.indexOf(selected, at + 1, end);
+      }
+      return at;
+    }
+  }
 
   /** The span of {@code row}, or null when it has no fields in the index. */
   RowSpan rowSpan(int row) {
@@ -113,7 +137,7 @@ final class ScopeIndex {
     if (after < 0) {
       after = ~after;
     }
-    return new RowSpan(starts[first], end(after - 1), after - first);
+    return new RowSpan(text, starts[first], end(after - 1), after - first);
   }
 
   /** The field at {@code (row, ordinal)}, or {@code ~insertionPoint} if it is not in the index. */
