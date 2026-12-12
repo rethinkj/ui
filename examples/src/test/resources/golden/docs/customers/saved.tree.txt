@@ -103,5 +103,7 @@ el 0,0 760x460
               text "GB555000111" 581,202 82x16
             el 696,198 1x23
 overlay edge bottom center gap 16 on 0,0 760x460
-  el #toast role=status label="Saved Babbage Instruments" 282,410 197x34
-    text "Saved Babbage Instruments" 295,419 171x16
+  el #toast role=status label="Saved Babbage Instruments" 271,408 219x36
+    el 284,420 12x12
+      el 287,423 6x6
+    text "Saved Babbage Instruments" 304,418 171x16

@@ -49,6 +49,20 @@ class ToastTest implements NeedsText {
   }
 
   @Test
+  void aNarrowToastKeepsUndoInViewAndShowsTheWholeMessageOnFocus() throws IOException {
+    String message = "Moved the selected documents to the archive in the project folder";
+    App<String> app = new App<>(
+        message,
+        text -> col().wFull().hFull().overlay(Toast.toast(text, "Undo", () -> {}, () -> {})));
+    Script.run(
+        "size 240 180\nframe\nadvance 0.3\nframe\nkey Tab\nframe\nadvance 1\nframe\n", app, out);
+    String tree = app.tree().dump();
+    assertEquals("action", app.focused().key());
+    assertTrue(rightOf(tree, "#action") <= rightOf(tree, "#toast"), tree);
+    assertTrue(tree.contains("role=tooltip label=\"" + message + "\""), tree);
+  }
+
+  @Test
   void undoRestoresWithoutMovingTheFocusAndTheTimeCloses() throws IOException {
     Studio studio = new Studio(Theme.DARK);
     App<Studio> app = studio.app();

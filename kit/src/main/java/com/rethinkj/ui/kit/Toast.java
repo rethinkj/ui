@@ -1,11 +1,11 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Button.button;
 import static com.rethinkj.ui.kit.Label.label;
 
 import com.rethinkj.ui.El;
-import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 
@@ -21,7 +21,10 @@ import com.rethinkj.ui.Style;
  *         () -> state.dropped = null));
  * }</pre>
  *
- * <p>It leaves the keyboard focus where it is ({@link El#keepFocus}), also when its action is
+ * <p>An accent dot marks the message. A vertical line separates it from the optional action.
+ * If the message exceeds two lines, hover over it or focus the action to read it in full.
+ *
+ * <p>The toast leaves the keyboard focus where it is ({@link El#keepFocus}), also when its action is
  * pressed, so that typing goes on; Tab reaches the action after everything else, and Escape there
  * closes it. A press elsewhere does not close it. An idle window waits for the time to pass
  * without drawing frames ({@link El#onShownFor}). In a tree dump it is an overlay {@code edge
@@ -52,26 +55,46 @@ public final class Toast {
   public static El toast(
       String message, String action, Runnable onAction, Runnable onClose, float above) {
     Theme theme = Theme.CURRENT.get();
+    Theme.Spacing space = theme.space();
+    float stroke = theme.size().stroke();
+    float right = action == null ? space.l() + space.xs() : space.m() - stroke;
+    El words = message(message);
     El toast = atBottom(theme, frame(theme, row(), message, onClose), above)
         .key("toast")
         .onShownFor(theme.motion().toast(), onClose)
         .pauseShownOnHover()
-        .padding(
-            theme.space().xs(),
-            action == null ? theme.space().l() : theme.space().xs(),
-            theme.space().xs(),
-            theme.space().l())
-        .gap(theme.space().m())
+        .radius(Math.max(0, theme.radius().large() - space.xs()))
+        .padding(space.s(), right, space.s(), space.l())
+        .minSize(0, theme.size().control() + 2 * space.s())
         .align(Style.Align.CENTER)
-        .child(label(message));
-    if (action == null) {
-      // As high as with the action's button, which sets that height by itself.
-      toast.style().minHeight =
-          Len.px(theme.size().control() + 2 * (theme.space().xs() + theme.size().stroke()));
-    } else {
-      toast.child(action(action, onAction, onClose));
+        .child(dot(theme).margin(0, space.m(), 0, 0))
+        .child(words);
+    if (action != null) {
+      toast.child(Divider.vertical()
+          .alignSelf(Style.Align.CENTER)
+          .h(theme.size().icon())
+          .margin(0, stroke, 0, space.l()));
+      toast
+          .child(action(action, onAction, onClose))
+          .whenFocusWithin(e -> Tooltip.showWhole(theme, words, message));
     }
     return toast;
+  }
+
+  private static El dot(Theme theme) {
+    float size = theme.size().dot() + theme.space().xs();
+    return el().size(2 * size, 2 * size)
+        .shrink(0)
+        .radius(size)
+        .fill(theme.toastHalo())
+        .center()
+        .child(el().size(size, size).radius(size / 2).fill(theme.accent().edge()));
+  }
+
+  /** A compact toast shows at most two lines, with the full message in a tooltip. */
+  static El message(String text) {
+    return Tooltip.whenShortened(
+        label(text).wrapText().maxLines(2).ellipsis().grow(1).minSize(0, 0), text);
   }
 
   /** A toast's box: popup surface with fade and slide, status role, label, focus kept and Escape to close. */

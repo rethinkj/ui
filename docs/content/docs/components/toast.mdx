@@ -7,7 +7,7 @@ description: Temporary bottom-edge notifications, single or stacked, with kinds,
 
 Javadoc: [`Toast`](/api/com/rethinkj/ui/kit/Toast.html), [`Toasts`](/api/com/rethinkj/ui/kit/Toasts.html).
 
-<Shot src="kit/toast-{theme}-2x-shown" alt="A toast saying a table was dropped, with an Undo button" />
+<Shot src="kit/toast-{theme}-2x-shown" alt="An accent dot beside Query cleared, with a vertical line before the Undo button" />
 
 Without an action, as in the [real app guide](/docs/guides/real-app):
 
@@ -18,7 +18,9 @@ Without an action, as in the [real app guide](/docs/guides/real-app):
 ```java snippet="toast"
 ```
 
-Attach the toast as an overlay on your root element while your state holds a message, and clear it in `onClose`.
+Attach the toast as an overlay on your root element while your state holds a message, and clear it in `onClose`. An accent dot marks the message. A vertical line appears only when there is an action.
+
+The message wraps onto at most two lines. If it ends in an ellipsis, hover over the message or focus the action to read the full text in a tooltip.
 
 | Parameter | Description |
 | --- | --- |

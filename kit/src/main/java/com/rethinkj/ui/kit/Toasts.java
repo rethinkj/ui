@@ -402,7 +402,7 @@ public final class Toasts {
     // until the next build, such as the next update; a key per text would end that, but would
     // also restart the hover delay of the message's own tooltip on each update.
     boolean cut = entry.shown != null && entry.shown.text().shortened();
-    El message = message(entry).onResize((width, height) -> {});
+    El message = Toast.message(entry.message).onResize((width, height) -> {});
     entry.shown = message;
     // While the focus is in the toast, the whole of a cut message shows at once, in place of the
     // tooltip of Close, which would only name the button and cover the message's.
@@ -551,15 +551,5 @@ public final class Toasts {
   /** The caller's limit if it is already in pixels and below {@code limit}, else the limit. */
   private static Len tighter(Len len, float limit) {
     return len.kind() == Len.Kind.PX && len.value() < limit ? len : Len.px(limit);
-  }
-
-  /**
-   * The message, wrapping onto at most two lines and then ending in an ellipsis with the whole in a
-   * tooltip, so that three toasts fit also in a small window.
-   */
-  private static El message(Entry entry) {
-    return Tooltip.whenShortened(
-        label(entry.message).wrapText().maxLines(2).ellipsis().grow(1).minSize(0, 0),
-        entry.message);
   }
 }
