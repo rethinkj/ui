@@ -1,0 +1,1 @@
+- Double-clicking the last character of a wrapped row now selects the word or space under the pointer. Previously the field could select the preceding word.
