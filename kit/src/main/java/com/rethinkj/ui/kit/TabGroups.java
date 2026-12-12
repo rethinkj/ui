@@ -209,6 +209,10 @@ public final class TabGroups<T> {
       return active;
     }
 
+    El firstTabList() {
+      return firstGroup(root).tablist;
+    }
+
     boolean isSplit() {
       return root instanceof Branch<T>;
     }
@@ -385,20 +389,8 @@ public final class TabGroups<T> {
   }
 
   // The drag that has left its bar, while it lasts.
-  private Frame<T> following; // the frame whose window follows the pointer
-  private boolean placed; // its first tab's place in its window is known from its own tree
-  private float firstX; // where its first tab lies in its window
-  private float firstY;
-  private float tabHeight = Float.NaN; // the height of that tab, once known
-  private Group<T> origin; // where a torn tab came from, to go back on a cancel; null if none
-  private Frame<T> originFrame;
-  private Group<T> originActiveGroup; // the active group in originFrame before the drag began
-  private T originActiveTab; // the active tab in origin before the tear-off
-  private boolean originHadFocus; // whether origin held the focus when the tab left
-  private int originIndex;
-  private Object originToken; // its frame's focus request when the tab left, to see a newer one
-  private int startX; // where a window moved by its only tab lay
-  private int startY;
+  private TabWindow following;
+  private Origin<T> origin; // null when moving a window by its only tab
   private Group<T> zoneGroup; // group whose panel shows a drop-zone preview, or null
   private Zone zone;
   private Object externalDrag; // payload of an external drag currently over a panel, or null
@@ -559,6 +551,7 @@ public final class TabGroups<T> {
   }
 
   /** The frame of the app's first window. */
+  @SuppressWarnings("java:S3051") // Public accessor for the main window of a tab group.
   public Frame<T> main() {
     return main;
   }
@@ -1045,17 +1038,24 @@ public final class TabGroups<T> {
     return along >= 2 * min + theme.space().m() && across >= min;
   }
 
+  private boolean followsPointer(Frame<T> frame) {
+    return following != null && following.frame == frame;
+  }
+
   private boolean showZones(Group<T> group) {
     if (!splits || !dragging.isActive() || !(dragging.bar instanceof Group<?> source)) {
       return false;
     }
-    if (group.frame == following) {
+    if (followsPointer(group.frame)) {
       return false;
     }
     if (source == group) {
       return group.tabs.size() > 1;
     }
-    return !(group == origin && group.tabs.isEmpty() && group.frame.isSplit());
+    return !(origin != null
+        && group == origin.group
+        && group.tabs.isEmpty()
+        && group.frame.isSplit());
   }
 
   private void clearZone() {
@@ -1155,7 +1155,7 @@ public final class TabGroups<T> {
   }
 
   private void overZone(Group<T> group, El layer, Theme theme, Drop d) {
-    if (d.payload() != dragging || !dragging.isActive() || group.frame == following) {
+    if (d.payload() != dragging || !dragging.isActive() || followsPointer(group.frame)) {
       return;
     }
     if (d.phase() == Drop.Phase.LEAVE) {
@@ -1579,19 +1579,15 @@ public final class TabGroups<T> {
    * takes drops again, and an origin group that emptied during the drag is pruned now.
    */
   private void stopFollowing() {
-    if (following != null && frames.contains(following)) {
-      following.window.dropTarget(true);
+    if (following != null && frames.contains(following.frame)) {
+      following.frame.window().dropTarget(true);
     }
-    Group<T> emptied = origin;
+    Origin<T> start = origin;
     following = null;
     origin = null;
-    originFrame = null;
-    originActiveGroup = null;
-    originActiveTab = null;
-    originHadFocus = false;
     clearZone();
-    if (emptied != null) { // a dock into its own window asked for the focus: it keeps it
-      prune(emptied, emptied.frame.focusToken == originToken);
+    if (start != null) { // a dock into its own window asked for the focus: it keeps it
+      prune(start.group, start.group.frame.focusToken == start.focusToken);
     }
   }
 
@@ -1667,13 +1663,15 @@ public final class TabGroups<T> {
     } catch (RuntimeException | Error e) {
       Group<T> target =
           hasGroup(from) ? from : frames.contains(fromFrame) ? fromFrame.active : main.active;
-      int restoreAt = target == from ? Math.min(index, target.tabs.size()) : target.tabs.size();
-      target.tabs.add(restoreAt, tab);
+      int restoreAt;
       if (target == from) {
-        int prev = prevActiveTab == null ? -1 : indexOf(target, prevActiveTab);
-        target.active = prev >= 0 ? prev : restoreAt;
-      } else if (target.active < 0) {
-        target.active = restoreAt;
+        restoreAt = restore(from, index, tab, prevActiveTab);
+      } else {
+        restoreAt = target.tabs.size();
+        target.tabs.add(tab);
+        if (target.active < 0) {
+          target.active = restoreAt;
+        }
       }
       if (draggedTab) {
         dragging.moved(target, restoreAt);
@@ -1709,156 +1707,100 @@ public final class TabGroups<T> {
     return group;
   }
 
+  /** The source may have lost other tabs while this tab was away. */
+  private static <T> int restore(Group<T> group, int index, T tab, T active) {
+    int at = Math.min(index, group.tabs.size());
+    group.tabs.add(at, tab);
+    int previous = active == null ? -1 : indexOf(group, active);
+    group.active = previous >= 0 ? previous : at;
+    return at;
+  }
+
+  /** The selection and focus to restore if a tear-off is canceled. */
+  private record Origin<T>(
+      Group<T> group,
+      int index,
+      Group<T> activeGroup,
+      T activeTab,
+      boolean focused,
+      Object focusToken) {
+    static <T> Origin<T> capture(Group<T> group, int index) {
+      // Pointer-down already activated this group. Remember the group active before that press.
+      Group<T> active =
+          group.frame.isSplit() && group.previous != null ? group.previous : group.frame.active;
+      return new Origin<>(
+          group, index, active, group.activeTab(), group.focused, group.frame.focusToken);
+    }
+  }
+
+  private void cancelTearOff(Group<T> from, int index) {
+    Origin<T> start = origin;
+    if (start == null) {
+      following.restore();
+      return;
+    }
+    if (!hasGroup(from) || index < 0 || index >= from.tabs.size()) {
+      return;
+    }
+    Group<T> group = start.group;
+    Frame<T> source = group.frame;
+    if (!hasGroup(group)) {
+      if (frames.contains(source)) {
+        dock(from, index, source.active, source.active.tabs.size());
+      }
+      return;
+    }
+    T tab = remove(from, index);
+    restore(group, start.index, tab, start.activeTab);
+    source.active =
+        start.activeGroup != null && source.contains(start.activeGroup) ? start.activeGroup : group;
+    if (start.focused && start.activeTab == tab) {
+      requestFocus(source.active);
+    } else if (source.focusGroup == group) {
+      source.focusGroup = null;
+      source.focusToken = null;
+    }
+  }
+
+  private void beginTearOff(Group<T> group, Tabs.TearOff step) {
+    clearZone();
+    TabWindow.Placement initial = TabWindow.Placement.estimate(step, group.tablist);
+    if (alone(group)) {
+      following = new TabWindow(group.frame, initial, true);
+    } else {
+      Origin<T> start = Origin.capture(group, step.index());
+      Group<T> made = openWindow(group, step.index(), initial.underPointer(step), false);
+      origin = start;
+      following = new TabWindow(made.frame, initial, false);
+      dragging.moved(made, 0);
+    }
+    following.frame.window().dropTarget(false); // so that the windows under it take the drop
+  }
+
   /** A step of a drag of a tab that has left its bar. */
-  private void torn(Tabs.TearOff o) {
-    Drag d = o.drag();
-    Group<T> group = cast(o.bar());
-    boolean moving = d.phase() == Drag.Phase.START || d.phase() == Drag.Phase.MOVE;
+  private void torn(Tabs.TearOff step) {
+    Drag drag = step.drag();
+    Group<T> group = cast(step.bar());
+    boolean moving = drag.phase() == Drag.Phase.START || drag.phase() == Drag.Phase.MOVE;
     if (moving && following == null) {
-      clearZone();
-      firstX = Float.isNaN(o.firstX()) ? 0 : o.firstX();
-      firstY = Float.isNaN(o.firstY()) ? 0 : o.firstY();
-      placed = false;
-      if (alone(group)) { // its window moves along
-        following = group.frame;
-        origin = null;
-        originFrame = null;
-        originActiveGroup = null;
-        originActiveTab = null;
-        originHadFocus = false;
-        startX = following.window.x();
-        startY = following.window.y();
-        // Its own tree says where its tab lies, also where the first step is already over
-        // another window, whose place the step's own numbers are of.
-        float[] at = firstTab(following);
-        if (at.length > 0) {
-          firstX = at[0];
-          firstY = at[1];
-        }
-        tabHeight = at.length == 0 ? Float.NaN : at[2];
-        placed = true;
-      } else { // a window of its own, under the pointer
-        origin = group;
-        originFrame = group.frame;
-        // Pointer-down on a tab already activated this group; group.previous holds the group that
-        // was active before that press.
-        originActiveGroup =
-            group.frame.isSplit() && group.previous != null ? group.previous : group.frame.active;
-        originActiveTab = group.activeTab();
-        originHadFocus = group.focused;
-        originToken = group.frame.focusToken;
-        originIndex = o.index();
-        float scale = o.window() == null ? 1 : o.window().screenScale();
-        Group<T> made = openWindow(
-            group,
-            o.index(),
-            Window.options()
-                .position(
-                    Math.round(d.screenX() - (firstX + o.grabX()) * scale),
-                    Math.round(d.screenY() - (firstY + o.grabY()) * scale))
-                .underPointer(),
-            false);
-        following = made.frame;
-        dragging.moved(made, 0);
-      }
-      following.window.dropTarget(false); // so that the windows under it take the drop
+      beginTearOff(group, step);
     }
-    Frame<T> f = following;
-    if (f == null) {
+    if (following == null) {
       return;
     }
-    boolean open = frames.contains(f);
+    Frame<?> frame = following.frame;
+    boolean open = frames.contains(frame);
     if (moving && open) {
-      if (!placed) { // the new window's own tree says where its tab lies, once it has one
-        float[] at = firstTab(f);
-        if (at.length > 0) {
-          firstX = at[0];
-          firstY = at[1];
-          tabHeight = at[2];
-          placed = true;
-        }
-      }
-      float scale = f.window.screenScale();
-      float top = d.screenY() - (firstY + o.grabY()) * scale;
-      if (dragging.slot >= 0) {
-        // Over a bar, where its tab would cover the marker: the window moves down below the
-        // bar's tabs, out of the way of the marker, and back under the pointer once it leaves.
-        float h = Float.isNaN(tabHeight) ? 2 * o.grabY() : tabHeight;
-        top = d.screenY() + (h - o.grabY()) * scale;
-      }
-      f.window.moveTo(Math.round(d.screenX() - (firstX + o.grabX()) * scale), Math.round(top));
+      following.move(step, dragging.slot >= 0);
       return;
     }
-    if (d.phase() == Drag.Phase.CANCEL && open) { // as it was
-      Group<T> from = cast(o.bar());
-      if (origin != null
-          && hasGroup(origin)
-          && hasGroup(from)
-          && o.index() >= 0
-          && o.index() < from.tabs.size()) {
-        T tab = remove(from, o.index());
-        int restoreAt = Math.min(originIndex, origin.tabs.size());
-        origin.tabs.add(restoreAt, tab);
-        int prevActive = originActiveTab == null ? -1 : indexOf(origin, originActiveTab);
-        origin.active = prevActive >= 0 ? prevActive : restoreAt;
-        if (originActiveGroup != null && originFrame.contains(originActiveGroup)) {
-          originFrame.active = originActiveGroup;
-        } else {
-          originFrame.active = origin;
-        }
-        if (originHadFocus && originActiveTab == tab) {
-          requestFocus(originFrame.active);
-        } else if (originFrame.focusGroup == origin) {
-          originFrame.focusGroup = null;
-          originFrame.focusToken = null;
-        }
-      } else if (originFrame != null
-          && frames.contains(originFrame)
-          && hasGroup(from)
-          && o.index() >= 0
-          && o.index() < from.tabs.size()) {
-        dock(from, o.index(), originFrame.active, originFrame.active.tabs.size());
-      } else if (origin == null) {
-        f.window.moveTo(startX, startY);
-      }
+    if (drag.phase() == Drag.Phase.CANCEL && open) {
+      cancelTearOff(group, step.index());
     }
-    boolean stays = frames.contains(f); // it stays where it was let go
+    boolean stays = frames.contains(frame);
     stopFollowing();
-    if (!stays && d.phase() != Drag.Phase.CANCEL && d.window() != null) {
-      d.window().raise(); // it went into the window under the pointer
+    if (!stays && drag.phase() != Drag.Phase.CANCEL && drag.window() != null) {
+      drag.window().raise(); // it went into the window under the pointer
     }
-  }
-
-  private static final float[] NO_TAB = {};
-
-  /**
-   * Where the first tab of {@code frame}'s first group lies in its window, and its height; empty
-   * without one.
-   */
-  private static <T> float[] firstTab(Frame<T> frame) {
-    El root = frame.window == null ? null : frame.window.app().tree();
-    if (root == null) {
-      return NO_TAB;
-    }
-    El target = Frame.firstGroup(frame.root).tablist;
-    return find(root, target, 0, 0);
-  }
-
-  private static float[] find(El el, El target, float x, float y) {
-    if (target != null ? el == target : "tablist".equals(el.role())) {
-      for (El child : el.children()) {
-        if ("tab".equals(child.role())) {
-          return new float[] {x + child.x(), y + child.y(), child.height()};
-        }
-      }
-      return NO_TAB;
-    }
-    for (El child : el.children()) {
-      float[] at = find(child, target, x + child.x(), y + child.y());
-      if (at.length > 0) {
-        return at;
-      }
-    }
-    return NO_TAB;
   }
 }
