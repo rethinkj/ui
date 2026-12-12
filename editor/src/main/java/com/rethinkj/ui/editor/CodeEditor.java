@@ -1,5 +1,9 @@
 package com.rethinkj.ui.editor;
 
+import static com.rethinkj.ui.editor.LineIndex.lineCount;
+import static com.rethinkj.ui.editor.LineIndex.lineEnd;
+import static com.rethinkj.ui.editor.LineIndex.lineStart;
+
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.CodeWords;
 import com.rethinkj.ui.Colors;
@@ -443,7 +447,6 @@ public final class CodeEditor {
     private int caret;
     private int anchor;
     private boolean caretPlaced; // whether the caret was explicitly placed, not the initial 0
-    private String text = ""; // the string of the editor's last build
     private List<Marker> markers = List.of();
     private LineAction lineAction;
     // A gutter line-action drag: the line it began on and the lines it covers, null while none.
@@ -482,7 +485,7 @@ public final class CodeEditor {
     private List<Folded> folds = new ArrayList<>();
     private String builtValue;
     private String builtText;
-    private int[] lineStarts;
+    private LineIndex lines;
     private long builtRevision = -1;
     // The strings built while the field's edit log reaches back, newest first, for marks computed a
     // few builds ago; by a 64-bit hash and length, as their text would take too much memory.
@@ -720,7 +723,7 @@ public final class CodeEditor {
      * it.
      */
     public int line() {
-      return position()[0];
+      return builtText == null ? 1 : lines().at(caret) + 1;
     }
 
     /**
@@ -729,25 +732,7 @@ public final class CodeEditor {
      * one however wide it shows, and an emoji outside the Basic Multilingual Plane as two.
      */
     public int column() {
-      return position()[1];
-    }
-
-    // The caret's line and column in the editor's string, whose line breaks are as it shows them.
-    private int[] position() {
-      int line = 1;
-      int start = 0;
-      int at = 0;
-      for (int i = 0; i < text.length() && at < caret; i++, at++) {
-        char c = text.charAt(i);
-        if (c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n') {
-          i++;
-        }
-        if (c == '\n' || c == '\r' || c == '\u2028' || c == '\u2029') {
-          line++;
-          start = at + 1;
-        }
-      }
-      return new int[] {line, at - start + 1};
+      return builtText == null ? 1 : lines().column(caret) + 1;
     }
 
     /** The other end of the selection; the caret's position when nothing is selected. */
@@ -1322,10 +1307,9 @@ public final class CodeEditor {
       if (location.document() != null) {
         return location.document();
       }
-      int[] starts = lineStarts();
-      int line = lineOf(starts, Math.min(location.from(), builtText.length()));
-      int end = line + 1 < starts.length ? starts[line + 1] - 1 : builtText.length();
-      String snippet = builtText.substring(starts[line], end).strip();
+      LineIndex index = lines();
+      int line = index.at(location.from());
+      String snippet = builtText.substring(index.start(line), index.end(line)).strip();
       return snippet.isEmpty() ? String.valueOf(line + 1) : (line + 1) + ": " + snippet;
     }
 
@@ -1441,7 +1425,7 @@ public final class CodeEditor {
         folds = reconcileFolds(folds, found, text);
       }
       if (revision != builtRevision || !text.equals(builtText)) {
-        lineStarts = null;
+        lines = null;
         recent.addFirst(new Built(hash(text), text.length(), revision));
         if (recent.size() > RECENT) {
           recent.removeLast();
@@ -1453,15 +1437,11 @@ public final class CodeEditor {
       ranges = found.folds();
     }
 
-    /** Shared by block anchors and usage labels, only when either needs line numbers. */
-    private int[] lineStarts() {
-      if (lineStarts == null) {
-        lineStarts = new int[lineCount(builtText)];
-        for (int i = 1; i < lineStarts.length; i++) {
-          lineStarts[i] = builtText.indexOf('\n', lineStarts[i - 1]) + 1;
-        }
+    private LineIndex lines() {
+      if (lines == null) {
+        lines = new LineIndex(builtText);
       }
-      return lineStarts;
+      return lines;
     }
 
     /**
@@ -1508,7 +1488,7 @@ public final class CodeEditor {
       // The build that answers an edit still has the caret from before it, so the next one checks.
       DocRange atCaret = moved != null || docRanges.isEmpty()
           ? null
-          : caretPlaced ? docContainingLine(lineOf(text, caret)) : docContaining(caret);
+          : caretPlaced ? docContainingLine(lines().at(caret)) : docContaining(caret);
       if (atCaret != null && isDocRendered(atCaret)) {
         revealDoc(atCaret);
       }
@@ -1932,7 +1912,6 @@ public final class CodeEditor {
         .fill(theme.surface().band())
         .border(0, theme.size().stroke(), 0, 0, theme.border().divider())
         .margin(0, theme.space().m(), 0, 0);
-    state.text = value;
     El editor = TextField.codeArea(value, placeholder, state.readOnly ? text -> {} : onChange)
         .whenHovered(null)
         .fieldState(state.field)
@@ -2241,20 +2220,21 @@ public final class CodeEditor {
     Map<Integer, Integer> markOrdinals = blockPair == null ? null : new HashMap<>();
     if (!markBlocks.isEmpty()) {
       int len = state.builtText.length();
-      int[] starts = state.lineStarts();
+      LineIndex lines = state.lines();
+      int count = lines.count();
       List<El.Fold> folds = state.folds();
       for (Block markBlock : markBlocks) {
         if (markBlock.at() > len) {
           continue;
         }
-        int line = lineOf(starts, markBlock.at());
+        int line = lines.at(markBlock.at());
         if (isFoldHidden(folds, line)) {
           continue;
         }
         DocRange doc = renderedDocAt(activeDocs, line);
         int insertLine = doc != null ? doc.lastLine() + 1 : line + 1;
         // Place the block below the fold pill. A restored fold may extend past the end.
-        while (insertLine < starts.length && isFoldHidden(folds, insertLine)) {
+        while (insertLine < count && isFoldHidden(folds, insertLine)) {
           insertLine++;
         }
         El.Block block = El.Block.insert(insertLine).pinned(true);
@@ -3176,7 +3156,7 @@ public final class CodeEditor {
     int s = Math.clamp(Math.min(caret, anchor), 0, len);
     int e = Math.clamp(Math.max(caret, anchor), 0, len);
     int last = e > s && e == LineEdits.lineStart(text, e) ? e - 1 : e;
-    return new Lines(lineOf(text, s), lineOf(text, last));
+    return new Lines(LineIndex.lineOf(text, s), LineIndex.lineOf(text, last));
   }
 
   /**
@@ -3586,7 +3566,7 @@ public final class CodeEditor {
   }
 
   private static void foldAtCaret(App<?> app, State state, El editor, String text, int caret) {
-    int line = lineOf(text, caret);
+    int line = LineIndex.lineOf(text, caret);
     El.BracketFold best = null;
     for (El.BracketFold range : state.ranges) {
       if (range.lines().first() > line) {
@@ -3604,7 +3584,7 @@ public final class CodeEditor {
   }
 
   private static void unfoldAtCaret(State state, String text, int caret) {
-    int line = lineOf(text, caret);
+    int line = LineIndex.lineOf(text, caret);
     El.Fold best = null;
     for (Folded f : state.folds) {
       if (f.lines().first() > line) {
@@ -3624,8 +3604,8 @@ public final class CodeEditor {
     state.fold(pair);
     El.Fold range = pair.lines();
     String text = editor.text().string();
-    int caretLine = lineOf(text, Math.min(state.caret, text.length()));
-    int anchorLine = lineOf(text, Math.min(state.anchor, text.length()));
+    int caretLine = LineIndex.lineOf(text, Math.min(state.caret, text.length()));
+    int anchorLine = LineIndex.lineOf(text, Math.min(state.anchor, text.length()));
     boolean hidden = (caretLine > range.first() && caretLine <= range.last())
         || (anchorLine > range.first() && anchorLine <= range.last());
     if (alwaysMoveCaret || hidden) {
@@ -3700,7 +3680,7 @@ public final class CodeEditor {
       if (f.open() == NO_BRACKETS) { // its lines move with the start of its first line
         int start = edits.mapLineStart(lineStart(before, f.lines().first()));
         if (start >= 0) {
-          int shift = lineOf(after, start) - f.lines().first();
+          int shift = LineIndex.lineOf(after, start) - f.lines().first();
           out.add(new Folded(
               new El.Fold(f.lines().first() + shift, f.lines().last() + shift),
               NO_BRACKETS,
@@ -3768,8 +3748,8 @@ public final class CodeEditor {
       if (pair != null && pair.close() == f.close()) {
         out.add(new Folded(pair.lines(), pair.open(), pair.close()));
       } else if (!found.complete()) {
-        int first = lineOf(value, f.open());
-        int closing = lineOf(value, f.close());
+        int first = LineIndex.lineOf(value, f.open());
+        int closing = LineIndex.lineOf(value, f.close());
         if (closing >= scanned && closing > first + 1) {
           out.add(new Folded(new El.Fold(first, closing - 1), f.open(), f.close()));
         }
@@ -3883,7 +3863,7 @@ public final class CodeEditor {
     if (state.language == null) {
       return;
     }
-    int line = lineOf(text, caret);
+    int line = LineIndex.lineOf(text, caret);
     state.ensureDocRanges(text, line + 1);
     DocRange target = state.docContainingLine(line);
     if (target == null) {
@@ -3914,8 +3894,8 @@ public final class CodeEditor {
     boolean nowRendered = state.flipDoc(doc);
     String text = editor.text().string();
     if (nowRendered) {
-      int caretLine = lineOf(text, Math.min(state.caret, text.length()));
-      int anchorLine = lineOf(text, Math.min(state.anchor, text.length()));
+      int caretLine = LineIndex.lineOf(text, Math.min(state.caret, text.length()));
+      int anchorLine = LineIndex.lineOf(text, Math.min(state.anchor, text.length()));
       boolean inside = (caretLine >= doc.firstLine() && caretLine <= doc.lastLine())
           || (anchorLine >= doc.firstLine() && anchorLine <= doc.lastLine());
       if (inside) {
@@ -4199,60 +4179,10 @@ public final class CodeEditor {
     return sortedDocToggles(out);
   }
 
-  static int lineCount(String text) {
-    int lines = 1;
-    for (int i = 0; i < text.length(); i++) {
-      if (text.charAt(i) == '\n') {
-        lines++;
-      }
-    }
-    return lines;
-  }
-
-  static int lineStart(String text, int targetLine) {
-    if (targetLine <= 0) {
-      return 0;
-    }
-    int line = 0;
-    for (int i = 0; i < text.length(); i++) {
-      if (text.charAt(i) == '\n') {
-        line++;
-        if (line == targetLine) {
-          return i + 1;
-        }
-      }
-    }
-    return text.length();
-  }
-
   /** 0-based line of an offset in the displayed text, including its end. */
   static int lineOf(int[] starts, int offset) {
     int line = Arrays.binarySearch(starts, offset);
     return line >= 0 ? line : -line - 2;
-  }
-
-  static int lineOf(String text, int index) {
-    int line = 0;
-    int limit = Math.min(index, text.length());
-    for (int i = 0; i < limit; i++) {
-      if (text.charAt(i) == '\n') {
-        line++;
-      }
-    }
-    return line;
-  }
-
-  static int lineEnd(String text, int targetLine) {
-    int line = 0;
-    for (int i = 0; i < text.length(); i++) {
-      if (text.charAt(i) == '\n') {
-        if (line == targetLine) {
-          return i;
-        }
-        line++;
-      }
-    }
-    return text.length();
   }
 
   /** Attaches the open quick-documentation popover overlay and manages its leave grace timer. */
