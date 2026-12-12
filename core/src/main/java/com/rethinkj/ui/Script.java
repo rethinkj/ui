@@ -209,391 +209,8 @@ public final class Script {
       if (words.isEmpty()) {
         continue;
       }
-      String step = words.getFirst();
-      List<String> args = words.subList(1, words.size());
-      Win win = desk.current();
-      App<?> app = win.app;
-      switch (step) {
-        case "size" -> {
-          List<String> size = new ArrayList<>(args);
-          int[] at = null;
-          int where = size.indexOf("at");
-          if (where >= 2) {
-            Matcher position =
-                where + 1 < size.size() ? POSITION.matcher(size.get(where + 1)) : null;
-            if (position == null || !position.matches()) {
-              throw line.usage(step);
-            }
-            at = new int[] {
-              Math.round(Float.parseFloat(position.group(1))),
-              Math.round(Float.parseFloat(position.group(2)))
-            };
-            size.subList(where, where + 2).clear();
-          }
-          boolean scaled = size.size() == 4 && size.get(2).equals("scale");
-          if (size.size() != 2 && !scaled) {
-            throw line.usage(step);
-          }
-          win.resize(
-              (float) line.number(size.get(0), true, step),
-              (float) line.number(size.get(1), true, step),
-              scaled ? (float) line.number(size.get(3), true, step) : 1);
-          if (at != null) {
-            win.moveTo(at[0], at[1]);
-          }
-        }
-        case "window" -> {
-          if (args.size() != 1) {
-            throw line.usage(step);
-          }
-          desk.select(line, unquote(args.getFirst()));
-        }
-        case "close" -> {
-          if (!args.isEmpty()) {
-            throw line.usage(step);
-          }
-          win.request();
-        }
-        case "press", "down", "up" -> {
-          // press and down: the target, then clicks <n>, the modifiers held and right, in any
-          // order; up: the target and right
-          List<String> target = new ArrayList<>(args);
-          int clicks = 1;
-          int modifiers = 0;
-          boolean right = false;
-          while (!target.isEmpty()) {
-            int modifier = step.equals("up") ? 0 : modifier(target.getLast());
-            if (target.getLast().equals("right") && !right) {
-              right = true;
-              target.removeLast();
-            } else if (modifier != 0) {
-              modifiers |= modifier;
-              target.removeLast();
-            } else if (!step.equals("up")
-                && target.size() > 1
-                && target.get(target.size() - 2).equals("clicks")) {
-              if (!CLICKS.matcher(target.getLast()).matches()) {
-                throw line.usage(step);
-              }
-              clicks = Integer.parseInt(target.getLast());
-              target.subList(target.size() - 2, target.size()).clear();
-            } else {
-              break;
-            }
-          }
-          if (target.isEmpty() || right && (clicks != 1 || modifiers != 0)) {
-            throw line.usage(step);
-          }
-          Aim aim = desk.aim(line, target, "there is nothing to press");
-          // The window a press began in has the pointer until its release, as SDL captures it.
-          Win to = step.equals("press") || desk.held == null ? aim.win : desk.held;
-          float[] at = aim.in(to);
-          desk.pointerTo(to);
-          if (!step.equals("up")) {
-            desk.held = step.equals("down") ? to : null;
-            if (right) {
-              to.app.secondaryDown(at[0], at[1]);
-            } else {
-              to.app.pointerDown(at[0], at[1], clicks, modifiers);
-            }
-          }
-          if (!step.equals("down")) {
-            desk.held = null;
-            if (right) {
-              to.app.secondaryUp(at[0], at[1]);
-            } else {
-              to.app.pointerUp(at[0], at[1]);
-            }
-          }
-        }
-        case "move" -> {
-          List<String> target = new ArrayList<>(args);
-          int modifiers = 0;
-          while (!target.isEmpty() && modifier(target.getLast()) != 0) {
-            modifiers |= modifier(target.removeLast());
-          }
-          if (target.isEmpty()) {
-            throw line.usage(step);
-          }
-          Aim aim = desk.aim(line, target, "there is nothing to move over");
-          Win to = desk.held == null ? aim.win : desk.held;
-          float[] at = aim.in(to);
-          desk.pointerTo(to);
-          desk.pointerX = aim.sx();
-          desk.pointerY = aim.sy();
-          to.app.pointerMove(at[0], at[1], modifiers);
-        }
-        case "leave" -> {
-          if (!args.isEmpty()) {
-            throw line.usage(step);
-          }
-          (desk.pointer == null ? win : desk.pointer).app.pointerLeave();
-          desk.pointer = null;
-        }
-        case "wheel" -> {
-          List<String> rest = new ArrayList<>(args); // the target, the deltas, the modifiers
-          int modifiers = 0;
-          while (!rest.isEmpty() && modifier(rest.getLast()) != 0) {
-            modifiers |= modifier(rest.removeLast());
-          }
-          if (rest.size() < 3
-              || !SIGNED.matcher(rest.get(rest.size() - 2)).matches()
-              || !SIGNED.matcher(rest.getLast()).matches()) {
-            throw line.usage(step);
-          }
-          Aim aim = desk.aim(line, rest.subList(0, rest.size() - 2), "there is nothing to scroll");
-          float[] at = aim.in(aim.win);
-          aim.win.app.wheel(
-              at[0],
-              at[1],
-              Float.parseFloat(rest.get(rest.size() - 2)),
-              Float.parseFloat(rest.getLast()),
-              modifiers);
-        }
-        case "scroll" -> {
-          if (args.size() < 3
-              || !args.get(args.size() - 2).equals("row")
-              || !INDEX.matcher(args.getLast()).matches()) {
-            throw line.usage(step);
-          }
-          needsFrame(line, app, "there is nothing to scroll");
-          List<String> target = args.subList(0, args.size() - 2);
-          float[] at = line.point(target, app.tree());
-          El list = app.listAt(at[0], at[1]);
-          if (list == null) {
-            throw line.fail(
-                "There is no list of rows at " + String.join(" ", target) + ". `scroll` scrolls"
-                    + " an element made with El.rows(...), or the one around the target; a"
-                    + " .tree.txt shows one with `rows` in its line. Scroll other areas with"
-                    + " `wheel`.");
-          }
-          long row = Long.parseLong(args.getLast());
-          if (row >= list.rowCount()) {
-            throw line.fail("The list has " + list.rowCount() + " rows, "
-                + (list.rowCount() == 0
-                    ? "so none to scroll to."
-                    : "from 0 to " + (list.rowCount() - 1) + ". Write a row in that range."));
-          }
-          app.scrollToRow(list, (int) row);
-        }
-        case "key" -> {
-          if (args.isEmpty()) {
-            throw line.usage(step);
-          }
-          String name = args.getFirst();
-          if (!Key.isName(name)) {
-            throw line.fail(unknownKey(name));
-          }
-          int modifiers = 0;
-          String half = null; // down or up: one half of the key's press, to hold it between frames
-          for (String word : args.subList(1, args.size())) {
-            if ((word.equals("down") || word.equals("up")) && half == null) {
-              half = word;
-              continue;
-            }
-            int modifier = modifier(word);
-            if (modifier == 0) {
-              throw line.usage(step);
-            }
-            modifiers |= modifier;
-          }
-          needsFrame(line, app, "nothing can take the key");
-          Key key = new Key(name, modifiers, false);
-          if (!"up".equals(half)) {
-            if (name.equals("CapsLock")) {
-              app.toggleCapsLock();
-            }
-            app.keyDown(key);
-          }
-          if (!"down".equals(half)) {
-            app.keyUp(key);
-          }
-        }
-        case "type", "compose", "clipboard" -> {
-          String word = args.size() == 1 ? args.getFirst() : "";
-          // Only type needs text: compose "" ends a composition, clipboard "" empties it.
-          if (word.length() < (step.equals("type") ? 3 : 2)
-              || !word.startsWith("\"")
-              || !word.endsWith("\"")) {
-            throw line.usage(step);
-          }
-          String text = unescape(word.substring(1, word.length() - 1));
-          switch (step) {
-            case "type" -> {
-              needsFrame(line, app, "nothing can take the text");
-              // One input per character, as a keyboard sends them, each an edit of its own.
-              for (String character : text.split("\\b{g}")) {
-                app.textInput(character);
-              }
-            }
-            case "compose" -> {
-              needsFrame(line, app, "nothing can take the composition");
-              app.textComposition(text, -1);
-            }
-            default -> app.clipboard().write(text);
-          }
-        }
-        case "focus" -> {
-          if (args.isEmpty()) {
-            throw line.usage(step);
-          }
-          needsFrame(line, app, "there is nothing to focus");
-          float[] at = line.point(args, app.tree());
-          if (app.focusAt(at[0], at[1]) == null) {
-            List<Found> all = new ArrayList<>();
-            walk(app.tree(), false, all, new ArrayList<>());
-            StringBuilder rows = new StringBuilder();
-            for (Found found : all) {
-              if (found.el.isFocusable()) {
-                TreeDumper.describe(rows.append("    "), found.el, found.left, found.top);
-              }
-            }
-            throw line.fail(
-                "Neither the element at " + String.join(" ", args) + " nor one around it is"
-                    + " focusable, so the focus cannot go there. "
-                    + (rows.isEmpty()
-                        ? "No element of the last frame is; El.focusable() marks one."
-                        : "These elements of the last frame are:\n" + rows + "  Select one of"
-                            + " them."));
-          }
-        }
-        case "advance" -> {
-          if (args.size() != 1) {
-            throw line.usage(step);
-          }
-          double seconds = line.number(args.getFirst(), false, step);
-          for (Win each : desk.open()) {
-            each.app.advance(seconds);
-          }
-        }
-        case "await" -> {
-          boolean progress = !args.isEmpty() && args.getFirst().equals("progress");
-          String work =
-              !args.isEmpty() && quoted(args.getFirst()) ? unescape(strip(args.getFirst())) : null;
-          List<String> rest = progress || work != null ? args.subList(1, args.size()) : args;
-          if (rest.size() > 1) {
-            throw line.usage(step);
-          }
-          double seconds = rest.isEmpty() ? AWAIT : line.number(rest.getFirst(), true, step);
-          Duration timeout = Duration.ofNanos((long) Math.min(seconds * 1e9, Long.MAX_VALUE));
-          try {
-            if (progress) {
-              Scheduler.awaitProgress(
-                  desk.open().stream().map(each -> each.app.scheduler).toList(), timeout);
-            } else {
-              for (Win each : desk.open()) {
-                if (work == null) {
-                  each.app.await(timeout);
-                } else {
-                  each.app.await(work, timeout);
-                }
-              }
-            }
-          } catch (IllegalStateException e) {
-            String example =
-                "`await " + (progress || work != null ? args.getFirst() + " " : "") + "30`";
-            throw line.fail(e.getMessage()
-                + (e.getMessage().startsWith("After") // a timeout, not a mistake of the script
-                    ? " If it needs longer, write a timeout in seconds, as in " + example
-                        + "; the default is " + (int) AWAIT + "."
-                    : ""));
-          } catch (InterruptedException _) {
-            Thread.currentThread().interrupt();
-            throw line.fail("The script was interrupted while it waited for the app's work.");
-          }
-        }
-        case "dialog" -> desk.answers.add(answer(line, args));
-        case "notification" -> {
-          if (args.size() != 2 || !args.getFirst().equals("click") || !quoted(args.getLast())) {
-            throw line.usage(step);
-          }
-          desk.clickNotification(line, unescape(strip(args.getLast())));
-        }
-        case "tray" -> {
-          if (args.size() < 2 || !args.getFirst().equals("click")) {
-            throw line.usage(step);
-          }
-          List<String> path = new ArrayList<>();
-          for (String word : args.subList(1, args.size())) {
-            if (!quoted(word)) {
-              throw line.usage(step);
-            }
-            path.add(unescape(strip(word)));
-          }
-          desk.clickTray(line, win, path);
-        }
-        case "drop" -> {
-          if (args.size() == 1 && args.getFirst().equals("leave")) {
-            (desk.dropping == null ? win : desk.dropping).app.fileDragLeave();
-            desk.dropping = null;
-          } else {
-            boolean over = !args.isEmpty() && args.getFirst().equals("over");
-            List<String> target = new ArrayList<>(over ? args.subList(1, args.size()) : args);
-            String text = null;
-            List<Path> files = new ArrayList<>();
-            if (!over
-                && target.size() >= 3
-                && target.get(target.size() - 2).equals("text")
-                && quoted(target.getLast())) {
-              text = unescape(strip(target.removeLast()));
-              target.removeLast();
-            } else {
-              while (!over && !target.isEmpty() && quoted(target.getLast())) {
-                files.addFirst(path(line, strip(target.removeLast())));
-              }
-            }
-            if (target.isEmpty() || !over && text == null && files.isEmpty()) {
-              throw line.usage(step);
-            }
-            Aim aim = desk.aim(line, target, "there is nothing to drop on");
-            float[] at = aim.in(aim.win);
-            if (desk.dropping != null && desk.dropping != aim.win && desk.dropping.open) {
-              desk.dropping.app.fileDragLeave();
-            }
-            aim.win.app.fileDragOver(at[0], at[1]);
-            desk.dropping = over ? aim.win : null;
-            if (!over) {
-              aim.win.app.fileDrop(at[0], at[1], files, text);
-            }
-          }
-        }
-        case "frame" -> {
-          if (!args.isEmpty()) {
-            throw line.usage(step);
-          }
-          if (!desk.first.sized) {
-            throw line.fail(
-                "The window has no size yet. Add `size <width> <height>` before this line, for"
-                    + " example `size 200 120`.");
-          }
-          try {
-            desk.frame();
-          } catch (RuntimeException e) {
-            throw line.fail("The app threw " + e + " in this frame; its stack trace follows.", e);
-          }
-          desk.answered(line);
-        }
-        case "snap" -> {
-          if (args.size() != 1) {
-            throw line.usage(step);
-          }
-          snaps.save(line, desk, args.getFirst(), pending);
-        }
-        default ->
-          throw line.fail("There is no step " + step
-              + ". The steps are size, window, close, press, down, up, move, leave,"
-              + " wheel, scroll, key, type, compose, clipboard, dialog, notification, tray, drop,"
-              + " focus, advance, await, frame and snap.");
-      }
-      if (step.equals("frame")) {
-        pending = null;
-      } else if (!step.equals("snap")
-          && !step.equals("clipboard")
-          && !step.equals("window")
-          && !step.equals("dialog")
-          && pending == null) {
-        pending = line;
-      }
+      Step step = new Step(line, words.getFirst(), words.subList(1, words.size()));
+      pending = step.run(desk, snaps, pending);
     }
     Answer unused = desk.answers.peek();
     if (unused != null) {
@@ -603,6 +220,415 @@ public final class Script {
               + " step whose handler opens the dialog, as before `press #open` and its `frame`.");
     }
     return snaps.written;
+  }
+
+  /** One command with its arguments and the source line for diagnostics. */
+  private record Step(Line line, String verb, List<String> args) {
+    /** Returns the first step still missing from the last frame, or null when it is current. */
+    Line run(Desk desk, Snapshots snaps, Line pending) throws IOException {
+      Win win = desk.current();
+      switch (verb) {
+        case "size" -> resize(win);
+        case "window" -> desk.select(line, unquote(argument()));
+        case "close" -> {
+          noArguments();
+          win.request();
+        }
+        case "press", "down", "up" -> press(desk);
+        case "move" -> move(desk);
+        case "leave" -> {
+          noArguments();
+          (desk.pointer == null ? win : desk.pointer).app.pointerLeave();
+          desk.pointer = null;
+        }
+        case "wheel" -> wheel(desk);
+        case "scroll" -> scroll(win.app);
+        case "key" -> key(win.app);
+        case "type", "compose", "clipboard" -> text(win.app);
+        case "focus" -> focus(win.app);
+        case "advance" -> {
+          double seconds = line.number(argument(), false, verb);
+          for (Win each : desk.open()) {
+            each.app.advance(seconds);
+          }
+        }
+        case "await" -> await(desk);
+        case "dialog" -> desk.answers.add(answer(line, args));
+        case "notification" -> notification(desk);
+        case "tray" -> tray(win);
+        case "drop" -> drop(win);
+        case "frame" -> frame(desk);
+        case "snap" -> snaps.save(line, desk, argument(), pending);
+        default ->
+          throw line.fail("There is no step " + verb
+              + ". The steps are size, window, close, press, down, up, move, leave,"
+              + " wheel, scroll, key, type, compose, clipboard, dialog, notification, tray, drop,"
+              + " focus, advance, await, frame and snap.");
+      }
+      return switch (verb) {
+        case "frame" -> null;
+        case "snap", "clipboard", "window", "dialog" -> pending;
+        default -> pending == null ? line : pending;
+      };
+    }
+
+    private void noArguments() {
+      if (!args.isEmpty()) {
+        throw line.usage(verb);
+      }
+    }
+
+    private String argument() {
+      if (args.size() != 1) {
+        throw line.usage(verb);
+      }
+      return args.getFirst();
+    }
+
+    private static int takeModifiers(List<String> words) {
+      int modifiers = 0;
+      while (!words.isEmpty()) {
+        int bit = modifier(words.getLast());
+        if (bit == 0) {
+          break;
+        }
+        modifiers |= bit;
+        words.removeLast();
+      }
+      return modifiers;
+    }
+
+    private void resize(Win win) {
+      List<String> size = new ArrayList<>(args);
+      int[] at = null;
+      int where = size.indexOf("at");
+      if (where >= 2) {
+        Matcher position = where + 1 < size.size() ? POSITION.matcher(size.get(where + 1)) : null;
+        if (position == null || !position.matches()) {
+          throw line.usage(verb);
+        }
+        at = new int[] {
+          Math.round(Float.parseFloat(position.group(1))),
+          Math.round(Float.parseFloat(position.group(2)))
+        };
+        size.subList(where, where + 2).clear();
+      }
+      boolean scaled = size.size() == 4 && size.get(2).equals("scale");
+      if (size.size() != 2 && !scaled) {
+        throw line.usage(verb);
+      }
+      win.resize(
+          (float) line.number(size.get(0), true, verb),
+          (float) line.number(size.get(1), true, verb),
+          scaled ? (float) line.number(size.get(3), true, verb) : 1);
+      if (at != null) {
+        win.moveTo(at[0], at[1]);
+      }
+    }
+
+    private void press(Desk desk) {
+      // Options may follow the target in any order. A release only accepts the button.
+      List<String> target = new ArrayList<>(args);
+      int clicks = 1;
+      int modifiers = 0;
+      boolean right = false;
+      while (!target.isEmpty()) {
+        int modifier = verb.equals("up") ? 0 : modifier(target.getLast());
+        if (target.getLast().equals("right") && !right) {
+          right = true;
+          target.removeLast();
+        } else if (modifier != 0) {
+          modifiers |= modifier;
+          target.removeLast();
+        } else if (!verb.equals("up")
+            && target.size() > 1
+            && target.get(target.size() - 2).equals("clicks")) {
+          if (!CLICKS.matcher(target.getLast()).matches()) {
+            throw line.usage(verb);
+          }
+          clicks = Integer.parseInt(target.getLast());
+          target.subList(target.size() - 2, target.size()).clear();
+        } else {
+          break;
+        }
+      }
+      if (target.isEmpty() || right && (clicks != 1 || modifiers != 0)) {
+        throw line.usage(verb);
+      }
+      Aim aim = desk.aim(line, target, "there is nothing to press");
+      // The window a press began in has the pointer until its release, as SDL captures it.
+      Win to = verb.equals("press") || desk.held == null ? aim.win : desk.held;
+      float[] at = aim.in(to);
+      desk.pointerTo(to);
+      if (!verb.equals("up")) {
+        desk.held = verb.equals("down") ? to : null;
+        if (right) {
+          to.app.secondaryDown(at[0], at[1]);
+        } else {
+          to.app.pointerDown(at[0], at[1], clicks, modifiers);
+        }
+      }
+      if (!verb.equals("down")) {
+        desk.held = null;
+        if (right) {
+          to.app.secondaryUp(at[0], at[1]);
+        } else {
+          to.app.pointerUp(at[0], at[1]);
+        }
+      }
+    }
+
+    private void move(Desk desk) {
+      List<String> target = new ArrayList<>(args);
+      int modifiers = takeModifiers(target);
+      if (target.isEmpty()) {
+        throw line.usage(verb);
+      }
+      Aim aim = desk.aim(line, target, "there is nothing to move over");
+      Win to = desk.held == null ? aim.win : desk.held;
+      float[] at = aim.in(to);
+      desk.pointerTo(to);
+      desk.pointerX = aim.sx();
+      desk.pointerY = aim.sy();
+      to.app.pointerMove(at[0], at[1], modifiers);
+    }
+
+    private void wheel(Desk desk) {
+      List<String> rest = new ArrayList<>(args); // the target, the deltas, the modifiers
+      int modifiers = takeModifiers(rest);
+      if (rest.size() < 3
+          || !SIGNED.matcher(rest.get(rest.size() - 2)).matches()
+          || !SIGNED.matcher(rest.getLast()).matches()) {
+        throw line.usage(verb);
+      }
+      Aim aim = desk.aim(line, rest.subList(0, rest.size() - 2), "there is nothing to scroll");
+      float[] at = aim.in(aim.win);
+      aim.win.app.wheel(
+          at[0],
+          at[1],
+          Float.parseFloat(rest.get(rest.size() - 2)),
+          Float.parseFloat(rest.getLast()),
+          modifiers);
+    }
+
+    private void scroll(App<?> app) {
+      if (args.size() < 3
+          || !args.get(args.size() - 2).equals("row")
+          || !INDEX.matcher(args.getLast()).matches()) {
+        throw line.usage(verb);
+      }
+      needsFrame(line, app, "there is nothing to scroll");
+      List<String> target = args.subList(0, args.size() - 2);
+      float[] at = line.point(target, app.tree());
+      El list = app.listAt(at[0], at[1]);
+      if (list == null) {
+        throw line.fail(
+            "There is no list of rows at " + String.join(" ", target) + ". `scroll` scrolls"
+                + " an element made with El.rows(...), or the one around the target; a"
+                + " .tree.txt shows one with `rows` in its line. Scroll other areas with"
+                + " `wheel`.");
+      }
+      long row = Long.parseLong(args.getLast());
+      if (row >= list.rowCount()) {
+        throw line.fail("The list has " + list.rowCount() + " rows, "
+            + (list.rowCount() == 0
+                ? "so none to scroll to."
+                : "from 0 to " + (list.rowCount() - 1) + ". Write a row in that range."));
+      }
+      app.scrollToRow(list, (int) row);
+    }
+
+    private void key(App<?> app) {
+      if (args.isEmpty()) {
+        throw line.usage(verb);
+      }
+      String name = args.getFirst();
+      if (!Key.isName(name)) {
+        throw line.fail(unknownKey(name));
+      }
+      int modifiers = 0;
+      String half = null; // down or up: one half of the key's press, to hold it between frames
+      for (String word : args.subList(1, args.size())) {
+        if ((word.equals("down") || word.equals("up")) && half == null) {
+          half = word;
+          continue;
+        }
+        int modifier = modifier(word);
+        if (modifier == 0) {
+          throw line.usage(verb);
+        }
+        modifiers |= modifier;
+      }
+      needsFrame(line, app, "nothing can take the key");
+      Key key = new Key(name, modifiers, false);
+      if (!"up".equals(half)) {
+        if (name.equals("CapsLock")) {
+          app.toggleCapsLock();
+        }
+        app.keyDown(key);
+      }
+      if (!"down".equals(half)) {
+        app.keyUp(key);
+      }
+    }
+
+    private void text(App<?> app) {
+      String word = argument();
+      // Only type needs text: compose "" ends a composition, clipboard "" empties it.
+      if (word.length() < (verb.equals("type") ? 3 : 2)
+          || !word.startsWith("\"")
+          || !word.endsWith("\"")) {
+        throw line.usage(verb);
+      }
+      String text = unescape(strip(word));
+      switch (verb) {
+        case "type" -> {
+          needsFrame(line, app, "nothing can take the text");
+          // One input per character, as a keyboard sends them, each an edit of its own.
+          for (String character : text.split("\\b{g}")) {
+            app.textInput(character);
+          }
+        }
+        case "compose" -> {
+          needsFrame(line, app, "nothing can take the composition");
+          app.textComposition(text, -1);
+        }
+        default -> app.clipboard().write(text);
+      }
+    }
+
+    private void focus(App<?> app) {
+      if (args.isEmpty()) {
+        throw line.usage(verb);
+      }
+      needsFrame(line, app, "there is nothing to focus");
+      float[] at = line.point(args, app.tree());
+      if (app.focusAt(at[0], at[1]) == null) {
+        List<Found> all = new ArrayList<>();
+        walk(app.tree(), false, all, new ArrayList<>());
+        StringBuilder rows = new StringBuilder();
+        for (Found found : all) {
+          if (found.el.isFocusable()) {
+            TreeDumper.describe(rows.append("    "), found.el, found.left, found.top);
+          }
+        }
+        throw line.fail("Neither the element at " + String.join(" ", args) + " nor one around it is"
+            + " focusable, so the focus cannot go there. "
+            + (rows.isEmpty()
+                ? "No element of the last frame is; El.focusable() marks one."
+                : "These elements of the last frame are:\n" + rows + "  Select one of them."));
+      }
+    }
+
+    private void await(Desk desk) {
+      boolean progress = !args.isEmpty() && args.getFirst().equals("progress");
+      String work =
+          !args.isEmpty() && quoted(args.getFirst()) ? unescape(strip(args.getFirst())) : null;
+      List<String> rest = progress || work != null ? args.subList(1, args.size()) : args;
+      if (rest.size() > 1) {
+        throw line.usage(verb);
+      }
+      double seconds = rest.isEmpty() ? AWAIT : line.number(rest.getFirst(), true, verb);
+      Duration timeout = Duration.ofNanos((long) Math.min(seconds * 1e9, Long.MAX_VALUE));
+      try {
+        if (progress) {
+          Scheduler.awaitProgress(
+              desk.open().stream().map(each -> each.app.scheduler).toList(), timeout);
+        } else {
+          for (Win each : desk.open()) {
+            if (work == null) {
+              each.app.await(timeout);
+            } else {
+              each.app.await(work, timeout);
+            }
+          }
+        }
+      } catch (IllegalStateException e) {
+        String example =
+            "`await " + (progress || work != null ? args.getFirst() + " " : "") + "30`";
+        throw line.fail(e.getMessage()
+            + (e.getMessage().startsWith("After") // a timeout, not a mistake of the script
+                ? " If it needs longer, write a timeout in seconds, as in " + example
+                    + "; the default is " + (int) AWAIT + "."
+                : ""));
+      } catch (InterruptedException _) {
+        Thread.currentThread().interrupt();
+        throw line.fail("The script was interrupted while it waited for the app's work.");
+      }
+    }
+
+    private void notification(Desk desk) {
+      if (args.size() != 2 || !args.getFirst().equals("click") || !quoted(args.getLast())) {
+        throw line.usage(verb);
+      }
+      desk.clickNotification(line, unescape(strip(args.getLast())));
+    }
+
+    private void tray(Win win) {
+      if (args.size() < 2 || !args.getFirst().equals("click")) {
+        throw line.usage(verb);
+      }
+      List<String> path = new ArrayList<>();
+      for (String word : args.subList(1, args.size())) {
+        if (!quoted(word)) {
+          throw line.usage(verb);
+        }
+        path.add(unescape(strip(word)));
+      }
+      win.desk.clickTray(line, win, path);
+    }
+
+    private void drop(Win win) {
+      Desk desk = win.desk;
+      if (args.size() == 1 && args.getFirst().equals("leave")) {
+        (desk.dropping == null ? win : desk.dropping).app.fileDragLeave();
+        desk.dropping = null;
+        return;
+      }
+      boolean over = !args.isEmpty() && args.getFirst().equals("over");
+      List<String> target = new ArrayList<>(over ? args.subList(1, args.size()) : args);
+      String text = null;
+      List<Path> files = new ArrayList<>();
+      if (!over
+          && target.size() >= 3
+          && target.get(target.size() - 2).equals("text")
+          && quoted(target.getLast())) {
+        text = unescape(strip(target.removeLast()));
+        target.removeLast();
+      } else {
+        while (!over && !target.isEmpty() && quoted(target.getLast())) {
+          files.addFirst(path(line, strip(target.removeLast())));
+        }
+      }
+      if (target.isEmpty() || !over && text == null && files.isEmpty()) {
+        throw line.usage(verb);
+      }
+      Aim aim = desk.aim(line, target, "there is nothing to drop on");
+      float[] at = aim.in(aim.win);
+      if (desk.dropping != null && desk.dropping != aim.win && desk.dropping.open) {
+        desk.dropping.app.fileDragLeave();
+      }
+      aim.win.app.fileDragOver(at[0], at[1]);
+      desk.dropping = over ? aim.win : null;
+      if (!over) {
+        aim.win.app.fileDrop(at[0], at[1], files, text);
+      }
+    }
+
+    private void frame(Desk desk) {
+      noArguments();
+      if (!desk.first.sized) {
+        throw line.fail(
+            "The window has no size yet. Add `size <width> <height>` before this line, for"
+                + " example `size 200 120`.");
+      }
+      try {
+        desk.frame();
+      } catch (RuntimeException e) {
+        throw line.fail("The app threw " + e + " in this frame; its stack trace follows.", e);
+      }
+      desk.answered(line);
+    }
   }
 
   /** Output paths and snap names belong to one run, even when the desktop survives it. */
@@ -1281,7 +1307,7 @@ public final class Script {
             case Tray.Submenu s -> {
               if (!s.enabled()) {
                 throw line.fail("Submenu " + TreeDumper.quote(s.label())
-                    + " is disabled and cannot be" + " clicked.");
+                    + " is disabled and cannot be clicked.");
               }
               List<String> labels = trayLabels(s.entries());
               String prefix =
@@ -1418,7 +1444,7 @@ public final class Script {
       }
       if (in.app.tree() == null) {
         throw line.fail(
-            "No frame has run yet, so " + consequence + ". Add `frame` before this" + " line.");
+            "No frame has run yet, so " + consequence + ". Add `frame` before this line.");
       }
       float[] at = line.point(rest, in.app.tree());
       return new Aim(in, at[0], at[1]);
