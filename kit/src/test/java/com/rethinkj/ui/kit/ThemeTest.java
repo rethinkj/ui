@@ -2,6 +2,7 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.kit.Theme.over;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.Colors;
@@ -87,7 +88,7 @@ class ThemeTest {
     check(failures, "placeholder", t.text().muted(), inputs, 4.5);
     check(failures, "field label", t.text().label(), surfaces, 4.5);
     check(failures, "focused frame", t.accent().edge(), inputs, 3);
-    check(failures, "selected segment", t.text().primary(), Map.of("segment", s.segment()), 4.5);
+    check(failures, "selected segment", t.segmentText(), Map.of("segment", s.segment()), 4.5);
     check(failures, "other segments", t.text().muted(), Map.of("track", s.segmentTrack()), 4.5);
     check(failures, "current page", t.text().primary(), Map.of("navigation", s.navigation()), 4.5);
     Button.Look off = Button.look(t, Button.Variant.PRIMARY, Button.Tone.NEUTRAL, false);
@@ -965,6 +966,23 @@ class ThemeTest {
       assertTrue(lightness(hue.dark().edge()) > lightness(hue.dark().color()), hue + "'s edge");
       assertEquals(hue.light().color(), hue.light().edge(), hue + "'s light edge");
     }
+  }
+
+  @Test
+  void changingTheAccentRetintsDefaultSegmentsButKeepsCustomColors() {
+    Theme base = Theme.DARK;
+    Theme teal = base.withAccent(Theme.Hue.TEAL);
+    assertNotEquals(base.surface().segment(), teal.surface().segment());
+    assertNotEquals(base.border().segment(), teal.border().segment());
+
+    Theme.Surfaces s = base.surface();
+    Theme.Borders b = base.border();
+    Theme custom = base.withSurface(new Theme.Surfaces(
+            s.window(), s.panel(), s.raised(), s.band(), s.hover(), s.pressed(), s.scrim()))
+        .withBorder(new Theme.Borders(b.subtle(), b.strong(), b.control()));
+    Theme tinted = custom.withAccent(Theme.Hue.TEAL);
+    assertEquals(custom.surface().segment(), tinted.surface().segment());
+    assertEquals(custom.border().segment(), tinted.border().segment());
   }
 
   /** {@link Theme#over} mixes in linear light, as the renderer blends a translucent fill. */

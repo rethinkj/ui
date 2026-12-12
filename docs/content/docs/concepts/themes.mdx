@@ -69,6 +69,8 @@ Each group has a `with…` method (`withSurface`, `withAccent`, `withSpace`, etc
 
 Pick any built-in accent hue with `theme.withAccent(Theme.Hue.VIOLET)`: `BLUE` (default), `VIOLET`, `PURPLE`, `PINK`, `RED`, `ORANGE`, `AMBER`, `GREEN`, `TEAL`, or `GRAY`. Each hue automatically adapts to dark and light themes with accessible contrast.
 
+Changing the accent updates the fill and outline of the selected [segment](/docs/components/segmented). If you override the default `segment` color in `surface()` or `border()`, that color stays fixed.
+
 To define a custom accent, pass a `Theme.Accent` (use the 5-argument constructor if you need a lighter `edge` color on dark backgrounds for 3:1 focus ring contrast):
 
 ```java snippet="own-accent"
