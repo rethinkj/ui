@@ -1,6 +1,6 @@
 ---
 title: Tabs
-description: Tab bar over active tab content in card or compact underline style, with reordering, overflow, and context menus.
+description: Tabs with card, underline, or dot styling, plus reordering, overflow, and context menus.
 ---
 
 `Tabs.tabs` renders a tab bar above the active tab's content (only the active tab's content is built). Your app owns the tab list and active index.
@@ -42,6 +42,15 @@ For nested tabs inside a card or pane (such as Result / Messages below a query),
 ```java snippet="tabs-line"
 ```
 
+## Dot style (`Variant.DOT`)
+
+`Tabs.Variant.DOT` uses the same compact layout as `LINE`. A dot slides along the divider to the center of the active tab, whose title turns semibold.
+
+<Shot src="examples/docs/tabs-dot/view-{theme}" alt="New website with a dot centered in the divider under Overview, followed by Files and History" />
+
+```java snippet="tabs-dot"
+```
+
 ## Options
 
 | Option | Description |
@@ -54,7 +63,8 @@ For nested tabs inside a card or pane (such as Result / Messages below a query),
 | `tearOffOutside(true)` | Tears a tab off only once the pointer leaves every app window instead of leaving the bar (`false` by default; used with panel drop zones) |
 | `contextMenu(menuState, items)` | Right-click / Menu-key context menu on tabs |
 | `variant(Tabs.Variant.LINE)` | Compact underline style instead of default `CARD` |
-| `active(false)` | Omits the top accent mark in `CARD` and uses `Theme.Accent.edgeMuted` in `LINE` (for inactive split groups) |
+| `variant(Tabs.Variant.DOT)` | Compact style with a dot and a semibold active title |
+| `active(false)` | Omits the top accent mark in `CARD` and uses `Theme.Accent.edgeMuted` in `LINE` and `DOT` (for inactive split groups) |
 | `hueIndicator(true)` | Colors the active tab's indicator with its `hue` instead of the accent, in place of its leading tick |
 | `hideEmptyBar(true)` | Hides the bar while there are no tabs, no `onAdd` button, no drag and nothing can be dropped on it (as with `TabGroups.accept`), so the content fills the card |
 | `switchKeys(false)` | Lets Ctrl+Tab / Ctrl+PageUp/Down bubble to an outer `Tabs` bar when nesting tabs |

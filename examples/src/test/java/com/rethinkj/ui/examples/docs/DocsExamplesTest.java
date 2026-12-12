@@ -143,6 +143,7 @@ class DocsExamplesTest {
       Map.entry("navigation-slots", List.of("view")),
       Map.entry("tabs", List.of("view")),
       Map.entry("tabs-line", List.of("view")),
+      Map.entry("tabs-dot", List.of("view")),
       Map.entry("tabs-features", List.of("view")),
       Map.entry("grid", List.of("selected")),
       Map.entry("pagination", List.of("view")),
@@ -277,6 +278,7 @@ class DocsExamplesTest {
     layouts(all, "cards-window", Layouts::cardsWindow, 520, 280);
     layouts(all, "tabs", Layouts::tabs, 480, 220);
     layouts(all, "tabs-line", Layouts::tabsLine, 480, 180);
+    layouts(all, "tabs-dot", Layouts::tabsDot, 360, 152);
     layouts(all, "tabs-features", Layouts::tabsFeatures, 520, 140);
     layouts(all, "status", Layouts::status, 460, 420);
     layouts(all, "skeleton", state -> Layouts.skeleton(), 346, 242);
