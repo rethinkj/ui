@@ -3,9 +3,7 @@ title: TabGroups
 description: Multi-window and split tab manager supporting drag reordering, split panes, tearing tabs off into new windows, and docking them back.
 ---
 
-`TabGroups` manages tabs across multiple windows and split groups, just like a web browser or IDE: users can reorder tabs, split groups side by side or stacked within any window (with `.splits(true)`), drag a tab out into a new floating window, and drop it onto any group's tab bar — or onto its panel when splits are enabled. Store one `TabGroups` in your shared app state and render each window with `groups.tabs(frame, ...)`.
-
-For single-window tabs without splitting, tear-off, or multi-group management, use [Tabs](/docs/components/tabs).
+Use `TabGroups` for tabs that users can move between split panes or windows. Store one instance in shared app state and render each window with `groups.tabs(frame, ...)`. For one tab bar in a single window, use [Tabs](/docs/components/tabs).
 
 Javadoc: [`TabGroups`](/api/com/rethinkj/ui/kit/TabGroups.html), [`TabGroups.Frame`](/api/com/rethinkj/ui/kit/TabGroups.Frame.html), [`TabGroups.Group`](/api/com/rethinkj/ui/kit/TabGroups.Group.html).
 
@@ -16,12 +14,16 @@ Javadoc: [`TabGroups`](/api/com/rethinkj/ui/kit/TabGroups.html), [`TabGroups.Fra
 ```java snippet="tab-groups"
 ```
 
-- Every window has a `TabGroups.Frame<T>` holding a binary tree of splits whose leaves are `TabGroups.Group<T>` instances. `groups.main()` returns the primary window's frame, `groups.frames()` lists every open frame, and `frame.window()` returns a frame's `Windows.Handle`. Each `Group<T>` exposes `tabs()`, `active()` (selected index), `activeTab()`, `frame()`, and `window()`. For single-window apps that only need split groups (no tear-off windows), use `new TabGroups<>(tabs)` without an opener.
+Each window has a `Frame<T>` containing one or more tab groups. Start with `groups.main()`. Use `groups.frames()` to list all frames, main first, and `frame.groups()` to list the groups in a frame, top left first.
+
+- For split panes in a single window, construct `new TabGroups<>(tabs)` and enable `splits(true)`. Supply an opener if users should also be able to tear off tabs.
+- `frame.window()` and `group.window()` return `null` for the main window. For a detached window they return its `Windows.Handle` once the opener returns.
+- `group.tabs()` lists the tabs in order. An empty group has `active() == -1` and `activeTab() == null`.
 - The window-opener callback receives the new `Frame<T>` and opens a window running an `App` over the same state so all windows stay synchronized. Pass the provided `Window.Options` through (adding `frameless()` or an icon if desired).
 - `groups.tabs(frame, tabToUi, tabToContent)` builds the frame's tab bar(s) and active content (`tabToContent` receives `null` when a group is empty). Hand `tabs.onKey()` (never `null`) to your window root so tab shortcuts act on the frame's active group from anywhere in the window.
 - To put the bar in an [AppShell](/docs/components/app-shell), call `groups.tabs(frame, tabToUi, tabToContent, start::add)` while building the view. Pass the same list of start controls to the shell. A single group contributes its bar to the list and returns its panel. Split groups keep their bars above their own panels.
 - Tabs are compared by object identity (`==`); each tab instance can live in at most one group at a time (duplicates in the constructor or `add` are rejected).
-- When closing the main window of a multi-window app, close every open window in `loop.windows().all()` from the main window's `onCloseRequest` (see [Documents](/docs/examples/documents)).
+- To quit a multi-window app when its main window closes, close every open window in `loop.windows().all()` from the main window's `onCloseRequest` (see [Documents](/docs/examples/documents)).
 
 <Shot src="examples/docs/tab-groups/moved-{theme}" alt="The first window, Groceries its one tab left, after Ideas moved to a window of its own" />
 
@@ -34,17 +36,17 @@ Example headless script moving a tab to a new window via its context menu:
 
 ## Splitting within a window
 
-Splits are opt-in: call `.splits(true)` on your `TabGroups` instance to enable them in every window (including torn-off windows).
+Call `.splits(true)` to enable split menus, shortcuts and drop zones in every window. You can also call `groups.split(from, index, beside, side)` directly, even when those controls are off.
 
 <Shot src="examples/docs/tab-groups-split/drop-zone-{theme}" alt="Dragging the Ideas tab over the right edge of the panel shows an inset drop-zone preview" caption="Dropping on a panel's outer third splits the group to that side." />
 
-- Each tab's context menu adds **Split right** (`Ctrl+\`) and **Split down**, disabled for a group's only tab or whenever both halves would be smaller than `Theme.Sizes.minTabGroup`. On keyboard layouts where `\` requires AltGr (such as German), use the tab's context menu or drag to an edge instead of `Ctrl+\`.
-- While dragging a tab, each group's panel in any open window (except a following tear-off window itself) shows drop zones on top of its content (including content with its own `onDrop`, such as a `Tree`): the outer third toward an edge splits the tab out to that side wherever the target group is non-empty and both halves fit `Theme.Sizes.minTabGroup`, and the center docks it at the end of another group. On the dragged tab's own group, only the edge split zones are active (releasing over its own center leaves the tab in place), and zones are disabled on the dragged tab's own panel when it is that group's only tab (other one-tab groups can still receive it). An inset preview overlay marks the target area (`#zone` with `value="left"`, `"right"`, `"top"`, `"bottom"`, or `"center"` in tree dumps).
-- With splits on, a drag tears its tab off into a new window only once the pointer leaves every window of the app (without a window runner, it stays inside). An emptied source group is pruned only when the drag commits, so pressing **Escape** restores the tab to its original group, split, and divider position.
+- Choose **Split right** (`Ctrl+\`) or **Split down** from the tab's context menu. The group needs at least two tabs and room for both panes and the divider. Each pane must meet `Theme.Sizes.minTabGroup` in both dimensions. On keyboards that need AltGr for `\`, use the menu or drag to an edge.
+- Drag to the outer third of a panel to split a nonempty group on that side. At a corner, the preview shows which side will split. Drop in the center of another group to append the tab. Dropping in the center of its own group leaves the tab in place.
+- An inset preview marks the drop zone, even over content that handles drops. The window following the pointer ignores drops. You cannot split a group's only tab beside itself.
+- With an opener and splits enabled, a tab tears off when the pointer leaves all app windows. The only tab in an unsplit detached window moves its existing window. **Escape** restores the original position, including the split and divider.
 - Split groups render with `Split.cards` starting at a 0.5 share; double-clicking or pressing Enter on a divider resets it to half.
-- When a group in a split becomes empty, it leaves its frame and its sibling takes the split's place (handing keyboard focus to that sibling if the closed group had focus). A frame with one group renders identically to a plain `Tabs` component; in a split frame, each group's root is keyed `#group-<id>` from a counter that never repeats.
+- When the last tab leaves a split group, its sibling fills the space and inherits keyboard focus if the empty group had it. During a tear-off, the group stays in place until the drop so you can cancel.
 - `frame.active()` tracks the active group of a window (updated on `onFocusIn` or any press in a group, including pressing its already-active tab without moving focus). Only the active group shows the accent mark along the top of its active tab; inactive groups omit it.
-- Programmatically split with `groups.split(from, index, beside, side)` (`Side.LEFT`, `RIGHT`, `TOP`, `BOTTOM`), focus a group with `groups.focusGroup(group)`, inspect `frame.groups()` (top-left first) and `group.frame()`.
 
 ## Opening drags from elsewhere
 
@@ -79,12 +81,12 @@ You can also manipulate or inspect tabs from code with `select`, `focusGroup`, `
 
 ## Focus and state across splits and windows
 
-`TabGroups` remembers keyboard focus per tab automatically. Moving a group into or out of a split re-parents it in the element tree, just as moving a tab to another window does — so identity-bound state (caret, undo history, scroll offsets, remembered focus) does not survive a split, unsplit, or window move. Keep a field's caret and undo history in a `FieldState` and a scroll offset in a `ScrollState` inside each tab's own model object; the remembered focus starts anew (see [Several windows](/docs/concepts/windows) and the [Workbench](/docs/examples/workbench) example).
+`TabGroups` remembers keyboard focus as you switch tabs within a group. Splitting, merging or moving a tab to another window can change its place in the element tree and reset that focus. Keep a `FieldState` for each field's caret and undo history and a `ScrollState` for each scroll area on the tab's model to preserve them across moves. See [Several windows](/docs/concepts/windows) and the [Workbench example](/docs/examples/workbench).
 
 ## User interaction
 
-- Drag a tab along a bar to reorder, drag it onto a group's outer edge or center (in the same or another window) to split or dock when splits are enabled, drag it outside to tear off into a new window, or drop it onto another group's tab bar to dock it. Press **Escape** to cancel a drag and return the tab where it came from (including its split and divider position). When you tear off a tab near a screen edge, the new window shifts fully into the screen's work area (above the taskbar) as far as its minimum size allows. On Wayland, the compositor places the window instead.
-- Right-click any tab for **Close**, **Close others**, **Close to the right** (respecting each tab's `closable` flag and `onCloseTab`), **Split right** and **Split down** (when splits are enabled), **Move to new window** and **Move back to main window** (when a window opener is configured; essential on Linux Wayland, where apps cannot position floating windows), plus any custom items from `tabMenu`.
+- Drag along a bar to reorder tabs. Drop on another group's bar to dock at the insertion marker. A detached window moves below the marker as soon as the pointer reaches the bar. With an opener, drag out to detach a tab. Near a screen edge, the new window shifts into the work area as far as its minimum size allows. On Wayland, the compositor places it.
+- Right-click a tab for close actions and any custom `tabMenu` items. With an opener, the menu also offers window actions. Use **Move to new window** and **Move back to main window** on Wayland, where apps cannot position floating windows.
 - When a group's tabs overflow its bar, an **All tabs** button appears at the bar's end to list every tab in the group and scroll the chosen one into view.
 
 ## Keyboard
@@ -99,8 +101,8 @@ All [Tabs](/docs/components/tabs#keyboard) shortcuts apply to the frame's active
 | Ctrl+W, Ctrl+F4 | Request to close the active tab if closable (invokes `onCloseTab`) |
 | Ctrl+T | Add a tab in the active group (when `onAdd` is set) |
 | Ctrl+\ | Split active tab right (when `splits(true)` and room allows) |
-| F6, Shift+F6 | Cycle focus to the next / previous split group in the window |
-| Ctrl+1 … Ctrl+9 | Focus split group 1–9 (top-left first) in a split window |
+| F6, Shift+F6 | Cycle through nonempty split groups in the window |
+| Ctrl+1 … Ctrl+9 | Focus the corresponding group in a split window (top left first) if it has tabs |
 | Menu key, Shift+F10 | Open the active tab's context menu while a group's tab bar has focus |
 | Escape | Cancel an active tab drag and restore its previous position |
 

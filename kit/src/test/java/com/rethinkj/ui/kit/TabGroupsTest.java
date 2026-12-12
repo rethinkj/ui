@@ -207,17 +207,19 @@ class TabGroupsTest implements NeedsText {
   void aTornTabDocksInTheBarOfAnotherWindow() throws IOException {
     App<Docs> app = start();
     run(app, TEAR_B + """
-        up screen 152,220      # b's window at 145,203
+        up screen 152,220
         frame
-        down 53,17             # c out of the bar, over b's bar after b
+        down 53,7              # near the top of c
         move 53,40
-        move 53,120
-        frame
-        move screen 185,220
-        frame
-        snap docking
-        up screen 205,220""");
-    assertTrue(line(tree("b-docking"), "#marker").startsWith("el #marker 45,"), tree("b-docking"));
+        move screen 185,220    # directly onto b's bar, before c's first frame
+        """);
+    Windows.Handle moving = app.state().groups.groupOf("c").window();
+    int top = moving.y();
+    Script.run("move screen 186,220\nframe", app, out);
+    assertEquals(top, moving.y(), "moving horizontally keeps the window below the marker");
+    String target = app.state().groups.groupOf("b").window().app().tree().dump();
+    assertTrue(line(target, "#marker").startsWith("el #marker 45,"), target);
+    Script.run("up screen 205,220\nframe", app, out);
     assertEquals(List.of(List.of("a", "d"), List.of("b", "c")), order(app.state()));
   }
 

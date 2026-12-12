@@ -1,0 +1,1 @@
+- A tab dragged directly onto another window’s tab bar now stays below the insertion marker without jumping after its first frame.
