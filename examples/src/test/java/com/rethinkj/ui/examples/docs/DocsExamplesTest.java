@@ -139,6 +139,7 @@ class DocsExamplesTest {
       Map.entry("tabs-line", List.of("view")),
       Map.entry("tabs-features", List.of("view")),
       Map.entry("grid", List.of("selected")),
+      Map.entry("pagination", List.of("view")),
       Map.entry("grid-views", List.of("view")),
       Map.entry("grid-totals", List.of("selected")),
       Map.entry("grid-empty", List.of("empty")),
@@ -345,6 +346,7 @@ class DocsExamplesTest {
     grids(all, "grid-insights", Grids::orderGrid, 446, 221);
     grids(all, "value-diff", Grids::valueDiff, 360, 178);
     grids(all, "grid", Grids::basic, 520, 300);
+    grids(all, "pagination", Grids::paged, 456, 193);
     grids(all, "grid-views", Grids::views, 500, 180);
     grids(all, "grid-open", Grids::opened, 360, 260);
     grids(all, "grid-sort", Grids::sorted, 520, 300);

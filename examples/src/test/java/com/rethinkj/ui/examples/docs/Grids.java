@@ -25,6 +25,7 @@ import com.rethinkj.ui.kit.GridTable;
 import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Menu;
+import com.rethinkj.ui.kit.Pagination;
 import com.rethinkj.ui.kit.Progress;
 import com.rethinkj.ui.kit.StatusBar;
 import com.rethinkj.ui.kit.Symbol;
@@ -124,6 +125,37 @@ final class Grids {
       case 2 -> String.format(Locale.ROOT, "%d.%02d", row * 37 % 500, row * 13 % 100);
       default -> STATUSES[row % STATUSES.length];
     };
+  }
+
+  // docs:start pagination-state
+  final Pagination.State pages = new Pagination.State();
+  int page = 7;
+
+  void showPage(int number) {
+    page = number;
+  }
+  // docs:end pagination-state
+
+  static El paged(Grids state) {
+    int first = (state.page - 1) * 4;
+    List<Column> columns = List.of(
+        new Column("Order", 84, DataType.INTEGER, row -> value(first + row, 0)),
+        new Column("Customer", 124, DataType.TEXT, row -> value(first + row, 1)),
+        new Column("Amount", 104, DataType.DECIMAL, row -> value(first + row, 2)),
+        new Column("Status", 108, DataType.TEXT, row -> value(first + row, 3)));
+    El orders =
+        DataGrid.dataGrid(columns, 4, DataGrid.options()).label("Orders").grow(1);
+    // docs:start pagination
+    El navigation = Pagination.pagination(state.page, 24, state.pages, state::showPage);
+    // docs:end pagination
+    El footer = row()
+        .wFull()
+        .align(Style.Align.CENTER)
+        .children(
+            Label.label(Label.Variant.MUTED, "Orders " + (first + 1) + "–" + (first + 4) + " of 96")
+                .grow(1),
+            navigation);
+    return Frame.of(Card.flush(orders).wFull().grow(1), footer);
   }
 
   static El basic(Grids state) {

@@ -3,6 +3,7 @@
   "pages": [
     "---Data---",
     "data-grid",
+    "pagination",
     "tree",
     "markdown",
     "properties",

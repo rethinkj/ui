@@ -412,6 +412,31 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String pagination() {
+    return "Seitennavigation";
+  }
+
+  @Override
+  public String previousPage() {
+    return "Vorherige Seite";
+  }
+
+  @Override
+  public String nextPage() {
+    return "Nächste Seite";
+  }
+
+  @Override
+  public String pageOf(int page, int count) {
+    return "Seite " + page + " von " + count;
+  }
+
+  @Override
+  public String goToPage() {
+    return "Gehe zu Seite";
+  }
+
+  @Override
   public String mainMenu() {
     return "Hauptmenü";
   }
