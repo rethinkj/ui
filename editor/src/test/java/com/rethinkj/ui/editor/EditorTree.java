@@ -13,14 +13,6 @@ final class EditorTree {
 
   private EditorTree() {}
 
-  static El findByKey(El root, String key) {
-    El found = findByKeyOrNull(root, key);
-    if (found == null) {
-      throw new AssertionError("no element #" + key + " in\n" + root.dump());
-    }
-    return found;
-  }
-
   static El findOverlay(App<?> app, String key) {
     for (El overlay : app.tree().shownOverlays()) {
       if (key.equals(overlay.key())) {
@@ -35,19 +27,6 @@ final class EditorTree {
         .filter(c -> key.equals(c.key()))
         .findFirst()
         .orElseThrow(() -> new AssertionError("No block " + key));
-  }
-
-  static El findByKeyOrNull(El root, String key) {
-    if (key.equals(root.key())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = findByKeyOrNull(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   static String cell(String tree, int line) {

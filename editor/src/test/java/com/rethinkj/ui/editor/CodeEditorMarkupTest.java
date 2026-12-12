@@ -8,9 +8,9 @@ import static com.rethinkj.ui.editor.EditorTree.cell;
 import static com.rethinkj.ui.editor.EditorTree.change;
 import static com.rethinkj.ui.editor.EditorTree.elementSize;
 import static com.rethinkj.ui.editor.EditorTree.elementY;
-import static com.rethinkj.ui.editor.EditorTree.findByKey;
 import static com.rethinkj.ui.editor.EditorTree.gutterWidth;
 import static com.rethinkj.ui.editor.EditorTree.lineY;
+import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -820,13 +820,13 @@ class CodeEditorMarkupTest {
 
     // 1b. Horizontal scroll keeps Block marks at the left edge while doc comments and CodeVision
     // scroll with the code; focusing a field in a Block mark leaves horizontal scroll unchanged.
-    El codeEl = findByKey(app.tree(), "code");
+    El codeEl = require(app.tree(), "code");
     int cardX0 = blockX(initial, "review-card");
     int docX0 = blockX(initial, "doc-0");
     int visionX0 = blockX(initial, "vision-4");
     app.scrollTo(codeEl, 160, 0);
     app.frame();
-    double scrolledX = findByKey(app.tree(), "code").scrollX();
+    double scrolledX = require(app.tree(), "code").scrollX();
     Script.run("size 520 360 scale 2\nframe", app, out);
     String scrolled = app.tree().dump();
     assertTrue(
@@ -837,10 +837,10 @@ class CodeEditorMarkupTest {
     Script.run("size 520 360 scale 2\nfocus #reply-field\nframe", app, out);
     assertEquals(
         scrolledX,
-        findByKey(app.tree(), "code").scrollX(),
+        require(app.tree(), "code").scrollX(),
         0.5,
         "focusing a field inside a Block mark does not scroll code sideways");
-    app.scrollTo(findByKey(app.tree(), "code"), 0, 0);
+    app.scrollTo(require(app.tree(), "code"), 0, 0);
     app.frame();
 
     // 2. Kit TextField inside a keyed block keeps focus and text across rebuilds.
