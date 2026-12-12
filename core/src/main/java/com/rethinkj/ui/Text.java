@@ -1935,6 +1935,7 @@ public final class Text implements Measure {
       }
     }
 
+    /** The chunk under the offset, clamped to the first or last at either end. */
     int chunkOfOffset(int at) {
       int n = parts.length;
       if (at <= 0) {
@@ -2003,8 +2004,8 @@ public final class Text implements Measure {
      * yet, as far into its estimated width as {@code at} is into its characters.
      */
     float penEstimate(int at) {
-      int i = chunkOfOffset(Math.clamp(at, 0, text.length() - 1));
-      int local = Math.clamp(at - bounds[i], 0, bounds[i + 1] - bounds[i]);
+      int i = chunkOfOffset(at);
+      int local = Math.clamp(at, bounds[i], bounds[i + 1]) - bounds[i];
       if (parts[i] != null) {
         return (float) xs[i] + parts[i].pen(local);
       }
@@ -2013,7 +2014,7 @@ public final class Text implements Measure {
 
     /** Whether the chunk that position {@code at} is in has been shaped. */
     boolean shapedAt(int at) {
-      return parts[chunkOfOffset(Math.clamp(at, 0, text.length() - 1))] != null;
+      return parts[chunkOfOffset(at)] != null;
     }
 
     void emitLines(
