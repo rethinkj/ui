@@ -51,7 +51,7 @@ Call `lineAction(symbol, label, onPress)` on `CodeEditor.State` to offer an acti
 
 ### Live diff against base text
 
-Call `baseText(String)` on `CodeEditor.State` (read with `baseText()`, clear with `baseText(null)`) to diff the editor's current text live against a base revision (such as Git HEAD). Each changed hunk draws a gutter bar and scrollbar tick, widens subtly on hover without shifting the gutter, and opens a hunk popover on press:
+Call `baseText(String)` on `CodeEditor.State` to compare the current text with a base revision such as Git HEAD. Read it with `baseText()` or stop tracking with `baseText(null)`. Each change gets a gutter bar and a scrollbar tick. The bar widens on hover without shifting the code. Press it to open the change popover.
 
 <Shot src="examples/docs/code-editor-base-diff/open-{theme}" alt="SQL in the code editor with a blue modified change bar in the gutter and the hunk diff popover open showing previous base lines and navigation, copy, and revert actions" />
 
@@ -60,7 +60,7 @@ Call `baseText(String)` on `CodeEditor.State` (read with `baseText()`, clear wit
 
 - **Navigate:** Previous (`#change-prev`) and next (`#change-next`) buttons step across hunks in the document.
 - **Inspect and copy:** When the hunk replaced or deleted base lines, a scrollable syntax-highlighted preview (`#change-preview`) shows the original lines, and a copy button (`#change-copy`, shown when `codeEditor` was given an `app`) copies them to the clipboard.
-- **Revert:** In an editable editor (`onChange != null` and not `readOnly`), a revert button (`#change-revert`) restores the hunk to its base lines as a single undoable edit (**Ctrl+Z**).
+- **Revert** restores the original lines as a single undoable edit (**Ctrl+Z**). The `#change-revert` button appears only in an editable editor. Changing or clearing the base dismisses the popover and prevents Revert from applying the old version.
 
 ## Quick fixes
 

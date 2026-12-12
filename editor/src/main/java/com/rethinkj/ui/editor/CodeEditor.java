@@ -936,8 +936,8 @@ public final class CodeEditor {
      * editor diffs its current text against {@code baseText} as it changes, shows the resulting
      * {@link Change} bars in the gutter and ticks along the vertical scrollbar, widens a hovered
      * bar without shifting the gutter, and opens a hunk popover on press to step between hunks,
-     * inspect or copy removed base lines, and revert a hunk as one undo step. Passing {@code null}
-     * clears base tracking and closes any open hunk popover.
+     * inspect or copy removed base lines, and revert a hunk as one undo step. Changing the base
+     * dismisses its popover and cancels any revert from it. Pass {@code null} to stop tracking.
      */
     public State baseText(String baseText) {
       if (!Objects.equals(this.baseText, baseText)) {
@@ -978,11 +978,15 @@ public final class CodeEditor {
       changePopover.open();
     }
 
+    private boolean hasCurrentBase() {
+      return base != null && base.matches(baseText);
+    }
+
     private void updateBaseDiff() {
       if (baseText == null) {
         return;
       }
-      boolean baseChanged = base == null || !base.matches(baseText);
+      boolean baseChanged = !hasCurrentBase();
       boolean textChanged = !modified.matches(builtText);
       if (baseChanged || textChanged) {
         if (baseChanged) {
@@ -2910,7 +2914,7 @@ public final class CodeEditor {
   }
 
   private static void revertChange(App<?> app, State state, El editor, Diff.Hunk hunk) {
-    if (!editable(editor)) {
+    if (!editable(editor) || !state.hasCurrentBase()) {
       return;
     }
     String revision = state.modified.displayed;

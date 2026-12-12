@@ -1,0 +1,1 @@
+- `CodeEditor` now ignores Revert from an open change popover if the app has replaced or cleared the base text, preventing stale edits and an exception.
