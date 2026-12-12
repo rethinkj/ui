@@ -19,7 +19,6 @@ import com.rethinkj.ui.WindowPart;
 import com.rethinkj.ui.render.Scene;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -547,7 +546,6 @@ class WindowLoopTest {
       int[] idle = {-1}; // the frames presented when the loop first waited for events alone
       int[] events = new int[1]; // events delivered since the last post
       int[] posts = new int[2]; // posted, run
-      long[] at = new long[2]; // posted, the task ran
       AtomicReference<WindowLoop> loop = new AtomicReference<>();
       loop.set(new WindowLoop(window, app, (scene, w, h, s) -> {
             if (!presented.isEmpty() && presented.getLast() == count[0]) {
@@ -574,17 +572,12 @@ class WindowLoopTest {
               posts[0]++;
               events[0] = 0;
               Thread.ofPlatform()
-                  .start(
-                      () -> { // posts while the loop waits, or just before
-                        at[0] = System.nanoTime();
-                        app.post(() -> {
-                          posts[1]++;
-                          if (events[0] == 0) { // the post woke the loop, nothing else did
-                            at[1] = System.nanoTime();
-                            count[0] = 1;
-                          }
-                        });
-                      });
+                  .start(() -> app.post(() -> {
+                    posts[1]++;
+                    if (events[0] == 0) { // the post woke the loop, nothing else did
+                      count[0] = 1;
+                    }
+                  }));
             } else if (count[0] == 1001) {
               loop.get().stop();
             }
@@ -601,11 +594,6 @@ class WindowLoopTest {
           List.of(0, 1, 1001),
           presented,
           "one frame for the task and one for the burst, then nothing");
-      System.out.printf(
-          Locale.ROOT,
-          "WindowLoopTest: a post to a waiting loop ran after %.2f ms," + " %d posts%n",
-          (at[1] - at[0]) / 1e6,
-          posts[0]);
     }
   }
 
@@ -692,13 +680,6 @@ class WindowLoopTest {
           after.stream().filter(e -> e.contains(",")).toList(),
           "one frame for the key and the task, and no other after the post: " + log);
       double waited = (at[1] - at[0]) / 1e6;
-      System.out.printf(
-          Locale.ROOT,
-          "WindowLoopTest: a task posted as input waited %d ms for the"
-              + " refresh was drawn %.2f ms later, in round %d%n",
-          millis[0],
-          waited,
-          round[0]);
       // The wait was to take millis[0], rounded up from what was left of the refresh. The loop
       // either waits again for the rest, or a stall of the machine used that rest up meanwhile.
       assertTrue(

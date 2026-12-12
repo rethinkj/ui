@@ -7,6 +7,7 @@ import static com.rethinkj.ui.kit.Workbench.dumpLine;
 import static com.rethinkj.ui.kit.Workbench.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -294,7 +295,7 @@ class GridViewsTest {
     assertEquals(0, find(app, "cell-3-1").fill());
     run(app, "key ArrowRight\nframe");
     assertEquals(0, find(app, "cell-3-0").fill());
-    assertTrue(find(app, "cell-3-1").fill() != 0);
+    assertNotEquals(0, find(app, "cell-3-1").fill());
   }
 
   @Test
