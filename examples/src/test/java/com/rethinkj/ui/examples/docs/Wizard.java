@@ -91,7 +91,7 @@ public final class Wizard {
     if (Script.handle(args, app)) {
       return;
     }
-    try (Window window = Window.open("New workspace", 448, 240, Window.options());
+    try (Window window = Window.open("New workspace", 448, 260, Window.options());
         GpuPresenter presenter = new GpuPresenter(window)) {
       WindowLoop.run(window, app, presenter);
     }

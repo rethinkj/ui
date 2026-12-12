@@ -1,21 +1,26 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Label.label;
 
+import com.rethinkj.ui.Background;
+import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Len;
+import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.Style;
 import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 
 /**
- * The steps of a wizard in order, with a check mark for each completed step, the current number
- * in the accent and the pending numbers outlined. The app supplies the current index on each
- * build and decides which steps the user can visit. It also supplies the pages, validation and
- * actions such as Back and Next.
+ * The steps of a wizard, with labels below a row of numbered circles. Check marks replace
+ * completed numbers. A ring around the current number has one arc per step, with a thicker arc
+ * for the current step. The app supplies the current index on each build and decides which steps
+ * the user can visit. It also supplies the pages, validation and actions such as Back and Next.
  *
  * <p>Tab reaches the steps once, initially at the current step. Left and Right move the focus
  * between available steps, Home and End go to the ends, and Enter or Space requests a change.
@@ -36,6 +41,7 @@ public final class Stepper {
             .get(stop)
             .focusable()
             .focusRing(theme.accent().edge())
+            .focusRingGap(theme.size().ringGap())
             .onFocusIn(() -> keys.at(stop, stops.id(stop)));
       }
       if (!stops.contains(keys.active())) {
@@ -68,20 +74,14 @@ public final class Stepper {
     }
     Theme theme = Theme.CURRENT.get();
     Texts texts = Texts.CURRENT.get();
-    El bar = row()
-        .role("navigation")
-        .label(texts.stepper())
-        .wFull()
-        .gap(theme.space().s())
-        .align(Style.Align.CENTER);
+    Theme.StepColors colors = theme.stepColors();
+    El bar = row().role("navigation").label(texts.stepper()).wFull();
     Roving.Stops<Integer> stops = new Roving.Stops<>();
     boolean navigable = false;
     for (int index = 0; index < steps.size(); index++) {
-      if (index > 0) {
-        bar.child(connector(theme, index <= current));
-      }
       boolean allowed = index != current && onSelect != null && canVisit.test(index);
-      El step = step(theme, texts, steps.get(index), index, current, allowed)
+      El track = track(theme, colors, index, current, steps.size());
+      El step = step(theme, texts, track, steps.get(index), index, current, allowed)
           .position(index + 1, steps.size());
       if (allowed || index == current) {
         stops.add(step, index);
@@ -103,52 +103,111 @@ public final class Stepper {
     return bar.disabled(!navigable);
   }
 
-  private static El connector(Theme theme, boolean completed) {
-    return el().grow(1)
-        .h(theme.size().indicator())
-        .fill(completed ? theme.status().success() : theme.border().control());
-  }
-
   private static El step(
-      Theme theme, Texts texts, String text, int index, int current, boolean allowed) {
+      Theme theme, Texts texts, El track, String text, int index, int current, boolean allowed) {
     boolean here = index == current;
+    float gap = theme.space().s();
     El words = label(here ? Label.Variant.STRONG : Label.Variant.NORMAL, text)
-        .color(here || allowed ? theme.text().primary() : theme.text().muted())
+        .color(
+            here
+                ? theme.text().primary()
+                : allowed ? theme.text().label() : theme.text().muted())
         .ellipsis()
         .minSize(0, 0);
-    El step = row()
+    El step = col()
         .key("step-" + index)
         .role("button")
         .label(text)
         .current(here)
         .disabled(!here && !allowed)
-        .h(theme.size().control())
-        .minSize(
-            theme.size().controlSmall() + 2 * theme.space().s() + theme.space().m(), 0)
-        .padding(0, theme.space().s())
-        .gap(theme.space().m())
-        .align(Style.Align.CENTER)
+        .basis(0)
+        .grow(1)
+        .minSize(theme.size().controlSmall() + 2 * gap, 0)
+        .gap(gap)
         .radius(theme.radius().medium())
-        .children(marker(theme, index, current), words);
+        .children(track, row().padding(0, gap).justify(Style.Content.CENTER).child(words));
     if (!here) {
       step.value(index < current ? texts.stepCompleted() : texts.stepPending());
     }
     return Tooltip.whenShortened(step, text);
   }
 
-  private static El marker(Theme theme, int index, int current) {
-    float side = theme.size().controlSmall();
-    El circle = el().size(side, side).shrink(0).radius(side / 2).center();
-    if (index < current) {
-      Theme.Tone success = theme.badge().success();
-      return circle
-          .fill(success.soft())
-          .child(Icon.icon(Symbol.CHECKMARK).color(success.softText()));
-    }
-    El number = label(Label.Variant.SMALL, Integer.toString(index + 1));
+  // Each step owns half of each adjoining line. Leave the outside halves blank so that the
+  // circles stay centered above their labels, including at the ends.
+  private static El track(Theme theme, Theme.StepColors colors, int index, int current, int count) {
+    float stroke = theme.size().stroke();
+    float side = theme.size().controlSmall() + 2 * theme.space().s();
+    int left = index == 0
+        ? Colors.TRANSPARENT
+        : index <= current ? colors.completedLine() : colors.pendingLine();
+    int right = index == count - 1
+        ? Colors.TRANSPARENT
+        : index < current ? colors.completedLine() : colors.pendingLine();
+    El marker = el().size(side, side).shrink(0).center();
     if (index == current) {
-      return circle.fill(theme.accent().color()).child(number.color(theme.text().onAccent()));
+      ring(theme, marker, side, current, count, colors.pendingLine());
     }
-    return circle.border(theme.size().stroke(), theme.border().strong()).child(number);
+    marker.child(circle(theme, colors, index, current));
+    return row()
+        .center()
+        .gap(index == current ? theme.space().s() + stroke : 0)
+        .children(
+            el().grow(1).h(stroke).radius(0, stroke, stroke, 0).fill(left),
+            marker,
+            el().grow(1).h(stroke).radius(stroke, 0, 0, stroke).fill(right));
+  }
+
+  private static El circle(Theme theme, Theme.StepColors colors, int index, int current) {
+    float side = theme.size().controlSmall();
+    El circle = el().size(side, side).radius(side / 2).center();
+    if (index < current) {
+      int success = theme.status().success();
+      return circle
+          .border(theme.size().stroke(), success)
+          .child(Icon.icon(Symbol.CHECKMARK).color(success));
+    }
+    El number = label(Label.Variant.SMALL, Integer.toString(index + 1))
+        .font(theme.type().strong().font().get())
+        .fontFeatures("+tnum");
+    if (index == current) {
+      Theme.Accent accent = theme.accent();
+      return circle
+          .background(Background.linear(
+              Len.ZERO, Len.ZERO, Len.ZERO, Len.percent(1), accent.color(), accent.pressed()))
+          .child(number.color(theme.text().onAccent()));
+    }
+    return circle.border(theme.size().stroke(), colors.pendingCircle()).child(number);
+  }
+
+  private static void ring(
+      Theme theme, El marker, float side, int current, int count, int pending) {
+    float turn = 1f / count;
+    for (int i = 0; i < count; i++) {
+      boolean here = i == current;
+      int color = here ? theme.accent().edge() : i < current ? theme.status().success() : pending;
+      float extra = here ? theme.size().stroke() : 0;
+      float diameter = side + 2 * extra;
+      float width = theme.size().indicator() + extra;
+      float gap = Math.min(here ? 0.030f : 0.022f, turn / 4);
+      float start = (float) i / count + gap;
+      float end = (i + 1f) / count - gap;
+      El arc = el().absolute(-extra, -extra)
+          .size(diameter, diameter)
+          .radius(diameter / 2)
+          .border(width, color)
+          .arc(start, end - start);
+      // Round the ends with dots only while the gap is wide enough for both halves.
+      if (gap * Math.TAU * (diameter - width) > width) {
+        arc.segments(cap(diameter, width, start, color), cap(diameter, width, end, color));
+      }
+      marker.child(arc);
+    }
+  }
+
+  private static Segment cap(float diameter, float width, float turn, int color) {
+    float radius = (diameter - width) / 2;
+    float x = diameter / 2 + radius * (float) Math.sin(turn * Math.TAU);
+    float y = diameter / 2 - radius * (float) Math.cos(turn * Math.TAU);
+    return new Segment(x, y, x, y, width, color);
   }
 }

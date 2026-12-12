@@ -1,0 +1,1 @@
+- `Stepper` now places labels below evenly spaced circles and highlights the current step with a segmented ring. Allow 48 pixels of height in the default themes, up from 28.
