@@ -10,26 +10,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The menu of the kit's text fields: Cut, Copy, Paste and Select all. */
-class FieldMenuTest {
+class FieldMenuTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Form {
     String name = "hello world";

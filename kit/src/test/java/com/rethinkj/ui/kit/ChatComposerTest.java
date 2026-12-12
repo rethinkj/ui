@@ -10,6 +10,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
@@ -17,20 +18,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Behavior and stored look of {@link Chat#composer}. */
-class ChatComposerTest {
+class ChatComposerTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Model {
     final Theme theme;

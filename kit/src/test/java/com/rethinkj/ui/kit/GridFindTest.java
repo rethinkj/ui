@@ -11,13 +11,13 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
  * stepping with Enter/Shift+Enter and F3/Shift+F3, case and regex switches, Escape returning focus
  * while keeping selection, skipping unloaded rows, and 1,000,000-row responsiveness.
  */
-class GridFindTest {
+class GridFindTest implements NeedsText {
 
   private static final String[][] ROWS = {
     {"1001", "Ada Lovelace", "Berlin", "paid"},
@@ -41,11 +41,6 @@ class GridFindTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private static final class State {
     final DataGrid.Selection selection = new DataGrid.Selection(DataGrid.Mode.CELLS);

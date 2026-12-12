@@ -12,18 +12,18 @@ import com.rethinkj.ui.Formatted;
 import com.rethinkj.ui.Highlighter;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Spans;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Bracket fold ranges, fold tracking across edits, and folding by click and keys in {@link CodeEditor}. */
-class CodeFoldingTest {
+class CodeFoldingTest implements NeedsText {
 
   /** Marks brackets outside single-quoted strings so bracket folds ignore string literals. */
   private static final Highlighter QUOTED = new Highlighter() {
@@ -60,11 +60,6 @@ class CodeFoldingTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text;

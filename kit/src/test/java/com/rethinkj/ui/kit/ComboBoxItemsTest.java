@@ -15,6 +15,7 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
@@ -24,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,7 +34,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * {@link ComboBox#items}: a chooser of database products whose choices have an image, an icon or
  * an element of their own before their text and a detail after it.
  */
-class ComboBoxItemsTest {
+class ComboBoxItemsTest implements NeedsText {
 
   /** A logo for the test: a square of one color with a lighter corner, at scale 2. */
   private static com.rethinkj.ui.Image logo(int argb) {
@@ -55,11 +55,6 @@ class ComboBoxItemsTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Form {
     final Theme t;

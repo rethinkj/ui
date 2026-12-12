@@ -15,6 +15,7 @@ import com.rethinkj.ui.Spans;
 import com.rethinkj.ui.editor.Comments;
 import com.rethinkj.ui.editor.Language;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -270,7 +271,7 @@ class JavaScriptTest {
 
   @Test
   void bracketsMatchOutsideStringsTemplatesRegexAndComments() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     assertArrayEquals(new int[] {1, 8}, matching(JS, "f(')', 1)", 2), "skips string");
     assertArrayEquals(new int[] {1}, matching(JS, "f(')'", 1), "unmatched ignores string");
     assertArrayEquals(new int[] {1, 10}, matching(JS, "f(/[)]/, 1)", 2), "skips regex");

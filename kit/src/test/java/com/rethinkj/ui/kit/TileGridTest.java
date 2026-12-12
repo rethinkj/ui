@@ -15,12 +15,12 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Scene;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,15 +29,10 @@ import org.junit.jupiter.api.io.TempDir;
  * keyboard and pointer, scrolling in bounded containers, roles, typed/Prop overloads, and disabled
  * state.
  */
-class TileGridTest {
+class TileGridTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private static int ring(Scene scene) {
     for (int i = scene.count() - 1; i >= 0; i--) {

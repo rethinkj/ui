@@ -10,12 +10,12 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -23,7 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * A list with the theme's scrollbars, {@code .scrollbars(theme.scrollbars())}: stored images of its
  * thumb at rest, under the pointer and dragged,.
  */
-class ScrollbarsTest {
+class ScrollbarsTest implements NeedsText {
 
   private static final String[] TABLES = {
     "accounts",
@@ -37,11 +37,6 @@ class ScrollbarsTest {
     "employees",
     "inventory"
   };
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /**
    * Forty rows of tables that a press selects, in a framed list of 216 by 176 at 12,12 in a window

@@ -8,29 +8,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
  * The status bar: what a dump says of it, pressing a part, a part's menu, and a window too narrow
  * for it.
  */
-class StatusBarTest {
+class StatusBarTest implements NeedsText {
 
   private static final String MESSAGE = "label=\"Saved 3 changes to public.orders\"";
   private static final String LONG = "label=\"PostgreSQL 17.2 on a host with a long name\"";
 
   private final int[] presses = {0};
   private final Menu.State encodings = new Menu.State();
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private El view(Theme t) {
     return col()

@@ -9,19 +9,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.function.Supplier;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Groups of fields under headings and rows of several fields in a form, driven by scripts. */
-class FormGroupsTest {
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
+class FormGroupsTest implements NeedsText {
 
   private static String dump(App<?> app, int width, String steps) throws IOException {
     Script.run(

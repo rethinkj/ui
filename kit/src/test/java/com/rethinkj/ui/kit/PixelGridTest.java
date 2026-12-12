@@ -24,6 +24,7 @@ import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.render.Scene;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -116,7 +117,7 @@ class PixelGridTest {
   @ParameterizedTest
   @ValueSource(floats = {1.25f, 1.75f, 2.5f})
   void bordersHairlinesAndEdgesLieOnWholePixels(float scale) throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     for (float shift : new float[] {0, 1}) {
       El root = sheet(shift);
       Pixels pixels =
@@ -139,7 +140,7 @@ class PixelGridTest {
   @ParameterizedTest
   @ValueSource(floats = {1.25f, 1.75f, 2.5f})
   void textAndIconsKeepTheirPlaceInTheirBoxes(float scale) {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Ink a = new Ink(0, scale);
     Ink b = new Ink(1, scale);
     assertEquals(a.boxes.size(), b.boxes.size());
@@ -261,7 +262,7 @@ class PixelGridTest {
   /** The sheet at 1.5, on whole physical pixels and moved by half of one, to look at. */
   @Test
   void theSheetAtOneAndAHalf() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     for (int shift = 0; shift < 2; shift++) {
       Headless.Frame frame = render(shift, 1.5f);
       Golden.assertMatches(
@@ -282,7 +283,7 @@ class PixelGridTest {
   @ParameterizedTest
   @ValueSource(floats = {1.25f, 1.75f, 2.5f})
   void theFocusRingIsWholePixelsWide(float scale) {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Object> app = new App<>(new Object(), s -> sheet(1));
     app.textRendering(TextRendering.LINUX);
     app.resize(WIDTH, HEIGHT, scale);

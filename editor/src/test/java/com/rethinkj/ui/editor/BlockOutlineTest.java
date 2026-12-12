@@ -11,11 +11,11 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * dark themes, off by default, following scroll, folding, and inserted block rows without changing
  * layout.
  */
-class BlockOutlineTest {
+class BlockOutlineTest implements NeedsText {
 
   // Three statements on lines 1, 3-9, and 11; the marked block is the second statement, starting
   // mid-line after "SET a = 1; ", with indented continuation lines.
@@ -45,11 +45,6 @@ class BlockOutlineTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text;

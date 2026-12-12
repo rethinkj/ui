@@ -22,6 +22,7 @@ import com.rethinkj.ui.kit.TabGroups.Group;
 import com.rethinkj.ui.kit.Tabs.Tab;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.window.Window;
 import com.rethinkj.ui.window.Windows;
 import java.io.IOException;
@@ -32,7 +33,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,15 +48,10 @@ import org.junit.jupiter.api.io.TempDir;
  * bar's tabs are 29 high from y 5, a from x 5, b from 48, c from 92 and d from 135; the scripts
  * press them inside their left edge, since a tab's center is on its cross.
  */
-class TabGroupsTest {
+class TabGroupsTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /** The state of the test: the groups of the tabs a to d, and the windows' apps. */
   static final class Docs {

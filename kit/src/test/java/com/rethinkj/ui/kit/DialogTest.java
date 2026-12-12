@@ -13,13 +13,13 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,15 +30,10 @@ import org.junit.jupiter.params.provider.CsvSource;
  * around inside it, Escape and a press on the scrim dismiss it, and the focus goes back to the
  * button that opened it; stored images.
  */
-class DialogTest {
+class DialogTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /** Runs these steps of a script in the workbench's window of 360 by 240. */
   private void run(App<?> app, String steps) throws IOException {

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ class SettingsTest {
   @Test
   void enterInAFieldOfTheNewConnectionAddsItOnceTheFormIsValid(@TempDir Path out)
       throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     App<Settings> app =
         new App<>(new Settings(), Settings::view).provide(Theme.CURRENT, Settings::theme);
     Script.run("""
@@ -81,7 +82,7 @@ class SettingsTest {
   @Test
   void aZeroPortCannotBeAddedAndANewDialogForgetsItsInvalidDraft(@TempDir Path out)
       throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     App<Settings> app =
         new App<>(new Settings(), Settings::view).provide(Theme.CURRENT, Settings::theme);
     Script.run("""
@@ -123,7 +124,7 @@ class SettingsTest {
 
   @Test
   void deletingAConnectionAsksWithADangerDialog(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     App<Settings> app =
         new App<>(new Settings(), Settings::view).provide(Theme.CURRENT, Settings::theme);
     Script.run("""

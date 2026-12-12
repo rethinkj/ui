@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -31,7 +32,7 @@ class PressAreaTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("controls")
   void aControlInAColumnIsAsWideAsItself(String name, Function<Runnable, El> control) {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     int[] presses = {0};
     Style.Align[] align = {null}; // the column's default: stretch
     App<Object> app = new App<>(

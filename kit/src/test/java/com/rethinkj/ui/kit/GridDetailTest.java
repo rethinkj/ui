@@ -15,12 +15,12 @@ import com.rethinkj.ui.kit.DataGrid.CellIcon;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.Range;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,18 +33,13 @@ import org.junit.jupiter.params.provider.ValueSource;
  * what gives way, the tooltip, the dump, copies, the editor, a frozen column, typed columns and
  * stored images.
  */
-class GridDetailTest {
+class GridDetailTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
   private static final String SIZE = Orders.noteSize(1); // "82 B"
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Orders> start(Orders orders) throws IOException {
     App<Orders> app = orders.app();

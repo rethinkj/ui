@@ -15,6 +15,7 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,22 +23,16 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Element values in {@link Properties}: alignment, copy button, tree dump and taller values. */
-class PropertiesTest {
+class PropertiesTest implements NeedsText {
 
   private static final Pattern BOX = Pattern.compile(" (-?\\d+),(-?\\d+) (\\d+)x(\\d+)");
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private static final class State {
     final Clipboard clipboard = Clipboard.inMemory();

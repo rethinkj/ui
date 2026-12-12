@@ -19,22 +19,17 @@ import com.rethinkj.ui.kit.Markdown;
 import com.rethinkj.ui.kit.MarkdownDocument;
 import com.rethinkj.ui.kit.Texts;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
  * Hover and keyboard ({@link CodeEditor.Command#QUICK_DOCUMENTATION}) quick documentation popovers
  * in {@link CodeEditor}.
  */
-class QuickDocumentationTest {
+class QuickDocumentationTest implements NeedsText {
 
   private static final String SAMPLE = "SELECT id, total\nFROM orders\nWHERE status = 'paid';";
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text = SAMPLE;

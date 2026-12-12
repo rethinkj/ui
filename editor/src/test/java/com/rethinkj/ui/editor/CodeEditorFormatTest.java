@@ -9,6 +9,7 @@ import com.rethinkj.ui.Formatted;
 import com.rethinkj.ui.Highlighter;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Spans;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -47,7 +48,7 @@ class CodeEditorFormatTest {
 
   @Test
   void aProblemWithItsOwnMessageShowsItInPlaceOfTheKitsText() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Doc doc = new Doc();
     App<Doc> app = new App<>(
         doc,

@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Histogram.Bin;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -35,7 +36,7 @@ class HistogramTest {
 
   @Test
   void neighboringDoublesShareOneBinWithDistinctBounds() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     double next = Math.nextUp(1.0);
     var app = new App<>(
         new double[] {1, next},
@@ -58,7 +59,7 @@ class HistogramTest {
 
   @Test
   void adjacentBinsKeepTheirWidthsAndEvenAnEmptyIntervalHasATooltip() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     var bins = List.of(new Bin(0, 10, 2), new Bin(10, 30, 0), new Bin(30, 40, 1));
     var app = new App<>(
         bins,
@@ -80,7 +81,7 @@ class HistogramTest {
 
   @Test
   void constantValuesGetOneBarAndMissingValuesShowTheViewsEmptyText() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     var app = new App<>(
             new Object(),
             ignored -> col()

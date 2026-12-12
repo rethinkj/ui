@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
+import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -23,7 +24,7 @@ class TypedChoicesTest {
 
   @BeforeEach
   void textLibraries() {
-    TextLibraries.assumeLoaded(); // building a label loads the font
+    NeedsText.assumeLoaded(); // building a label loads the font
   }
 
   enum Level {

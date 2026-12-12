@@ -22,6 +22,7 @@ import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.Mode;
 import com.rethinkj.ui.kit.DataGrid.Selection;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,7 +30,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Views in cells ({@link Column#view}) and the actions of a row ({@link Column#actions}): presses on
  * their controls, copying, when the actions show, and the stored image.
  */
-class GridViewsTest {
+class GridViewsTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
   private static final String[] SERVICES = {
@@ -48,11 +48,6 @@ class GridViewsTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private static final class Fixture {
     final Selection selection;

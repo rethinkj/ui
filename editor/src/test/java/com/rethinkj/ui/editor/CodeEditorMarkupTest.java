@@ -29,6 +29,7 @@ import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.TextField;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -147,7 +148,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void markupLayersMoveWithEditsDropWhenTouchedRestoreOnUndoAndShowTogether() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String textA = "SELECT id\nFROM orders\nWHERE status = 'paid';";
     Doc doc = new Doc(textA);
     int orders = textA.indexOf("orders");
@@ -234,7 +235,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void gutterShowsMultipleMarkersPerLineAndMovesChangeBarsWithEdits() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = "SELECT id\nFROM orders\nWHERE status = 'paid';";
     Doc doc = new Doc(text);
     int fromStart = text.indexOf("FROM");
@@ -293,7 +294,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void changeBarDrawsDeletionCapsOverBarAndBothCapsOnOneLine() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = "alpha\nbeta\ngamma\ndelta";
     Doc doc = new Doc(text);
     int betaStart = text.indexOf("beta");
@@ -366,7 +367,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void inlineDiagnosticsShowMostSevereMessageAfterLineWhenEnabled() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = "SELECT id, tax\nFROM ordrs\nWHERE status = 'paid';";
     Doc doc = new Doc(text);
     int id = text.indexOf("id");
@@ -417,7 +418,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void deletingFirstOfTwoIdenticalLinesDropsItsDiagnosticAndKeepsTheSeconds() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = "SELECT id\nSELECT id\nFROM orders;";
     Doc doc = new Doc(text);
     doc.editor.diagnostics(
@@ -472,7 +473,7 @@ class CodeEditorMarkupTest {
   @Test
   void regexReplaceAllAcrossManyJoinedLinesKeepsDiagnosticsAndFoldsBetweenMatches()
       throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     // 340 statements (beyond the 1000-line diff cap and 200-step log cap) with a diagnostic and a
     // folded block lying right in the middle between replacements.
     StringBuilder sb = new StringBuilder();
@@ -548,7 +549,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void deletingLineDropsItsLineStartMarkerAndKeepsTheNextLines() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = "SELECT id\nSELECT id\nFROM orders;";
     Doc doc = new Doc(text);
     doc.editor.markup(
@@ -593,7 +594,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void sameStringEditBatchMovesMarkers() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = "x\nx\n";
     Doc doc = new Doc(text);
     doc.editor.markup(
@@ -655,7 +656,7 @@ class CodeEditorMarkupTest {
   @Test
   void noteHighlightPaintsWholeLinesAndGutterStripeKeepsWidthAndMovesWithEdits()
       throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     assertEquals(CodeEditor.Highlight.Tone.OCCURRENCE, new CodeEditor.Highlight(0, 4).tone());
     assertThrows(NullPointerException.class, () -> new CodeEditor.Highlight(0, 4, null));
 
@@ -725,7 +726,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void blockMarksMoveDropUndoMergeAndKeepFieldFocus() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = """
         /// Line one of doc
         /// Line two of doc
@@ -924,7 +925,7 @@ class CodeEditorMarkupTest {
 
   @Test
   void indentGuidesFollowTabSize() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Theme theme = Theme.DARK;
     Doc doc = new Doc("if (a) {\n  if (b) {\n    x();\n  }\n}");
     App<Doc> app = new App<>(

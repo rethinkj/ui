@@ -9,9 +9,9 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Text;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,15 +23,10 @@ import org.junit.jupiter.params.provider.ValueSource;
  * rested on the button, or the keyboard has focused it, for the theme's delay on the app's clock;
  * stored images.
  */
-class TooltipTest {
+class TooltipTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   @Test
   void aConditionalHoverReadsTheLaidOutRowOnlyAfterTheDelay() throws IOException {

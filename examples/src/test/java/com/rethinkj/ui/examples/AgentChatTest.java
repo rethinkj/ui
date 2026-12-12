@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -49,7 +50,7 @@ class AgentChatTest {
    */
   @Test
   void modelPickerUpdatesSelectionAndRestoresFocus(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     AgentChat state = new AgentChat(CLOCK);
     state.app = new App<>(state, AgentChat::view).provide(Theme.CURRENT, AgentChat::theme);
     Script.run("""
@@ -120,7 +121,7 @@ class AgentChatTest {
   /** Streaming starts with a running tool call and working indicator, and stop cancels it. */
   @Test
   void streamingCanBeStoppedMidReply(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     AgentChat state = new AgentChat(CLOCK);
     state.app = new App<>(state, AgentChat::view).provide(Theme.CURRENT, AgentChat::theme);
     Script.run("""
@@ -152,7 +153,7 @@ class AgentChatTest {
   @Test
   void projectActionCreatesAndSelectsASessionInAClosedProject(@TempDir Path out)
       throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     AgentChat state = new AgentChat(CLOCK);
     state.app = new App<>(state, AgentChat::view).provide(Theme.CURRENT, AgentChat::theme);
     assertTrue(state.closedProjects.contains("infra"));

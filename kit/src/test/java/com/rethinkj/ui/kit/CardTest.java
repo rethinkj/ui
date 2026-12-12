@@ -14,16 +14,16 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Supplier;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** A card's footer and toolbar layout. */
-class CardTest {
+class CardTest implements NeedsText {
 
   private static final String START = "\"About 1,000,000 rows, as the server estimates\"";
   private static final String READ = "\"Read 200 rows in 28 ms\"";
@@ -33,11 +33,6 @@ class CardTest {
   private El start;
   private El read;
   private El rows;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private El view(Theme theme, Supplier<El> startFactory) {
     Button.Options small = Button.options().size(Button.Size.SMALL);

@@ -10,12 +10,12 @@ import com.rethinkj.ui.editor.CodeEditor;
 import com.rethinkj.ui.kit.Find;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -24,15 +24,10 @@ import org.junit.jupiter.params.provider.CsvSource;
  * The find bar of the kit's {@link CodeEditor} ({@link Find}), driven by {@code find.txt}, with
  * stored images; and the occurrences of the word at the caret.
  */
-class FindTest {
+class FindTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Query {
     String sql = CodeEditorTest.QUERY;

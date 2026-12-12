@@ -12,12 +12,12 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
  * items, and a session-like list with a second line, trailing elements, hover actions and
  * collapsible headings.
  */
-class NavListTest {
+class NavListTest implements NeedsText {
 
   private static final List<NavList.Entry> PAGES = List.of(
       NavList.heading("Workbench"),
@@ -47,11 +47,6 @@ class NavListTest {
   int pinned;
   int renamed;
   final Menu.State menu = new Menu.State();
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<NavListTest> app(boolean virtual) {
     App<NavListTest> app = new App<>(

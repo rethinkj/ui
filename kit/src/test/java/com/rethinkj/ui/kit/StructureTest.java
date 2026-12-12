@@ -9,11 +9,11 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Function;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,15 +26,10 @@ import org.junit.jupiter.params.provider.ValueSource;
  * section with a group of rows of every kind and dividers; a form with labels beside and above;
  * and the choices settings need with a callout and an empty state.
  */
-class StructureTest {
+class StructureTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   @ParameterizedTest(name = "{0} at {1}x")
   @CsvSource({"dark, 2", "light, 2"})

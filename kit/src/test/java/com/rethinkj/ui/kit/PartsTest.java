@@ -14,13 +14,13 @@ import com.rethinkj.ui.Style;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,15 +30,10 @@ import org.junit.jupiter.params.provider.CsvSource;
  * The small parts ({@link Parts}): badges, a breadcrumb, a toolbar with a split and a toggle
  * button, properties and a popover's form, by scripts and the dump; stored images.
  */
-class PartsTest {
+class PartsTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private static Theme theme(String name) {
     return name.equals("dark") ? Theme.DARK : Theme.LIGHT;

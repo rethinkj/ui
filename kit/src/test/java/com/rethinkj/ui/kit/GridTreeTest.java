@@ -17,6 +17,7 @@ import com.rethinkj.ui.kit.DataGrid.DataType;
 import com.rethinkj.ui.kit.DataGrid.Mode;
 import com.rethinkj.ui.kit.DataGrid.Selection;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -24,12 +25,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Tree rows in the first column of a {@link DataGrid} ({@link DataGrid.Options#tree}). */
-class GridTreeTest {
+class GridTreeTest implements NeedsText {
 
   private static final CellIcon DB = CellIcon.before(Symbol.DATABASE, Icon.Variant.MUTED);
   private static final CellIcon FOLDER = CellIcon.before(Symbol.FOLDER, Icon.Variant.MUTED);
@@ -37,11 +37,6 @@ class GridTreeTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   record Node(long id, String name, CellIcon icon, long rows, String size, List<Node> children) {
     Node(long id, String name, long rows, String size) {

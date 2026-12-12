@@ -14,6 +14,7 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -22,7 +23,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,15 +31,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Behavior of {@link Chat}: user bubble sizing, copy actions, tool call toggling and working. */
-class ChatTest {
+class ChatTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private static App<?> app(El view) {
     App<Object> app = new App<>(new Object(), s -> view).provide(Theme.CURRENT, s -> Theme.DARK);

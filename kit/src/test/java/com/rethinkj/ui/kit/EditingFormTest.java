@@ -9,14 +9,14 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** The components of the kit over the props of one {@link Editing}, driven by scripts. */
-class EditingFormTest {
+class EditingFormTest implements NeedsText {
 
   enum Level {
     LOW,
@@ -77,11 +77,6 @@ class EditingFormTest {
     final Menu.State levelMenu = new Menu.State();
     final ComboBox.State hosts = new ComboBox.State();
     final ComboBox.State regions = new ComboBox.State();
-  }
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
   }
 
   static El view(State s) {

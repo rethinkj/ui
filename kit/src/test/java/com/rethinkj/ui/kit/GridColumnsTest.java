@@ -13,11 +13,11 @@ import com.rethinkj.ui.kit.DataGrid.Filter;
 import com.rethinkj.ui.kit.DataGrid.Layout;
 import com.rethinkj.ui.kit.DataGrid.SortKey;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,17 +27,12 @@ import org.junit.jupiter.params.provider.ValueSource;
  * The columns a grid shows ({@link DataGrid.Options#columns}): the chooser, the header's context
  * menu, moving a column by its header, and the handlers told columns among all of them.
  */
-class GridColumnsTest {
+class GridColumnsTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /** The ledger with a layout of its columns, the chooser's button above it, sorting, freezing. */
   private static App<Ledger> start(Ledger ledger, Path out) throws IOException {

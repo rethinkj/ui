@@ -9,6 +9,7 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.TextDocument;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class SharedCodeEditorTest {
 
   @Test
   void twoCodeEditorsShareDocumentUndoAndScroll() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     StringBuilder lines = new StringBuilder();
     for (int i = 1; i <= 30; i++) {
       lines.append("SELECT ").append(i).append(";\n");

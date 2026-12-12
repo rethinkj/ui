@@ -15,6 +15,7 @@ import com.rethinkj.ui.editor.Comments;
 import com.rethinkj.ui.editor.DocComment;
 import com.rethinkj.ui.kit.MarkdownDocument;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -146,7 +147,7 @@ class JavaTest {
 
   @Test
   void bracketsMatchOutsideStringsCharsTextBlocksAndComments() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = "f(\"}\", ')', \"\"\"\n}\n\"\"\", /* ) */ 1)";
     assertArrayEquals(new int[] {1, text.length() - 1}, matching(JAVA, text, 2));
     assertArrayEquals(new int[0], matching(JAVA, text, 3), "bracket inside string");

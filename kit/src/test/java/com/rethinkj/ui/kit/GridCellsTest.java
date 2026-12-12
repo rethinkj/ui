@@ -16,11 +16,11 @@ import com.rethinkj.ui.kit.DataGrid.Copy;
 import com.rethinkj.ui.kit.DataGrid.Mode;
 import com.rethinkj.ui.kit.DataGrid.Range;
 import com.rethinkj.ui.kit.DataGrid.Selection;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,18 +30,13 @@ import org.junit.jupiter.api.io.TempDir;
  * several columns, fitting and frozen columns, hundreds of columns, shortened cells and rows that
  * are not loaded. The assertions read the tree dump's states where it says what they check.
  */
-class GridCellsTest {
+class GridCellsTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
   private static final int ALL = Range.ALL;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Orders> start(Orders orders) throws IOException {
     App<Orders> app = orders.app();

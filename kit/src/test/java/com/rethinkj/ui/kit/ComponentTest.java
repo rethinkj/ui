@@ -14,6 +14,7 @@ import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Button.Variant;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -113,7 +114,7 @@ class ComponentTest {
       String name, Function<Runnable, El> component, String target, boolean text)
       throws IOException {
     if (text) {
-      TextLibraries.assumeLoaded();
+      NeedsText.assumeLoaded();
     }
     int[] calls = {0};
     App<Object> app = app(row().child(component.apply(() -> calls[0]++)));
@@ -132,7 +133,7 @@ class ComponentTest {
       String name, Function<Runnable, El> component, String target, boolean text)
       throws IOException {
     if (text) {
-      TextLibraries.assumeLoaded();
+      NeedsText.assumeLoaded();
     }
     App<Object> app = app(row().child(component.apply(null)));
 
@@ -143,7 +144,7 @@ class ComponentTest {
 
   @Test
   void aTextFieldHandsEachEditToItsHandlerAndShowsTheTextCursor() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String[] value = {""};
     App<Object> app = new App<>(
         new Object(),
@@ -158,7 +159,7 @@ class ComponentTest {
 
   @Test
   void aDisabledTextFieldTakesNoFocusAndAReadOnlyOneTakesNoEdits() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Object> disabled = app(row().child(textField("x", "Search", null)));
     run(
         disabled,

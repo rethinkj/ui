@@ -23,6 +23,7 @@ import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.kit.Icon.Variant;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.GlyphRun;
 import com.rethinkj.ui.text.TextRendering;
@@ -48,7 +49,7 @@ class IconTest {
 
   @Test
   void everySymbolIsAGlyphOfTheFontAsWideAsItsSize() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     for (Symbol symbol : Symbol.values()) {
       for (int size : new int[] {12, 16, 20, 24}) {
         GlyphRun run = Font.icons().shape(Character.toString(symbol.codePoint(size)), size, 1);
@@ -80,7 +81,7 @@ class IconTest {
   @ParameterizedTest
   @CsvSource({"1", "1.25", "1.5", "2"})
   void anIconIsItsSizeOnWholePixelsAndLinesUpWithTheTextBesideIt(float scale) {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     El before = label("orders_2024");
     El small = icon(Symbol.TABLE);
     El large = icon(Symbol.TABLE, Variant.NORMAL, 20);
@@ -99,7 +100,7 @@ class IconTest {
   @ParameterizedTest
   @CsvSource({"dark, 2", "light, 2"})
   void looksAsStored(String name, int scale) {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Theme t = name.equals("dark") ? Theme.DARK : Theme.LIGHT;
     int rows = 1 + (Symbol.values().length + COLUMNS - 1) / COLUMNS;
     Headless.Frame frame = Headless.render(
@@ -136,7 +137,7 @@ class IconTest {
   @ParameterizedTest
   @CsvSource({"9632", "87"}) // a black square, W
   void aGlyphOfAnotherFontDrawsInsideTheSquareInItsMiddle(int codePoint) {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     El glyph = Theme.CURRENT.with(
         T, () -> icon(Icon.glyph(Font.sans(), codePoint, "mark"), Variant.NORMAL, 16));
     Headless.Frame frame = Headless.render(
@@ -162,7 +163,7 @@ class IconTest {
 
   @Test
   void glyphAndPictureWorkAcrossButtonsToolbarsAndMenus(@TempDir Path out) throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     GlyphRun square = Font.sans().shape("\u25A0", 16, 1);
     assertEquals(1, square.count());
     assertNotEquals(0, square.glyph(0), "Font.sans() has U+25A0 BLACK SQUARE");
@@ -290,7 +291,7 @@ class IconTest {
 
   @Test
   void aComboBoxThatIsOffShowsTheIconOfItsChoiceOff() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Icon picture = Icon.image(samplePicture(), "brand_mark");
     El combo = Theme.CURRENT.with(
         T,
@@ -307,7 +308,7 @@ class IconTest {
 
   @Test
   void symbolAndAppIconCountUseThemeFonts() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Font customIcons = Font.mono();
     Font customCount = Font.sansMedium();
     Theme.Type base = Theme.DARK.type();
@@ -364,7 +365,7 @@ class IconTest {
     El checked = Theme.CURRENT.with(T, () -> Button.toggleIcon(tinted, "Search", true, on -> {}));
     assertEquals(T.accent().edge(), labelled(checked, "search_svg").vectorColor());
 
-    TextLibraries.assumeLoaded(); // a combo box measures its text
+    NeedsText.assumeLoaded(); // a combo box measures its text
     El combo = Theme.CURRENT.with(
         T,
         () -> ComboBox.items(
@@ -378,7 +379,7 @@ class IconTest {
     El checked = Theme.CURRENT.with(T, () -> Button.toggleIcon(mask, "Brand", true, on -> {}));
     assertEquals(T.accent().edge(), labelled(checked, "brand_mask").maskColor());
 
-    TextLibraries.assumeLoaded(); // a combo box measures its text
+    NeedsText.assumeLoaded(); // a combo box measures its text
     El combo = Theme.CURRENT.with(
         T,
         () -> ComboBox.items(

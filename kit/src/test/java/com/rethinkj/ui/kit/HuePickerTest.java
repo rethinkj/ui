@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -20,7 +21,7 @@ class HuePickerTest {
 
   @Test
   void aPressOnTheOpenButtonInADialogClosesItsPopover() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Popover.State state = new Popover.State();
     App<Popover.State> app = new App<>(
         state,
@@ -43,7 +44,7 @@ class HuePickerTest {
 
   @Test
   void thePopoverAtTheEndOfARowStaysInsideTheDialog() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Popover.State state = new Popover.State();
     App<Popover.State> app = new App<>(
         state,
@@ -74,7 +75,7 @@ class HuePickerTest {
 
   @Test
   void tabOutOfThePopoverClosesItSoEscapeAndEnterDoNotReachTheDialog() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     final class Editor {
       final Popover.State popover = new Popover.State();
       int dismissed;
@@ -111,7 +112,7 @@ class HuePickerTest {
 
   @Test
   void buttonWritesThroughItsProp() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     final class State {
       Theme.Hue hue = Theme.Hue.BLUE;
       final Popover.State popover = new Popover.State();

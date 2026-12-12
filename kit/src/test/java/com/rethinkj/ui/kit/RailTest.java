@@ -21,6 +21,7 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -28,7 +29,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A left rail with an open item, a separator, a bottom group and a dot (stored image and tree),
  * keyboard navigation and open/close toggling, tooltip placement toward the inside, and scrolling.
  */
-class RailTest {
+class RailTest implements NeedsText {
 
   @TempDir
   Path out;
@@ -44,11 +44,6 @@ class RailTest {
   final Rail.State rail = new Rail.State();
   int open;
   int presses;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<RailTest> app(Side side) {
     return app(this, state -> {

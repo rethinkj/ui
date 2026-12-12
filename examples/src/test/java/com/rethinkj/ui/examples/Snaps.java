@@ -1,9 +1,7 @@
 package com.rethinkj.ui.examples;
 
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-
 import com.rethinkj.ui.testing.Golden;
-import com.rethinkj.ui.text.Font;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,7 +28,7 @@ public final class Snaps {
    * examples have text.
    */
   static void check(String name, Main main) throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     Path out = Path.of("target", name);
     clear(out);
     main.run(
@@ -45,15 +43,6 @@ public final class Snaps {
       try (var old = Files.walk(out)) {
         old.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
       }
-    }
-  }
-
-  /** Skips the test where FreeType and HarfBuzz cannot be loaded, since the examples have text. */
-  static void assumeText() {
-    try {
-      Font.sans();
-    } catch (UnsatisfiedLinkError error) {
-      assumeTrue(false, "Skipped: FreeType and HarfBuzz cannot be loaded. " + error.getMessage());
     }
   }
 

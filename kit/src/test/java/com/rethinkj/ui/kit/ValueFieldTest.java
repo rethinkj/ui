@@ -10,6 +10,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -17,13 +18,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /** A field of a typed value: drafts, messages, the empty text and values from outside. */
-class ValueFieldTest {
+class ValueFieldTest implements NeedsText {
 
   static final class State {
     BigDecimal amount = new BigDecimal("12.50");
@@ -32,11 +32,6 @@ class ValueFieldTest {
     final ValueField.Draft dueDraft = new ValueField.Draft();
     String appError;
     int handed;
-  }
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
   }
 
   private static App<State> app(State s) {

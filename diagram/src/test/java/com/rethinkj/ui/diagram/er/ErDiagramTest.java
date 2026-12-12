@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
@@ -14,7 +13,7 @@ import com.rethinkj.ui.diagram.DiagramTexts;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
-import com.rethinkj.ui.text.Font;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,7 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,19 +29,10 @@ import org.junit.jupiter.api.io.TempDir;
  * The {@link ErDiagram}'s labels and roles in a tree dump, and its keys, pins, modes and filter.
  * Its images, in both themes, are those of the docs example in the examples module.
  */
-class ErDiagramTest {
+class ErDiagramTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    try {
-      Font.sans();
-    } catch (UnsatisfiedLinkError e) {
-      assumeTrue(false, "Skipped: FreeType and HarfBuzz cannot be loaded. " + e.getMessage());
-    }
-  }
 
   static final List<Schema> SCHEMAS = List.of(new Schema(
       "shop",

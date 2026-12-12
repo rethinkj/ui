@@ -17,10 +17,10 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Tabs.Tab;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,17 +31,12 @@ import org.junit.jupiter.params.provider.ValueSource;
  * bar has room for, the second modified and the third, Console, not closable; the active one's
  * content has a text field. Choosing, closing, the keys, the overfull bar, and stored images.
  */
-class TabsTest {
+class TabsTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Workbench> start() throws IOException {
     App<Workbench> app = Workbench.many(T).app(Workbench::tabsView);

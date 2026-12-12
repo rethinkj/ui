@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.DateRangePicker.Range;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -17,11 +18,10 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class DateRangePickerTest {
+class DateRangePickerTest implements NeedsText {
   private static final LocalDate TODAY = LocalDate.of(2026, 11, 30);
   private static final Clock FIXED =
       Clock.fixed(Instant.parse("2026-11-30T12:00:00Z"), ZoneOffset.UTC);
@@ -30,11 +30,6 @@ class DateRangePickerTest {
   Path out;
 
   private final DateRangePicker.State picker = new DateRangePicker.State();
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private void run(App<?> app, String script) throws IOException {
     Script.run(script + "\nframe\n", app, out);

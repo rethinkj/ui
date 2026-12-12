@@ -15,25 +15,20 @@ import com.rethinkj.ui.Text;
 import com.rethinkj.ui.WindowPart;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The title bar of a frameless window: its parts, the buttons' looks, Restore, a narrow window and an inactive one. */
-class TitleBarTest {
+class TitleBarTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Object> app(String title, El... end) {
     Theme t = Theme.DARK;

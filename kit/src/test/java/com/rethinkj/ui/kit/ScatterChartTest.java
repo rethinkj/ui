@@ -13,21 +13,16 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.ScatterChart.Point;
 import com.rethinkj.ui.kit.ScatterChart.Series;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class ScatterChartTest {
+class ScatterChartTest implements NeedsText {
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   @Test
   void unorderedPointsKeepTheirIndexesAndOnlyVisiblePointsSetTheScale() throws IOException {

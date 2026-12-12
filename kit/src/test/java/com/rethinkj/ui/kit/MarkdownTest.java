@@ -21,6 +21,7 @@ import com.rethinkj.ui.Text;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.GlyphRun;
 import com.rethinkj.ui.text.TextRendering;
@@ -33,7 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,7 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * blocks, links pressed with the pointer and with Tab and Enter, copying a block, a code block and
  * the whole document, a long document of which only the blocks in view are built, and images.
  */
-class MarkdownTest {
+class MarkdownTest implements NeedsText {
 
   @TempDir
   Path out;
@@ -125,11 +125,6 @@ class MarkdownTest {
         .findFirst()
         .orElseThrow(() -> new AssertionError("no line with " + part + " in\n" + tree))
         .strip();
-  }
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
   }
 
   @Test

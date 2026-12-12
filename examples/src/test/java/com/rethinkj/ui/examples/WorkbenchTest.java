@@ -15,6 +15,7 @@ import com.rethinkj.ui.kit.CommandPalette;
 import com.rethinkj.ui.kit.Split;
 import com.rethinkj.ui.kit.TabGroups;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.net.ConnectException;
@@ -68,7 +69,7 @@ class WorkbenchTest {
   }
 
   private App<Workbench> started() {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     Workbench s = new Workbench();
     s.latency = Duration.ZERO;
     App<Workbench> app = new App<>(s, Workbench::view).provide(Theme.CURRENT, Workbench::theme);

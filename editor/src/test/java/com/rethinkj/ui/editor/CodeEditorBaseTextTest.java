@@ -18,6 +18,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -107,7 +108,7 @@ class CodeEditorBaseTextTest {
 
   @Test
   void liveTypingAndUndo() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String base = "alpha\nbeta\ngamma";
     Doc doc = new Doc(base);
     doc.editor.baseText(base);
@@ -139,7 +140,7 @@ class CodeEditorBaseTextTest {
 
   @Test
   void emptyLinesEofDeletionsClearingAndMergingMarkup() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String base = "alpha\nbeta\ngamma";
     Doc doc = new Doc("alpha\n\nbeta");
     doc.editor.baseText(base);
@@ -208,7 +209,7 @@ class CodeEditorBaseTextTest {
 
   @Test
   void hoverWidensBarWithoutShiftingGutter() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Doc> app = popoverDoc().app;
 
     // 1. Resting vs hovered: bar widens from 2x16 to 4x16 without shifting gutter or line numbers.
@@ -225,7 +226,7 @@ class CodeEditorBaseTextTest {
 
   @Test
   void popoverStepsBetweenHunksCopiesAndDismisses() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Doc> app = popoverDoc().app;
     String change1Center = change1Center(app);
 
@@ -297,7 +298,7 @@ class CodeEditorBaseTextTest {
 
   @Test
   void revertIsOneUndoStepAndEditsOrOutsidePressesClosePopover() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Doc doc = popoverDoc();
     App<Doc> app = doc.app;
     String change1Center = change1Center(app);
@@ -354,7 +355,7 @@ class CodeEditorBaseTextTest {
 
   @Test
   void readOnlyEditorHidesRevertButtonInChangePopover() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Doc doc = new Doc("one\nNEW\nthree");
     doc.editor.readOnly(true).baseText("one\nold\nthree");
     App<Doc> app = app(doc, 6);
@@ -395,7 +396,7 @@ class CodeEditorBaseTextTest {
 
   @Test
   void steppingToOffscreenAndFoldedOffscreenHunksScrollsAndKeepsPopoverOpen() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     StringBuilder base = new StringBuilder();
     StringBuilder edited = new StringBuilder();
     base.append("void first() {}\n");

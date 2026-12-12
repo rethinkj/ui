@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.examples.Showcase.Look;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,7 +37,7 @@ class ShowcaseTest {
    */
   @Test
   void theScriptShowsEverySection() throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     Path out = Path.of("target", "showcase");
     String script =
         Snaps.script("showcase").replaceAll("(?m)^snap (?!(find|fields|contrast)\\b).*$", "");
@@ -51,7 +52,7 @@ class ShowcaseTest {
 
   @Test
   void startButtonKeepsItsWidthWhenBusy(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     Path fixture = out.resolve("showcase-download-width");
     Files.createDirectories(fixture);
     App<Showcase> app = Showcase.app(Look.DARK);

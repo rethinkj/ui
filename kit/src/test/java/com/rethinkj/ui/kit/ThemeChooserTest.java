@@ -10,6 +10,7 @@ import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.WindowPart;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -32,7 +33,7 @@ class ThemeChooserTest {
 
   @Test
   void choosingAColorAndDecorationRebuildsTheSameWindow(@TempDir Path out) throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<ThemeChooserTest> app = new App<>(this, ThemeChooserTest::view)
         .provide(Theme.CURRENT, state -> state.preset.dark())
         .provide(Texts.CURRENT, state -> new GermanTexts());

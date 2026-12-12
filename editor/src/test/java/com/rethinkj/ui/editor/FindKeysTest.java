@@ -15,6 +15,7 @@ import com.rethinkj.ui.kit.Find;
 import com.rethinkj.ui.kit.GermanTexts;
 import com.rethinkj.ui.kit.Texts;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,7 +23,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The find bar ({@link Find}) and the commands of the {@link CodeEditor}, driven by scripts and
  * read from the tree dump and the app's state.
  */
-class FindKeysTest {
+class FindKeysTest implements NeedsText {
 
   static final String TEXT = """
       SELECT id, name FROM orders;
@@ -58,11 +58,6 @@ class FindKeysTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text;

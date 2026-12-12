@@ -21,6 +21,7 @@ import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,7 +30,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@link DiffView} side-by-side and unified layouts of the same change:
  * collapsed unchanged regions, intraline highlights, gutter bars and F7 / Shift+F7 navigation.
  */
-class DiffViewTest {
+class DiffViewTest implements NeedsText {
 
   private static final String OLD_TEXT = """
       // Order report
@@ -143,11 +143,6 @@ class DiffViewTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   @Test
   void sideBySideAndUnifiedShowSameChangeAndNavigateWithF7() throws IOException {

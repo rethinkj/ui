@@ -15,6 +15,7 @@ import com.rethinkj.ui.kit.DataGrid.Align;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,12 +24,11 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Layout, tree dump, stored look and point handling of {@link LineChart}. */
-class LineChartTest {
+class LineChartTest implements NeedsText {
 
   /** 2026-12-08 12:00:00 UTC, in epoch milliseconds. */
   private static final double START = 1_796_731_200_000.0;
@@ -38,11 +38,6 @@ class LineChartTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   @Test
   void fixedSparklinesComparePercentagesAndKeepZeroAtTheBottom() {
