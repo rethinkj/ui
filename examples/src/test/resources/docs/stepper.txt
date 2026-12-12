@@ -1,0 +1,30 @@
+size 448 224
+frame
+press role=button label="Next"   # no name yet
+frame
+press role=textbox label="Workspace name"
+type "Atlas"
+frame
+press role=button label="Next"
+frame
+press role=radio label="Everyone on my team"
+frame
+leave
+advance 1
+frame
+snap access
+press role=button label="Next"
+frame
+press role=button label="Back"
+frame
+press role=button label="Workspace"
+frame
+press role=button label="Next"
+frame
+press role=button label="Next"
+frame
+press role=button label="Finish"
+frame
+advance 1
+frame
+snap done
