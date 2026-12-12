@@ -46,7 +46,7 @@ class FindInSelectionTest {
     App<Doc> app;
 
     String scope() {
-      return text.substring(find.scopeFrom, find.scopeTo);
+      return text.substring(find.range.from(), find.range.to());
     }
   }
 
@@ -102,7 +102,7 @@ class FindInSelectionTest {
   }
 
   @Test
-  void anUndoKeepsToTheFieldsUndoSteps() throws IOException {
+  void undoRestoresIdenticalLinesOnEitherSideOfTheEndSeparately() throws IOException {
     Doc doc = new Doc();
     doc.text = "a\nb\nb\nz";
     App<Doc> app = app(doc);
@@ -114,52 +114,64 @@ class FindInSelectionTest {
     assertEquals("a\n", doc.scope(), "the line after it stays out");
     run(app, "key Z control");
     assertEquals("a\nb\n", doc.scope());
+  }
 
-    Doc other = new Doc();
-    other.text = "a\nbc\nz";
-    app = app(other);
+  @Test
+  void undoRestoresTheLastLineAndItsLineFeedSeparately() throws IOException {
+    Doc doc = new Doc();
+    doc.text = "a\nbc\nz";
+    App<Doc> app = app(doc);
     run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey ArrowDown\nkey Backspace");
     run(app, "key Home\nkey Delete\nkey Delete\nkey Delete");
-    assertEquals("a\n", other.text);
-    assertEquals("a\n", other.scope(), "deleted after a line feed deleted at its end");
+    assertEquals("a\n", doc.text);
+    assertEquals("a\n", doc.scope(), "deleted after a line feed deleted at its end");
     run(app, "key Z control");
-    assertEquals("a\nbcz", other.text);
-    assertEquals("a\nbc", other.scope(), "bc put back");
+    assertEquals("a\nbcz", doc.text);
+    assertEquals("a\nbc", doc.scope(), "bc put back");
     run(app, "key Z control");
-    assertEquals("a\nbc\n", other.scope(), "and then the line feed");
+    assertEquals("a\nbc\n", doc.scope(), "and then the line feed");
+  }
 
-    Doc third = new Doc();
-    third.text = "a\nbcd\nuvw";
-    app = app(third);
+  @Test
+  void undoRestoresSuccessiveSelectionsAcrossTheEnd() throws IOException {
+    Doc doc = new Doc();
+    doc.text = "a\nbcd\nuvw";
+    App<Doc> app = app(doc);
     run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey ArrowDown\nkey Backspace");
     String deleteTwo = "key ArrowLeft\nkey ArrowRight shift\nkey ArrowRight shift\nkey Delete";
     run(app, deleteTwo + "\n" + deleteTwo);
-    assertEquals("a\nbw", third.text);
+    assertEquals("a\nbw", doc.text);
     run(app, "key Z control");
-    assertEquals("a\nbc", third.scope(), "each step put back");
+    assertEquals("a\nbc", doc.scope(), "each step put back");
     run(app, "key Z control");
-    assertEquals("a\nbcd", third.scope());
+    assertEquals("a\nbcd", doc.scope());
     run(app, "key Z control");
-    assertEquals("a\nbcd\n", third.scope());
+    assertEquals("a\nbcd\n", doc.scope());
+  }
 
-    Doc fourth = new Doc();
-    app = app(fourth);
+  @Test
+  void copyKeepsADeletionRunAndRedoEndsIt() throws IOException {
+    Doc doc = new Doc();
+    App<Doc> app = app(doc);
     run(
         app,
         FIND_IN_THE_FIRST_TWO_LINES
             + "\nkey ArrowDown\nkey Delete\nkey F3\nkey C control\nkey Delete");
-    assertEquals("a\nc", fourth.text);
+    assertEquals("a\nc", doc.text);
     run(app, "key Z control");
-    assertEquals("a\nb\n", fourth.scope(), "keys that keep the field's step between them");
+    assertEquals("a\nb\n", doc.scope(), "keys that keep the field's step between them");
     run(app, "key Delete\nkey Z control\nkey Z control shift\nkey Delete\nkey Z control");
-    assertEquals("a\n\n", fourth.scope(), "a Delete after a redo, a step of its own");
+    assertEquals("a\n\n", doc.scope(), "a Delete after a redo, a step of its own");
+  }
 
-    Doc fifth = new Doc();
-    app = app(fifth);
+  @Test
+  void cutAndDeleteAreSeparateUndoSteps() throws IOException {
+    Doc doc = new Doc();
+    App<Doc> app = app(doc);
     run(app, FIND_IN_THE_FIRST_TWO_LINES + "\nkey ArrowDown\nkey ArrowRight shift");
     run(app, "key Delete shift\nkey Delete\nkey Z control");
-    assertEquals("a\n\nc", fifth.text);
-    assertEquals("a\n\n", fifth.scope(), "a Delete after a cut, a step of its own");
+    assertEquals("a\n\nc", doc.text);
+    assertEquals("a\n\n", doc.scope(), "a Delete after a cut, a step of its own");
   }
 
   @Test
