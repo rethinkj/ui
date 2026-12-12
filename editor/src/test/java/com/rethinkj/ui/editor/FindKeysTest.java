@@ -2,6 +2,9 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
+import static com.rethinkj.ui.editor.EditorTree.bounds;
+import static com.rethinkj.ui.editor.EditorTree.lineOfKey;
+import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,11 +21,9 @@ import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -105,8 +106,8 @@ class FindKeysTest implements NeedsText {
 
   /** Runs the steps and returns the tree of the frame after them. */
   private String run(App<Doc> app, String script) throws IOException {
-    Script.run("size 640 240\n" + script + "\nframe\nadvance 0.25\nframe\nsnap s", app, out);
-    return Files.readString(out.resolve("s.tree.txt"));
+    Script.run("size 640 240\n" + script + "\nframe\nadvance 0.25\nframe", app, out);
+    return app.tree().dump();
   }
 
   private static String selected(Doc doc) {
@@ -118,15 +119,8 @@ class FindKeysTest implements NeedsText {
     return doc.editor.caret();
   }
 
-  private static String line(String tree, String key) {
-    return tree.lines()
-        .filter(l -> l.contains("#" + key + " "))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("no #" + key + " in\n" + tree));
-  }
-
   private static String count(String tree) {
-    String line = line(tree, "count");
+    String line = lineOfKey(tree, "count");
     return line.substring(line.indexOf('"') + 1, line.indexOf('"', line.indexOf('"') + 1));
   }
 
@@ -140,11 +134,11 @@ class FindKeysTest implements NeedsText {
         focus #query
         key ArrowDown
         key End""");
-    assertTrue(line(tree, "position").contains("\"2:8\""), tree); // after the tab and FROM t
+    assertTrue(lineOfKey(tree, "position").contains("\"2:8\""), tree); // after the tab and FROM t
     tree = run(app, """
         key Enter
         type \"x\"""");
-    assertTrue(line(tree, "position").contains("\"3:3\""), tree); // Enter kept the tab
+    assertTrue(lineOfKey(tree, "position").contains("\"3:3\""), tree); // Enter kept the tab
   }
 
   @Test
@@ -159,8 +153,8 @@ class FindKeysTest implements NeedsText {
         key F control""");
     assertTrue(tree.contains("el #find role=search label=\"Find\""), tree);
     assertTrue(
-        line(tree, "find-field").contains("\"SELECT\"")
-            && line(tree, "find-field").contains("focused caret 6 anchor 0"),
+        lineOfKey(tree, "find-field").contains("\"SELECT\"")
+            && lineOfKey(tree, "find-field").contains("focused caret 6 anchor 0"),
         "the word at the caret, selected in the focused field:\n" + tree);
     // SELECT and select: case is not matched.
     assertEquals("1 of 2", count(tree));
@@ -178,7 +172,7 @@ class FindKeysTest implements NeedsText {
     tree = run(app, "key Escape");
     assertFalse(tree.contains("role=search"), tree);
     assertTrue(
-        line(tree, "query").contains("focused caret 6 (1:7) anchor 0"),
+        lineOfKey(tree, "query").contains("focused caret 6 (1:7) anchor 0"),
         "the editor has the focus back with the last match selected:\n" + tree);
     run(app, "key F3");
     assertEquals("select", selected(doc), "F3 goes on with the closed bar's text");
@@ -212,26 +206,13 @@ class FindKeysTest implements NeedsText {
     assertFirstLineBelowTheBar(tree);
     tree = run(app, "key Escape");
     assertFalse(
-        line(tree, "query").contains(" scroll "), "no room above without the bar:\n" + tree);
-  }
-
-  /** The rectangle {@code x,y wxh} of a dump's line, after its quoted parts. */
-  private static float[] rect(String line) {
-    String plain = line.replaceAll("\"(\\\\.|[^\"\\\\])*\"", "\"\"");
-    var m = Pattern.compile(" (-?[\\d.]+),(-?[\\d.]+) ([\\d.]+)x([\\d.]+)").matcher(plain);
-    assertTrue(m.find(), line);
-    return new float[] {
-      Float.parseFloat(m.group(1)),
-      Float.parseFloat(m.group(2)),
-      Float.parseFloat(m.group(3)),
-      Float.parseFloat(m.group(4))
-    };
+        lineOfKey(tree, "query").contains(" scroll "), "no room above without the bar:\n" + tree);
   }
 
   private static void assertFirstLineBelowTheBar(String tree) {
-    float[] row = rect(line(tree, "line-0"));
-    float[] bar = rect(line(tree, "find"));
-    assertTrue(row[1] >= bar[1] + bar[3], "the first line below the bar:\n" + tree);
+    EditorTree.Bounds row = bounds(tree, "line-0");
+    EditorTree.Bounds bar = bounds(tree, "find");
+    assertTrue(row.y() >= bar.y() + bar.height(), "the first line below the bar:\n" + tree);
   }
 
   @Test
@@ -270,20 +251,21 @@ class FindKeysTest implements NeedsText {
         key F control
         type "orders\"""");
     assertEquals("1 of 4", count(tree));
-    assertTrue(line(tree, "match-case").contains("checked=false"), tree);
+    assertTrue(lineOfKey(tree, "match-case").contains("checked=false"), tree);
     tree = run(app, "key C alt");
-    assertTrue(line(tree, "match-case").contains(" checked"), tree);
+    assertTrue(lineOfKey(tree, "match-case").contains(" checked"), tree);
     assertEquals("1 of 3", count(tree), "not Orders");
     tree = run(app, "key C alt\npress #match-case");
     assertEquals("1 of 3", count(tree), "the button switches it too");
-    assertTrue(line(tree, "find-field").contains("focused"), "and leaves the focus in the field");
+    assertTrue(
+        lineOfKey(tree, "find-field").contains("focused"), "and leaves the focus in the field");
 
     tree = run(app, "key C alt\nkey A control\ntype \"o\"\nkey W alt");
     assertEquals("1 of 2", count(tree), "the o of Orders o and of o.name are words");
     assertEquals("o", selected(doc));
 
     tree = run(app, "key W alt\nkey A control\ntype \"stra(ss|ß)e\"\nkey R alt");
-    assertTrue(line(tree, "regex").contains(" checked"), tree);
+    assertTrue(lineOfKey(tree, "regex").contains(" checked"), tree);
     assertEquals("1 of 2", count(tree), "Straße and STRASSE");
     run(app, "key ArrowDown alt\nkey D control shift");
     assertEquals(TEXT, doc.text, "the editor's commands do nothing in the bar");
@@ -294,7 +276,7 @@ class FindKeysTest implements NeedsText {
     Doc doc = new Doc(TEXT);
     App<Doc> app = app(doc);
     String tree = run(app, "frame\nfocus #query\nkey F control\nkey R alt\ntype \"(orders\"");
-    assertTrue(line(tree, "find-field").contains(" invalid"), tree);
+    assertTrue(lineOfKey(tree, "find-field").contains(" invalid"), tree);
     assertEquals("", count(tree));
     tree = run(app, "key Enter\nmove #find-field\nframe\nadvance 1\nframe");
     assertTrue(tree.contains("role=tooltip label=\"Unclosed group at 8\""), tree);
@@ -305,7 +287,7 @@ class FindKeysTest implements NeedsText {
     doc.texts = Texts.ENGLISH;
     app.invalidate();
     tree = run(app, "type \")\"");
-    assertFalse(line(tree, "find-field").contains(" invalid"), tree);
+    assertFalse(lineOfKey(tree, "find-field").contains(" invalid"), tree);
     assertEquals("1 of 4", count(tree));
   }
 
@@ -411,9 +393,9 @@ class FindKeysTest implements NeedsText {
         key ArrowDown shift
         key ArrowDown shift
         key F control""");
-    assertFalse(line(tree, "in-selection").contains("disabled"), tree);
+    assertFalse(lineOfKey(tree, "in-selection").contains("disabled"), tree);
     tree = run(app, "type \"orders\"\nkey L alt");
-    assertTrue(line(tree, "in-selection").contains(" checked"), tree);
+    assertTrue(lineOfKey(tree, "in-selection").contains(" checked"), tree);
     assertEquals("1 of 2", count(tree), "the second and third lines only");
     tree = run(app, """
         key H control
@@ -462,14 +444,14 @@ class FindKeysTest implements NeedsText {
     Doc doc = new Doc(TEXT);
     App<Doc> app = app(doc);
     String tree = run(app, "frame\nfocus #query\nkey G control");
-    assertTrue(line(tree, "line-field").contains("label=\"Go to line\""), tree);
+    assertTrue(lineOfKey(tree, "line-field").contains("label=\"Go to line\""), tree);
     assertEquals("1 to 4", count(tree));
     tree = run(app, "type \"x\"");
-    assertTrue(line(tree, "line-field").contains(" invalid"), tree);
+    assertTrue(lineOfKey(tree, "line-field").contains(" invalid"), tree);
     tree = run(app, "key Backspace\ntype \"3:8\"\nkey Enter");
     assertFalse(tree.contains("role=search"), tree);
     assertEquals(TEXT.indexOf("select") + 7, caret(doc));
-    assertTrue(line(tree, "query").contains("focused"), tree);
+    assertTrue(lineOfKey(tree, "query").contains("focused"), tree);
     run(app, "key G control\nkey A control\ntype \"99\"\nkey Enter");
     assertEquals(TEXT.lastIndexOf('\n') + 1, caret(doc), "the last line, at its start");
   }
@@ -578,7 +560,7 @@ class FindKeysTest implements NeedsText {
                 orders, orders + 6, CodeEditor.Severity.WARNING, "Orders is not orders")));
     App<Doc> app = app(doc);
     String tree = run(app, "frame\nfocus #query\nkey F8");
-    assertTrue(line(tree, "query").contains(" focused caret " + name + " "), tree);
+    assertTrue(lineOfKey(tree, "query").contains(" focused caret " + name + " "), tree);
     assertTrue(tree.contains("role=tooltip label=\"No column name\""), tree);
     tree = run(app, "key F8");
     assertEquals(orders, caret(doc));
@@ -626,7 +608,7 @@ class FindKeysTest implements NeedsText {
     assertEquals(TEXT, doc.text);
     assertEquals(caret, caret(doc));
     assertEquals(anchor, doc.editor.anchor());
-    assertTrue(line(tree, "query").contains(" caret " + caret + " "), tree);
+    assertTrue(lineOfKey(tree, "query").contains(" caret " + caret + " "), tree);
     doc.refuse = true;
     run(app, "key ArrowDown alt down\nkey K control shift\nkey ArrowDown alt up");
     String[] lines = TEXT.split("\n");
@@ -772,34 +754,29 @@ class FindKeysTest implements NeedsText {
         advance 0.25
         frame
         wheel #query 0 400
-        frame
-        snap before""", app, out);
-    String before = Files.readString(out.resolve("before.tree.txt"));
-    float[] editor = rect(line(before, "query"));
-    float[] bar = rect(line(before, "find"));
+        frame""", app, out);
+    String before = app.tree().dump();
+    EditorTree.Bounds editor = bounds(before, "query");
+    EditorTree.Bounds bar = bounds(before, "find");
     float strip = Theme.DARK.scrollbars().strip();
     assertEquals(
-        editor[0] + editor[2] - strip,
-        bar[0] + bar[2],
+        editor.x() + editor.width() - strip,
+        bar.x() + bar.width(),
         1,
         "the find bar stays clear of the vertical scrollbar:\n" + before);
-    float scrollBefore = scrollY(line(before, "query"));
+    double scrollBefore = require(app.tree(), "query").scrollY();
     assertTrue(scrollBefore > 0, "scrolled down so the thumb leaves the top:\n" + before);
-    assertTrue(line(before, "find-field").contains("focused"), before);
+    assertTrue(lineOfKey(before, "find-field").contains("focused"), before);
 
     // Press on the scrollbar track right beside the open find bar.
-    float trackX = bar[0] + bar[2] + strip / 2;
-    float trackY = bar[1] + bar[3] / 2;
+    float trackX = bar.x() + bar.width() + strip / 2;
+    float trackY = bar.y() + bar.height() / 2;
     Script.run(
-        "size 640 240 scale 2\npress "
-            + trackX
-            + ","
-            + trackY
-            + "\nframe\nadvance 0.25\nframe\nsnap after",
+        "size 640 240 scale 2\npress " + trackX + "," + trackY + "\nframe\nadvance 0.25\nframe",
         app,
         out);
-    String after = Files.readString(out.resolve("after.tree.txt"));
-    float scrollAfter = scrollY(line(after, "query"));
+    String after = app.tree().dump();
+    double scrollAfter = require(app.tree(), "query").scrollY();
     assertTrue(
         scrollAfter < scrollBefore,
         "pressing the scrollbar track beside the find bar paged up (before="
@@ -809,12 +786,8 @@ class FindKeysTest implements NeedsText {
             + "):\n"
             + after);
     assertTrue(
-        line(after, "find-field").contains("focused"), "the query field kept focus:\n" + after);
-  }
-
-  private static float scrollY(String line) {
-    var m = Pattern.compile(" scroll -?[\\d.]+,(-?[\\d.]+)").matcher(line);
-    return m.find() ? Float.parseFloat(m.group(1)) : 0;
+        lineOfKey(after, "find-field").contains("focused"),
+        "the query field kept focus:\n" + after);
   }
 
   @Test

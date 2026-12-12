@@ -48,7 +48,11 @@ final class EditorTree {
         .orElseThrow(() -> new AssertionError("Missing " + text + " in:\n" + tree));
   }
 
-  private record Bounds(int x, int y, int width, int height) {}
+  record Bounds(int x, int y, int width, int height) {}
+
+  static Bounds bounds(String tree, String key) {
+    return bounds(lineOfKey(tree, key));
+  }
 
   private static Bounds bounds(String line) {
     var match = BOUNDS.matcher(line);
@@ -61,11 +65,11 @@ final class EditorTree {
   }
 
   static int blockX(String tree, String key) {
-    return bounds(lineOfKey(tree, key)).x;
+    return bounds(tree, key).x;
   }
 
   static int blockY(String tree, String key) {
-    return bounds(lineOfKey(tree, key)).y;
+    return bounds(tree, key).y;
   }
 
   static String change(String tree, int line) {
@@ -84,7 +88,7 @@ final class EditorTree {
   }
 
   static String elementCenter(String tree, int line, String key) {
-    Bounds box = bounds(lineOfKey(cell(tree, line), key));
+    Bounds box = bounds(cell(tree, line), key);
     return (box.x + box.width / 2) + "," + (box.y + box.height / 2);
   }
 
@@ -97,7 +101,7 @@ final class EditorTree {
   }
 
   static int gutterWidth(String tree) {
-    return bounds(lineOfKey(tree, "gutter")).width;
+    return bounds(tree, "gutter").width;
   }
 
   static int lineNumberX(String tree, int line) {
