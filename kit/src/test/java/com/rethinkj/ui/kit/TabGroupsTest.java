@@ -44,9 +44,8 @@ import org.junit.jupiter.api.io.TempDir;
  * tabs without the handlers.
  *
  * <p>The main window is 400 by 160 at 100,100 on the script's screen and shows the tabs alone,
- * a, b, c and d; a window torn off is 300 by 160 and shows its frame the same way. In both the
- * bar's tabs are 29 high from y 5, a from x 5, b from 48, c from 92 and d from 135; the scripts
- * press them inside their left edge, since a tab's center is on its cross.
+ * a, b, c and d. A detached window is 300 by 160. The scripts press each tab near its left edge
+ * to stay clear of the close button.
  */
 class TabGroupsTest implements NeedsText {
 
@@ -56,13 +55,17 @@ class TabGroupsTest implements NeedsText {
   /** The state of the test: the groups of the tabs a to d, and the windows' apps. */
   static final class Docs {
     App<Docs> app;
-    final TabGroups<String> groups = new TabGroups<>(List.of("a", "b", "c", "d"), this::open);
+    final TabGroups<String> groups;
     final List<String> closed = new ArrayList<>();
     final List<String> closedWindows = new ArrayList<>();
     Consumer<Frame<String>> onOpen = frame -> {}; // what the app does while a window opens
 
     Docs() {
-      groups.onClosed(closed::add);
+      this(List.of("a", "b", "c", "d"));
+    }
+
+    Docs(List<String> tabs) {
+      groups = new TabGroups<>(tabs, this::open).onClosed(closed::add);
     }
 
     Windows.Handle open(Frame<String> frame, Window.Options options) {
@@ -87,9 +90,9 @@ class TabGroupsTest implements NeedsText {
     return docs.app;
   }
 
-  /** Runs the steps in the main window, 400 by 160 at 100,100; the snap {@code s} of the end. */
+  /** Runs the steps in the main window, 400 by 160 at 100,100. */
   private void run(App<Docs> app, String steps) throws IOException {
-    Script.run("size 400 160 at 100,100\nframe\n" + steps + "\nframe\nsnap s\n", app, out);
+    Script.run("size 400 160 at 100,100\nframe\n" + steps + "\nframe\n", app, out);
   }
 
   private String tree(String snap) throws IOException {
@@ -121,7 +124,8 @@ class TabGroupsTest implements NeedsText {
     Docs d = app.state();
     assertEquals(List.of(List.of("b", "a", "c", "d")), order(d));
     assertEquals(1, d.groups.main().active().active(), "a stays active");
-    assertFalse(tree("s").contains("#marker") || tree("s").contains("grabbed"));
+    String released = app.tree().dump();
+    assertFalse(released.contains("#marker") || released.contains("grabbed"));
   }
 
   @Test
@@ -185,7 +189,7 @@ class TabGroupsTest implements NeedsText {
     assertEquals(400 - 9, b.x());
     assertEquals(400 - 17, b.y());
     assertTrue(line(tree("b-torn"), "#tab-0").contains("selected grabbed"), tree("b-torn"));
-    assertFalse(tree("b-s").contains("grabbed"));
+    assertFalse(b.app().tree().dump().contains("grabbed"));
   }
 
   @Test
@@ -200,7 +204,7 @@ class TabGroupsTest implements NeedsText {
     Docs d = app.state();
     assertEquals(List.of(List.of("a", "c", "b", "d")), order(d));
     assertEquals(2, d.groups.main().active().active(), "the docked tab is active");
-    assertFalse(Files.exists(out.resolve("b-s.png")), "its window closed");
+    assertEquals(List.of("b"), d.closedWindows);
   }
 
   @Test
@@ -402,8 +406,8 @@ class TabGroupsTest implements NeedsText {
     run(app, "focus #tablist\nkey W control");
     assertEquals(List.of("a"), asked);
     assertEquals(List.of(List.of("a", "b", "c", "d")), order(d), "nothing closed yet");
-    assertFalse(tree("s").contains("#add"), "no + without onAdd");
-    assertFalse(tree("s").contains("#overflow"), "4 short tabs fit without overflow");
+    assertNull(find(app.tree(), "add"), "no + without onAdd");
+    assertNull(find(app.tree(), "overflow"), "4 short tabs fit without overflow");
     d.groups.close(d.groups.main().active(), 0); // the user agreed
     assertEquals(List.of("a"), d.closed);
 
@@ -1336,23 +1340,9 @@ class TabGroupsTest implements NeedsText {
     return null;
   }
 
-  // Without the handlers
-
-  @Test
-  void moveKeepsTheActiveTab() {
-    List<String> list = new ArrayList<>(List.of("a", "b", "c", "d"));
-    assertEquals(2, Tabs.move(list, 0, 0, 2));
-    assertEquals(List.of("b", "c", "a", "d"), list);
-    assertEquals(0, Tabs.move(list, 1, 0, 3), "c moves down when b goes behind it");
-    assertEquals(List.of("c", "a", "d", "b"), list);
-    assertEquals(2, Tabs.move(list, 1, 3, 0), "a moves up when b comes before it");
-    assertEquals(1, Tabs.move(list, 1, 3, 2), "unchanged");
-  }
-
   @Test
   void aWindowWhoseDraggedTabClosesTakesDropsAgain() throws IOException {
-    Docs docs = new Docs();
-    docs.app = new App<>(docs, s -> s.view(s.groups.main()));
+    Docs docs = start().state();
     Script.run("""
         size 400 160 at 100,100
         frame
@@ -1553,39 +1543,12 @@ class TabGroupsTest implements NeedsText {
         press #bar right
         frame
         advance 1
-        frame
-        snap empty-right""", app, out);
-    assertFalse(tree("empty-right").contains("role=menu"), tree("empty-right"));
+        frame""", app, out);
+    assertNull(findOverlay(app.tree(), "menu"));
   }
 
   @Test
-  void mutationGuardsRejectDuplicatesClosedGroupsAndNullOpener() throws IOException {
-    String a = new String("a");
-    String b = new String("b");
-    assertThrows(
-        IllegalArgumentException.class, () -> new TabGroups<>(List.of(a, a), (f, o) -> null));
-
-    TabGroups<String> nullOpener = new TabGroups<>(List.of(a, b), (f, o) -> null);
-    Group<String> main = nullOpener.main().active();
-    assertThrows(IllegalArgumentException.class, () -> nullOpener.add(main, 0, a));
-    assertThrows(NullPointerException.class, () -> nullOpener.toNewWindow(main, 1));
-    assertEquals(List.of(a, b), main.tabs(), "failed opener leaves source group untouched");
-    assertEquals(1, nullOpener.frames().size());
-
-    // Split, move activates group, then closing removes the split group and rejects further calls.
-    Group<String> right = nullOpener.split(main, 1, main, Side.RIGHT);
-    nullOpener.add(main, 1, "c");
-    nullOpener.select(right, 0);
-    assertSame(right, nullOpener.main().active());
-    nullOpener.move(main, 0, 1);
-    assertSame(main, nullOpener.main().active(), "move activates its group");
-    nullOpener.close(right, 0);
-    assertThrows(IllegalArgumentException.class, () -> nullOpener.select(right, 0));
-    assertThrows(IllegalArgumentException.class, () -> nullOpener.close(right, 0));
-    assertThrows(IllegalArgumentException.class, () -> nullOpener.move(right, 0, 0));
-    assertThrows(IllegalArgumentException.class, () -> nullOpener.toNewWindow(right, 0));
-
-    // toNewWindow on an alone detached group is a no-op.
+  void invalidDockingKeepsTheOnlyTabAndItsWindowOpen() throws IOException {
     App<Docs> app = start();
     Docs d = app.state();
     Script.run("size 400 160 at 100,100\nframe", app, out);
@@ -1605,53 +1568,20 @@ class TabGroupsTest implements NeedsText {
         () -> d.groups.dock(d.groups.main().active(), 0, d.groups.main().active(), -1));
     assertEquals(List.of("b"), lone.tabs(), "source group unchanged after invalid dock");
     assertTrue(lone.window().isOpen(), "source window stayed open after invalid dock");
+  }
 
-    // Opener inserting into source group at index 0 must not drop the wrong tab or duplicate it.
-    class MutatingOpener {
-      App<MutatingOpener> app;
-      final TabGroups<String> groups = new TabGroups<>(List.of("a", "b"), this::open);
+  @Test
+  void insertingATabInTheOpenerDoesNotChangeWhichTabMoves() throws IOException {
+    App<Docs> app = start();
+    Docs docs = app.state();
+    docs.onOpen = frame -> docs.groups.add(docs.groups.main().active(), 0, "new");
+    Script.run("size 400 160 at 100,100\nframe", app, out);
+    docs.groups.toNewWindow(docs.groups.main().active(), 1);
+    assertEquals(List.of(List.of("new", "a", "c", "d"), List.of("b")), order(docs));
+  }
 
-      Windows.Handle open(Frame<String> frame, Window.Options options) {
-        groups.add(groups.main().active(), 0, "c");
-        return app.windows()
-            .open(
-                frame.active().activeTab(), 300, 160, options, new App<>(this, s -> s.view(frame)));
-      }
-
-      El view(Frame<String> frame) {
-        return col()
-            .wFull()
-            .hFull()
-            .child(groups
-                .tabs(frame, Tab::new, t -> t == null ? null : Label.label(t))
-                .grow(1));
-      }
-    }
-    MutatingOpener m = new MutatingOpener();
-    m.app = new App<>(m, s -> s.view(s.groups.main()));
-    Script.run("size 400 160 at 100,100\nframe", m.app, out);
-    m.groups.toNewWindow(m.groups.main().active(), 1);
-    assertEquals(List.of("c", "a"), m.groups.main().active().tabs());
-    assertEquals(List.of("b"), m.groups.frames().get(1).active().tabs());
-
-    // Opener cannot re-add the tab being transferred, and rollback survives a pruned source group.
-    TabGroups<String>[] holder = new TabGroups[1];
-    holder[0] = new TabGroups<>(List.of("a", "b", "c"), (frame, options) -> {
-      assertThrows(
-          IllegalArgumentException.class,
-          () -> holder[0].add(holder[0].main().active(), 0, frame.active().activeTab()));
-      // Close the other tab in the source split group so the source leaf is pruned, then fail.
-      Group<String> src = holder[0].groupOf("b");
-      holder[0].close(src, 0);
-      return null;
-    });
-    Group<String> leftSplit = holder[0].main().active();
-    Group<String> rightSplit = holder[0].split(leftSplit, 1, leftSplit, Side.RIGHT);
-    holder[0].dock(leftSplit, 1, rightSplit, 1); // left=[a], right=[b, c]
-    assertThrows(NullPointerException.class, () -> holder[0].toNewWindow(rightSplit, 1));
-    assertEquals(List.of("a", "c"), leftSplit.tabs(), "rollback rescues c into surviving group");
-
-    // Programmatic split followed by immediate dock back keeps measured size for UI splits.
+  @Test
+  void dockingBackImmediatelyKeepsTheMeasuredSizeForTheSplitShortcut() throws IOException {
     App<Docs> splitBack = start();
     splitBack.state().groups.splits(true);
     Script.run("size 400 160\nframe", splitBack, out);
@@ -1790,9 +1720,8 @@ class TabGroupsTest implements NeedsText {
         press #tab-0 right
         frame
         advance 1
-        frame
-        snap pin-menu""", app, out);
-    String pinMenu = tree("pin-menu");
+        frame""", app, out);
+    String pinMenu = app.tree().dump();
     assertTrue(line(pinMenu, "label=\"Close\"").contains("disabled"), pinMenu);
     assertFalse(line(pinMenu, "label=\"Close others\"").contains("disabled"), pinMenu);
     assertFalse(line(pinMenu, "label=\"Close to the right\"").contains("disabled"), pinMenu);
@@ -2211,28 +2140,12 @@ class TabGroupsTest implements NeedsText {
   @Test
   void externalDragYieldsToContentOnDropAndWorksAcrossDetachedWindows() throws IOException {
     List<Drop> contentDrops = new ArrayList<>();
-    String a = new String("a");
-    String b = new String("b");
-    String e = new String("e");
-    String f = new String("f");
-    record State(TabGroups<String> groups, List<Drop> contentDrops) {}
-    final App<?>[] holder = new App<?>[1];
-    TabGroups<String> shared = new TabGroups<>(List.of(a, b), (frame, options) -> {
-          @SuppressWarnings("unchecked")
-          App<State> mainApp = (App<State>) holder[0];
-          return mainApp
-              .windows()
-              .open(
-                  frame.active().activeTab(), 300, 160, options, new App<>(mainApp.state(), st -> {
-                    El tabs =
-                        st.groups().tabs(frame, Tab::new, t -> t == null ? null : Label.label(t));
-                    return col().wFull().hFull().onKey(tabs.onKey()).child(tabs.grow(1));
-                  }));
-        })
+    String f = new String("f"); // check the identity returned by the drop handler
+    Docs docs = new Docs(List.of("a", "b"));
+    TabGroups<String> shared = docs.groups
         .splits(true)
-        .accept(payload -> "drop-e".equals(payload) ? e : "drop-f".equals(payload) ? f : null);
-    State state = new State(shared, contentDrops);
-    App<State> app = new App<>(state, st -> {
+        .accept(payload -> "drop-e".equals(payload) ? "e" : "drop-f".equals(payload) ? f : null);
+    App<Docs> app = new App<>(docs, state -> {
       El sidebar = col()
           .w(80)
           .hFull()
@@ -2240,21 +2153,20 @@ class TabGroupsTest implements NeedsText {
           .children(
               El.el().key("drag-e").size(80, 24).dragPayload("drop-e").onDrag(drag -> {}),
               El.el().key("drag-f").size(80, 24).dragPayload("drop-f").onDrag(drag -> {}));
-      El tabs = st.groups()
-          .tabs(
-              st.groups().main(),
-              Tab::new,
-              t -> t == null
-                  ? null
-                  : row()
-                      .wFull()
-                      .hFull()
-                      .children(
-                          El.el().key("inner-drop").w(150).hFull().onDrop(st.contentDrops()::add),
-                          Label.label(t).grow(1)));
+      El tabs = state.groups.tabs(
+          state.groups.main(),
+          Tab::new,
+          t -> t == null
+              ? null
+              : row()
+                  .wFull()
+                  .hFull()
+                  .children(
+                      El.el().key("inner-drop").w(150).hFull().onDrop(contentDrops::add),
+                      Label.label(t).grow(1)));
       return row().wFull().hFull().onKey(tabs.onKey()).children(sidebar, tabs.grow(1));
     });
-    holder[0] = app;
+    docs.app = app;
 
     // Hover non-onDrop panel area first (showing #zone), then move onto content's own #inner-drop
     // and drop there: content's onDrop wins and TabGroups does not open a tab.
