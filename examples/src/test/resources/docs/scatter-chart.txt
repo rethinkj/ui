@@ -1,0 +1,7 @@
+size 560 348
+frame
+move #point-0-6
+frame
+advance 0.25
+frame
+snap view

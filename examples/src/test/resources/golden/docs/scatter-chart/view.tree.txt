@@ -1,0 +1,63 @@
+el 0,0 560x348
+  el 12,12 536x324
+    el 29,29 502x38
+      el 29,29 502x38
+        text role=heading "Query latency by CPU load" 29,29 502x19 level=3
+        text "Bubble area shows queries per second" 29,52 502x15
+    el role=figure label="Query latency by CPU load" 29,79 502x240
+      el #legend 29,79 497x15
+        el 29,79 47x15
+          el 29,83 8x8
+          text "Reads" 41,79 35x15
+        el 88,79 48x15
+          el 88,83 8x8
+          text "Writes" 100,79 36x15
+      el 29,102 497x196
+        el #values 29,114 36x172
+          text "0 ms" 37,279 28x15
+          text "20 ms" 29,236 36x15
+          text "40 ms" 29,193 36x15
+          text "60 ms" 29,150 36x15
+          text "80 ms" 29,107 36x15
+        el #plot 73,102 453x196
+          el 84,114 1x172
+          el 170,114 1x172
+          el 256,114 1x172
+          el 341,114 1x172
+          el 427,114 1x172
+          el 513,114 1x172
+          el 85,286 429x1
+          el 85,243 429x1
+          el 85,200 429x1
+          el 85,157 429x1
+          el 85,114 429x1
+          el #point-0-6 label="Reads" 420,197 24x24 value="(81%, 36 ms) · Size 470"
+          el #point-1-7 label="Writes" 455,128 23x23 value="(89%, 68 ms) · Size 420"
+          el #point-0-0 label="Reads" 271,228 21x21 value="(46%, 22 ms) · Size 370"
+          el #point-1-0 label="Writes" 344,170 21x21 value="(63%, 49 ms) · Size 350"
+          el #point-0-8 label="Reads" 435,158 20x19 value="(84%, 55 ms) · Size 310"
+          el #point-1-2 label="Writes" 230,204 18x18 value="(36%, 34 ms) · Size 260"
+          el #point-0-2 label="Reads" 196,241 17x17 value="(28%, 17 ms) · Size 240"
+          el #point-1-5 label="Writes" 390,153 16x16 value="(73%, 58 ms) · Size 210"
+          el #point-0-7 label="Reads" 313,222 15x16 value="(55%, 26 ms) · Size 190"
+          el #point-0-4 label="Reads" 167,253 15x15 value="(21%, 12 ms) · Size 180"
+          el #point-1-4 label="Writes" 258,184 14x14 value="(42%, 44 ms) · Size 160"
+          el #point-1-1 label="Writes" 181,219 13x13 value="(24%, 28 ms) · Size 130"
+          el #point-0-5 label="Reads" 297,248 12x12 value="(51%, 15 ms) · Size 120"
+          el #point-1-6 label="Writes" 413,129 12x13 value="(78%, 70 ms) · Size 120"
+          el #point-0-3 label="Reads" 237,259 12x11 value="(37%, 10 ms) · Size 110"
+          el #point-1-3 label="Writes" 307,199 10x11 value="(53%, 38 ms) · Size 90"
+          el #point-0-1 label="Reads" 131,264 10x10 value="(12%, 8 ms) · Size 80"
+          el #point-1-8 label="Writes" 363,209 9x8 value="(66%, 34 ms) · Size 60"
+      el 29,304 497x15
+        el 41,304 44x15
+        el #x-values 85,304 429x15
+          text "0%" 75,304 19x15
+          text "20%" 157,304 27x15
+          text "40%" 242,304 28x15
+          text "60%" 328,304 28x15
+          text "80%" 414,304 27x15
+          text "100%" 496,304 35x15
+overlay bottom center gap 4 on #point-0-6 label="Reads" 420,197 24x24
+  el #tooltip role=tooltip label="Reads (81%, 36 ms) · Size 470" 336,225 192x25
+    text "Reads (81%, 36 ms) · Size 470" 345,230 174x15

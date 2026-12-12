@@ -1292,6 +1292,12 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String chartPoint(String x, String y, String size) {
+    String pair = "(" + x + " | " + y + ")";
+    return size == null ? pair : pair + " · Größe " + size;
+  }
+
+  @Override
   public String chartBar(String category, String series) {
     return series.isEmpty() ? category : category + ", " + series;
   }

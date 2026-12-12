@@ -493,7 +493,7 @@ public final class LineChart {
         ? options.window
         : extent.first < extent.last
             ? Ticks.within(extent.first, extent.last)
-            : around(extent.first);
+            : Ticks.around(extent.first);
     Charts.Scale y = new Charts.Scale(ys.min(), ys.max());
     Charts.Scale x = new Charts.Scale(xs.min(), xs.max());
     double zero = y.at(Math.clamp(0, ys.min(), ys.max()));
@@ -554,19 +554,7 @@ public final class LineChart {
 
     Charts.Axis values = Charts.Axis.of(theme, "values", ys, y, options.format, true);
     Charts.Axis times = Charts.Axis.of(theme, "x-values", xs, x, options.formatX, false);
-    float gap = theme.space().m();
-    // the first x label, centered on the plot's left edge, reaches over the value axis
-    float left = Math.max(values.width(), times.first() / 2 - gap);
-    values.el().w(left);
-    El body = row().grow(1).basis(0).minSize(0, 0).gap(gap).child(values.el()).child(plot);
-    body.style().paddingTop = Len.px(values.height() / 2);
-    El below = row()
-        .shrink(0)
-        .child(el().w(left + gap).shrink(0))
-        .child(times.el().grow(1).basis(0).minSize(0, 0));
-    below.style().marginTop = Len.px(theme.space().xs());
-    chart.style().paddingRight = Len.px(times.last() / 2);
-    return chart.child(body).child(below);
+    return Charts.axes(theme, chart, plot, values, times, 0);
   }
 
   /** The scale, color and fill of a small line. */
@@ -764,17 +752,8 @@ public final class LineChart {
 
   /** The range from {@code min} to {@code max}, or around {@code min} where they are equal. */
   private static Charts.Scale span(double min, double max) {
-    Ticks ticks = min < max ? null : around(min);
+    Ticks ticks = min < max ? null : Ticks.around(min);
     return ticks == null ? new Charts.Scale(min, max) : new Charts.Scale(ticks.min(), ticks.max());
-  }
-
-  /** One tick at {@code value}, in the middle of a range just around it. */
-  private static Ticks around(double value) {
-    double near = Math.max(1, Math.ulp(value));
-    return new Ticks(
-        Math.max(value - near, -Double.MAX_VALUE),
-        Math.min(value + near, Double.MAX_VALUE),
-        List.of(value));
   }
 
   /** A whole number with all its digits, such as epoch milliseconds; others {@link Ticks#plain}. */
