@@ -14,12 +14,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Tabs.Tab;
 import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -309,6 +311,45 @@ class TabsTest implements NeedsText {
   }
 
   // Keys
+
+  @Test
+  void enterAndSpaceStayOnTheFocusedTabBar() throws IOException {
+    class Edit {
+      int active;
+      final List<String> log = new ArrayList<>();
+
+      El view() {
+        El save = Button.button(Button.Variant.PRIMARY, "Save", () -> log.add("save"));
+        El content = tabs(
+            List.of(new Tab("General"), new Tab("Driver")),
+            active,
+            index -> {
+              active = index;
+              log.add("tab " + index);
+            },
+            null,
+            El.el(),
+            Tabs.options().variant(Tabs.Variant.LINE));
+        return col()
+            .wFull()
+            .hFull()
+            .overlay(Dialog.dialog("Edit", content, List.of(save), save, () -> {}));
+      }
+    }
+
+    Edit edit = new Edit();
+    App<Edit> app = new App<>(edit, Edit::view);
+    run(app, "frame\nadvance 0.25\nframe\nfocus #tablist\nkey End\nframe");
+    assertEquals("tablist", app.focused().key());
+
+    app.keyDown(new Key("Enter", 0, false), () -> edit.log.add("unhandled Enter"));
+    app.keyDown(new Key("Space", 0, false), () -> edit.log.add("unhandled Space"));
+    app.frame();
+
+    assertEquals(List.of("tab 1"), edit.log);
+    assertEquals(1, edit.active);
+    assertEquals("tablist", app.focused().key());
+  }
 
   @Test
   void theBarIsOneStopForTabAndItsKeysChooseTabs() throws IOException {

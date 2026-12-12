@@ -60,8 +60,9 @@ import java.util.function.Predicate;
  *
  * <p>The bar is one stop for Tab. While it has the focus, Left and Right choose the tab before or
  * after the active one, around at the ends, and Home and End the first and the last; the focus
- * stays on the bar, as in WAI-ARIA's tabs, so that the user can go on choosing. From anywhere
- * inside, the bar or the content, Control+Tab and Control+Page Down choose the next tab and
+ * stays on the bar, as in WAI-ARIA's tabs, so that the user can go on choosing. Enter and Space
+ * leave the current tab selected and are handled by the bar. From anywhere inside, the bar or
+ * the content, Control+Tab and Control+Page Down choose the next tab and
  * Control+Shift+Tab and Control+Page Up the one before, around at the ends, Control+W and
  * Control+F4 close the active tab if it can be closed, and with {@link Options#onAdd} Control+T
  * adds a tab, also in an empty bar. Keys go up from the focused element, so these work while the
@@ -1164,7 +1165,8 @@ public final class Tabs {
           default -> -1;
         };
         if (next < 0) {
-          return false;
+          // The current tab is already selected. Keep its activation keys on the bar.
+          return k.name().equals("Enter") || k.name().equals("Space");
         }
         select.accept(next);
         return true;
