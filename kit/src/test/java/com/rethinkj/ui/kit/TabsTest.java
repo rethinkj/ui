@@ -507,7 +507,7 @@ class TabsTest implements NeedsText {
     assertEquals(end, find(app, "tablist").scrollX());
   }
 
-  // The line variant
+  // Compact variants
 
   @Test
   void theLineSlidesUnderTheChosenTabAlsoInAnOverfullBar() throws IOException {
@@ -543,6 +543,18 @@ class TabsTest implements NeedsText {
         com.rethinkj.ui.render.Png.decode(
             java.nio.file.Files.readAllBytes(out.resolve(image + ".png"))),
         java.nio.file.Files.readString(out.resolve(image + ".tree.txt")));
+  }
+
+  @Test
+  void theDotStaysCenteredOnTheSelectedTabAfterScrolling() throws IOException {
+    Workbench state = Workbench.many(T);
+    state.variant = Tabs.Variant.DOT;
+    App<Workbench> app = state.app(Workbench::tabsView);
+    run(app, "frame\nfocus #tablist\nkey End\nframe\nadvance 1\nframe");
+    El last = find(app, "tab-7");
+    El dot = find(app, "indicator").children().getFirst();
+    assertTrue(find(app, "tablist").scrollX() > 0);
+    assertEquals(x(app, last) + last.width() / 2, x(app, dot) + dot.width() / 2, 0.5f);
   }
 
   @Test

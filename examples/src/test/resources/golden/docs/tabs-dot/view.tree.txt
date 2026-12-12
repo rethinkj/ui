@@ -1,0 +1,25 @@
+el 0,0 360x152
+  el 12,12 336x128
+    el 13,13 334x44
+      text role=heading "New website" 29,26 97x19 level=3
+      el 134,35 197x0
+    el 13,57 334x82
+      el #bar 13,57 334x29
+        el 13,82 334x1
+        el #tablist role=tablist 17,57 242x28
+          el #indicator 58,82 13x1
+            el 62,80 5x5
+          el #tab-0 role=tab label="Overview" 17,57 95x28 selected
+            text label="apps" "\u{F132}" 25,63 16x16
+            text "Overview" 45,63 59x16
+          el #tab-1 role=tab label="Files" 114,57 64x28
+            el 114,57 64x28
+            text label="folder" "\u{E643}" 122,63 16x16
+            text "Files" 142,63 28x16
+          el #tab-2 role=tab label="History" 180,57 79x28
+            el 180,57 79x28
+            text label="history" "\u{E705}" 188,63 16x16
+            text "History" 208,63 43x16
+      el #panel role=tabpanel label="Overview" 13,86 334x53
+        el 13,86 334x53
+          text "9 of 12 tasks complete" 25,98 310x16

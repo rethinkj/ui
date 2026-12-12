@@ -108,9 +108,9 @@ import java.util.function.Predicate;
  * The component needs a size of its own or room to grow; its content fills the rest of it. It
  * takes no minimum size from its content, so that a list of rows there scrolls inside it.
  *
- * <p>Inside a card or a pane, such as the result and the messages of a query, {@link
- * Variant#LINE} leaves the card out: a compact bar with a hairline under it, whose line under the
- * active tab ({@code #indicator}) slides to the tab chosen next.
+ * <p>For tabs inside a card or pane, such as the result and the messages of a query, {@link
+ * Variant#LINE} and {@link Variant#DOT} omit the outer card. An underline or a dot ({@code
+ * #indicator}) slides to the tab chosen next.
  */
 public final class Tabs {
 
@@ -126,7 +126,12 @@ public final class Tabs {
      * Theme.Sizes#control} high with a divider under it, a sliding inset underline ({@link
      * Theme.Motion#move()}) under the active tab, and a rounded hover fill on inactive tabs.
      */
-    LINE
+    LINE,
+    /**
+     * A compact bar like {@link #LINE} with a semibold active title and a dot centered in the
+     * divider below the active tab.
+     */
+    DOT
   }
 
   /**
@@ -547,9 +552,9 @@ public final class Tabs {
 
     /**
      * Whether this bar is the active group's: in {@link Variant#CARD}, only the active group shows
-     * the accent mark along the top of its active tab; in {@link Variant#LINE}, it draws the
-     * underline in {@link Theme.Accent#edge} instead of {@link Theme.Accent#edgeMuted}; true by
-     * default.
+     * the accent mark along the top of its active tab. In {@link Variant#LINE} and {@link
+     * Variant#DOT}, the active group's indicator uses {@link Theme.Accent#edge} and the others
+     * use {@link Theme.Accent#edgeMuted}. True by default.
      */
     public Options active(boolean on) {
       this.active = on;
@@ -668,7 +673,7 @@ public final class Tabs {
 
   /** The height of the list and its tabs. */
   private static float height(Theme theme, Options o) {
-    if (o.variant == Variant.LINE) {
+    if (o.variant != Variant.CARD) {
       return theme.size().control();
     }
     return theme.size().control() + theme.space().s() + theme.size().stroke();
@@ -873,13 +878,13 @@ public final class Tabs {
         };
     IntConsumer close = onClose;
     boolean inTitle = options.titleBar != null;
-    boolean line = options.variant == Variant.LINE;
+    boolean compact = options.variant != Variant.CARD;
     float height = height(theme, options);
     float barPadX = theme.space().s();
     // Its top corners follow the card's, inside its border and the bar's padding, so that the
     // focus ring, which the card's clip puts inside the bar, follows them too.
     float corner =
-        line ? theme.radius().small() : theme.radius().large() - theme.size().stroke() - barPadX;
+        compact ? theme.radius().small() : theme.radius().large() - theme.size().stroke() - barPadX;
     El list = row()
         .key("tablist")
         .role("tablist")
@@ -892,7 +897,7 @@ public final class Tabs {
     list.style().minWidth = Len.ZERO;
     // As high without tabs as with them, so that an empty bar still takes a tab dropped on it.
     list.style().minHeight = Len.px(height);
-    boolean indicator = active >= 0 && active < tabs.size() && line;
+    boolean indicator = active >= 0 && active < tabs.size() && compact;
     list.revealRow(indicator ? active + 1 : active);
     Theme.Hue activeHue = options.hueIndicator && active >= 0 && active < tabs.size()
         ? tabs.get(active).hue()
@@ -900,20 +905,36 @@ public final class Tabs {
     Theme.Accent activeAccent =
         activeHue != null ? theme.withAccent(activeHue).accent() : theme.accent();
     int indicatorColor = options.active ? activeAccent.edge() : activeAccent.edgeMuted();
+    float dot = theme.size().dot() + theme.size().stroke();
+    float dividerY = height - (dot + theme.size().stroke()) / 2;
     if (indicator) {
       // One element under whichever tab is active, so that it slides there; the first child, so
       // that the tabs lie over it and take the presses, also where it slides across them.
-      float stroke = theme.size().indicator();
-      float inset = theme.space().m();
       El under = el().key("indicator")
           .inert()
           .follow("tab-" + active)
-          .absolute(inset, height - stroke)
-          .h(stroke)
-          .radius(stroke, stroke, 0, 0)
-          .fill(indicatorColor)
           .motion(theme.motion().move());
-      under.style().right = Len.px(inset);
+      if (options.variant == Variant.DOT) {
+        float width = dot + 2 * theme.space().s();
+        // Interrupt just the hairline, leaving the surface around the dot transparent.
+        under
+            .absolute(0, dividerY)
+            .size(width, theme.size().stroke())
+            .fill(theme.surface().panel())
+            .center()
+            .child(el().size(dot, dot).shrink(0).radius(dot / 2).fill(indicatorColor));
+        under.style().left = Len.percent(0.5f);
+        under.style().marginLeft = Len.px(-width / 2);
+      } else {
+        float stroke = theme.size().indicator();
+        float inset = theme.space().m();
+        under
+            .absolute(inset, height - stroke)
+            .h(stroke)
+            .radius(stroke, stroke, 0, 0)
+            .fill(indicatorColor);
+        under.style().right = Len.px(inset);
+      }
       list.child(under);
     }
     List<El> built = new ArrayList<>();
@@ -928,7 +949,7 @@ public final class Tabs {
               tabs.get(i),
               i,
               i == active,
-              line || inTitle,
+              inTitle ? Variant.LINE : options.variant,
               tint,
               height,
               grabbed && !dragging.torn,
@@ -948,11 +969,11 @@ public final class Tabs {
       if (hue != null) {
         tab.value(hue.name().toLowerCase(java.util.Locale.ROOT));
         boolean carriedByIndicator =
-            options.hueIndicator && i == active && (line || options.active);
+            options.hueIndicator && i == active && (compact || options.active);
         if (tint == null && !carriedByIndicator) {
           float indicatorWidth = theme.size().indicator();
           float tickH = theme.size().icon() - theme.space().s();
-          float innerH = line ? height : height - theme.size().stroke();
+          float innerH = compact ? height : height - theme.size().stroke();
           float tickX = (theme.space().m() - indicatorWidth) / 2;
           float tickY = (innerH - tickH) / 2;
           El tick = el().key("hue-" + i)
@@ -964,7 +985,7 @@ public final class Tabs {
           tab.child(tick);
         }
       }
-      if (!line && !inTitle && i == active && options.active) {
+      if (!compact && !inTitle && i == active && options.active) {
         float indicatorH = theme.size().indicator();
         float stroke = theme.size().stroke();
         float inset = theme.radius().medium() - stroke;
@@ -999,16 +1020,16 @@ public final class Tabs {
       options.onTablist.accept(list);
     }
     float tabGap = theme.space().xs();
-    float barGap = line ? theme.space().xs() : theme.space().s();
+    float barGap = compact ? theme.space().xs() : theme.space().s();
     El bar = row()
         .key("bar")
-        .fill(line ? 0 : theme.surface().window())
+        .fill(compact ? 0 : theme.surface().window())
         .gap(barGap)
         .align(Style.Align.CENTER)
         .shrink(0);
     if (inTitle) {
       bar.fill(0).padding(0, barPadX).shrink(1).minSize(0, 0).clip();
-    } else if (!line) {
+    } else if (!compact) {
       bar.padding(theme.space().s(), barPadX, 0, barPadX);
       El divider = el().inert()
           .absolute(0, 0)
@@ -1016,6 +1037,14 @@ public final class Tabs {
           .hFull()
           .border(0, 0, theme.size().stroke(), 0, theme.border().divider());
       bar.child(divider);
+    } else if (options.variant == Variant.DOT) {
+      float stroke = theme.size().stroke();
+      bar.padding(0, barPadX, stroke, barPadX);
+      bar.child(el().inert()
+          .absolute(0, dividerY)
+          .wFull()
+          .h(stroke)
+          .fill(theme.border().divider()));
     } else {
       bar.padding(0, barPadX)
           .border(0, 0, theme.size().stroke(), 0, theme.border().divider());
@@ -1099,7 +1128,7 @@ public final class Tabs {
       bar.onDrop(d -> over(theme, options, list, built, d));
       if (dragging.slot >= 0 && Objects.equals(dragging.overBar, options.id)) {
         float side = theme.size().control();
-        float markerTop = (line ? 0 : theme.space().s()) + (height - side) / 2;
+        float markerTop = (compact ? 0 : theme.space().s()) + (height - side) / 2;
         bar.child(el().key("marker")
             .absolute(dragging.markerX, markerTop)
             .size(theme.size().indicator(), side)
@@ -1137,7 +1166,7 @@ public final class Tabs {
     if (inTitle && !hideBar) {
       options.titleBar.accept(bar);
     }
-    El root = (line ? col() : Card.surface(theme, Card.Variant.OUTLINED))
+    El root = (compact ? col() : Card.surface(theme, Card.Variant.OUTLINED))
         .children(hideBar || inTitle ? null : bar, panel);
     // It fills the room it is given: a list of rows in the content is no minimum.
     root.style().minWidth = Len.ZERO;
@@ -1240,7 +1269,7 @@ public final class Tabs {
       Tab tab,
       int index,
       boolean active,
-      boolean line,
+      Variant variant,
       Theme.TabTint tint,
       float height,
       boolean muted,
@@ -1248,6 +1277,7 @@ public final class Tabs {
       IntConsumer onSelect,
       IntConsumer onClose) {
     boolean enabled = onSelect != null;
+    boolean compact = variant != Variant.CARD;
     boolean hasClose = enabled && tab.closable() && onClose != null;
     Theme.Surfaces s = theme.surface();
     int ink = !enabled || muted
@@ -1278,7 +1308,7 @@ public final class Tabs {
     } else if (warning != null) {
       el.warningMessage(warning);
     }
-    if (!line) {
+    if (!compact) {
       float stroke = theme.size().stroke();
       el.radius(theme.radius().medium(), theme.radius().medium(), 0, 0)
           .border(stroke, stroke, 0, stroke, active ? theme.border().divider() : 0);
@@ -1295,7 +1325,7 @@ public final class Tabs {
         el.border(theme.size().stroke(), 0); // Keep the size of a plain active title tab.
       }
     } else if (enabled && !active && !quiet) {
-      if (!line) {
+      if (!compact) {
         float stroke = theme.size().stroke();
         hoverPill = el().inert()
             .absolute(-stroke, -stroke)
@@ -1304,10 +1334,11 @@ public final class Tabs {
         hoverPill.style().bottom = Len.px(stroke);
       } else {
         float pillH = theme.size().control();
+        float bottom = variant == Variant.DOT ? theme.size().dot() : 0;
         hoverPill = el().inert()
             .absolute(0, (height - pillH) / 2)
             .wFull()
-            .h(pillH)
+            .h(pillH - bottom)
             .radius(theme.radius().medium());
       }
       el.child(hoverPill);
@@ -1323,6 +1354,9 @@ public final class Tabs {
       litParts.add(icon);
     }
     El title = label(tab.title()).color(ink);
+    if (active && variant == Variant.DOT) {
+      title.font(theme.type().strong().font().get());
+    }
     el.child(title);
     litParts.add(title);
     if (marker != null) {

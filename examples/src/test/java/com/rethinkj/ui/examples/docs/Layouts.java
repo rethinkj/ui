@@ -683,6 +683,26 @@ final class Layouts {
     return Frame.of(card.wFull().grow(1));
   }
 
+  static El tabsDot(Layouts state) {
+    Theme theme = Theme.CURRENT.get();
+    // docs:start tabs-dot
+    List<Tabs.Tab> sections = List.of(
+        new Tabs.Tab("Overview", false, false, Symbol.APPS),
+        new Tabs.Tab("Files", false, false, Symbol.FOLDER),
+        new Tabs.Tab("History", false, false, Symbol.HISTORY));
+    List<String> summaries = List.of("9 of 12 tasks complete", "8 files", "Last edited today");
+    El tabs = Tabs.tabs(
+        sections,
+        state.tab,
+        state::tab,
+        null,
+        col().padding(theme.space().l()).child(Label.label(summaries.get(state.tab))),
+        Tabs.options().variant(Tabs.Variant.DOT));
+    El card = Card.flush(Card.toolbar("New website", null), tabs.grow(1));
+    // docs:end tabs-dot
+    return Frame.of(card.wFull().grow(1));
+  }
+
   static El tabsFeatures(Layouts state) {
     Theme theme = Theme.CURRENT.get();
     // docs:start tabs-features
