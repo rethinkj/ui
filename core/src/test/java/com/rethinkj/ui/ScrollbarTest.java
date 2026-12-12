@@ -3,6 +3,7 @@ package com.rethinkj.ui;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -546,18 +547,5 @@ class ScrollbarTest {
         Math.min(editor.centerOffset(line38), end), editor.scrollY(), 1e-3, "line 38 in view");
     assertSame(find(app.tree(), "other"), app.focused());
     assertEquals(0, editor.editor().caret());
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

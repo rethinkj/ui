@@ -2,6 +2,7 @@ package com.rethinkj.ui;
 
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -342,18 +343,5 @@ class PixelGridTest {
     }
     assertNotEquals(0, xs.size());
     return xs;
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

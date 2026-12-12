@@ -3,6 +3,7 @@ package com.rethinkj.ui;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -245,19 +246,6 @@ class FieldDragTest {
     assertEquals(2, app.state().selected, "a drag is no press");
   }
 
-  private static El byKey(El root, String key) {
-    if (key.equals(root.key())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = byKey(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
   @Test
   void selectionScopeSelectsExtendsCopiesAndClearsAcrossReadOnlyFields() {
     App<Object> app = new App<>(
@@ -312,21 +300,21 @@ class FieldDragTest {
     app.pointerDown(42, 22);
     app.pointerMove(42, 37); // gap closer to f0 than f1
     app.frame();
-    assertFalse(byKey(app.tree(), "f1").editor().hasSelection(), "gap near f0 stays in f0");
+    assertFalse(find(app, "f1").editor().hasSelection(), "gap near f0 stays in f0");
 
     app.pointerMove(42, 43); // gap closer to f1 than f0
     app.frame();
-    assertTrue(byKey(app.tree(), "f1").editor().hasSelection(), "gap near f1 enters f1");
+    assertTrue(find(app, "f1").editor().hasSelection(), "gap near f1 enters f1");
 
     app.pointerMove(52, 130); // inside f2
     app.pointerUp(52, 130);
     app.frame();
 
-    El f0 = byKey(app.tree(), "f0");
-    El f2 = byKey(app.tree(), "f2");
-    assertEquals("beta two", byKey(app.tree(), "f1").editor().selectedText());
+    El f0 = find(app, "f0");
+    El f2 = find(app, "f2");
+    assertEquals("beta two", find(app, "f1").editor().selectedText());
     assertFalse(
-        byKey(app.tree(), "secret").editor().hasSelection(),
+        find(app, "secret").editor().hasSelection(),
         "a masked field never joins a scope selection");
     // Unfocused fields of the scope show their selection without a caret.
     assertSame(f2, app.focused());
@@ -348,11 +336,11 @@ class FieldDragTest {
     app.pointerMove(42, 22);
     app.pointerUp(42, 22);
     app.frame();
-    f0 = byKey(app.tree(), "f0");
-    f2 = byKey(app.tree(), "f2");
+    f0 = find(app, "f0");
+    f2 = find(app, "f2");
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
-    assertEquals("beta two", byKey(app.tree(), "f1").editor().selectedText());
+    assertEquals("beta two", find(app, "f1").editor().selectedText());
     assertEquals(
         f0.editor().selectedText() + "\nbeta two\n" + f2.editor().selectedText(),
         app.clipboard().read());
@@ -361,24 +349,24 @@ class FieldDragTest {
     app.pointerDown(42, 22);
     app.pointerUp(42, 22);
     app.frame();
-    int anchor = byKey(app.tree(), "f0").editor().anchor();
+    int anchor = find(app, "f0").editor().anchor();
     app.pointerDown(48, 58, 1, Key.SHIFT); // into f1
     app.pointerUp(48, 58);
     app.frame();
-    assertEquals(anchor, byKey(app.tree(), "f0").editor().anchor());
-    assertTrue(byKey(app.tree(), "f1").editor().caret() > 0);
+    assertEquals(anchor, find(app, "f0").editor().anchor());
+    assertTrue(find(app, "f1").editor().caret() > 0);
     app.pointerDown(52, 130, 1, Key.SHIFT); // further into f2 from f0's anchor
     app.pointerUp(52, 130);
     app.frame();
-    assertEquals("beta two", byKey(app.tree(), "f1").editor().selectedText());
+    assertEquals("beta two", find(app, "f1").editor().selectedText());
 
     // A press outside the scope's fields clears the cross-field selection.
     app.pointerDown(50, 166); // on #outside
     app.pointerUp(50, 166);
     app.frame();
-    assertFalse(byKey(app.tree(), "f0").editor().hasSelection());
-    assertFalse(byKey(app.tree(), "f2").editor().hasSelection());
-    assertTrue(byKey(app.tree(), "f1").text().selection().isEmpty());
+    assertFalse(find(app, "f0").editor().hasSelection());
+    assertFalse(find(app, "f2").editor().hasSelection());
+    assertTrue(find(app, "f1").text().selection().isEmpty());
   }
 
   @Test
@@ -428,8 +416,8 @@ class FieldDragTest {
     app.frame();
 
     // Click inside row 1's body (row 0 is ~0..49, row 1 is ~49..98; body is lower half of row 1).
-    El listEl = byKey(app.tree(), "list");
-    El row1Body = byKey(listEl.children().get(1), "body");
+    El listEl = find(app, "list");
+    El row1Body = find(listEl.children().get(1), "body");
     float r1x = listEl.x() + listEl.children().get(1).x() + row1Body.x() + 28;
     float r1y = listEl.y() + listEl.children().get(1).y() + row1Body.y() + 10;
     app.pointerDown(r1x, r1y);
@@ -437,12 +425,12 @@ class FieldDragTest {
     app.frame();
 
     // Scroll to row 40 so row 1 leaves the built rows, then Shift+click row 40's title.
-    app.scrollToRow(byKey(app.tree(), "list"), 40);
+    app.scrollToRow(find(app, "list"), 40);
     app.frame();
-    listEl = byKey(app.tree(), "list");
+    listEl = find(app, "list");
     assertTrue(listEl.firstRow() > 1, "row 1 is no longer built");
     El row40 = listEl.children().get(40 - listEl.firstRow());
-    El row40Title = byKey(row40, "title");
+    El row40Title = find(row40, "title");
     float r40x = listEl.x() + row40.x() + row40Title.x() + 30;
     float r40y = listEl.y() + row40.y() + row40Title.y() + 10;
     app.pointerDown(r40x, r40y, 1, Key.SHIFT);
@@ -475,14 +463,14 @@ class FieldDragTest {
     assertEquals(expected, app.clipboard().read(), "selection follows keyed rows after prepend");
 
     // Scroll back to the remapped anchor row (now row 4) and verify it shows its selection again.
-    app.scrollToRow(byKey(app.tree(), "list"), 4);
+    app.scrollToRow(find(app, "list"), 4);
     app.frame();
-    listEl = byKey(app.tree(), "list");
+    listEl = find(app, "list");
     El movedRow = listEl.children().get(4 - listEl.firstRow());
     assertFalse(
-        byKey(movedRow, "title").editor().hasSelection(), "title before anchor is unselected");
-    assertTrue(byKey(movedRow, "body").editor().hasSelection(), "remapped anchor body is selected");
-    assertFalse(byKey(movedRow, "body").text().selection().isEmpty());
+        find(movedRow, "title").editor().hasSelection(), "title before anchor is unselected");
+    assertTrue(find(movedRow, "body").editor().hasSelection(), "remapped anchor body is selected");
+    assertFalse(find(movedRow, "body").text().selection().isEmpty());
   }
 
   @Test
@@ -531,7 +519,7 @@ class FieldDragTest {
     // Anchor inside row 2, scroll to the end so row 2 leaves the built rows, then Shift+click
     // footer1: rows 2..19 and footer1 are selected, header and rows 0..1 are not, and footer copies
     // last.
-    El listEl = byKey(app.tree(), "list");
+    El listEl = find(app, "list");
     El row2 = listEl.children().get(2);
     float r2x = listEl.x() + row2.x() + 28;
     float r2y = listEl.y() + row2.y() + 12;
@@ -539,23 +527,23 @@ class FieldDragTest {
     app.pointerUp(r2x, r2y);
     app.frame();
 
-    app.scrollToRow(byKey(app.tree(), "list"), 19);
+    app.scrollToRow(find(app, "list"), 19);
     app.frame();
-    listEl = byKey(app.tree(), "list");
+    listEl = find(app, "list");
     assertTrue(listEl.firstRow() > 2, "row 2 is no longer built");
-    El footer1 = byKey(app.tree(), "footer1");
+    El footer1 = find(app, "footer1");
     float f1x = footer1.x() + 36;
     float f1y = footer1.y() + 12;
     app.pointerDown(f1x, f1y, 1, Key.SHIFT);
     app.pointerUp(f1x, f1y);
     app.frame();
 
-    assertFalse(byKey(app.tree(), "header").editor().hasSelection(), "header stays unselected");
-    El row19 = byKey(app.tree(), "list").children().getLast();
+    assertFalse(find(app, "header").editor().hasSelection(), "header stays unselected");
+    El row19 = find(app, "list").children().getLast();
     assertTrue(row19.editor().hasSelection(), "last row before footer is selected");
     assertFalse(row19.text().selection().isEmpty());
-    assertTrue(byKey(app.tree(), "footer1").editor().hasSelection(), "footer1 is selected");
-    assertFalse(byKey(app.tree(), "footer2").editor().hasSelection(), "footer2 stays unselected");
+    assertTrue(find(app, "footer1").editor().hasSelection(), "footer1 is selected");
+    assertFalse(find(app, "footer2").editor().hasSelection(), "footer2 stays unselected");
 
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
@@ -567,19 +555,19 @@ class FieldDragTest {
     assertTrue(downLines.getLast().startsWith("Foo"), "footer copied last: " + downLines.getLast());
 
     // Scrolling back up shows row 2 selected and rows before it unselected.
-    app.scrollToRow(byKey(app.tree(), "list"), 0);
+    app.scrollToRow(find(app, "list"), 0);
     app.frame();
-    listEl = byKey(app.tree(), "list");
+    listEl = find(app, "list");
     assertFalse(listEl.children().get(1).editor().hasSelection(), "row 1 before anchor unselected");
     assertTrue(listEl.children().get(2).editor().hasSelection(), "rebuilt row 2 stays selected");
     assertFalse(listEl.children().get(2).text().selection().isEmpty());
 
     // Dragging upward from footer2 into row 19 copies in tree order: row 19, footer1, footer2.
-    app.scrollToRow(byKey(app.tree(), "list"), 19);
+    app.scrollToRow(find(app, "list"), 19);
     app.frame();
-    listEl = byKey(app.tree(), "list");
+    listEl = find(app, "list");
     row19 = listEl.children().getLast();
-    El footer2 = byKey(app.tree(), "footer2");
+    El footer2 = find(app, "footer2");
     app.pointerDown(footer2.x() + 36, footer2.y() + 12);
     app.pointerMove(listEl.x() + row19.x() + 28, listEl.y() + row19.y() + 12);
     app.pointerUp(listEl.x() + row19.x() + 28, listEl.y() + row19.y() + 12);
@@ -628,12 +616,12 @@ class FieldDragTest {
     items.add(0, new Item("pre", "Inserted zero"));
     app.invalidate();
     app.frame();
-    assertFalse(byKey(app.tree(), "pre").editor().hasSelection(), "inserted field is not selected");
-    assertTrue(byKey(app.tree(), "pre").text().selection().isEmpty());
-    assertTrue(byKey(app.tree(), "a").editor().hasSelection(), "anchor field stays selected");
-    assertFalse(byKey(app.tree(), "a").text().selection().isEmpty());
+    assertFalse(find(app, "pre").editor().hasSelection(), "inserted field is not selected");
+    assertTrue(find(app, "pre").text().selection().isEmpty());
+    assertTrue(find(app, "a").editor().hasSelection(), "anchor field stays selected");
+    assertFalse(find(app, "a").text().selection().isEmpty());
     assertTrue(beta.editor.hasSelection(), "end field stays selected");
-    assertFalse(byKey(app.tree(), "c").editor().hasSelection(), "trailing field stays unselected");
+    assertFalse(find(app, "c").editor().hasSelection(), "trailing field stays unselected");
     app.clipboard().write("stale");
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
@@ -643,9 +631,9 @@ class FieldDragTest {
     items.remove(0);
     app.invalidate();
     app.frame();
-    assertTrue(byKey(app.tree(), "a").editor().hasSelection());
+    assertTrue(find(app, "a").editor().hasSelection());
     assertTrue(beta.editor.hasSelection());
-    assertFalse(byKey(app.tree(), "c").editor().hasSelection());
+    assertFalse(find(app, "c").editor().hasSelection());
     app.clipboard().write("stale");
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
@@ -682,12 +670,12 @@ class FieldDragTest {
     app.textRendering(TextRendering.LINUX);
     app.resize(220, 300, 1);
     app.frame();
-    El list = byKey(app.tree(), "list");
+    El list = find(app, "list");
     El row0 = list.children().getFirst();
     float ox = list.x() + row0.x();
     float oy = list.y() + row0.y();
-    El a = byKey(app.tree(), "a");
-    El b = byKey(app.tree(), "b");
+    El a = find(app, "a");
+    El b = find(app, "b");
     app.pointerDown(ox + a.x() + 20, oy + a.y() + 12);
     app.pointerMove(ox + b.x() + 30, oy + b.y() + 12);
     app.pointerUp(ox + b.x() + 30, oy + b.y() + 12);
@@ -699,7 +687,7 @@ class FieldDragTest {
     keys.add(0, "pre");
     app.invalidate();
     app.frame();
-    assertFalse(byKey(app.tree(), "pre").editor().hasSelection(), "inserted field is not selected");
+    assertFalse(find(app, "pre").editor().hasSelection(), "inserted field is not selected");
     app.clipboard().write("stale");
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
@@ -741,16 +729,16 @@ class FieldDragTest {
     app.resize(220, 160, 1);
     app.frame();
 
-    El scope = byKey(app.tree(), "scope");
+    El scope = find(app, "scope");
     String all = app.scopeText(scope);
     assertTrue(all.startsWith("message 0\nhead\nline 0\nline 1\n"), all);
     assertTrue(all.endsWith("\nline 199\nmessage 2"), all);
 
     int at = all.indexOf("line 150");
-    assertNull(byKey(app.tree(), "l150"), "row 150 is not built yet");
+    assertNull(find(app, "l150"), "row 150 is not built yet");
     app.select(scope, at + 8, at + 5); // "150"
     app.frame();
-    El field = byKey(app.tree(), "l150");
+    El field = find(app, "l150");
     assertNotNull(field, "row 150 scrolled into view and built");
     assertEquals("150", field.editor().selectedText());
 
@@ -795,20 +783,20 @@ class FieldDragTest {
     app.textRendering(TextRendering.LINUX);
     app.resize(220, 160, 1);
     app.frame();
-    String all = app.scopeText(byKey(app.tree(), "scope"));
+    String all = app.scopeText(find(app, "scope"));
     int at = all.indexOf("line 30");
-    app.select(byKey(app.tree(), "scope"), at + 7, at + 5); // "30"
+    app.select(find(app, "scope"), at + 7, at + 5); // "30"
     app.frame();
 
     lines.add(10, 100); // above the selection
     lines.remove(Integer.valueOf(50)); // below it
     app.invalidate();
     app.frame();
-    assertEquals("30", byKey(app.tree(), "l30").editor().selectedText());
+    assertEquals("30", find(app, "l30").editor().selectedText());
 
-    app.scrollToRow(byKey(app.tree(), "list"), 20);
+    app.scrollToRow(find(app, "list"), 20);
     app.frame();
-    assertNull(byKey(app.tree(), "head"), "the row with the inner list is out of view");
+    assertNull(find(app, "head"), "the row with the inner list is out of view");
     lines.remove(Integer.valueOf(5)); // above the selection, in a row not built
     app.invalidate();
     app.frame();
@@ -878,7 +866,7 @@ class FieldDragTest {
     app.resize(220, 160, 2);
     app.frame();
 
-    El scope = byKey(app.tree(), "scope");
+    El scope = find(app, "scope");
     String all = app.scopeText(scope);
     assertTrue(all.startsWith("lead\nrow 0 item\n"), all);
     assertFalse(all.contains("hidden"), "masked fields are excluded");
@@ -890,7 +878,7 @@ class FieldDragTest {
     mark[1] = row0Start + 10;
     app.invalidate();
     app.frame();
-    El r0 = byKey(app.tree(), "r0");
+    El r0 = find(app, "r0");
     assertTrue(r0.text().marks().size() >= 3, "own background plus scope background and underline");
     assertEquals(2, r0.text().underlined().length);
     assertEquals(6, r0.text().underlined()[0]);
@@ -898,13 +886,13 @@ class FieldDragTest {
 
     // Select a match in an out-of-view row: scrolls it into view, decorates it, and Ctrl+C copies.
     int row25Start = all.indexOf("row 25 item");
-    assertEquals(null, byKey(app.tree(), "r25"), "row 25 is not built yet");
+    assertEquals(null, find(app, "r25"), "row 25 is not built yet");
     mark[0] = row25Start + 4;
     mark[1] = row25Start + 11; // "25 item"
-    app.select(byKey(app.tree(), "scope"), mark[1], mark[0]);
+    app.select(find(app, "scope"), mark[1], mark[0]);
     app.frame();
 
-    El r25 = byKey(app.tree(), "r25");
+    El r25 = find(app, "r25");
     assertNotNull(r25, "row 25 scrolled into view and built");
     assertEquals("25 item", r25.editor().selectedText());
     assertEquals(2, r25.text().underlined().length);
@@ -960,15 +948,15 @@ class FieldDragTest {
     app.resize(220, 120, 1);
     app.frame();
 
-    assertNull(byKey(app.tree(), "cell-1-4"), "trailing columns are outside the initial span");
+    assertNull(find(app, "cell-1-4"), "trailing columns are outside the initial span");
 
     // Drag from row 1 col 0 into row 2 col 1.
     app.pointerDown(30, rowHeight + 12);
     app.pointerMove(colWidth + 45, 2 * rowHeight + 12);
     app.pointerUp(colWidth + 45, 2 * rowHeight + 12);
     app.frame();
-    assertTrue(byKey(app.tree(), "cell-1-0").editor().hasSelection());
-    assertFalse(byKey(app.tree(), "cell-2-2").editor().hasSelection());
+    assertTrue(find(app, "cell-1-0").editor().hasSelection());
+    assertFalse(find(app, "cell-2-2").editor().hasSelection());
 
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
@@ -981,9 +969,9 @@ class FieldDragTest {
     // Scroll sideways far enough that both anchor (col 0) and end (col 1) leave the built span.
     app.wheel(100, 60, 480, 0);
     app.frame();
-    assertNull(byKey(app.tree(), "cell-1-0"), "anchor column left the built span");
-    assertTrue(byKey(app.tree(), "cell-1-4").editor().hasSelection(), "row 1 stays highlighted");
-    assertFalse(byKey(app.tree(), "cell-2-3").editor().hasSelection(), "row 2 after the end");
+    assertNull(find(app, "cell-1-0"), "anchor column left the built span");
+    assertTrue(find(app, "cell-1-4").editor().hasSelection(), "row 1 stays highlighted");
+    assertFalse(find(app, "cell-2-3").editor().hasSelection(), "row 2 after the end");
     app.clipboard().write("stale");
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
@@ -992,9 +980,9 @@ class FieldDragTest {
     // Scroll back: the anchor and end columns return with their highlight.
     app.wheel(100, 60, -480, 0);
     app.frame();
-    assertTrue(byKey(app.tree(), "cell-1-0").editor().hasSelection());
-    assertTrue(byKey(app.tree(), "cell-2-1").editor().hasSelection());
-    assertFalse(byKey(app.tree(), "cell-2-2").editor().hasSelection());
+    assertTrue(find(app, "cell-1-0").editor().hasSelection());
+    assertTrue(find(app, "cell-2-1").editor().hasSelection());
+    assertFalse(find(app, "cell-2-2").editor().hasSelection());
     app.clipboard().write("stale");
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
@@ -1006,8 +994,8 @@ class FieldDragTest {
     app.pointerDown(5 * colWidth - 480 + 45, 2 * rowHeight + 12, 1, Key.SHIFT);
     app.pointerUp(5 * colWidth - 480 + 45, 2 * rowHeight + 12);
     app.frame();
-    assertTrue(byKey(app.tree(), "cell-2-5").editor().hasSelection(), "row 2 col 5 is the new end");
-    assertFalse(byKey(app.tree(), "cell-2-6").editor().hasSelection());
+    assertTrue(find(app, "cell-2-5").editor().hasSelection(), "row 2 col 5 is the new end");
+    assertFalse(find(app, "cell-2-6").editor().hasSelection());
     app.clipboard().write("stale");
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
@@ -1064,10 +1052,10 @@ class FieldDragTest {
     app.resize(200, 160, 1);
     app.frame();
 
-    assertNull(byKey(app.tree(), "in-30"), "trailing inner rows are not built");
-    assertNull(byKey(app.tree(), "tail"), "the field after the inner list lies sideways out");
+    assertNull(find(app, "in-30"), "trailing inner rows are not built");
+    assertNull(find(app, "tail"), "the field after the inner list lies sideways out");
 
-    El scope = byKey(app.tree(), "area");
+    El scope = find(app, "area");
     String all = app.scopeText(scope);
     assertTrue(all.contains("lead\ninner 0\n"), all);
     assertTrue(all.contains("inner 39\ntail value"), all);
@@ -1075,16 +1063,16 @@ class FieldDragTest {
     int tailAt = all.indexOf("tail value");
     app.select(scope, tailAt + 10, tailAt + 5); // "value"
     app.frame();
-    assertNull(byKey(app.tree(), "in-0"), "the inner list scrolled sideways out");
-    assertEquals("value", byKey(app.tree(), "tail").editor().selectedText());
+    assertNull(find(app, "in-0"), "the inner list scrolled sideways out");
+    assertEquals("value", find(app, "tail").editor().selectedText());
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
     assertEquals("value", app.clipboard().read());
 
     int innerAt = all.indexOf("inner 30\n");
-    app.select(byKey(app.tree(), "area"), innerAt + 8, innerAt + 6); // "30"
+    app.select(find(app, "area"), innerAt + 8, innerAt + 6); // "30"
     app.frame();
-    assertEquals("30", byKey(app.tree(), "in-30").editor().selectedText());
+    assertEquals("30", find(app, "in-30").editor().selectedText());
     app.keyDown(new Key("C", Key.CONTROL, false));
     app.frame();
     assertEquals("30", app.clipboard().read());
@@ -1165,10 +1153,10 @@ class FieldDragTest {
     app.resize(220, 200, 1);
     app.frame();
 
-    assertNotNull(byKey(app.tree(), "cell-1-1"), "cell 1,1 is built");
-    assertNull(byKey(app.tree(), "cell-1-5"), "trailing columns are outside the initial span");
+    assertNotNull(find(app, "cell-1-1"), "cell 1,1 is built");
+    assertNull(find(app, "cell-1-5"), "trailing columns are outside the initial span");
 
-    El scope = byKey(app.tree(), "scope");
+    El scope = find(app, "scope");
     String all = app.scopeText(scope);
     assertTrue(all.contains("R0C7 text\nR1C0 text"), all);
     assertTrue(all.contains("R2C7 text\nafter"), all);
@@ -1176,7 +1164,7 @@ class FieldDragTest {
     int cellAt = all.indexOf("R1C1 text");
     app.select(scope, cellAt + 9, cellAt + 5); // "text"
     app.frame();
-    El cell = byKey(app.tree(), "cell-1-1");
+    El cell = find(app, "cell-1-1");
     assertNotNull(cell);
     assertTrue(cell.editor().hasSelection(), "attached cell in inner spans list is highlighted");
     assertEquals("text", cell.editor().selectedText());
@@ -1187,11 +1175,11 @@ class FieldDragTest {
 
     // Span across to an unbuilt column, then scroll the inner spans list sideways to attach it.
     int endAt = all.indexOf("R1C5 text");
-    app.select(byKey(app.tree(), "scope"), cellAt + 5, endAt + 4); // "text" .. "R1C5"
+    app.select(find(app, "scope"), cellAt + 5, endAt + 4); // "text" .. "R1C5"
     app.frame();
     app.wheel(100, 80, 480, 0);
     app.frame();
-    El attached = byKey(app.tree(), "cell-1-5");
+    El attached = find(app, "cell-1-5");
     assertNotNull(attached, "column 5 scrolled into view and attached");
     assertTrue(attached.editor().hasSelection(), "newly attached inner cell keeps selection");
     assertEquals("R1C5", attached.editor().selectedText());

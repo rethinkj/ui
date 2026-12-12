@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.motion.Spring;
 import com.rethinkj.ui.render.Scene;
+import com.rethinkj.ui.testing.Elements;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,26 +44,8 @@ class OverlayTest {
   }
 
   private static El find(App<?> app, String key) {
-    El found = find(app.tree(), key);
-    if (found == null) {
-      for (El overlay : app.tree().shownOverlays()) {
-        found = found != null ? found : find(overlay, key);
-      }
-    }
-    return found;
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
+    El found = Elements.find(app, key);
+    return found == null ? Elements.findInOverlays(app, key) : found;
   }
 
   private static void press(App<?> app, float x, float y) {
