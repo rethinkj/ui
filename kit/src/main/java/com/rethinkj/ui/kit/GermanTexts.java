@@ -312,6 +312,31 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String chooseDateRange() {
+    return "Zeitraum wählen";
+  }
+
+  @Override
+  public String chooseFirstDate() {
+    return "Erstes Datum wählen";
+  }
+
+  @Override
+  public String chooseSecondDate() {
+    return "Zweites Datum wählen";
+  }
+
+  @Override
+  public String bothDates() {
+    return "Beide Daten eingeben";
+  }
+
+  @Override
+  public String dateOrder() {
+    return "Das Enddatum darf nicht vor dem Anfangsdatum liegen";
+  }
+
+  @Override
   public String previousMonth() {
     return "Vorheriger Monat";
   }

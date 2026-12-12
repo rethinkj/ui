@@ -26,6 +26,7 @@ import com.rethinkj.ui.kit.ComboBox;
 import com.rethinkj.ui.kit.ConditionBuilder;
 import com.rethinkj.ui.kit.DataGrid;
 import com.rethinkj.ui.kit.DatePicker;
+import com.rethinkj.ui.kit.DateRangePicker;
 import com.rethinkj.ui.kit.FileDropZone;
 import com.rethinkj.ui.kit.FileField;
 import com.rethinkj.ui.kit.FilterList;
@@ -167,6 +168,15 @@ final class Controls {
   LocalDateTime backup = LocalDateTime.of(2026, 11, 28, 14, 30);
   final DatePicker.State backupPicker = new DatePicker.State();
   // docs:end date-picker-state
+  // docs:start date-range-picker-state
+  DateRangePicker.Range period =
+      new DateRangePicker.Range(LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 20));
+  final DateRangePicker.State periodPicker = new DateRangePicker.State();
+
+  void period(DateRangePicker.Range value) {
+    period = value;
+  }
+  // docs:end date-range-picker-state
   // docs:start file-field-state
   String exportPath = "exports/orders.csv";
   String backupFolder = "backups";
@@ -927,6 +937,17 @@ final class Controls {
                 Format.DATE_TIME, state.backup, state.backupPicker, state::backup)));
     // docs:end date-picker
     return Frame.of(release);
+  }
+
+  static El dateRangePicker(Controls state) {
+    // docs:start date-range-picker
+    El report = Form.form(
+        Form.Labels.ABOVE,
+        Form.field(
+            "Report period",
+            DateRangePicker.dateRangePicker(state.period, state.periodPicker, state::period)));
+    // docs:end date-range-picker
+    return Frame.of(report);
   }
 
   void exportPath(String path) {

@@ -96,6 +96,7 @@ class DocsExamplesTest {
       Map.entry("calendar", List.of("view")),
       Map.entry("tile-grid", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
+      Map.entry("date-range-picker", List.of("open")),
       Map.entry("file-field", List.of("view")),
       Map.entry("file-drop-zone", List.of("view")),
       Map.entry("check-list", List.of("view")),
@@ -243,6 +244,13 @@ class DocsExamplesTest {
                 .provide(DatePicker.CLOCK, state -> fixed),
             340,
             340));
+    all.put(
+        "date-range-picker",
+        new Example(
+            t -> new App<>(new Controls(), Controls::dateRangePicker)
+                .provide(DatePicker.CLOCK, state -> fixed),
+            272,
+            352));
     controls(all, "file-field", Controls::fileFields, 224, 128);
     controls(all, "file-drop-zone", Controls::fileDropZone, 324, 126);
     layouts(all, "cards", Layouts::cards, 420, 360);

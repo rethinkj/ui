@@ -182,7 +182,7 @@ public final class DatePicker {
       state.close();
     }
     El field = ValueField.valueField(format, value, null, draft, onChange).wFull();
-    El box = embedField(theme, texts, field, state, false, enabled);
+    El box = embedField(texts, field, state, false, enabled);
     if (!state.isOpen()) {
       return box;
     }
@@ -215,7 +215,7 @@ public final class DatePicker {
       state.close();
     }
     El field = ValueField.valueField(format, value, null, draft, onChange).wFull();
-    El box = embedField(theme, texts, field, state, true, enabled);
+    El box = embedField(texts, field, state, true, enabled);
     if (!state.isOpen()) {
       return box;
     }
@@ -265,45 +265,34 @@ public final class DatePicker {
    * Embeds the trailing calendar button inside a text field's frame, wires Alt+ArrowDown on both,
    * and keeps the field's focused edge while the button has focus.
    */
-  static El embedField(
-      Theme theme, Texts texts, El field, State state, boolean dateTime, boolean enabled) {
-    return embedField(theme, texts, field, state, dateTime, enabled, state::open, state::toggle);
+  private static El embedField(
+      Texts texts, El field, State state, boolean dateTime, boolean enabled) {
+    return embedField(
+        texts.chooseDate(), field, state, dateTime, enabled, state::open, state::toggle);
   }
 
   /** Variant with custom open/toggle callbacks (e.g. closing a sibling calendar in GridFilter). */
   static El embedField(
-      Theme theme,
-      Texts texts,
+      String label,
       El field,
       State state,
       boolean dateTime,
       boolean enabled,
       Runnable onOpen,
       Runnable onToggle) {
+    Theme theme = Theme.CURRENT.get();
     if (enabled) {
-      Predicate<Key> own = field.onKey();
-      field.onKey(k -> {
-        if (k.modifiers() == Key.ALT && k.name().equals("ArrowDown")) {
-          onOpen.run();
-          return true;
-        }
-        return own != null && own.test(k);
-      });
+      openOnAltDown(field, onOpen);
     }
     El button = FieldActions.button(
             theme,
             dateTime ? Symbol.CALENDAR_CLOCK : Symbol.CALENDAR_LTR,
-            texts.chooseDate(),
+            label,
             enabled ? onToggle : null)
         .expanded(state.isOpen());
     if (enabled) {
-      button.focusable().focusRing(theme.accent().edge()).dismissGroup(state).onKey(k -> {
-        if (k.modifiers() == Key.ALT && k.name().equals("ArrowDown")) {
-          onOpen.run();
-          return true;
-        }
-        return false;
-      });
+      button.focusable().focusRing(theme.accent().edge()).dismissGroup(state);
+      openOnAltDown(button, onOpen);
     }
     El box = FieldActions.embed(theme, field, button, theme.size().control())
         .w(theme.size().field());
@@ -315,6 +304,17 @@ public final class DatePicker {
       });
     }
     return box;
+  }
+
+  static void openOnAltDown(El field, Runnable onOpen) {
+    Predicate<Key> own = field.onKey();
+    field.onKey(k -> {
+      if (k.modifiers() == Key.ALT && k.name().equals("ArrowDown")) {
+        onOpen.run();
+        return true;
+      }
+      return own != null && own.test(k);
+    });
   }
 
   /**
@@ -367,19 +367,23 @@ public final class DatePicker {
       footer.justify(Style.Content.END).child(actions);
     }
 
-    El content = Calendar.content(theme, texts, clock, state.calendar, chosen, onPick, true)
+    El content = Calendar.content(clock, state.calendar, chosen, null, onPick, true)
         .children(Divider.divider(), footer);
+    return popup(theme, state, texts.chooseDate(), content, state::close);
+  }
+
+  static El popup(Theme theme, State state, String label, El content, Runnable close) {
     return Popup.side(
         theme,
-        Popover.panel(state.popover, texts.chooseDate(), content)
+        Popover.panel(state.popover, label, content)
             .key("calendar")
             .keepFocus()
             .holdFocus()
             .dismissGroup(state)
-            .onDismiss(state::close)
+            .onDismiss(close)
             .onKey(k -> {
               if (k.modifiers() == 0 && k.name().equals("Escape")) {
-                state.close();
+                close.run();
                 return true;
               }
               return false;

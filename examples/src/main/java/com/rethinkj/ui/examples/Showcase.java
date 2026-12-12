@@ -24,6 +24,7 @@ import com.rethinkj.ui.kit.DataGrid.Mode;
 import com.rethinkj.ui.kit.DataGrid.Selection;
 import com.rethinkj.ui.kit.DataGrid.SortKey;
 import com.rethinkj.ui.kit.DatePicker;
+import com.rethinkj.ui.kit.DateRangePicker;
 import com.rethinkj.ui.kit.GridChanges;
 import com.rethinkj.ui.kit.Menu;
 import com.rethinkj.ui.kit.NavList;
@@ -142,6 +143,9 @@ public final class Showcase {
   final DatePicker.State duePicker = new DatePicker.State();
   LocalDateTime scheduled = LocalDateTime.of(2026, 11, 28, 14, 30);
   final DatePicker.State scheduledPicker = new DatePicker.State();
+  DateRangePicker.Range period =
+      new DateRangePicker.Range(LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 20));
+  final DateRangePicker.State periodPicker = new DateRangePicker.State();
   String name = "Shop (local)";
   String host = "localhost";
   String port = "5432";
