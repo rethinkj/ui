@@ -12,9 +12,7 @@ import static com.rethinkj.ui.ScopeTraversal.scopeList;
 import com.rethinkj.ui.HitTest.ContentPoint;
 import com.rethinkj.ui.HitTest.Target;
 import com.rethinkj.ui.ScopeSelection.Nest;
-import com.rethinkj.ui.ScopeTraversal.FieldCursor;
 import com.rethinkj.ui.ScopeTraversal.NestedRow;
-import com.rethinkj.ui.ScopeTraversal.RowOrdinals;
 import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Scene;
@@ -159,13 +157,6 @@ public final class App<S> {
    * next one still adds to the same text, in seconds of the app's clock.
    */
   public static final double TYPE_AHEAD = 1;
-
-  // Edge auto-scroll while a selection drag is held near or past a scrolling scope's top/bottom
-  // edge, in logical pixels and logical pixels per second.
-  private static final float EDGE_SCROLL_MARGIN = 24;
-  private static final float EDGE_SCROLL_MIN_SPEED = 120;
-  private static final float EDGE_SCROLL_MAX_SPEED = 1600;
-  private static final float EDGE_SCROLL_RAMP = 120;
 
   private boolean cycling; // whether the last frame showed an element with an El#cycle
   private boolean edgeScrolling; // whether a held selection drag is auto-scrolling its scope's list
@@ -676,7 +667,8 @@ public final class App<S> {
         clicks,
         shift);
 
-    ScopeField target = scopeId == null ? null : scopeFieldOf(scope, field);
+    ScopeFields.Field target =
+        scopeId == null ? null : ScopeFields.locate(scope, field, scopes, animator);
     if (target == null) {
       return new Selecting(fieldId);
     }
@@ -712,8 +704,8 @@ public final class App<S> {
     if (scopeSelection != null && scopeSelection.hasSelection()) {
       return anchor;
     }
-    ScopeField target = scopeFieldOf(scope, field);
-    return target == null || anchor.from().compareField(target.row, target.ordinal) != 0
+    ScopeFields.Field target = ScopeFields.locate(scope, field, scopes, animator);
+    return target == null || anchor.from().compareField(target.row(), target.ordinal()) != 0
         ? anchor
         : null;
   }
@@ -1278,29 +1270,6 @@ public final class App<S> {
     }
   }
 
-  /** One read-only field in a {@link El#selectionScope}, with its position and window bounds. */
-  private record ScopeField(
-      El el,
-      int row,
-      int ordinal,
-      Object id,
-      float left,
-      float top,
-      float right,
-      float bottom,
-      float clipLeft,
-      float clipTop,
-      float clipRight,
-      float clipBottom) {
-    ScopePosition position(int offset) {
-      return new ScopePosition(row, ordinal, offset);
-    }
-
-    boolean visible() {
-      return clipLeft < clipRight && clipTop < clipBottom;
-    }
-  }
-
   /** A thumb held {@code grip} from its start, which the pointer put at {@code last}. */
   private record Grab(Object id, boolean vertical, float grip, float last) implements Capture {}
 
@@ -1493,6 +1462,9 @@ public final class App<S> {
 
   /** A drag or selection can move outside its element. Find its path in the current layer. */
   private List<El> layerPath(El el) {
+    if (root == null || el == null) {
+      return List.of();
+    }
     List<El> path = new ArrayList<>();
     pathTo(root, el, path);
     return fromOverlay(path);
@@ -3411,7 +3383,7 @@ public final class App<S> {
         boolean changed = false;
         if (capture instanceof Selecting s && s.scopeId() != null) {
           El scope = animator.liveElement(s.scopeId());
-          El area = scope == null ? null : scopeScrollArea(scope);
+          El area = scopeScrollArea(scope);
           if (area != null && (movedY == area || movedX == area)) {
             changed = settle(); // it takes the scroll the frame would draw
             changed |= drag(s, s.x, s.y);
@@ -6032,19 +6004,17 @@ public final class App<S> {
     if (scope == null) {
       return;
     }
-    ScopePosition s = scopeSelection.start();
-    ScopePosition f = scopeSelection.finish();
-    for (ScopeField sf : scopeFields(scope, r -> r == s.row() || r == f.row())) {
-      Editor editor = sf.el.editor();
+    ScopePosition start = scopeSelection.start();
+    ScopePosition finish = scopeSelection.finish();
+    for (ScopeFields.Field field :
+        scopeFields(scope, row -> row == start.row() || row == finish.row())) {
+      Editor editor = field.el().editor();
       SelectionRange range =
-          scopeSelection.rangeFor(sf.row, sf.ordinal, editor.text().length());
+          scopeSelection.rangeFor(field.row(), field.ordinal(), editor.text().length());
       if (range != null) {
         selected.add(editor);
-        if (editor.setRange(range.anchor(), range.caret(), false)) {
-          changed.add(editor);
-        }
-        sf.el.text().unfocused(false);
-      } else if (editor.collapse()) {
+      }
+      if (field.apply(range, false)) {
         changed.add(editor);
       }
     }
@@ -6161,15 +6131,15 @@ public final class App<S> {
     El list = scopeList(scope);
     ScopePosition start = scopeSelection.start();
     ScopePosition finish = scopeSelection.finish();
-    List<ScopeField> outside =
+    List<ScopeFields.Field> outside =
         start.row() == ScopePosition.BEFORE || finish.row() == ScopePosition.AFTER
             ? scopeFields(scope, r -> false)
             : List.of();
     StringBuilder out = new StringBuilder();
     if (start.row() == ScopePosition.BEFORE) {
-      for (ScopeField field : outside) {
-        if (field.row == ScopePosition.BEFORE) {
-          appendScopeSlice(out, fieldText(field.el), ScopePosition.BEFORE, field.ordinal);
+      for (ScopeFields.Field field : outside) {
+        if (field.row() == ScopePosition.BEFORE) {
+          appendScopeSlice(out, fieldText(field.el()), ScopePosition.BEFORE, field.ordinal());
         }
       }
     }
@@ -6196,9 +6166,9 @@ public final class App<S> {
       }
     }
     if (finish.row() == ScopePosition.AFTER) {
-      for (ScopeField field : outside) {
-        if (field.row == ScopePosition.AFTER) {
-          appendScopeSlice(out, fieldText(field.el), ScopePosition.AFTER, field.ordinal);
+      for (ScopeFields.Field field : outside) {
+        if (field.row() == ScopePosition.AFTER) {
+          appendScopeSlice(out, fieldText(field.el()), ScopePosition.AFTER, field.ordinal());
         }
       }
     }
@@ -6248,9 +6218,9 @@ public final class App<S> {
     if (focus.element() != null && scopeField(focus.element())) {
       List<El> focusPath = new ArrayList<>();
       if (pathTo(root, focus.element(), focusPath) && scopeOf(focusPath) == scope) {
-        ScopeField sf = scopeFieldOf(scope, focus.element());
-        if (sf != null) {
-          return sf.position(focus.element().editor().anchor());
+        ScopeFields.Field field = ScopeFields.locate(scope, focus.element(), scopes, animator);
+        if (field != null) {
+          return field.position(focus.element().editor().anchor());
         }
       }
       return null;
@@ -6289,249 +6259,8 @@ public final class App<S> {
     return null;
   }
 
-  /** Finds the {@link ScopeField} entry for a built field inside {@code scope}, or null. */
-  private ScopeField scopeFieldOf(El scope, El field) {
-    El list = scopeList(scope);
-    int targetRow = -1;
-    if (list != null && list.spansRows()) {
-      Object listId = animator.identity(list);
-      Object fieldId = animator.identity(field);
-      if (listId != null && fieldId != null) {
-        targetRow = Animator.rowIn(fieldId, listId);
-      }
-    }
-    int resolve = targetRow;
-    for (ScopeField sf : scopeFields(scope, r -> r == resolve)) {
-      if (sf.el == field) {
-        return sf.ordinal < 0 ? null : sf;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * Collects the built read-only, unmasked fields inside {@code scope} in tree order. For a virtual
-   * list that builds only the columns in view sideways, rows matching {@code resolveRow} get their
-   * whole-width ordinals immediately; other rows still carry their field identities on {@link
-   * ScopeField#id} for on-demand lookup.
-   */
-  private List<ScopeField> scopeFields(El scope, IntPredicate resolveRow) {
-    List<El> path = new ArrayList<>();
-    if (scope == null || root == null || !pathTo(root, scope, path)) {
-      return List.of();
-    }
-    List<El> layer = fromOverlay(path);
-    float originX = 0;
-    float originY = 0;
-    float clipL = Float.NEGATIVE_INFINITY;
-    float clipT = Float.NEGATIVE_INFINITY;
-    float clipR = Float.POSITIVE_INFINITY;
-    float clipB = Float.POSITIVE_INFINITY;
-    for (int i = 0; i < layer.size() - 1; i++) {
-      El el = layer.get(i);
-      originX += el.x();
-      originY += el.y();
-      if (el.style().overflowX != Style.Overflow.VISIBLE) {
-        clipL = Math.max(clipL, originX);
-        clipR = Math.min(clipR, originX + el.width());
-      }
-      if (el.style().overflowY != Style.Overflow.VISIBLE) {
-        clipT = Math.max(clipT, originY);
-        clipB = Math.min(clipB, originY + el.height());
-      }
-    }
-    List<ScopeField> out = new ArrayList<>();
-    El list = scopeList(scope);
-    Object listId = list != null && list.spansRows() ? animator.identity(list) : null;
-    collectScopeFields(
-        scope,
-        list,
-        listId,
-        resolveRow,
-        null,
-        null,
-        new FieldCursor(ScopePosition.BEFORE, 0),
-        true,
-        originX,
-        originY,
-        clipL,
-        clipT,
-        clipR,
-        clipB,
-        out);
-    return out;
-  }
-
-  private void collectScopeFields(
-      El el,
-      El list,
-      Object listId,
-      IntPredicate resolveRow,
-      Object elId,
-      RowOrdinals rowOrdinals,
-      FieldCursor pos,
-      boolean shown,
-      float parentX,
-      float parentY,
-      float clipL,
-      float clipT,
-      float clipR,
-      float clipB,
-      List<ScopeField> out) {
-    if (!numbered(el)) {
-      return;
-    }
-    shown &= el.isPlaced() && el.opacity() != 0; // a hidden field keeps its ordinal
-    float left = parentX + el.x();
-    float top = parentY + el.y();
-    float right = left + el.width();
-    float bottom = top + el.height();
-    float nextClipL = clipL;
-    float nextClipT = clipT;
-    float nextClipR = clipR;
-    float nextClipB = clipB;
-    if (el.style().overflowX != Style.Overflow.VISIBLE) {
-      nextClipL = Math.max(clipL, left);
-      nextClipR = Math.min(clipR, right);
-    }
-    if (el.style().overflowY != Style.Overflow.VISIBLE) {
-      nextClipT = Math.max(clipT, top);
-      nextClipB = Math.min(clipB, bottom);
-    }
-    if (el == list) {
-      List<El> children = el.children();
-      boolean spans = el.spansRows() && listId != null;
-      for (int i = 0; i < children.size(); i++) {
-        int row = el.firstRow() + i;
-        Object rowId = spans ? Animator.row(listId, row) : null;
-        RowOrdinals ordinals =
-            spans && resolveRow.test(row) ? scopes.rowOrdinals(el, listId, row) : null;
-        collectScopeFields(
-            children.get(i),
-            null,
-            null,
-            resolveRow,
-            rowId,
-            ordinals,
-            new FieldCursor(row, 0),
-            shown,
-            left,
-            top,
-            nextClipL,
-            nextClipT,
-            nextClipR,
-            nextClipB,
-            out);
-      }
-      pos.afterList();
-      return;
-    }
-    if (isScopeFieldCandidate(el)) {
-      int index = rowOrdinals != null ? rowOrdinals.ordinal(elId) : pos.field++;
-      if (shown && el.editor() != null) {
-        out.add(new ScopeField(
-            el,
-            pos.row,
-            index,
-            elId,
-            left,
-            top,
-            right,
-            bottom,
-            Math.max(left, clipL),
-            Math.max(top, clipT),
-            Math.min(right, clipR),
-            Math.min(bottom, clipB)));
-      }
-    }
-    List<El> children = el.children();
-    // A list in a row: the fields of its rows not built count too, as its row function builds them.
-    boolean nested = el.isVirtualList() && ScopePosition.inRows(pos.row);
-    for (int row = 0; nested && row < el.firstRow(); row++) {
-      pos.field += scopes.fieldsInRow(el, row);
-    }
-    if (nested && el.spansRows() && elId == null) {
-      for (int i = 0; i < children.size(); i++) {
-        int row = el.firstRow() + i;
-        Object innerRowId = Animator.row(null, row);
-        El whole = el.rowElement(row);
-        RowOrdinals innerOrdinals =
-            scopes.ordinalsIn(whole, innerRowId, children.get(i), pos.field);
-        collectScopeFields(
-            children.get(i),
-            list,
-            listId,
-            resolveRow,
-            innerRowId,
-            innerOrdinals,
-            pos,
-            shown,
-            left,
-            top,
-            nextClipL,
-            nextClipT,
-            nextClipR,
-            nextClipB,
-            out);
-        pos.field = innerOrdinals.next();
-      }
-    } else {
-      Object[] childIds = elId == null ? null : Animator.childIds(el, elId);
-      for (int i = 0; i < children.size(); i++) {
-        collectScopeFields(
-            children.get(i),
-            list,
-            listId,
-            resolveRow,
-            childIds == null ? null : childIds[i],
-            rowOrdinals,
-            pos,
-            shown,
-            left,
-            top,
-            nextClipL,
-            nextClipT,
-            nextClipR,
-            nextClipB,
-            out);
-      }
-    }
-    for (int row = el.firstRow() + children.size(); nested && row < el.rowCount(); row++) {
-      pos.field += scopes.fieldsInRow(el, row);
-    }
-  }
-
-  /**
-   * The index of the field nearest to {@code (x, y)}, preferring vertical proximity over horizontal
-   * proximity so moving past the right end of a short line stays on that line.
-   */
-  private static int nearestScopeField(List<ScopeField> fields, float x, float y) {
-    int best = -1;
-    float bestDy = Float.POSITIVE_INFINITY;
-    float bestDx = Float.POSITIVE_INFINITY;
-    for (boolean clippedOnly : new boolean[] {true, false}) {
-      for (int i = 0; i < fields.size(); i++) {
-        ScopeField f = fields.get(i);
-        if (clippedOnly && !f.visible()) {
-          continue;
-        }
-        float l = clippedOnly ? f.clipLeft : f.left;
-        float t = clippedOnly ? f.clipTop : f.top;
-        float r = clippedOnly ? f.clipRight : f.right;
-        float b = clippedOnly ? f.clipBottom : f.bottom;
-        float dx = x < l ? l - x : x > r ? x - r : 0;
-        float dy = y < t ? t - y : y > b ? y - b : 0;
-        if (dy < bestDy || (dy == bestDy && dx < bestDx)) {
-          bestDy = dy;
-          bestDx = dx;
-          best = i;
-        }
-      }
-      if (best >= 0) {
-        return best;
-      }
-    }
-    return -1;
+  private List<ScopeFields.Field> scopeFields(El scope, IntPredicate resolveRow) {
+    return ScopeFields.built(scope, scopes, animator, resolveRow);
   }
 
   /**
@@ -6540,90 +6269,64 @@ public final class App<S> {
    * fields of the scope.
    */
   private boolean selectAcrossScope(El scope, Selecting s, El targetField, float x, float y) {
-    List<ScopeField> fields = scopeFields(scope, r -> false);
-    int targetIdx = -1;
-    for (int i = 0; i < fields.size(); i++) {
-      if (fields.get(i).el == targetField) {
-        targetIdx = i;
-        break;
-      }
-    }
-    if (targetIdx < 0) {
-      targetIdx = nearestScopeField(fields, x, y);
-    }
-    if (targetIdx < 0) {
+    ScopeFields fields = ScopeFields.forDrag(layerPath(scope), scopes, animator);
+    ScopeFields.Field destination = fields.target(targetField, x, y);
+    if (destination == null) {
       return false;
     }
-    ScopeField targetSf = fields.get(targetIdx);
-    El list = scopeList(scope);
-    boolean spans = list != null && list.spansRows();
-    Object listId = spans ? animator.identity(list) : null;
-    int targetOrdinal = selectionOrdinal(targetSf, list, listId);
+    El list = fields.list();
+    int targetOrdinal = fields.ordinal(destination);
     if (targetOrdinal < 0) {
       return false;
     }
-    El target = targetSf.el;
+    El target = destination.el();
     GlyphPoint at = glyphPoint(target, layerPath(target), x, y);
     Editor targetEditor = target.editor();
     int boundary = targetEditor.fromShown(target.text().nearest(at.x, at.y));
     int hit = targetEditor.fromShown(target.text().hit(at.x, at.y));
     ScopeAnchor anchor = s.anchor;
-    int fieldCmp = anchor.from().compareField(targetSf.row, targetOrdinal);
+    int fieldCmp = anchor.from().compareField(destination.row(), targetOrdinal);
     boolean changed = false;
     int offset;
     if (fieldCmp == 0) {
       changed = targetEditor.dragFrom(anchor.offsets(), s.unit, boundary, hit);
-      for (ScopeField field : fields) {
-        if (field != targetSf) {
-          changed |= field.el.editor().collapse();
+      for (ScopeFields.Field field : fields.entries()) {
+        if (field != destination) {
+          changed |= field.el().editor().collapse();
         }
       }
       offset = targetEditor.caret();
     } else {
       offset = targetEditor.dragEnd(boundary, hit, s.unit, fieldCmp > 0);
     }
-    ScopePosition end = new ScopePosition(targetSf.row, targetOrdinal, offset);
+    ScopePosition end = new ScopePosition(destination.row(), targetOrdinal, offset);
     ScopeSelection next =
         new ScopeSelection(anchor, end, end.rowKey(list), outsideFieldId(end, target));
     changed |= !next.sameEndpoints(scopeSelection);
     scopeSelection = nested(next, list);
     keptScope = null;
     if (fieldCmp != 0) {
-      changed |= applyScopeRanges(fields, list, listId, target);
+      changed |= applyScopeRanges(fields, target);
     }
     changed |= focus.set(target, false, time);
     return changed;
   }
 
   /** Only the first and last rows of a range need whole-width ordinals. */
-  private boolean applyScopeRanges(List<ScopeField> fields, El list, Object listId, El target) {
+  private boolean applyScopeRanges(ScopeFields fields, El target) {
     boolean changed = false;
     ScopePosition start = scopeSelection.start();
     ScopePosition finish = scopeSelection.finish();
-    for (ScopeField sf : fields) {
-      int ordinal = sf.row == start.row() || sf.row == finish.row()
-          ? selectionOrdinal(sf, list, listId)
-          : sf.ordinal;
-      Editor editor = sf.el.editor();
+    for (ScopeFields.Field field : fields.entries()) {
+      int ordinal = field.row() == start.row() || field.row() == finish.row()
+          ? fields.ordinal(field)
+          : field.ordinal();
+      Editor editor = field.el().editor();
       SelectionRange range =
-          scopeSelection.rangeFor(sf.row, ordinal, editor.text().length());
-      if (range != null) {
-        changed |= editor.setRange(range.anchor(), range.caret(), sf.el == target);
-        sf.el.text().unfocused(false);
-      } else {
-        changed |= editor.collapse();
-      }
+          scopeSelection.rangeFor(field.row(), ordinal, editor.text().length());
+      changed |= field.apply(range, field.el() == target);
     }
     return changed;
-  }
-
-  private int selectionOrdinal(ScopeField field, El list, Object listId) {
-    if (list == null || !list.spansRows() || !ScopePosition.inRows(field.row)) {
-      return field.ordinal;
-    }
-    return listId == null || field.id == null
-        ? -1
-        : scopes.rowOrdinals(list, listId, field.row).ordinal(field.id);
   }
 
   /**
@@ -6642,15 +6345,9 @@ public final class App<S> {
       return false;
     }
     settle();
-    El scope = animator.liveElement(s.scopeId());
-    El area = scope == null ? null : scopeScrollArea(scope);
-    float[] box = area == null ? null : visibleBounds(area);
-    if (box == null) {
-      s.scrollTime = Double.NaN;
-      return false;
-    }
-    float velocity = edgeScrollVelocity(box[1], box[3], s.y);
-    if (velocity == 0 || !area.canScroll(false, velocity)) {
+    El area = scopeScrollArea(animator.liveElement(s.scopeId()));
+    float velocity = edgeScrollVelocity(area, s.y);
+    if (velocity == 0) {
       s.scrollTime = Double.NaN;
       return false;
     }
@@ -6674,11 +6371,8 @@ public final class App<S> {
       }
       return false;
     }
-    El scope = animator.liveElement(s.scopeId());
-    El area = scope == null ? null : scopeScrollArea(scope);
-    float[] box = area == null ? null : visibleBounds(area);
-    float velocity = box == null ? 0 : edgeScrollVelocity(box[1], box[3], s.y);
-    if (velocity == 0 || !area.canScroll(false, velocity)) {
+    El area = scopeScrollArea(animator.liveElement(s.scopeId()));
+    if (edgeScrollVelocity(area, s.y) == 0) {
       s.scrollTime = Double.NaN;
       return false;
     }
@@ -6688,62 +6382,9 @@ public final class App<S> {
     return true;
   }
 
-  /** Signed vertical scroll velocity in logical px/s when {@code y} is in or past the edge margin. */
-  private static float edgeScrollVelocity(float top, float bottom, float y) {
-    float height = bottom - top;
-    if (height <= 0) {
-      return 0;
-    }
-    float margin = Math.min(EDGE_SCROLL_MARGIN, height / 4f);
-    float depth;
-    int dir;
-    if (y < top + margin) {
-      depth = (top + margin) - y;
-      dir = -1;
-    } else if (y > bottom - margin) {
-      depth = y - (bottom - margin);
-      dir = 1;
-    } else {
-      return 0;
-    }
-    float t = Math.min(1f, depth / EDGE_SCROLL_RAMP);
-    float speed = EDGE_SCROLL_MIN_SPEED + (EDGE_SCROLL_MAX_SPEED - EDGE_SCROLL_MIN_SPEED) * t;
-    return dir * speed;
-  }
-
-  /** The clipped window bounds {@code {left, top, right, bottom}} of {@code el}, or null if hidden. */
-  private float[] visibleBounds(El el) {
-    List<El> path = new ArrayList<>();
-    if (el == null || root == null || !pathTo(root, el, path)) {
-      return null;
-    }
-    List<El> layer = fromOverlay(path);
-    float left = 0;
-    float top = 0;
-    float clipL = 0;
-    float clipT = 0;
-    float clipR = width;
-    float clipB = height;
-    for (int i = 0; i < layer.size(); i++) {
-      El on = layer.get(i);
-      left += on.x();
-      top += on.y();
-      if (i < layer.size() - 1) {
-        if (on.style().overflowX != Style.Overflow.VISIBLE) {
-          clipL = Math.max(clipL, left);
-          clipR = Math.min(clipR, left + on.width());
-        }
-        if (on.style().overflowY != Style.Overflow.VISIBLE) {
-          clipT = Math.max(clipT, top);
-          clipB = Math.min(clipB, top + on.height());
-        }
-      }
-    }
-    float l = Math.max(left, clipL);
-    float t = Math.max(top, clipT);
-    float r = Math.min(left + el.width(), clipR);
-    float b = Math.min(top + el.height(), clipB);
-    return l < r && t < b ? new float[] {l, t, r, b} : null;
+  private float edgeScrollVelocity(El area, float y) {
+    float velocity = ScopeViewport.edgeVelocity(layerPath(area), width, height, y);
+    return velocity != 0 && area.canScroll(false, velocity) ? velocity : 0;
   }
 
   /** Physical pixels from the top left of a field's text, including its scroll offset. */
