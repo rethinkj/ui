@@ -1234,6 +1234,12 @@ public interface Texts {
     return "No data";
   }
 
+  /** Coordinates and optional bubble size of a {@link ScatterChart} point. */
+  default String chartPoint(String x, String y, String size) {
+    String pair = "(" + x + ", " + y + ")";
+    return size == null ? pair : pair + " · Size " + size;
+  }
+
   /**
    * The name of a {@link BarChart}'s bar, in its tooltip and its label: its category, and its
    * series where it has a name.

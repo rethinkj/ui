@@ -48,6 +48,15 @@ record Ticks(double min, double max, List<Double> values) {
     return ticks != null ? ticks : new Ticks(low, high, List.of(low, high));
   }
 
+  /** One tick at {@code value}, in the middle of a range just around it. */
+  static Ticks around(double value) {
+    double near = Math.max(1, Math.ulp(value));
+    return new Ticks(
+        Math.max(value - near, -Double.MAX_VALUE),
+        Math.min(value + near, Double.MAX_VALUE),
+        List.of(value));
+  }
+
   /**
    * Ticks inside a fixed range from {@code min} to {@code max}, which stays as it is. Where no
    * decimal step fits the range, its ends are the ticks.

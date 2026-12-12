@@ -1,0 +1,39 @@
+---
+title: ScatterChart
+description: Plot pairs of numbers in any order, compare series, and use bubble area to show a third value.
+---
+
+`ScatterChart.scatterChart` plots each pair of numbers as a dot. The points can arrive in any order and share coordinates. To connect samples in x order, use [LineChart](/docs/components/line-chart).
+
+<Shot src="examples/docs/scatter-chart/view-{theme}" alt="Read and write latency in milliseconds by CPU load. Larger bubbles represent more queries per second. A tooltip shows the values for one read sample." />
+
+## Example
+
+```java snippet="scatter-chart"
+```
+
+Pass a list of [series](/api/com/rethinkj/ui/kit/ScatterChart.Series.html), each with a name and a list or sequence of [points](/api/com/rethinkj/ui/kit/ScatterChart.Point.html). Series colors come from `Theme.chart()`. Use `series.color(argb)` to change the dots and legend swatch together. The legend appears for two or more series.
+
+The [chart](/api/com/rethinkj/ui/kit/ScatterChart.html) fills its parent and takes no focus. Give it a height if its parent has none.
+
+## Axes, bubbles, and hover
+
+By default, the axes fit the visible points and show plain numbers. Pass [options](/api/com/rethinkj/ui/kit/ScatterChart.Options.html) as the second argument to customize the chart.
+
+| Option | Effect |
+| --- | --- |
+| `formatX(format)`, `format(format)` | Format x and y respectively on the axes, in tooltips, and in the tree. |
+| `window(min, max)`, `range(min, max)` | Fix the x and y ranges respectively. Both ends are included and must be finite, with `min < max`. |
+| `bubbles()` | Use the third value of each point as its relative area across all visible series. A two-argument point has size 1. |
+| `hover(state)` | Show every point under the pointer in one tooltip. Keep one [State](/api/com/rethinkj/ui/kit/ScatterChart.State.html) per chart. |
+
+Four times the size gives a bubble twice the diameter. Larger bubbles draw first so that smaller ones remain visible. Equal dots ignore the size value.
+
+The chart skips nonfinite coordinates and points outside either fixed range. In bubble mode it also skips sizes that are nonfinite, zero, or negative. If no points remain, it shows `Texts.noData()`.
+
+## In a tree dump
+
+The chart has `role=figure`. Each visible point keeps its zero-based input indexes in `#point-<series>-<index>`, with the series name as its label and the formatted values as its value.
+
+```text file="examples/src/test/resources/golden/docs/scatter-chart/view.tree.txt" start="#point-0-6" count="1"
+```
