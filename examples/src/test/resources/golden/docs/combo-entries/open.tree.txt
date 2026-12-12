@@ -2,13 +2,13 @@ el 0,0 460x240
   el 12,12 408x28
     el role=combobox label="Table" 12,12 200x28 expanded
       text role=textbox label="orders" "" 12,12 200x28 focused caret 0
-      el role=button label="Close" 183,12 29x28
-        text label="chevron_down" "\u{F2A2}" 187,18 16x16
+      el role=button label="Close" 184,12 28x28
+        text label="chevron_up" "\u{F2B4}" 188,19 14x14
     el role=combobox label="Selected table" 220,12 200x28 expanded=false
-      text "orders" 229,18 134x16
-      el #clear role=button label="Clear" 367,14 24x24
-        text label="dismiss" "\u{F368}" 371,18 16x16
-      text label="chevron_down" "\u{F2A2}" 395,18 16x16
+      text "orders" 229,18 135x16
+      el #clear role=button label="Clear" 368,14 24x24
+        text label="dismiss" "\u{F368}" 372,18 16x16
+      text label="chevron_down" "\u{F2A1}" 396,19 14x14
 overlay bottom stretch gap 4 on role=combobox label="Table" 12,12 200x28
   el #choices 12,44 200x178
     el #options role=listbox label="orders" 17,49 190x168 rows 0-5/6
@@ -16,20 +16,16 @@ overlay bottom stretch gap 4 on role=combobox label="Table" 12,12 200x28
         text "Tables" 25,57 40x16
       el #option-1 role=option label="orders" 17,77 190x28 selected pos=2/6
         el 17,77 190x28
-          el 25,91 16x0
-          text "orders" 49,83 126x16
-          text label="checkmark" "\u{E305}" 183,83 16x16
+          text "orders" 21,83 157x16
+          text label="checkmark" "\u{E305}" 186,83 16x16
       el #option-2 role=option label="order_items" 17,105 190x28 pos=3/6
         el 17,105 190x28
-          el 25,119 16x0
-          text "order_items" 49,111 150x16
+          text "order_items" 21,111 181x16
       el #option-3 role=option label="customers" 17,133 190x28 pos=4/6
         el 17,133 190x28
-          el 25,147 16x0
-          text "customers" 49,139 150x16
+          text "customers" 21,139 181x16
       el #group-4 role=group label="Archive" 17,161 190x28 pos=5/6
         text "Archive" 25,169 47x16
       el #option-5 role=option label="archived_orders" 17,189 190x28 disabled pos=6/6
         el 17,189 190x28
-          el 25,203 16x0
-          text "archived_orders" 49,195 150x16
+          text "archived_orders" 21,195 181x16

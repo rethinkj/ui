@@ -14,17 +14,13 @@ overlay bottom stretch gap 4 on role=combobox label="Schemas" 12,12 240x24
     el #options role=listbox 17,45 230x112 rows 0-3/4
       el #option-0 role=option label="inventory" 17,45 230x28 selected pos=1/4
         el 17,45 230x28
-          el 25,59 16x0
-          text "inventory" 49,51 190x16
+          text "inventory" 21,51 221x16
       el #option-1 role=option label="billing" 17,73 230x28 pos=2/4
         el 17,73 230x28
-          el 25,87 16x0
-          text "billing" 49,79 190x16
+          text "billing" 21,79 221x16
       el #option-2 role=option label="staging" 17,101 230x28 pos=3/4
         el 17,101 230x28
-          el 25,115 16x0
-          text "staging" 49,107 190x16
+          text "staging" 21,107 221x16
       el #option-3 role=option label="accounting" 17,129 230x28 pos=4/4
         el 17,129 230x28
-          el 25,143 16x0
-          text "accounting" 49,135 190x16
+          text "accounting" 21,135 221x16

@@ -25,10 +25,9 @@ import java.util.function.Consumer;
  * weight.
  *
  * <p>Primary and secondary buttons lie a hair above their surface ({@link
- * Theme.Elevation#control}), a little higher under the pointer; pressed, a button loses its shadow,
- * its rounded corners tighten to {@link Theme.Radii#small} and its content moves down by {@link
- * Theme.Sizes#stroke}, in the same box, so that a press shows in its shape and not in its color
- * alone. The focus ring lies {@link Theme.Sizes#ringGap} apart from every button.
+ * Theme.Elevation#control}), a little higher under the pointer. A press changes the fill and
+ * removes the shadow without moving the label or changing the corners. The focus ring lies
+ * {@link Theme.Sizes#ringGap} apart from every button.
  *
  * <p>What a button is beyond its variant, text and handler goes into {@link #options()}:
  *
@@ -171,7 +170,6 @@ public final class Button {
       box.fill(fill)
           .border(theme.size().stroke(), face.side())
           .borderColors(face.top(), face.side(), face.bottom(), face.side())
-          .background(face.shade())
           .shadow(rest);
     }
   }
@@ -453,12 +451,10 @@ public final class Button {
     Look look = look(theme, variant, tone, state != State.DISABLED);
     String confirmText = armed ? confirmText(options) : null;
     String accessibleLabel = armed ? Texts.CURRENT.get().confirmLabel(fullLabel) : fullLabel;
-    float vPad = stacked
-        ? Math.max(theme.size().stroke(), verticalPadding(theme, options.size))
-        : theme.size().stroke();
+    float vPad = stacked ? verticalPadding(theme, options.size) : 0;
     El button = frame(theme, look, options.size, accessibleLabel, state == State.DISABLED, stacked)
         .padding(vPad, padding(theme, options.size))
-        .gap(theme.space().s());
+        .gap(theme.buttonGap());
     boolean busy = state == State.BUSY;
     boolean showBusyText = busy && options.busyText != null;
     String shown = showBusyText ? options.busyText : armed ? confirmText : fullLabel;
@@ -491,13 +487,13 @@ public final class Button {
             ? options.mark.shrink(0)
             : options.icon == null ? null : icon(theme, variant, tone, state, look, options.icon);
     if (options.busyText != null) {
-      El now = row().gap(theme.space().s()).center().minSize(0, 0);
+      El now = row().gap(theme.buttonGap()).center().minSize(0, 0);
       if (lead != null) {
         now.child(lead);
       }
       // The other state's content lies unseen under this one and without height, so that the
       // button is as wide as the wider of both, at whatever scale the window draws it.
-      El other = row().gap(theme.space().s()).h(0).opacity(0).minSize(0, 0);
+      El other = row().gap(theme.buttonGap()).h(0).opacity(0).minSize(0, 0);
       if (!busy) {
         other.child(el().w(theme.size().icon()).shrink(0)); // the spinner's room
       } else if (options.mark != null) {
@@ -1009,7 +1005,7 @@ public final class Button {
     return enabled
         ? button
             .whenHovered(e -> e.fill(over(fill, theme.surface().hover())))
-            .whenPressed(e -> pressed(theme, e.fill(over(fill, theme.surface().pressed()))))
+            .whenPressed(e -> e.fill(over(fill, theme.surface().pressed())))
         : button;
   }
 
@@ -1065,7 +1061,7 @@ public final class Button {
         .key("arrow")
         .w(height(theme, options.size) - theme.space().xs())
         .radius(0, radius, radius, 0)
-        .child(Icon.icon(Select.OPENS).color(look.text()));
+        .child(chevron(theme, variant, options.tone, look, any, any && state.isOpen()));
     if (variant == Variant.SECONDARY) { // the main half's right edge lies between the two
       more.style().borderLeft = Len.ZERO;
     }
@@ -1073,7 +1069,7 @@ public final class Button {
     if (any) {
       more.expanded(state.isOpen());
       if (state.isOpen()) {
-        held(theme, more, look);
+        held(theme, more, variant, options.tone);
       }
       more.onKey(Menu.opener(state, more.onKey(), toggle));
       more.dismissGroup(state); // the whole split, its anchor, has no press of its own
@@ -1098,7 +1094,7 @@ public final class Button {
    * A button that opens a menu below it, with a chevron after its text, as Export with CSV and
    * JSON: unlike a {@link #split} button it has no action of its own. Enter, Space, Arrow Down and
    * Arrow Up open the menu with the first enabled item highlighted, Arrow Up with the last; while
-   * it is open the button stays pressed in. In a tree dump it is {@code role=button} with {@code
+   * it is open the chevron points up. In a tree dump it is {@code role=button} with {@code
    * expanded} or {@code expanded=false}.
    *
    * @param state whether the menu is open, which the button toggles
@@ -1121,18 +1117,25 @@ public final class Button {
     Runnable toggle = items.stream().anyMatch(Menu.Item::isEnabled) ? state::toggle : null;
     State shown = state(options, toggle);
     Look look = look(theme, variant, options.tone, shown != State.DISABLED);
-    // The chevron takes the text's color with the danger tone; a status's or the accent's tone is
-    // for the button's own icon.
-    Tone chevron = options.tone == Tone.DANGER ? Tone.DANGER : Tone.NEUTRAL;
+    boolean ready = shown == State.READY;
     El button = button(variant, text, toggle, options)
-        .child(options.iconOnly ? null : icon(theme, variant, chevron, shown, look, Select.OPENS));
-    if (shown != State.READY) {
+        .child(
+            options.iconOnly
+                ? null
+                : chevron(
+                    theme,
+                    variant,
+                    options.tone,
+                    look,
+                    shown != State.DISABLED,
+                    ready && state.isOpen()));
+    if (!ready) {
       state.close();
       return button;
     }
     button.expanded(state.isOpen());
     if (state.isOpen()) {
-      held(theme, button, look);
+      held(theme, button, variant, options.tone);
     }
     return options.openSide != null
         ? Menu.dropdown(button, state, items, options.openSide, options.openAlign)
@@ -1219,8 +1222,6 @@ public final class Button {
         .keepFocus()
         .shrink(0)
         .center()
-        // Room for the content to move down while pressed, in the same box.
-        .padding(theme.size().stroke(), 0)
         .radius(radius(theme, size))
         .motion(theme.motion().feedback());
     look.paint(theme, box);
@@ -1242,7 +1243,7 @@ public final class Button {
   }
 
   /** Makes a button pressable, unless {@code onPress} is null. */
-  static El enable(Theme theme, Look look, El button, Runnable onPress) {
+  private static El enable(Theme theme, Look look, El button, Runnable onPress) {
     if (onPress == null) {
       return button;
     }
@@ -1250,41 +1251,29 @@ public final class Button {
         .cursor(Cursor.POINTER)
         .onPress(onPress)
         .whenHovered(e -> e.fill(look.hover()).shadow(look.lifted()))
-        .whenPressed(e -> pressed(theme, e.fill(look.pressed())));
+        .whenPressed(e -> e.fill(look.pressed()).shadow());
   }
 
-  /**
-   * A pressed button's shape: no shadow, its rounded corners tightened to the small radius, and
-   * its content one stroke lower in the same box.
-   */
-  private static El pressed(Theme theme, El button) {
-    float[] corners = button.radii();
-    float small = theme.radius().small();
-    float stroke = theme.size().stroke();
-    // Top + bottom stays twice the rest padding, so re-applying pressed (as in held) is idempotent.
-    float rest =
-        (button.style().paddingTop.pixelsOrZero() + button.style().paddingBottom.pixelsOrZero())
-            / 2;
-    button.style().paddingTop = Len.px(rest + stroke);
-    button.style().paddingBottom = Len.px(Math.max(0, rest - stroke));
-    return button
-        .background(null)
-        .shadow()
-        .radius(
-            Math.min(corners[0], small),
-            Math.min(corners[1], small),
-            Math.min(corners[2], small),
-            Math.min(corners[3], small));
+  /** Keep an open menu distinct from a press, even when the pointer stays on its button. */
+  static void held(Theme theme, El button, Variant variant, Tone tone) {
+    button
+        .whenHovered(null)
+        .whenPressed(null)
+        .whenHoveredFor(0, null)
+        .whenFocusVisibleFor(0, null)
+        .shadow();
+    if (variant == Variant.PRIMARY || tone == Tone.DANGER) {
+      button.fill(look(theme, variant, tone, true).pressed());
+    } else {
+      int edge = theme.accent().edge();
+      button.fill(theme.openTint()).borderColors(edge, edge, edge, edge);
+    }
   }
 
-  /**
-   * A button that stays pressed in while its menu is open, also under the pointer, and shows no
-   * tooltip over the menu.
-   */
-  static void held(Theme theme, El button, Look look) {
-    Consumer<El> in = e -> pressed(theme, e.fill(look.pressed()));
-    in.accept(button);
-    button.whenHovered(in).whenHoveredFor(0, null).whenFocusVisibleFor(0, null);
+  private static El chevron(
+      Theme theme, Variant variant, Tone tone, Look look, boolean enabled, boolean open) {
+    El mark = Select.chevron(theme, enabled, open);
+    return variant == Variant.PRIMARY || tone == Tone.DANGER ? mark.color(look.text()) : mark;
   }
 
   static Look look(Theme theme, Variant variant, Tone tone, boolean enabled) {
@@ -1301,8 +1290,10 @@ public final class Button {
           int label = tone == Tone.DANGER ? text : theme.text().onDisabledAccent();
           yield new Look(fill, fill, fill, 0, label, 0, none, none);
         }
-        case SECONDARY ->
-          new Look(s.panel(), s.panel(), s.panel(), theme.border().control(), text, 0, none, none);
+        case SECONDARY -> {
+          int fill = theme.disabledControl();
+          yield new Look(fill, fill, fill, theme.border().subtle(), text, 0, none, none);
+        }
         case GHOST -> new Look(0, 0, 0, 0, text, 0, none, none);
       };
     }
@@ -1310,15 +1301,7 @@ public final class Button {
       Theme.Danger d = theme.danger();
       return switch (variant) {
         case PRIMARY ->
-          new Look(
-              d.color(),
-              d.hover(),
-              d.pressed(),
-              Theme.primaryFace(d.color()),
-              d.onColor(),
-              d.ring(),
-              rest,
-              lifted);
+          new Look(d.color(), d.hover(), d.pressed(), 0, d.onColor(), d.ring(), rest, lifted);
         case SECONDARY ->
           new Look(
               s.raised(),
@@ -1339,21 +1322,23 @@ public final class Button {
             theme.accent().color(),
             theme.accent().hover(),
             theme.accent().pressed(),
-            Theme.primaryFace(theme.accent().color()),
+            0,
             theme.text().onAccent(),
             ring,
             rest,
             lifted);
-      case SECONDARY ->
-        new Look(
-            s.raised(),
-            over(s.raised(), s.hover()),
-            over(s.raised(), s.pressed()),
+      case SECONDARY -> {
+        int fill = theme.buttonFill();
+        yield new Look(
+            fill,
+            over(fill, s.hover()),
+            over(fill, s.pressed()),
             theme.secondaryFace(),
             theme.text().primary(),
             ring,
             rest,
             lifted);
+      }
       // The overlays are translucent, so a ghost button shows whatever it lies on.
       case GHOST ->
         new Look(0, s.hover(), s.pressed(), 0, theme.text().primary(), ring, none, none);

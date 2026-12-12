@@ -15,21 +15,16 @@ overlay bottom stretch gap 4 on #schemas role=combobox label="Schemas" 12,12 220
     el #options role=listbox 17,45 210x140 rows 0-4/5
       el #option-0 role=option label="billing" 17,45 210x28 selected pos=1/5
         el 17,45 210x28
-          el 25,59 16x0
-          text "billing" 49,51 170x16
+          text "billing" 21,51 201x16
       el #option-1 role=option label="staging" 17,73 210x28 pos=2/5
         el 17,73 210x28
-          el 25,87 16x0
-          text "staging" 49,79 170x16
+          text "staging" 21,79 201x16
       el #option-2 role=option label="marketing" 17,101 210x28 pos=3/5
         el 17,101 210x28
-          el 25,115 16x0
-          text "marketing" 49,107 170x16
+          text "marketing" 21,107 201x16
       el #option-3 role=option label="reporting" 17,129 210x28 pos=4/5
         el 17,129 210x28
-          el 25,143 16x0
-          text "reporting" 49,135 170x16
+          text "reporting" 21,135 201x16
       el #option-4 role=option label="accounting" 17,157 210x28 pos=5/5
         el 17,157 210x28
-          el 25,171 16x0
-          text "accounting" 49,163 170x16
+          text "accounting" 21,163 201x16

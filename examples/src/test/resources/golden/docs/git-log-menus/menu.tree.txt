@@ -9,18 +9,18 @@ el 0,0 920x507
         el 189,21 200x28
           text role=textbox label="Filter commits" "" 189,21 200x28
           text label="search" "\u{EA7C}" 195,27 16x16
-      el role=toolbar label="Branch scope" 397,21 406x28
-        el 397,35 207x0
-        el role=group 610,21 147x28
-          el role=button label="All branches" 612,23 143x24 expanded=false
-            text label="branch" "\u{F0A6}" 625,27 16x16
-            text "All branches" 645,27 77x16
-            text label="chevron_down" "\u{F2A2}" 726,27 16x16
-        el role=group 767,21 32x28
-          el role=button label="First parent" 769,23 28x24 checked=false
-            text label="number_circle_1" "\u{E884}" 775,27 16x16
-      el role=button label="Fetch" 811,21 80x28
-        text label="arrow_download" "\u{F14F}" 824,27 16x16
+      el role=toolbar label="Branch scope" 397,21 404x28
+        el 397,35 203x0
+        el role=group 606,21 149x28
+          el role=button label="All branches" 608,23 145x24 expanded=false
+            text label="branch" "\u{F0A6}" 621,27 16x16
+            text "All branches" 643,27 77x16
+            text label="chevron_down" "\u{F2A1}" 726,28 14x14
+        el role=group 765,21 32x28
+          el role=button label="First parent" 767,23 28x24 checked=false
+            text label="number_circle_1" "\u{E884}" 773,27 16x16
+      el role=button label="Fetch" 809,21 82x28
+        text label="arrow_download" "\u{F14F}" 822,27 16x16
         text "Fetch" 844,27 34x16
     el #table 13,57 894x404
       el #content 13,57 894x404

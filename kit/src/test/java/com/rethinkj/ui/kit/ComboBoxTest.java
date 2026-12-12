@@ -212,6 +212,9 @@ class ComboBoxTest implements NeedsText {
     assertEquals("db-eu-1.example.com", app.state().hostName);
     tree = run("type \"x\"");
     assertFalse(tree.contains("role=listbox"), "no suggestion, no list: " + tree);
+    assertTrue(ChoiceView.line(tree, "#host").contains("expanded=false"), tree);
+    tree = run("press role=button label=\"Open\"");
+    assertEquals(HOSTS, ChoiceView.options(tree), "the chevron reopens all suggestions");
     assertEquals("db-eu-1.example.comx", app.state().hostName);
   }
 

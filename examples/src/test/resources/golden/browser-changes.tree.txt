@@ -23,20 +23,20 @@ el 0,0 900x520
       el 9,33 882x40
         text role=heading "orders" 25,45 44x17 level=3
         text "1,000,001 rows" 77,45 91x16
-        el 176,53 113x0
-        el 297,41 220x24
-          text #filter role=textbox label="Filter" "" 297,41 220x24
-          text label="search" "\u{EA7C}" 301,45 16x16
-        el #columns-button role=button label="Columns" 547,41 100x24 expanded=false
-          text label="column_single" "\u{F0116}" 560,45 16x16
-          text "Columns" 580,45 55x16
-        el #inspect role=button label="Inspect" 655,41 24x24 checked=false
-          text label="panel_right" "\u{E8BC}" 659,45 16x16
-        el #revert role=button label="Revert" 687,41 86x24
-          text label="arrow_undo" "\u{E126}" 700,45 16x16
-          text "Revert" 720,45 40x16
-        el #commit role=button label="Commit (4)" 781,41 94x24
-          text label="save" "\u{EA43}" 794,45 16x16
+        el 176,53 107x0
+        el 291,41 220x24
+          text #filter role=textbox label="Filter" "" 291,41 220x24
+          text label="search" "\u{EA7C}" 295,45 16x16
+        el #columns-button role=button label="Columns" 541,41 102x24 expanded=false
+          text label="column_single" "\u{F0116}" 554,45 16x16
+          text "Columns" 576,45 55x16
+        el #inspect role=button label="Inspect" 651,41 24x24 checked=false
+          text label="panel_right" "\u{E8BC}" 655,45 16x16
+        el #revert role=button label="Revert" 683,41 88x24
+          text label="arrow_undo" "\u{E126}" 696,45 16x16
+          text "Revert" 718,45 40x16
+        el #commit role=button label="Commit (4)" 779,41 96x24
+          text label="save" "\u{EA43}" 792,45 16x16
           text "Commit (4)" 814,45 69x16
       el role=separator 9,73 882x1
       el #orders role=grid label="Orders" 9,74 882x408 thumb-x 11,474 469.9x6 focused

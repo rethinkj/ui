@@ -67,6 +67,7 @@ public enum ThemePreset {
     int edge = colors.edge();
     int muted = colors.muted();
     int line = colors.line();
+    int frame = Theme.buttonEdge(panel, muted);
     return base.withSurface(new Theme.Surfaces(
             colors.window(),
             panel,
@@ -99,8 +100,8 @@ public enum ThemePreset {
             line,
             line,
             mix(panel, line, 0.69),
-            border.top(),
-            border.bottom()))
+            frame,
+            frame))
         .withAccent(new Theme.Accent(
             button, mix(button, BLACK, 0.12), mix(button, BLACK, 0.24), alpha(edge, 0.25f), edge))
         .withStatus(new Theme.Status(

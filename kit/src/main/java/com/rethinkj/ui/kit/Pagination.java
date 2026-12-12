@@ -55,8 +55,17 @@ public final class Pagination {
     int current = pageCount == 0 ? 0 : Math.clamp(page, 1, pageCount);
     boolean enabled = pageCount > 1 && onChange != null;
     String title = pageCount == 0 ? texts.noResults() : texts.pageOf(current, pageCount);
-    Button.Look look = Select.look(theme, enabled);
-    El pageButton = Select.box(theme, look, title, null, enabled)
+    if (!enabled) {
+      state.picker.close();
+    }
+    El pageButton = Select.box(
+            theme,
+            title,
+            null,
+            null,
+            null,
+            state.picker.isOpen(),
+            enabled ? () -> state.toggle(current) : null)
         .role("button")
         .key("page")
         .keepFocus()
@@ -64,13 +73,10 @@ public final class Pagination {
         .grow(1);
     pageButton.style().width = Len.FIT_CONTENT;
     if (enabled) {
-      Button.enable(theme, look, pageButton, () -> state.toggle(current))
-          .onKey(key -> !state.picker.isOpen() && navigate(key, current, pageCount, onChange));
-    } else {
-      state.picker.close();
+      pageButton.onKey(
+          key -> !state.picker.isOpen() && navigate(key, current, pageCount, onChange));
     }
     if (state.picker.isOpen()) {
-      Button.held(theme, pageButton, look);
       Popover.popover(
           pageButton,
           state.picker,

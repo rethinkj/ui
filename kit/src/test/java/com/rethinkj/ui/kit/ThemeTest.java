@@ -44,7 +44,11 @@ class ThemeTest {
     Theme.Surfaces s = t.surface();
     Map<String, Integer> surfaces =
         Map.of("window", s.window(), "panel", s.panel(), "raised", s.raised(), "band", s.band());
+    Button.Look secondary = Button.look(t, Button.Variant.SECONDARY, Button.Tone.NEUTRAL, true);
     Map<String, Integer> controls = Map.of(
+        "button", secondary.fill(),
+        "button hovered", secondary.hover(),
+        "button pressed", secondary.pressed(),
         "raised", s.raised(),
         "raised hovered", over(s.raised(), s.hover()),
         "raised pressed", over(s.raised(), s.pressed()),
@@ -294,12 +298,20 @@ class ThemeTest {
         t.status().success(),
         Map.of("grid selected", t.grid().selected()),
         4.5);
+    Map<String, Integer> choices =
+        Map.of("menu", t.menuFill(), "hovered", t.menuHighlight(), "current", t.openTint());
+    check(failures, "choice text", t.text().primary(), choices, 4.5);
+    check(failures, "check mark", t.accent().edge(), choices, 3);
     // A menu highlights a disabled item with the hover overlay on the popup.
     check(
         failures,
         "disabled text",
         t.text().disabled(),
-        Map.of("popup hovered", over(s.popup(), s.hover())),
+        Map.of(
+            "popup hovered",
+            over(s.popup(), s.hover()),
+            "menu hovered",
+            over(t.menuFill(), s.hover())),
         2);
     // Selected text keeps its color over the translucent selection.
     check(
@@ -513,12 +525,12 @@ class ThemeTest {
     // Callouts: the title and the text below it on each kind's tinted fill and on the neutral
     // surface, the icon on each fill and on each neutral icon badge, plus prose links and inline
     // code for Markdown alerts; a ghost button's text under its overlays over each fill (a
-    // secondary one has its raised fill, checked above), the outline of a secondary one as far from
+    // secondary one has its own fill, checked above), the outline of a secondary one as far from
     // the fill as its edge is from the surfaces it stands on elsewhere, and the focus ring of
     // either.
     Theme.Callouts callouts = t.callout();
     double edgeOnSurfaces = surfaces.values().stream()
-        .mapToDouble(surface -> contrast(t.border().control(), surface))
+        .mapToDouble(surface -> contrast(secondary.face().side(), surface))
         .min()
         .orElseThrow();
     for (Callout.Kind kind : Callout.Kind.values()) {
@@ -559,9 +571,9 @@ class ThemeTest {
           t.text().primary(),
           Map.of(kind + " callout hovered", hovered, kind + " callout pressed", pressed),
           4.5);
-      // A secondary button keeps its raised fill: on a tint its outline is its edge or its fill,
-      // whichever stands out more, as on a raised surface it is its edge alone.
-      double outline = Math.max(contrast(t.border().control(), fill), contrast(s.raised(), fill));
+      // On a tint the button's outline is its edge or its fill, whichever stands out more.
+      double outline =
+          Math.max(contrast(secondary.face().side(), fill), contrast(secondary.fill(), fill));
       if (outline < edgeOnSurfaces) {
         failures.add(String.format(
             "secondary button on %s callout: %.2f:1, needs %.2f:1", kind, outline, edgeOnSurfaces));
@@ -588,7 +600,8 @@ class ThemeTest {
             "neutral callout hovered", neutralHovered, "neutral callout pressed", neutralPressed),
         4.5);
     double neutralOutline = Math.max(
-        contrast(t.border().control(), neutralSurface), contrast(s.raised(), neutralSurface));
+        contrast(secondary.face().side(), neutralSurface),
+        contrast(secondary.fill(), neutralSurface));
     if (neutralOutline < edgeOnSurfaces) {
       failures.add(String.format(
           "secondary button on neutral callout: %.2f:1, needs %.2f:1",

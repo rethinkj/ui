@@ -12,20 +12,20 @@ el 0,0 330x420
             text label="table" "\u{EBF4}" 81,35 16x16
             text "orders_by_customer_and_month" 101,35 196x16
       el 29,61 272x28
-        el #tools role=toolbar label="Table" 29,61 191x28
+        el #tools role=toolbar label="Table" 29,61 189x28
           el role=button label="Refresh" 29,61 28x28
             text label="arrow_clockwise" "\u{E0AA}" 35,67 16x16
-          el #split 59,61 97x28
-            el #main role=button label="Run" 59,61 70x28
+          el #split 59,61 99x28
+            el #main role=button label="Run" 59,61 72x28
               text label="play" "\u{E990}" 72,67 16x16
-              text "Run" 92,67 24x16
-            el 129,61 1x28
-            el #arrow role=button label="More Run" 130,61 26x28 expanded=false
-              text label="chevron_down" "\u{F2A2}" 135,67 16x16
-          el #more role=button label="More" 158,61 28x28
-            text label="more_horizontal" "\u{E823}" 164,67 16x16
-        el #filter role=button label="Filter" 224,61 77x28 expanded=false
-          text label="filter" "\u{E60A}" 237,67 16x16
+              text "Run" 94,67 24x16
+            el 131,61 1x28
+            el #arrow role=button label="More Run" 132,61 26x28 expanded=false
+              text label="chevron_down" "\u{F2A1}" 138,68 14x14
+          el #more role=button label="More" 160,61 28x28
+            text label="more_horizontal" "\u{E823}" 166,67 16x16
+        el #filter role=button label="Filter" 222,61 79x28 expanded=false
+          text label="filter" "\u{E60A}" 235,67 16x16
           text "Filter" 257,67 31x16
   el 12,118 306x290
     el 29,135 272x242

@@ -6,10 +6,8 @@ import static com.rethinkj.ui.Colors.alpha;
 import static com.rethinkj.ui.Colors.mix;
 import static com.rethinkj.ui.kit.Palette.*;
 
-import com.rethinkj.ui.Background;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.Context;
-import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Scrollbars;
 import com.rethinkj.ui.Shadow;
 import com.rethinkj.ui.motion.Spring;
@@ -34,7 +32,7 @@ import java.util.function.Supplier;
  * <p>The look is made of layers: the window's background ({@link Surfaces#window}), cards on it
  * ({@link Surfaces#panel}) lifted by {@link Elevation#card}, quiet bands inside a card such as a
  * tab bar, a grid's header and a footer ({@link Surfaces#band}), recessed fields ({@link
- * Surfaces#input}), raised buttons ({@link Surfaces#raised}) and popups ({@link Surfaces#popup}).
+ * Surfaces#input}), buttons with a soft shadow ({@link Elevation#control}) and popups ({@link Surfaces#popup}).
  * Hairlines ({@link Borders#subtle}) edge cards and dividers ({@link Borders#divider}) separate
  * content. Radii go by
  * rank: cards {@link Radii#large}, controls {@link Radii#medium}, small parts {@link Radii#small}.
@@ -51,10 +49,9 @@ import java.util.function.Supplier;
  * {@code col().scroll().scrollbars(theme.scrollbars())}. Their thumbs stand out 3:1 from the
  * surfaces and the grid's rows they lie on.
  *
- * <p>Menus, a select's list, tooltips and dialogs use the shadows of {@link #elevation}
- * and the control border. Opt into translucent, blurred floating
- * surfaces with {@link #withMaterial(Material)}; {@code material == null}, the default, keeps the
- * opaque look of {@link Surfaces#popup} and {@link Borders#control}.
+ * <p>Menus, tooltips and dialogs use the shadows of {@link #elevation}. Menus use a finer
+ * border and a tint of the panel. Opt into translucent, blurred floating surfaces with
+ * {@link #withMaterial(Material)}. By default, floating surfaces are opaque.
  *
  * <p>Colors are 0xAARRGGBB ({@link Colors}), sizes logical pixels. The default themes are written
  * with the colors of {@link Palette}.
@@ -1301,16 +1298,15 @@ public record Theme(
    *
    * @param window behind everything: the page the cards lie on, and the title bar
    * @param panel a card or a sidebar on the window
-   * @param raised buttons on a card or a band, and the surface of a dialog
+   * @param raised the surface of a dialog and the base for raised controls
    * @param band a quiet band inside a card: a tab bar, a footer, the header of a grid
    * @param hover translucent, over a control's background while the pointer is over it
    * @param pressed translucent, over a control's background while it is pressed
    * @param scrim translucent, over the whole window under a modal dialog
-   * @param popup a menu, a select's or a combo box's list, a palette, a popover, a tooltip or a
-   *     toast, above everything else
+   * @param popup a palette, a popover, a tooltip or a toast, above everything else
    * @param highlight opaque, the item of a popup's list under the pointer or the keys: a neutral
    *     tone apart from the accent's tint, which marks a selection
-   * @param input the recessed surface of an editable field
+   * @param input the recessed surface of an editable field or select
    * @param inputHover that surface under the pointer
    * @param segmentTrack the track behind the options of a segmented control
    * @param segment the chosen option
@@ -1384,24 +1380,23 @@ public record Theme(
   }
 
   /**
-   * @param subtle the edges of cards, disabled fields, and the lines between a group's rows
+   * @param subtle the edges of cards and disabled fields, menu separators and lines between group rows
    * @param strong the edge of a checkbox and the track of a switch that is off
-   * @param control opaque, the edge of a button and of other controls that their text names,
-   *     quieter than {@code strong}, and of popups and dialogs; also
+   * @param control opaque, the edge of controls that their text names, the sides of a secondary
+   *     button with different top and bottom colors, and the edge of popovers and dialogs. Also
    *     the fill of a {@link Meter}'s track and of a round {@link Progress} bar's track, on which
    *     colors are laid
    * @param track translucent, a faint line that keeps one contrast on every surface, band and
    *     selection it lies on: a {@link Progress#spinner}'s ring
-   * @param divider a hairline that separates content on a surface: a {@link Divider}, a menu's
-   *     separators, under a tab bar, above a card's
+   * @param divider a hairline that separates content on a surface: a {@link Divider}, under a tab bar, above a card's
    *     footer and between a split's parts; 1.2:1 or more on every
    *     surface, stronger than {@code subtle}, which a raised surface would almost hide
    * @param trackOnAccent translucent, a spinner's ring on a primary button's fill, the accent's or
    *     a dangerous one's, from which the arc in the button's text color stands out 3:1
-   * @param input the frame of an editable field at rest
+   * @param input the frame of an input or select at rest
    * @param segment the edge of a selected segment
    * @param row the line between data rows
-   * @param top the upper edge of a secondary button
+   * @param top the upper edge of a secondary button, or the whole frame when equal to {@code bottom}
    * @param bottom its lower edge
    */
   public record Borders(
@@ -2328,30 +2323,55 @@ public record Theme(
     }
   }
 
-  /** A button face has a fine highlight at the top and a darker lower edge. */
-  record Face(int top, int side, int bottom, Background shade) {
+  /** The frame of a secondary button. Custom themes can give its edges different colors. */
+  record Face(int top, int side, int bottom) {
     Face(int edge) {
-      this(edge, edge, edge, null);
+      this(edge, edge, edge);
     }
   }
 
-  private static Background shade(int start, float opacity) {
-    return Background.linear(
-        Len.ZERO, Len.ZERO, Len.ZERO, Len.percent(1), start, alpha(BLACK, opacity));
-  }
-
-  private static final Background PRIMARY_SHADE = shade(0, 0.16f);
-  private static final Background DARK_SHADE = shade(alpha(WHITE, 0.012f), 0.09f);
-  private static final Background LIGHT_SHADE = shade(0, 0.039f);
-
-  static Face primaryFace(int fill) {
-    return new Face(
-        mix(fill, WHITE, 0.14), mix(fill, BLACK, 0.08), mix(fill, BLACK, 0.27), PRIMARY_SHADE);
-  }
-
   Face secondaryFace() {
-    Background shade = lightness(surface.raised()) < 0.5 ? DARK_SHADE : LIGHT_SHADE;
-    return new Face(border.top(), border.control(), border.bottom(), shade);
+    int side = border.top() == border.bottom() ? border.top() : border.control();
+    return new Face(border.top(), side, border.bottom());
+  }
+
+  static int buttonEdge(int panel, int muted) {
+    return mix(panel, muted, lightness(panel) < 0.5 ? 0.088 : 0.31);
+  }
+
+  int buttonFill() {
+    return lightness(surface.panel()) < 0.5 ? mix(surface.raised(), text.muted(), 0.016) : WHITE;
+  }
+
+  int disabledControl() {
+    return mix(surface.panel(), text.muted(), lightness(surface.panel()) < 0.5 ? 0.02 : 0.06);
+  }
+
+  /** An open menu button and the highlighted current choice in a select. */
+  int openTint() {
+    return mix(surface.panel(), accent.edge(), lightness(surface.panel()) < 0.5 ? 0.105 : 0.13);
+  }
+
+  int menuFill() {
+    return lightness(surface.panel()) < 0.5
+        ? mix(surface.panel(), text.muted(), 0.032)
+        : surface.panel();
+  }
+
+  int menuEdge() {
+    return mix(surface.panel(), text.muted(), lightness(surface.panel()) < 0.5 ? 0.105 : 0.19);
+  }
+
+  int menuHighlight() {
+    return mix(surface.panel(), text.muted(), lightness(surface.panel()) < 0.5 ? 0.082 : 0.12);
+  }
+
+  float buttonGap() {
+    return (space.s() + space.m()) / 2;
+  }
+
+  float chevronSize() {
+    return Math.max(size.stroke(), size.icon() - space.xs());
   }
 
   int disabledAccent() {
@@ -2490,8 +2510,8 @@ public record Theme(
           GRAY_265,
           GRAY_331,
           GRAY_156,
-          GRAY_365,
-          GRAY_243),
+          buttonEdge(GRAY_107, GRAY_702),
+          buttonEdge(GRAY_107, GRAY_702)),
       Hue.BLUE.dark(),
       new Status(RED_649, AMBER_745, GREEN_735),
       SPACE,
@@ -2506,15 +2526,13 @@ public record Theme(
               new Shadow(0, 1, 2, 0, alpha(BLACK, 0.2f)),
               new Shadow(0, 2, 4, 0, alpha(BLACK, 0.1f))),
           List.of(
-              new Shadow(0, 1, 2, 0, alpha(BLACK, 0.6f)),
-              new Shadow(0, 4, 12, 0, alpha(BLACK, 0.5f))),
+              new Shadow(0, 1, 3, 0, alpha(BLACK, 0.28f)),
+              new Shadow(0, 6, 16, 0, alpha(BLACK, 0.46f))),
           List.of(
               new Shadow(0, 2, 4, 0, alpha(BLACK, 0.6f)),
               new Shadow(0, 12, 32, 0, alpha(BLACK, 0.6f))),
-          List.of(new Shadow(0, 1, 2, 0, alpha(BLACK, 0.5f))),
-          List.of(
-              new Shadow(0, 1, 3, 0, alpha(BLACK, 0.6f)),
-              new Shadow(0, 2, 6, 0, alpha(BLACK, 0.35f)))),
+          List.of(new Shadow(0, 1, 1, 0, alpha(BLACK, 0.24f))),
+          List.of(new Shadow(0, 1, 2.4f, 0, alpha(BLACK, 0.42f)))),
       Code.DARK,
       Caption.DARK);
 
@@ -2546,8 +2564,8 @@ public record Theme(
           GRAY_811,
           GRAY_873,
           GRAY_948,
-          GRAY_869,
-          SLATE_797),
+          buttonEdge(WHITE, SLATE_386),
+          buttonEdge(WHITE, SLATE_386)),
       Hue.BLUE.light(),
       new Status(RED_395, AMBER_384, GREEN_389),
       SPACE,
@@ -2562,15 +2580,13 @@ public record Theme(
               new Shadow(0, 1, 2, 0, alpha(BLUE_140, 0.12f)),
               new Shadow(0, 3, 10, 0, alpha(BLUE_140, 0.04f))),
           List.of(
-              new Shadow(0, 1, 3, 0, alpha(BLACK, 0.25f)),
-              new Shadow(0, 6, 16, 0, alpha(BLACK, 0.22f))),
+              new Shadow(0, 1, 3, 0, alpha(BLACK, 0.16f)),
+              new Shadow(0, 6, 16, 0, alpha(BLACK, 0.16f))),
           List.of(
               new Shadow(0, 2, 6, 0, alpha(BLACK, 0.25f)),
               new Shadow(0, 16, 40, 0, alpha(BLACK, 0.3f))),
-          List.of(new Shadow(0, 1, 2, 0, alpha(GRAY_084, 0.2f))),
-          List.of(
-              new Shadow(0, 1, 3, 0, alpha(GRAY_084, 0.24f)),
-              new Shadow(0, 2, 5, 0, alpha(GRAY_084, 0.12f)))),
+          List.of(new Shadow(0, 1, 1, 0, alpha(BLACK, 0.09f))),
+          List.of(new Shadow(0, 1, 2.4f, 0, alpha(BLACK, 0.18f)))),
       Code.LIGHT,
       Caption.LIGHT);
 

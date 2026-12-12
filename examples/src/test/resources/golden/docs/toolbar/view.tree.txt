@@ -2,26 +2,26 @@ el 0,0 600x100
   el 12,12 576x76
     el 13,13 574x44
       el role=toolbar label="Query" 21,21 558x28
-        el #split 21,21 97x28
-          el #main role=button label="Run" 21,21 70x28
+        el #split 21,21 99x28
+          el #main role=button label="Run" 21,21 72x28
             text label="play" "\u{E990}" 34,27 16x16
-            text "Run" 54,27 24x16
-          el 91,21 1x28
-          el #arrow role=button label="More Run" 92,21 26x28 expanded=false
-            text label="chevron_down" "\u{F2A2}" 97,27 16x16
-        el role=group 124,21 92x28
-          el role=button label="Wrap" 126,23 28x24 checked
-            text label="text_whole_word" "\u{F03A4}" 132,27 16x16
-          el role=button label="Format" 156,23 28x24
-            text label="braces" "\u{EE90}" 162,27 16x16
-          el role=button label="Refresh" 186,23 28x24
-            text label="arrow_clockwise" "\u{E0AA}" 192,27 16x16
-        el 222,35 190x0
-        el role=button label="Export" 414,21 87x28
-          text label="arrow_export_ltr" "\u{E0C6}" 427,27 16x16
-          text "Export" 447,27 41x16
-        el role=button label="Save" 503,21 76x28
-          text label="save" "\u{EA43}" 516,27 16x16
+            text "Run" 56,27 24x16
+          el 93,21 1x28
+          el #arrow role=button label="More Run" 94,21 26x28 expanded=false
+            text label="chevron_down" "\u{F2A1}" 100,28 14x14
+        el role=group 126,21 92x28
+          el role=button label="Wrap" 128,23 28x24 checked
+            text label="text_whole_word" "\u{F03A4}" 134,27 16x16
+          el role=button label="Format" 158,23 28x24
+            text label="braces" "\u{EE90}" 164,27 16x16
+          el role=button label="Refresh" 188,23 28x24
+            text label="arrow_clockwise" "\u{E0AA}" 194,27 16x16
+        el 224,35 184x0
+        el role=button label="Export" 410,21 89x28
+          text label="arrow_export_ltr" "\u{E0C6}" 423,27 16x16
+          text "Export" 445,27 41x16
+        el role=button label="Save" 501,21 78x28
+          text label="save" "\u{EA43}" 514,27 16x16
           text "Save" 536,27 30x16
     el role=separator 13,57 574x1
     el 13,58 574x32

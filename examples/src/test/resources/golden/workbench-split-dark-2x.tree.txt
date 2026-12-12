@@ -105,9 +105,9 @@ el 0,0 1000x600
                           el 247,86 366x40
                             text role=heading "orders" 263,98 44x17 level=3
                             text "5 rows" 315,98 40x16
-                            el 363,106 156x0
-                            el #run role=button label="Run" 527,94 70x24
-                              text label="play" "\u{E990}" 540,98 16x16
+                            el 363,106 154x0
+                            el #run role=button label="Run" 525,94 72x24
+                              text label="play" "\u{E990}" 538,98 16x16
                               text "Run" 560,98 24x16
                           el role=separator 247,126 366x1
                           el 247,127 366x98
@@ -305,9 +305,9 @@ el 0,0 1000x600
                             el 623,86 366x40
                               text role=heading "customers" 639,98 71x17 level=3
                               text "35,895 rows" 718,98 76x16
-                              el 802,106 93x0
-                              el #run role=button label="Run" 903,94 70x24
-                                text label="play" "\u{E990}" 916,98 16x16
+                              el 802,106 91x0
+                              el #run role=button label="Run" 901,94 72x24
+                                text label="play" "\u{E990}" 914,98 16x16
                                 text "Run" 936,98 24x16
                             el role=separator 623,126 366x1
                             el 623,127 366x98

@@ -45,7 +45,7 @@ class MenuTest implements NeedsText {
     App<Bench> app = Bench.assertScript("menu", theme, scale, out, "submenu");
     String open = Bench.tree(out, "menu", theme, scale, "open");
     assertTrue(
-        open.contains("\noverlay bottom start gap 2 on #file role=button label=\"File\""), open);
+        open.contains("\noverlay bottom start gap 4 on #file role=button label=\"File\""), open);
     assertTrue(open.contains("  el #menu role=menu "), open);
     assertTrue(open.contains(" focused\n"), "the menu took the focus");
     String submenu = Bench.tree(out, "menu", theme, scale, "submenu");
@@ -121,7 +121,7 @@ class MenuTest implements NeedsText {
     String open = Bench.tree(out, "select", theme, scale, "open");
     assertTrue(
         open.contains(
-            "\noverlay bottom stretch gap 2 on #encoding role=combobox" + " label=\"UTF-8\""),
+            "\noverlay bottom stretch gap 4 on #encoding role=combobox" + " label=\"UTF-8\""),
         open);
     assertEquals(1, app.state().encoding, "Arrow Down and Enter chose UTF-16");
   }
@@ -506,11 +506,11 @@ class MenuTest implements NeedsText {
 
     run(app, "frame\npress #actions\nframe\n");
     String[] menuLines = overlayLines(app.tree().dump());
-    assertTrue(menuLines[0].contains("overlay top end gap 2 on #actions "), menuLines[0]);
+    assertTrue(menuLines[0].contains("overlay top end gap 4 on #actions "), menuLines[0]);
     float[] button = rect(menuLines[0]);
     float[] box = rect(menuLines[1]);
     assertTrue(
-        button[1] + button[3] + 2 + box[3] <= 240,
+        button[1] + button[3] + 4 + box[3] <= 240,
         "menu fits below, so it did not just flip: " + menuLines[0] + " / " + menuLines[1]);
     assertTrue(
         box[1] + box[3] <= button[1], "above the button: " + menuLines[0] + " / " + menuLines[1]);
@@ -521,11 +521,11 @@ class MenuTest implements NeedsText {
 
     run(app, "key Escape\nframe\nadvance 0.3\nframe\npress #choice\nframe\n");
     String[] selectLines = overlayLines(app.tree().dump());
-    assertTrue(selectLines[0].contains("overlay top stretch gap 2 on #choice "), selectLines[0]);
+    assertTrue(selectLines[0].contains("overlay top stretch gap 4 on #choice "), selectLines[0]);
     float[] selectButton = rect(selectLines[0]);
     float[] selectBox = rect(selectLines[1]);
     assertTrue(
-        selectButton[1] + selectButton[3] + 2 + selectBox[3] <= 240,
+        selectButton[1] + selectButton[3] + 4 + selectBox[3] <= 240,
         "select list fits below: " + selectLines[0] + " / " + selectLines[1]);
     assertTrue(
         selectBox[1] + selectBox[3] <= selectButton[1],

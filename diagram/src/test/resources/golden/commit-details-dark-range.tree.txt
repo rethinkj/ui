@@ -41,12 +41,12 @@ el 0,0 680x310
                     text "AT" 148,144 10x10
                 text "3 authors" 171,141 58x16
       el #actions 29,180 622x28
-        el role=button label="Open comparison" 29,180 156x28
+        el role=button label="Open comparison" 29,180 158x28
           text label="open" "\u{F581}" 42,186 16x16
-          text "Open comparison" 62,186 110x16
-        el role=button label="Copy range" 193,180 117x28
-          text label="copy" "\u{F32A}" 206,186 16x16
-          text "Copy range" 226,186 71x16
+          text "Open comparison" 64,186 110x16
+        el role=button label="Copy range" 195,180 119x28
+          text label="copy" "\u{F32A}" 208,186 16x16
+          text "Copy range" 230,186 71x16
       el 29,220 622x80
         el 29,220 622x18
           text role=heading "Changes" 29,221 55x16 level=4

@@ -1,8 +1,8 @@
 el 0,0 300x240
   el #table role=combobox label="pinned_table" 12,12 220x28 expanded
     text role=textbox label="pinned_table" "" 12,12 220x28 focused caret 0
-    el role=button label="Close" 203,12 29x28
-      text label="chevron_down" "\u{F2A2}" 207,18 16x16
+    el role=button label="Close" 204,12 28x28
+      text label="chevron_up" "\u{F2B4}" 208,19 14x14
 overlay bottom stretch gap 4 on #table role=combobox label="pinned_table" 12,12 220x28
   el #choices 12,44 220x38
     el #options role=listbox label="pinned_table" 17,49 210x28

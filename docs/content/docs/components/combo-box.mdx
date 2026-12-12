@@ -3,7 +3,7 @@ title: ComboBox
 description: Searchable dropdown with fuzzy filtering, free-text suggestions, and rich items with icons or details.
 ---
 
-Use `ComboBox.comboBox` for a long list of choices that users can narrow down by typing. The closed box looks like a [Select](/docs/components/select). Opening it turns the current choice into a search field with fuzzy matching.
+Use `ComboBox.comboBox` for a long list of choices that users can narrow down by typing. The closed box looks like a [Select](/docs/components/select). Opening it turns the current choice into a search field with fuzzy matching. A check mark on the right identifies the current choice. The highlight follows the pointer or keyboard.
 
 The indexed and typed overloads call `onSelect` only when the choice changes. Choosing the current choice still closes the popup.
 
@@ -37,7 +37,7 @@ Passing a `null` `onSelect`, `onChange` or `entries` disables the box and clears
 
 ## Free-text suggestions
 
-`ComboBox.free` calls `onChange` with each edit. Typing filters the suggestions without highlighting one. **Enter** keeps the typed text until the user highlights a suggestion. Closing the list leaves edits intact.
+`ComboBox.free` calls `onChange` with each edit. Typing filters the suggestions without highlighting one. **Enter** keeps the typed text until the user highlights a suggestion. Closing the list leaves edits intact. When no suggestions match, the list disappears. Click the chevron to see all suggestions again without changing the text.
 
 ```java snippet="combo-free"
 ```

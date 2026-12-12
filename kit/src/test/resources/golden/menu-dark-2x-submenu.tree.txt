@@ -7,8 +7,8 @@ el 0,0 360x240
     el #help role=button label="?" 156,12 33x28
       text "?" 169,18 7x16
     el #encoding role=combobox label="UTF-8" 193,12 120x28 expanded=false
-      text "UTF-8" 202,18 82x16
-      text label="chevron_down" "\u{F2A2}" 288,18 16x16
+      text "UTF-8" 202,18 83x16
+      text label="chevron_down" "\u{F2A1}" 289,19 14x14
   el 12,48 336x157
     el #tables role=list label="Tables" 12,48 218x157
       el #table-0 role=listitem label="accounts" 17,53 208x28
@@ -39,57 +39,57 @@ el 0,0 360x240
       el #more role=button label="More…" 243,246 100x28
         text "More…" 271,252 44x15
   text #status "Ready · orders · UTF-8 · wrap" 12,213 336x15
-overlay bottom start gap 2 on #file role=button label="File" 12,12 48x28
-  el #menu role=menu 12,42 192x160
-    el #item-0 role=menuitem label="New query" 17,47 182x28
-      el 17,47 182x28
-        el 25,61 16x0
-        text "New query" 49,53 67x16
-        el 124,47 67x28
-          el 124,47 0x28
-          el label="Ctrl+N" 136,52 55x18
-            el label="Ctrl" 136,52 32x18
-              text "Ctrl" 142,54 20x14
-            el label="N" 170,52 21x18
-              text "N" 176,54 9x14
-    el #item-1 role=menuitem label="Open…" 17,75 182x28
-      el 17,75 182x28
-        el 25,89 16x0
-        text "Open…" 49,81 66x16
-        el 123,75 68x28
-          el 123,75 0x28
-          el label="Ctrl+O" 135,80 56x18
-            el label="Ctrl" 135,80 33x18
-              text "Ctrl" 141,82 21x14
-            el label="O" 170,80 21x18
-              text "O" 176,82 9x14
-    el 17,105 182x1
-    el #item-3 role=menuitem label="Export" 17,108 182x28 current expanded
-      el 17,108 182x28
-        el 25,122 16x0
-        text "Export" 49,114 118x16
-        text label="chevron_right" "\u{F2AF}" 175,114 16x16
-    el 17,138 182x1
-    el #item-5 role=menuitem label="Word wrap" 17,141 182x28 checked
-      el 17,141 182x28
-        el 25,147 16x16
-          text label="checkmark" "\u{E305}" 25,147 16x16
-        text "Word wrap" 49,147 142x16
-    el #item-6 role=menuitem label="Close" 17,169 182x28 disabled
-      el 17,169 182x28
-        el 25,183 16x0
-        text "Close" 49,175 142x16
-overlay right start gap 5 on #item-3 role=menuitem label="Export" 17,108 182x28
-  el #submenu role=menu 204,108 120x94 focused
-    el #subitem-0 role=menuitem label="CSV" 209,113 110x28 current
-      el 209,113 110x28
-        el 217,127 16x0
-        text "CSV" 241,119 70x16
-    el #subitem-1 role=menuitem label="JSON" 209,141 110x28
-      el 209,141 110x28
-        el 217,155 16x0
-        text "JSON" 241,147 70x16
-    el #subitem-2 role=menuitem label="SQL inserts" 209,169 110x28 disabled
-      el 209,169 110x28
-        el 217,183 16x0
-        text "SQL inserts" 241,175 70x16
+overlay bottom start gap 4 on #file role=button label="File" 12,12 48x28
+  el #menu role=menu 12,44 192x160
+    el #item-0 role=menuitem label="New query" 17,49 182x28
+      el 17,49 182x28
+        el 25,63 16x0
+        text "New query" 49,55 67x16
+        el 124,49 67x28
+          el 124,49 0x28
+          el label="Ctrl+N" 136,54 55x18
+            el label="Ctrl" 136,54 32x18
+              text "Ctrl" 142,56 20x14
+            el label="N" 170,54 21x18
+              text "N" 176,56 9x14
+    el #item-1 role=menuitem label="Open…" 17,77 182x28
+      el 17,77 182x28
+        el 25,91 16x0
+        text "Open…" 49,83 66x16
+        el 123,77 68x28
+          el 123,77 0x28
+          el label="Ctrl+O" 135,82 56x18
+            el label="Ctrl" 135,82 33x18
+              text "Ctrl" 141,84 21x14
+            el label="O" 170,82 21x18
+              text "O" 176,84 9x14
+    el 17,107 182x1
+    el #item-3 role=menuitem label="Export" 17,110 182x28 current expanded
+      el 17,110 182x28
+        el 25,124 16x0
+        text "Export" 49,116 118x16
+        text label="chevron_right" "\u{F2AF}" 175,116 16x16
+    el 17,140 182x1
+    el #item-5 role=menuitem label="Word wrap" 17,143 182x28 checked
+      el 17,143 182x28
+        el 25,149 16x16
+          text label="checkmark" "\u{E305}" 25,149 16x16
+        text "Word wrap" 49,149 142x16
+    el #item-6 role=menuitem label="Close" 17,171 182x28 disabled
+      el 17,171 182x28
+        el 25,185 16x0
+        text "Close" 49,177 142x16
+overlay right start gap 5 on #item-3 role=menuitem label="Export" 17,110 182x28
+  el #submenu role=menu 204,110 120x94 focused
+    el #subitem-0 role=menuitem label="CSV" 209,115 110x28 current
+      el 209,115 110x28
+        el 217,129 16x0
+        text "CSV" 241,121 70x16
+    el #subitem-1 role=menuitem label="JSON" 209,143 110x28
+      el 209,143 110x28
+        el 217,157 16x0
+        text "JSON" 241,149 70x16
+    el #subitem-2 role=menuitem label="SQL inserts" 209,171 110x28 disabled
+      el 209,171 110x28
+        el 217,185 16x0
+        text "SQL inserts" 241,177 70x16

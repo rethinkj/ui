@@ -7,8 +7,8 @@ el 0,0 360x240
     el #help role=button label="?" 156,12 33x28
       text "?" 169,18 7x16
     el #encoding role=combobox label="UTF-8" 193,12 120x28 expanded=false
-      text "UTF-8" 202,18 82x16
-      text label="chevron_down" "\u{F2A2}" 288,18 16x16
+      text "UTF-8" 202,18 83x16
+      text label="chevron_down" "\u{F2A1}" 289,19 14x14
   el 12,48 336x157
     el #tables role=list label="Tables" 12,48 218x157
       el #table-0 role=listitem label="accounts" 17,53 208x28
@@ -39,18 +39,18 @@ el 0,0 360x240
       el #more role=button label="More…" 243,172 100x28
         text "More…" 271,178 44x15
   text #status "Ready · orders · UTF-8 · wrap" 12,213 336x15
-overlay bottom start gap 2 on #more role=button label="More…" 243,172 100x28
-  el #menu role=menu 219,71 124x99 focused
-    el #item-0 role=menuitem label="Properties" 224,76 114x28
-      el 224,76 114x28
-        el 232,90 16x0
-        text "Properties" 256,82 74x16
-    el #item-1 role=menuitem label="Permissions" 224,104 114x28
-      el 224,104 114x28
-        el 232,118 16x0
-        text "Permissions" 256,110 74x16
-    el 224,134 114x1
-    el #item-3 role=menuitem label="Truncate" 224,137 114x28 disabled
-      el 224,137 114x28
-        el 232,151 16x0
-        text "Truncate" 256,143 74x16
+overlay bottom start gap 4 on #more role=button label="More…" 243,172 100x28
+  el #menu role=menu 219,69 124x99 focused
+    el #item-0 role=menuitem label="Properties" 224,74 114x28
+      el 224,74 114x28
+        el 232,88 16x0
+        text "Properties" 256,80 74x16
+    el #item-1 role=menuitem label="Permissions" 224,102 114x28
+      el 224,102 114x28
+        el 232,116 16x0
+        text "Permissions" 256,108 74x16
+    el 224,132 114x1
+    el #item-3 role=menuitem label="Truncate" 224,135 114x28 disabled
+      el 224,135 114x28
+        el 232,149 16x0
+        text "Truncate" 256,141 74x16

@@ -599,7 +599,7 @@ public final class Menu {
             bar != null ? menu(theme, state, items, bar) : menu(state, items).dismissGroup(state),
             side,
             align,
-            theme.space().xs())
+            theme.space().s())
         : null;
     state.opening = 0;
     // A press on an anchor that toggles the state goes to its toggle, not to the menu's dismissal.
@@ -673,18 +673,24 @@ public final class Menu {
    */
   public static El menu(State state, List<Item> items) {
     Theme theme = Theme.CURRENT.get();
-    return panel(theme, state, items, 0, null).onDismiss(state::close);
+    return panel(theme, state, items, 0, null, false).onDismiss(state::close);
+  }
+
+  /** A select leaves the leading column free and checks the current choice on the right. */
+  static El choices(Theme theme, State state, List<Item> items) {
+    return panel(theme, state, items, 0, null, true).onDismiss(state::close);
   }
 
   /** The menu of a {@link MenuBar}'s title, dismissed with {@link State#close} and the bar's. */
   static El menu(Theme theme, State state, List<Item> items, Bar bar) {
-    return panel(theme, state, items, 0, bar).dismissGroup(bar.group()).onDismiss(() -> {
+    return panel(theme, state, items, 0, bar, false).dismissGroup(bar.group()).onDismiss(() -> {
       state.close();
       bar.leave().run();
     });
   }
 
-  private static El panel(Theme theme, State state, List<Item> items, int level, Bar bar) {
+  private static El panel(
+      Theme theme, State state, List<Item> items, int level, Bar bar, boolean choices) {
     if (level == 0 && state.opening != 0) {
       if (state.active(0) < 0) {
         state.highlightByKey(0, enabledEnd(items, state.opening > 0));
@@ -692,7 +698,7 @@ public final class Menu {
       state.opening = 0;
     }
     state.fit(level, items);
-    El panel = Popup.frame(theme, col())
+    El panel = Popup.menu(theme, col())
         .key(level == 0 ? "menu" : "submenu")
         .role("menu")
         .focusable()
@@ -708,13 +714,14 @@ public final class Menu {
               ? el().h(theme.size().stroke())
                   .shrink(0)
                   .margin(theme.space().xs(), 0, theme.space().xs(), 0)
-                  .fill(theme.border().divider())
-              : item(theme, state, items, i, level, bar));
+                  .fill(theme.border().subtle())
+              : item(theme, state, items, i, level, bar, choices));
     }
     return panel;
   }
 
-  private static El item(Theme theme, State state, List<Item> items, int i, int level, Bar bar) {
+  private static El item(
+      Theme theme, State state, List<Item> items, int i, int level, Bar bar, boolean choices) {
     Item item = items.get(i);
     boolean enabled = item.isEnabled();
     boolean lit = i == state.active(level);
@@ -725,7 +732,7 @@ public final class Menu {
     boolean checkAtEnd = item.checked() && item.leading() != null;
     if (item.leading() != null) {
       leading = item.leading().get().shrink(0);
-    } else if (item.checked()) {
+    } else if (item.checked() && !choices) {
       leading = icon(CHECKED).color(text);
     } else if (item.icon() != null) {
       leading = Icon.Picture.color(
@@ -741,34 +748,46 @@ public final class Menu {
         textEl.underline(at, shown.offsetByCodePoints(at, 1));
       }
     }
-    El content = PassiveContent.row(
-        theme,
-        PassiveContent.leading(theme, leading),
-        textEl,
-        !opens && item.shortcut() != null
-            ? Kbd.fitting(
-                theme, item.shortcut(), enabled, theme.space().l(), theme.size().control())
-            : null,
-        checkAtEnd ? icon(CHECKED).color(text) : null,
-        opens ? icon(SUBMENU).color(quiet) : null);
+    El content = choices
+        ? PassiveContent.choice(
+            theme,
+            leading,
+            textEl,
+            item.checked() ? icon(CHECKED).color(theme.accent().edge()) : null)
+        : PassiveContent.row(
+            theme,
+            PassiveContent.leading(theme, leading),
+            textEl,
+            !opens && item.shortcut() != null
+                ? Kbd.fitting(
+                    theme,
+                    item.shortcut(),
+                    enabled,
+                    theme.space().l(),
+                    theme.size().control())
+                : null,
+            checkAtEnd ? icon(CHECKED).color(text) : null,
+            opens ? icon(SUBMENU).color(quiet) : null);
     // After a rest, the item's submenu opens and any other of its level closes.
     content.onHoverFor(
         theme.motion().submenuDelay(), () -> state.openSubmenu(level, opens ? i : -1));
-    // A neutral highlight, so the accent's tint means a selection only; a lighter one if disabled.
-    int fill = !lit
-        ? 0
-        : enabled
-            ? Popup.highlight(theme)
-            : theme.material() != null
-                ? theme.surface().hover()
-                : over(theme.surface().popup(), theme.surface().hover());
+    int fill = 0;
+    if (lit) {
+      if (!enabled) {
+        fill = theme.material() == null
+            ? over(theme.menuFill(), theme.surface().hover())
+            : theme.surface().hover();
+      } else {
+        fill = Popup.menuHighlight(theme, choices && item.checked());
+      }
+    }
     El el = row()
         .key((level == 0 ? "item-" : "subitem-") + i)
         .role("menuitem")
         .label(shown)
         .h(theme.size().control())
         .shrink(0)
-        .radius(theme.radius().small())
+        .radius(Popup.itemRadius(theme))
         .fill(fill)
         .onHoverFor(0, () -> state.highlight(level, i))
         .disabled(!enabled)
@@ -793,7 +812,7 @@ public final class Menu {
     if (opens && state.submenu(level) == i) {
       el.overlay(Popup.side(
               theme,
-              panel(theme, state, item.submenu(), level + 1, bar),
+              panel(theme, state, item.submenu(), level + 1, bar, false),
               Side.RIGHT,
               Style.Align.START,
               theme.space().s() + theme.size().stroke())

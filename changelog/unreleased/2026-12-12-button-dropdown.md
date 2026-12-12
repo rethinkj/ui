@@ -1,0 +1,1 @@
+- Buttons now have solid fills, softer shadows, and labels that stay in place when pressed. Selects and combo boxes share a field style, mark the current choice on the right, and point the chevron up while the list is visible. Menu and split buttons also show when their menu is open.

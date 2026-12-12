@@ -1,8 +1,8 @@
 el 0,0 360x160
-  el #refresh role=button label="Refresh" 12,12 94x28 hovered
+  el #refresh role=button label="Refresh" 12,12 96x28 hovered
     text label="arrow_clockwise" "\u{E0AA}" 25,18 16x16
-    text "Refresh" 45,18 48x16
-overlay bottom center gap 4 on #refresh role=button label="Refresh" 12,12 94x28
+    text "Refresh" 47,18 48x16
+overlay bottom center gap 4 on #refresh role=button label="Refresh" 12,12 96x28
   el #tooltip role=tooltip label="Refresh the schema" 4,44 338x60
     el 13,49 320x50
       el 13,49 320x18

@@ -37,6 +37,18 @@ final class PassiveContent {
     return el().minSize(theme.size().icon(), 0).shrink(0).center().child(child);
   }
 
+  /** Align choices with the value and chevron in the field above them. */
+  static El choice(Theme theme, El leading, El text, El... trailing) {
+    float inset = theme.space().s();
+    return row(theme, leading == null ? null : flexibleLeading(theme, leading), text, trailing)
+        .padding(
+            0,
+            Math.max(0, Select.endPadding(theme) - inset),
+            0,
+            Math.max(0, theme.space().m() - inset))
+        .gap(leading == null ? theme.space().m() : inset);
+  }
+
   static El row(Theme theme, El leading, El text, El... trailing) {
     return El.row()
         .wFull()
