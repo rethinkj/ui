@@ -10,6 +10,7 @@ import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
+import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.render.Scene;
 import java.util.List;
@@ -19,8 +20,8 @@ import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /**
- * Choices of which one is chosen, one below the other, each a round mark and its text. A press on
- * a choice or its text chooses it. The group is one stop for Tab, with the ring around it: the
+ * A vertical list of choices. A dot in a tinted ring marks the selected choice. A press on
+ * a choice or its text selects it. The group is one stop for Tab, with the ring around it: the
  * arrow keys choose the choice before or after the current one, around at the ends, Home and End
  * the first and the last, and Space the first while none is chosen. The app keeps the index. In a
  * tree dump the group is {@code role=radiogroup} and each choice {@code role=radio} with its text
@@ -209,24 +210,17 @@ public final class Radio {
   }
 
   private static El radio(Theme theme, String text, boolean on, boolean enabled, Runnable onPress) {
-    Theme.Surfaces s = theme.surface();
     float side = theme.size().checkbox();
-    int fill = on ? (enabled ? theme.accent().color() : theme.border().divider()) : s.raised();
-    int edge = !enabled
-        ? theme.border().divider()
-        : on ? theme.accent().pressed() : theme.border().strong();
+    Theme.CheckColors colors = theme.checkColors(on, enabled);
     El mark = el().size(side, side)
         .shrink(0)
-        .center()
         .radius(side / 2)
-        .fill(fill)
-        .border(theme.size().stroke(), edge)
+        .fill(colors.fill())
+        .border(theme.checkStroke(on), colors.edge())
         .motion(theme.motion().feedback());
-    if (on) {
-      float dot = Math.round(side * 3 / 8);
-      mark.child(el().size(dot, dot)
-          .radius(dot / 2)
-          .fill(enabled ? theme.text().onAccent() : theme.text().disabled()));
+    if (on && side > 0) {
+      // A round point stays centered even when the dot and the ring differ by an odd pixel.
+      mark.segmentSpace(16, 16).segments(new Segment(8, 8, 8, 8, side * 7 / 16, colors.mark()));
     }
     El radio = row()
         .role("radio")
@@ -240,8 +234,8 @@ public final class Radio {
     if (!enabled) {
       return radio;
     }
-    int hover = on ? theme.accent().hover() : over(fill, s.hover());
-    int pressed = on ? theme.accent().pressed() : over(fill, s.pressed());
+    int hover = over(colors.fill(), theme.surface().hover());
+    int pressed = over(colors.fill(), theme.surface().pressed());
     return radio
         .cursor(Cursor.POINTER)
         .onPress(onPress)

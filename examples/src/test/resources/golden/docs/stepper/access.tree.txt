@@ -42,7 +42,6 @@ el 0,0 448x244
           text "Only me" 53,133 51x16
         el role=radio label="Everyone on my team" 29,153 156x16 checked
           el 29,153 16x16
-            el 34,158 6x6
           text "Everyone on my team" 53,153 132x16
     el 29,187 390x28
       el role=button label="Back" 300,187 56x28

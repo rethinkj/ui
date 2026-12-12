@@ -1025,35 +1025,30 @@ el 0,0 140x40
   el #c role=radiogroup 31,10 78x20
     el role=radio label="Spaces" 35,12 70x16 checked
       el 35,12 16x16
-        el 40,17 6x6
       text "Spaces" 59,12 46x16
 # radio, hover
 el 0,0 140x40
   el #c role=radiogroup 31,10 78x20
     el role=radio label="Spaces" 35,12 70x16 checked hovered
       el 35,12 16x16
-        el 40,17 6x6
       text "Spaces" 59,12 46x16
 # radio, pressed
 el 0,0 140x40
   el #c role=radiogroup 31,10 78x20
     el role=radio label="Spaces" 35,12 70x16 checked hovered
       el 35,12 16x16
-        el 40,17 6x6
       text "Spaces" 59,12 46x16
 # radio, focused
 el 0,0 140x40
   el #c role=radiogroup 31,10 78x20 focused
     el role=radio label="Spaces" 35,12 70x16 checked
       el 35,12 16x16
-        el 40,17 6x6
       text "Spaces" 59,12 46x16
 # radio, disabled
 el 0,0 140x40
   el #c role=radiogroup 31,10 78x20 disabled
     el role=radio label="Spaces" 35,12 70x16 checked
       el 35,12 16x16
-        el 40,17 6x6
       text "Spaces" 59,12 46x16
 # segmented, rest
 el 0,0 140x40

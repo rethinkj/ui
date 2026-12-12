@@ -1,0 +1,1 @@
+- `Radio.radioGroup` now marks the selected option with a centered dot in a ring that shares the checkbox's accent tint.

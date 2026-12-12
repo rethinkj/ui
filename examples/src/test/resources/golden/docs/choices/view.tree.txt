@@ -2,7 +2,6 @@ el 0,0 320x260
   el role=radiogroup label="Indent with" 8,10 77x40
     el role=radio label="Spaces" 12,12 69x16 checked
       el 12,12 16x16
-        el 17,17 6x6
       text "Spaces" 36,12 45x16
     el role=radio label="Tabs" 12,32 69x16 checked=false
       el 12,32 16x16

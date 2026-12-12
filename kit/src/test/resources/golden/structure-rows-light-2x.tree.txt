@@ -63,7 +63,6 @@ el 0,0 520x656
             el role=radiogroup label="Line endings" 45,449 107x60
               el role=radio label="LF" 49,451 99x16 checked
                 el 49,451 16x16
-                  el 54,456 6x6
                 text "LF" 73,451 15x15
               el role=radio label="CRLF" 49,471 99x16 checked=false
                 el 49,471 16x16
