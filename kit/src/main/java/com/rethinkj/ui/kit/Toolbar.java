@@ -5,8 +5,10 @@ import static com.rethinkj.ui.El.el;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Style;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -317,24 +319,14 @@ public final class Toolbar {
    */
   public static El toolbar(State state, String label, List<Item> items) {
     Theme theme = Theme.CURRENT.get();
-    // The items with each group's members in its place, and the place of each one's group in
-    // items, or -1: the members fit one by one, the first carrying its group's padding and margins.
-    List<Item> flat = new ArrayList<>();
-    List<Integer> groups = new ArrayList<>();
-    for (int g = 0; g < items.size(); g++) {
-      Item item = items.get(g);
-      for (Item member : item.kind == Kind.GROUP ? item.members : List.of(item)) {
-        flat.add(member);
-        groups.add(item.kind == Kind.GROUP ? g : -1);
-      }
-    }
-    boolean adaptive =
-        flat.stream().anyMatch(item -> item.priority != null || item.kind == Kind.CONTROL);
-    Form[] forms = fit(theme, state.fitting, flat, groups, adaptive);
+    List<Tool> tools = flatten(items);
+    boolean adaptive = tools.stream()
+        .anyMatch(tool -> tool.item.priority != null || tool.item.kind == Kind.CONTROL);
+    Form[] forms = fit(theme, state.fitting, tools, adaptive);
     List<String> overflow = new ArrayList<>();
     for (int i = 0; i < forms.length; i++) {
-      if (forms[i] == Form.HIDDEN && flat.get(i).kind != Kind.SPACER) {
-        overflow.add(id(flat, i));
+      if (forms[i] == Form.HIDDEN && tools.get(i).item.kind != Kind.SPACER) {
+        overflow.add(tools.get(i).id);
       }
     }
     if (adaptive && !overflow.equals(state.overflow)) {
@@ -352,18 +344,19 @@ public final class Toolbar {
     El group = null;
     List<Stop> ids = new ArrayList<>();
     int lastGroup = -1;
-    for (int i = 0; i < flat.size(); i++) {
+    for (int i = 0; i < tools.size(); i++) {
       if (forms[i] == Form.HIDDEN) {
         continue;
       }
-      Item item = flat.get(i);
+      Tool tool = tools.get(i);
+      Item item = tool.item;
       int first = stops.size();
       El el = build(item, stops, forms[i] == Form.ICON);
       if (item.kind == Kind.SPACER) {
         bar.child(el);
         continue;
       }
-      String id = id(flat, i);
+      String id = tool.id;
       if (adaptive) {
         el.key("tool-" + i).motion(el.motion(), false);
         if (item.kind == Kind.CONTROL) {
@@ -378,12 +371,12 @@ public final class Toolbar {
       } else {
         el.onResize(state.fitting.measure(id, i));
       }
-      if (groups.get(i) < 0) {
+      if (tool.group < 0) {
         bar.child(el);
         continue;
       }
-      if (groups.get(i) != lastGroup) {
-        lastGroup = groups.get(i);
+      if (tool.group != lastGroup) {
+        lastGroup = tool.group;
         group = group(theme, i);
         if (adaptive) {
           group.key("group-" + lastGroup);
@@ -397,15 +390,16 @@ public final class Toolbar {
       List<Menu.Item> hidden = new ArrayList<>();
       El[] confirmTimer = {null};
       Integer previous = null; // the group of the last entry
-      for (int i = 0; i < flat.size(); i++) {
+      for (int i = 0; i < tools.size(); i++) {
         if (forms[i] != Form.HIDDEN) {
           continue;
         }
-        Item item = flat.get(i);
+        Tool tool = tools.get(i);
+        Item item = tool.item;
         if (item.kind == Kind.SPACER) {
           continue;
         }
-        int in = groups.get(i);
+        int in = tool.group;
         if (previous != null && in != previous && (in >= 0 || previous >= 0)) {
           hidden.add(Menu.separator());
         }
@@ -456,27 +450,26 @@ public final class Toolbar {
     HIDDEN
   }
 
-  private static Form[] fit(
-      Theme theme, Fitting fitting, List<Item> items, List<Integer> groups, boolean adaptive) {
-    int count = items.size();
+  private static Form[] fit(Theme theme, Fitting fitting, List<Tool> tools, boolean adaptive) {
+    int count = tools.size();
     Form[] forms = new Form[count];
     java.util.Arrays.fill(forms, Form.FULL);
     if (!adaptive) {
       int shown = fitting.fit(
           theme,
           count,
-          i -> items.get(i).kind == Kind.SPACER
+          i -> tools.get(i).item.kind == Kind.SPACER
               ? null
-              : fitting.width(id(items, i), i)
-                  + (opens(groups, i) ? 2 * theme.space().xs() + margins(theme, i) : 0));
+              : fitting.width(tools.get(i).id, i)
+                  + (opens(tools, i) ? 2 * theme.space().xs() + margins(theme, i) : 0));
       java.util.Arrays.fill(forms, shown, count, Form.HIDDEN);
       return forms;
     }
     float[] widths = new float[count];
     List<Integer> order = new ArrayList<>();
     for (int i = count - 1; i >= 0; i--) {
-      if (items.get(i).kind != Kind.SPACER) {
-        widths[i] = fitting.width(id(items, i), i);
+      if (tools.get(i).item.kind != Kind.SPACER) {
+        widths[i] = fitting.width(tools.get(i).id, i);
         if (Float.isNaN(widths[i])) {
           return forms; // show all to measure new items
         }
@@ -484,14 +477,14 @@ public final class Toolbar {
       }
     }
     order.sort(java.util.Comparator.comparingInt(
-        i -> Objects.requireNonNullElse(items.get(i).priority, 0)));
+        i -> Objects.requireNonNullElse(tools.get(i).item.priority, 0)));
     float room = fitting.width();
     float icon = theme.size().control();
     for (int i : order) {
-      if (used(theme, forms, groups, widths) <= room) {
+      if (used(theme, forms, tools, widths) <= room) {
         return forms;
       }
-      Item item = items.get(i);
+      Item item = tools.get(i).item;
       float compact = item.kind == Kind.SPLIT
           ? 2 * icon
               - theme.space().xs()
@@ -502,19 +495,19 @@ public final class Toolbar {
         widths[i] = compact;
       }
     }
-    if (used(theme, forms, groups, widths) > room) {
+    if (used(theme, forms, tools, widths) > room) {
       for (int i : order) {
         forms[i] = Form.HIDDEN;
-        if (used(theme, forms, groups, widths) + icon + theme.space().xs() <= room) {
+        if (used(theme, forms, tools, widths) + icon + theme.space().xs() <= room) {
           break;
         }
       }
       // A wide control may have freed enough room to restore the most important labels.
       float left =
-          room - used(theme, forms, groups, widths) - icon - theme.space().xs();
+          room - used(theme, forms, tools, widths) - icon - theme.space().xs();
       for (int i : order.reversed()) {
         if (forms[i] == Form.ICON) {
-          float extra = fitting.width(id(items, i), i) - widths[i];
+          float extra = fitting.width(tools.get(i).id, i) - widths[i];
           if (extra <= left) {
             forms[i] = Form.FULL;
             left -= extra;
@@ -526,15 +519,16 @@ public final class Toolbar {
   }
 
   /** Recount a group's padding only once, even if its first member moved into More. */
-  private static float used(Theme theme, Form[] forms, List<Integer> groups, float[] widths) {
+  private static float used(Theme theme, Form[] forms, List<Tool> tools, float[] widths) {
     float gap = theme.space().xs();
     float total = -gap;
     int group = -1;
     for (int i = 0; i < forms.length; i++) {
       if (forms[i] != Form.HIDDEN) {
         total += widths[i] + gap;
-        if (groups.get(i) >= 0 && groups.get(i) != group) {
-          group = groups.get(i);
+        int next = tools.get(i).group;
+        if (next >= 0 && next != group) {
+          group = next;
           total += 2 * gap + margins(theme, i);
         }
       }
@@ -543,8 +537,8 @@ public final class Toolbar {
   }
 
   /** Whether the item is the first of its group. */
-  private static boolean opens(List<Integer> groups, int i) {
-    return groups.get(i) >= 0 && (i == 0 || !groups.get(i - 1).equals(groups.get(i)));
+  private static boolean opens(List<Tool> tools, int i) {
+    return tools.get(i).group >= 0 && (i == 0 || tools.get(i - 1).group != tools.get(i).group);
   }
 
   /** A group's margins: apart from the items before and after it, none at the start. */
@@ -566,20 +560,25 @@ public final class Toolbar {
         .fill(theme.surface().hover());
   }
 
-  /**
-   * The key of an item's width in the state: its label, or its kind and place; apart from the More
-   * button's key, also for an item labeled "more", and from an earlier item with the same label.
-   */
-  private static String id(List<Item> items, int i) {
-    Item item = items.get(i);
-    if (item.label == null) {
-      return item.kind + "-" + i;
+  /** A tool and its group and identity in the row, shared by fitting, focus and overflow. */
+  private record Tool(Item item, int group, String id) {}
+
+  private static List<Tool> flatten(List<Item> items) {
+    List<Tool> tools = new ArrayList<>(items.size());
+    Map<String, Integer> occurrences = new HashMap<>();
+    for (int i = 0; i < items.size(); i++) {
+      Item item = items.get(i);
+      boolean grouped = item.kind == Kind.GROUP;
+      for (Item member : grouped ? item.members : List.of(item)) {
+        // Put the occurrence first so no label can collide with another or with More.
+        String id = member.label == null
+            ? member.kind + "-" + tools.size()
+            : "label " + (occurrences.merge(member.label, 1, Integer::sum) - 1) + " "
+                + member.label;
+        tools.add(new Tool(member, grouped ? i : -1, id));
+      }
     }
-    int same = 0;
-    for (int j = 0; j < i; j++) {
-      same += item.label.equals(items.get(j).label) ? 1 : 0;
-    }
-    return "label " + same + " " + item.label; // the count first: no label can make another's key
+    return tools;
   }
 
   /** Builds an item; the elements Tab and the arrows reach go into {@code stops}. */
