@@ -2,9 +2,15 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
+import static com.rethinkj.ui.editor.EditorTree.change;
+import static com.rethinkj.ui.editor.EditorTree.elementCenter;
+import static com.rethinkj.ui.editor.EditorTree.elementY;
+import static com.rethinkj.ui.editor.EditorTree.gutterWidth;
+import static com.rethinkj.ui.editor.EditorTree.lineNumberX;
+import static com.rethinkj.ui.editor.EditorTree.lineOfKey;
+import static com.rethinkj.ui.editor.EditorTree.lineY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,7 +20,6 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -110,8 +115,8 @@ class CodeEditorBaseTextTest {
     App<Doc> app = app(doc, 6);
 
     // 1. Clean document matches base: no change bars.
-    Script.run("size 520 200 scale 2\nframe\nsnap clean", app, out);
-    String clean = Files.readString(out.resolve("clean.tree.txt"));
+    Script.run("size 520 200 scale 2\nframe", app, out);
+    String clean = app.tree().dump();
     assertNull(change(clean, 0), clean);
     assertNull(change(clean, 1), clean);
     assertNull(change(clean, 2), clean);
@@ -122,16 +127,13 @@ class CodeEditorBaseTextTest {
         focus #code
         type "!"
         frame
-        snap typed
-        key Z control
-        frame
-        snap undone
         """, app, out);
-    assertEquals(base, doc.text);
-    String typed = Files.readString(out.resolve("typed.tree.txt"));
+    String typed = app.tree().dump();
     assertEquals("2x16", change(typed, 0), typed);
     assertNull(change(typed, 1), typed);
-    String undone = Files.readString(out.resolve("undone.tree.txt"));
+    Script.run("key Z control\nframe", app, out);
+    assertEquals(base, doc.text);
+    String undone = app.tree().dump();
     assertNull(change(undone, 0), undone);
   }
 
@@ -144,8 +146,8 @@ class CodeEditorBaseTextTest {
     App<Doc> app = app(doc, 6);
 
     // 3. Added empty line and EOF deletion render a full bar and a bottom 2x4 cap.
-    Script.run("size 520 200 scale 2\nframe\nsnap blankAndEof", app, out);
-    String blankAndEof = Files.readString(out.resolve("blankAndEof.tree.txt"));
+    Script.run("size 520 200 scale 2\nframe", app, out);
+    String blankAndEof = app.tree().dump();
     assertNull(change(blankAndEof, 0), blankAndEof);
     assertEquals("2x16", change(blankAndEof, 1), blankAndEof);
     assertEquals("2x4", change(blankAndEof, 2), blankAndEof);
@@ -158,8 +160,8 @@ class CodeEditorBaseTextTest {
     doc.editor.baseText(null);
     assertNull(doc.editor.baseText());
     app.invalidate();
-    Script.run("size 520 200 scale 2\nframe\nsnap cleared", app, out);
-    String cleared = Files.readString(out.resolve("cleared.tree.txt"));
+    Script.run("size 520 200 scale 2\nframe", app, out);
+    String cleared = app.tree().dump();
     assertNull(change(cleared, 1), cleared);
     assertNull(change(cleared, 2), cleared);
 
@@ -169,8 +171,8 @@ class CodeEditorBaseTextTest {
     doc.editor.markup(
         "extra", base, List.of(new CodeEditor.Change(0, 5, CodeEditor.Change.Kind.ADDED)));
     app.invalidate();
-    Script.run("size 520 200 scale 2\nframe\nsnap merged", app, out);
-    String merged = Files.readString(out.resolve("merged.tree.txt"));
+    Script.run("size 520 200 scale 2\nframe", app, out);
+    String merged = app.tree().dump();
     assertEquals("2x16", change(merged, 0), merged);
     assertEquals("2x16", change(merged, 1), merged);
   }
@@ -200,8 +202,8 @@ class CodeEditorBaseTextTest {
 
   /** Where line 1's change bar is centered, after a first frame. */
   private String change1Center(App<Doc> app) throws IOException {
-    Script.run("size 560 260 scale 2\nframe\nsnap rest", app, out);
-    return elementCenter(Files.readString(out.resolve("rest.tree.txt")), 1, "change");
+    Script.run("size 560 260 scale 2\nframe", app, out);
+    return elementCenter(app.tree().dump(), 1, "change");
   }
 
   @Test
@@ -211,9 +213,9 @@ class CodeEditorBaseTextTest {
 
     // 1. Resting vs hovered: bar widens from 2x16 to 4x16 without shifting gutter or line numbers.
     String change1Center = change1Center(app);
-    String rest = Files.readString(out.resolve("rest.tree.txt"));
-    Script.run("size 560 260 scale 2\nmove " + change1Center + "\nframe\nsnap hovered", app, out);
-    String hovered = Files.readString(out.resolve("hovered.tree.txt"));
+    String rest = app.tree().dump();
+    Script.run("size 560 260 scale 2\nmove " + change1Center + "\nframe", app, out);
+    String hovered = app.tree().dump();
     assertEquals("2x16", change(rest, 1), rest);
     assertEquals("4x16", change(hovered, 1), hovered);
     assertEquals(gutterWidth(rest), gutterWidth(hovered), "gutter width stays fixed on hover");
@@ -230,10 +232,8 @@ class CodeEditorBaseTextTest {
     // 2. Click line 1 (hunk 0, MODIFIED): opens popover with prev disabled, next enabled, copy,
     // revert, and removed-lines preview ("old1").
     Script.run(
-        "size 560 260 scale 2\npress " + change1Center + "\nframe\nadvance 0.5\nframe\nsnap hunk0",
-        app,
-        out);
-    String hunk0 = Files.readString(out.resolve("hunk0.tree.txt"));
+        "size 560 260 scale 2\npress " + change1Center + "\nframe\nadvance 0.5\nframe", app, out);
+    String hunk0 = app.tree().dump();
     assertTrue(hunk0.contains("role=dialog label=\"Change\""), hunk0);
     assertTrue(lineOfKey(hunk0, "change-prev").contains("disabled"), hunk0);
     assertFalse(lineOfKey(hunk0, "change-next").contains("disabled"), hunk0);
@@ -257,9 +257,8 @@ class CodeEditorBaseTextTest {
         frame
         advance 0.5
         frame
-        snap hunk1
         """, app, out);
-    String hunk1 = Files.readString(out.resolve("hunk1.tree.txt"));
+    String hunk1 = app.tree().dump();
     assertTrue(hunk1.contains("role=dialog label=\"Change\""), hunk1);
     assertFalse(lineOfKey(hunk1, "change-prev").contains("disabled"), hunk1);
     assertFalse(lineOfKey(hunk1, "change-next").contains("disabled"), hunk1);
@@ -272,9 +271,8 @@ class CodeEditorBaseTextTest {
         frame
         advance 0.5
         frame
-        snap hunk2
         """, app, out);
-    String hunk2 = Files.readString(out.resolve("hunk2.tree.txt"));
+    String hunk2 = app.tree().dump();
     assertTrue(hunk2.contains("role=dialog label=\"Change\""), hunk2);
     assertFalse(lineOfKey(hunk2, "change-prev").contains("disabled"), hunk2);
     assertTrue(lineOfKey(hunk2, "change-next").contains("disabled"), hunk2);
@@ -289,16 +287,11 @@ class CodeEditorBaseTextTest {
         frame
         advance 0.5
         frame
-        snap backTo1
-        key Escape
-        frame
-        advance 0.5
-        frame
-        snap escaped
         """, app, out);
-    String backTo1 = Files.readString(out.resolve("backTo1.tree.txt"));
+    String backTo1 = app.tree().dump();
     assertTrue(backTo1.contains("\"gone3\""), backTo1);
-    String escaped = Files.readString(out.resolve("escaped.tree.txt"));
+    Script.run("key Escape\nframe\nadvance 0.5\nframe", app, out);
+    String escaped = app.tree().dump();
     assertFalse(escaped.contains("role=dialog label=\"Change\""), escaped);
   }
 
@@ -314,8 +307,7 @@ class CodeEditorBaseTextTest {
     Script.run(
         "size 560 260 scale 2\npress "
             + change1Center
-            + "\nframe\nadvance 0.5\nframe\npress #change-revert\nframe\nadvance 0.5\nframe\nsnap"
-            + " reverted",
+            + "\nframe\nadvance 0.5\nframe\npress #change-revert\nframe\nadvance 0.5\nframe",
         app,
         out);
     String expectedAfterRevert = """
@@ -326,7 +318,7 @@ class CodeEditorBaseTextTest {
         added5
         line5""";
     assertEquals(expectedAfterRevert, doc.text);
-    String reverted = Files.readString(out.resolve("reverted.tree.txt"));
+    String reverted = app.tree().dump();
     assertFalse(reverted.contains("role=dialog label=\"Change\""), reverted);
     assertNull(change(reverted, 1), reverted);
 
@@ -336,28 +328,27 @@ class CodeEditorBaseTextTest {
         focus #code
         key Z control
         frame
-        snap revertUndone
         """, app, out);
     assertEquals(EDITED, doc.text);
-    String revertUndone = Files.readString(out.resolve("revertUndone.tree.txt"));
+    String revertUndone = app.tree().dump();
     assertEquals("2x16", change(revertUndone, 1), revertUndone);
 
     // 8. Outside click dismisses an open popover, and edits removing a hunk also dismiss it.
     Script.run(
         "size 560 260 scale 2\npress "
             + change1Center
-            + "\nframe\nadvance 0.5\nframe\npress 4,4\nframe\nadvance 0.5\nframe\nsnap outside",
+            + "\nframe\nadvance 0.5\nframe\npress 4,4\nframe\nadvance 0.5\nframe",
         app,
         out);
-    String outside = Files.readString(out.resolve("outside.tree.txt"));
+    String outside = app.tree().dump();
     assertFalse(outside.contains("role=dialog label=\"Change\""), outside);
 
     Script.run(
         "size 560 260 scale 2\npress " + change1Center + "\nframe\nadvance 0.5\nframe", app, out);
     doc.text = BASE;
     app.invalidate();
-    Script.run("size 560 260 scale 2\nframe\nadvance 0.5\nframe\nsnap autoClosed", app, out);
-    String autoClosed = Files.readString(out.resolve("autoClosed.tree.txt"));
+    Script.run("size 560 260 scale 2\nframe\nadvance 0.5\nframe", app, out);
+    String autoClosed = app.tree().dump();
     assertFalse(autoClosed.contains("role=dialog label=\"Change\""), autoClosed);
   }
 
@@ -375,9 +366,8 @@ class CodeEditorBaseTextTest {
         frame
         advance 0.5
         frame
-        snap readOnly
         """, app, out);
-    String tree = Files.readString(out.resolve("readOnly.tree.txt"));
+    String tree = app.tree().dump();
     assertTrue(tree.contains("role=dialog label=\"Change\""), tree);
     assertTrue(tree.contains("#change-prev"), tree);
     assertTrue(tree.contains("#change-next"), tree);
@@ -397,9 +387,8 @@ class CodeEditorBaseTextTest {
         frame
         advance 0.5
         frame
-        snap noOnChange
         """, disabledApp, out);
-    String noOnChange = Files.readString(out.resolve("noOnChange.tree.txt"));
+    String noOnChange = disabledApp.tree().dump();
     assertTrue(noOnChange.contains("role=dialog label=\"Change\""), noOnChange);
     assertFalse(noOnChange.contains("#change-revert"), noOnChange);
   }
@@ -439,8 +428,8 @@ class CodeEditorBaseTextTest {
     doc.editor.baseText(base.toString()).folds(List.of(new El.Fold(1, 20)));
     App<Doc> app = app(doc, 5);
 
-    Script.run("size 560 160 scale 2\nframe\nsnap initial", app, out);
-    String initial = Files.readString(out.resolve("initial.tree.txt"));
+    Script.run("size 560 160 scale 2\nframe", app, out);
+    String initial = app.tree().dump();
     assertEquals(List.of(new El.Fold(1, 20)), doc.editor.folds());
     assertFalse(initial.contains("el #line-18 "), initial);
 
@@ -450,11 +439,10 @@ class CodeEditorBaseTextTest {
     Script.run(
         "size 560 160 scale 2\npress "
             + change0Center
-            + "\nframe\nadvance 0.5\nframe\npress #change-next\nframe\nadvance 0.5\nframe\nsnap"
-            + " foldedHunk",
+            + "\nframe\nadvance 0.5\nframe\npress #change-next\nframe\nadvance 0.5\nframe",
         app,
         out);
-    String foldedHunk = Files.readString(out.resolve("foldedHunk.tree.txt"));
+    String foldedHunk = app.tree().dump();
     assertTrue(doc.editor.folds().isEmpty(), "enclosing fold is opened");
     assertTrue(foldedHunk.contains("el #line-18 "), foldedHunk);
     assertTrue(foldedHunk.contains("role=dialog label=\"Change\""), foldedHunk);
@@ -467,9 +455,8 @@ class CodeEditorBaseTextTest {
         frame
         advance 0.5
         frame
-        snap offscreenHunk
         """, app, out);
-    String offscreenHunk = Files.readString(out.resolve("offscreenHunk.tree.txt"));
+    String offscreenHunk = app.tree().dump();
     assertTrue(offscreenHunk.contains("el #line-34 "), offscreenHunk);
     assertTrue(offscreenHunk.contains("role=dialog label=\"Change\""), offscreenHunk);
     assertTrue(offscreenHunk.contains("\"// old tail\""), offscreenHunk);
@@ -481,102 +468,10 @@ class CodeEditorBaseTextTest {
         frame
         advance 0.5
         frame
-        snap backToHunk1
         """, app, out);
-    String backToHunk1 = Files.readString(out.resolve("backToHunk1.tree.txt"));
+    String backToHunk1 = app.tree().dump();
     assertTrue(backToHunk1.contains("el #line-18 "), backToHunk1);
     assertTrue(backToHunk1.contains("role=dialog label=\"Change\""), backToHunk1);
     assertTrue(backToHunk1.contains("\"  int x = 1;\""), backToHunk1);
-  }
-
-  private static String cell(String tree, int line) {
-    String start = "el #line-" + line + " ";
-    int from = tree.indexOf(start);
-    assertTrue(from >= 0, "Missing " + start + " in:\n" + tree);
-    int next = tree.indexOf("el #line-", from + start.length());
-    return next < 0 ? tree.substring(from) : tree.substring(from, next);
-  }
-
-  private static String change(String tree, int line) {
-    return elementSize(tree, line, "change");
-  }
-
-  private static int[] elementBounds(String tree, int line, String key) {
-    String prefix = "el #" + key + " ";
-    String found =
-        cell(tree, line).lines().filter(l -> l.contains(prefix)).findFirst().orElse(null);
-    if (found == null) {
-      return null;
-    }
-    return parseBounds(found);
-  }
-
-  private static int[] parseBounds(String line) {
-    String[] parts = line.trim().split(" ");
-    for (int i = 0; i + 1 < parts.length; i++) {
-      int comma = parts[i].indexOf(',');
-      int x = parts[i + 1].indexOf('x');
-      if (comma > 0 && x > 0) {
-        try {
-          return new int[] {
-            Integer.parseInt(parts[i].substring(0, comma)),
-            Integer.parseInt(parts[i].substring(comma + 1)),
-            Integer.parseInt(parts[i + 1].substring(0, x)),
-            Integer.parseInt(parts[i + 1].substring(x + 1))
-          };
-        } catch (NumberFormatException _) {
-          // continue scanning
-        }
-      }
-    }
-    throw new AssertionError("No bounds in: " + line);
-  }
-
-  private static String elementSize(String tree, int line, String key) {
-    int[] b = elementBounds(tree, line, key);
-    return b == null ? null : b[2] + "x" + b[3];
-  }
-
-  private static String elementCenter(String tree, int line, String key) {
-    int[] b = elementBounds(tree, line, key);
-    assertNotNull(b, "Missing #" + key + " on line " + line + ":\n" + tree);
-    return (b[0] + b[2] / 2) + "," + (b[1] + b[3] / 2);
-  }
-
-  private static int elementY(String tree, int line, String key) {
-    int[] b = elementBounds(tree, line, key);
-    assertNotNull(b, "Missing #" + key + " on line " + line + ":\n" + tree);
-    return b[1];
-  }
-
-  private static int lineY(String tree, int line) {
-    String header = cell(tree, line).lines().findFirst().orElseThrow();
-    return parseBounds(header)[1];
-  }
-
-  private static String gutterWidth(String tree) {
-    String line = tree.lines()
-        .filter(l -> l.contains("el #gutter "))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Missing #gutter:\n" + tree));
-    return String.valueOf(parseBounds(line)[2]);
-  }
-
-  private static int lineNumberX(String tree, int line) {
-    String needle = "text \"" + (line + 1) + "\" ";
-    String found = cell(tree, line)
-        .lines()
-        .filter(l -> l.contains(needle))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Missing " + needle + ":\n" + tree));
-    return parseBounds(found)[0];
-  }
-
-  private static String lineOfKey(String tree, String key) {
-    String needle = "#" + key + " ";
-    return tree.lines()
-        .filter(l -> l.contains(needle))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Missing " + needle + ":\n" + tree));
   }
 }

@@ -2,6 +2,8 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
+import static com.rethinkj.ui.editor.EditorTree.findByKey;
+import static com.rethinkj.ui.editor.EditorTree.findOverlay;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -142,22 +144,8 @@ class CodeNavigationTest {
     return app;
   }
 
-  private static El findByKey(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = findByKey(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
   private static float[] offsetPoint(App<?> app, int targetOffset) {
     El editor = findByKey(app.tree(), "code");
-    assertNotNull(editor);
     for (float y = 4; y < editor.height() - 4; y += 6) {
       for (float x = 4; x < editor.width() - 4; x += 2) {
         if (editor.textPositionAt(x, y) == targetOffset) {
@@ -397,15 +385,6 @@ class CodeNavigationTest {
         frame
         """, plainApp, out);
     assertEquals(3, plain.parentKeys, "navigation keys bubble to parent when providers are unset");
-  }
-
-  private static El findOverlay(App<?> app, String key) {
-    for (El overlay : app.tree().shownOverlays()) {
-      if (key.equals(overlay.key())) {
-        return overlay;
-      }
-    }
-    return null;
   }
 
   private static void awaitUninterruptibly(CountDownLatch latch) {

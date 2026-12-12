@@ -2,6 +2,9 @@ package com.rethinkj.ui.editor;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
+import static com.rethinkj.ui.editor.EditorTree.cell;
+import static com.rethinkj.ui.editor.EditorTree.findByKey;
+import static com.rethinkj.ui.editor.EditorTree.lineNumberX;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -366,36 +369,5 @@ class CodeEditorLineActionTest {
     assertNotEquals(null, fold, "fold chevron present on foldable line");
     assertEquals(1f, action.opacity(), "line action visible on hover");
     assertEquals(1f, fold.opacity(), "fold chevron also visible on hover");
-  }
-
-  private static El findByKey(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = findByKey(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
-  private static String cell(String tree, int index) {
-    int from = tree.indexOf("#line-" + index + " ");
-    int to = tree.indexOf("#line-" + (index + 1) + " ", from);
-    return from < 0 ? "" : tree.substring(from, to < 0 ? tree.length() : to);
-  }
-
-  private static int lineNumberX(String tree, int index) {
-    String text = "text \"" + (index + 1) + "\" ";
-    String line = cell(tree, index)
-        .lines()
-        .filter(l -> l.contains(text))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Missing line number " + (index + 1) + ":\n" + tree));
-    String[] parts = line.trim().split(" ");
-    String coords = parts[parts.length - 2];
-    return Integer.parseInt(coords.substring(0, coords.indexOf(',')));
   }
 }
