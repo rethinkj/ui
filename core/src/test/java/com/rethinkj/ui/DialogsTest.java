@@ -274,9 +274,13 @@ class DialogsTest {
     assertTrue(
         filter.getMessage().contains("which has 2. Count them from 0."), filter.getMessage());
 
-    Script.Failure usage =
-        assertThrows(Script.Failure.class, () -> Script.run("dialog a.sql", opener(), out));
-    assertTrue(usage.getMessage().contains("Write `dialog \"<path>\"`"), usage.getMessage());
+    for (String invalid : List.of("dialog a.sql", "dialog \"a.sql\" filter 2147483648")) {
+      Script.Failure usage =
+          assertThrows(Script.Failure.class, () -> Script.run(invalid, opener(), out));
+      assertTrue(
+          usage.getMessage().startsWith("line 1: " + invalid + "\n  Write `dialog \"<path>\"`"),
+          usage.getMessage());
+    }
   }
 
   @Test

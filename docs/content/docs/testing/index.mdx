@@ -12,9 +12,9 @@ Add `Script.handle(args, app)` at the start of `main` (as in [The first app](/do
 ```java snippet="lights-main" title="Lights.java"
 ```
 
-[`Script.handle(args, app)`](/api/com/rethinkj/ui/Script.html) checks for `--script <file> --out <folder>` in `args`. If found, it runs the script, prints the output file paths, and returns `true` so `main` exits without opening a window. Otherwise it returns `false` and your app opens normally.
+[`Script.handle(args, app)`](/api/com/rethinkj/ui/Script.html) recognizes `--script <file> --out <folder>`. With both options, it runs the script, prints the output paths, and returns `true` so `main` exits without opening a window. With neither option, it returns `false` so your app can open normally. Passing only one option throws `Script.Failure`.
 
-Your real app, view, and handlers run with no mocking. If a script step fails, it throws `Script.Failure` with the line number and a helpful suggestion.
+The script drives your app's view and handlers. When a step fails, `Script.Failure` identifies the line and suggests a correction.
 
 To run a script directly from Java (for example, inside JUnit), call `Script.run(text, app, folder)`.
 
