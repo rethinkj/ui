@@ -41,7 +41,7 @@ final class GridRow {
   private final boolean loaded;
   private final boolean hasData;
   private final boolean rowSelected;
-  private final boolean showActions;
+  private final boolean actionsVisible;
   private final Status rowStatus;
   private final RowStyle style;
   private final int rowFill;
@@ -62,7 +62,7 @@ final class GridRow {
     loaded = append || pending || grid.o.loaded == null || grid.o.loaded.test(index);
     hasData = loaded && !append && !pending;
     rowSelected = selection != null && !grid.cells && selection.isRowSelected(index);
-    showActions =
+    actionsVisible =
         selection != null && (rowSelected || grid.cells && selection.hasSelectedRow(index));
     rowStatus = append || pending || grid.o.rowStatus == null
         ? Status.UNCHANGED
@@ -172,7 +172,7 @@ final class GridRow {
       row.padding(0, 0, 0, grid.xs[first]);
     }
     for (int c = first; c <= last; c++) {
-      row.children(cell(c), line(theme, grid.o.columnLines));
+      row.children(new Cell(c).draw(), line(theme, grid.o.columnLines));
     }
   }
 
@@ -204,7 +204,7 @@ final class GridRow {
 
   private void frozenCell(El row, int c) {
     boolean showLine = c == grid.frozen - 1 || grid.o.columnLines;
-    frozen(row, cell(c), grid.xs[c], grid.xs[c + 1], showLine);
+    frozen(row, new Cell(c).draw(), grid.xs[c], grid.xs[c + 1], showLine);
   }
 
   /** The cell and its line cover any content scrolled under them. */
@@ -225,315 +225,319 @@ final class GridRow {
     return DataGrid.pin(grid, element, x).h(grid.g.rowHeight() - theme.size().stroke());
   }
 
-  /** The tint behind a match of the find bar: the current one's, or the others'. */
-  private static int findTint(Theme theme, boolean current) {
-    return current ? theme.code().current() : theme.code().match();
+  private Status cellStatus(int c) {
+    if (append || pending || grid.o.cellStatus == null || rowStatus == Status.DELETED) {
+      return Status.UNCHANGED;
+    }
+    Status status = grid.o.cellStatus.status(index, c);
+    // The new row's tint covers its cells. A failed one still shows.
+    return rowStatus == Status.NEW && status != Status.ERROR ? Status.UNCHANGED : status;
   }
 
-  private El cell(int c) {
-    Column column = grid.columns.get(c);
-    El box = cellBox(theme, column.align(), column.width())
-        .key("cell-" + index + "-" + c)
-        .role("gridcell")
-        .position(c + 1, grid.columns.size());
-    boolean treeCell = c == 0 && grid.o.tree != null && !append;
-    Status status = append || pending || grid.o.cellStatus == null || rowStatus == Status.DELETED
-        ? Status.UNCHANGED
-        : grid.o.cellStatus.status(index, c);
-    if (rowStatus == Status.NEW && status != Status.ERROR) {
-      status = Status.UNCHANGED; // the new row's tint covers its cells; a failed one shows
+  /** A cell's decorations, content and actions share the same column, value and search result. */
+  private final class Cell {
+    private final int c;
+    private final Column column;
+    private final El box;
+    private final boolean treeCell;
+    private final Status status;
+    private final String value;
+    private final boolean cursor;
+    private final Search.Matches matches;
+    private boolean onActions;
+    private boolean detailHidden;
+
+    Cell(int c) {
+      this.c = c;
+      column = grid.columns.get(c);
+      box = cellBox(theme, column.align(), column.width())
+          .key("cell-" + index + "-" + c)
+          .role("gridcell")
+          .position(c + 1, grid.columns.size());
+      treeCell = c == 0 && grid.o.tree != null && !append;
+      status = cellStatus(c);
+      value = hasData ? column.cell().apply(index) : null;
+      cursor = selection != null && selection.row() == index && selection.column() == c;
+      matches = GridFind.cellMatches(grid, loaded, append, value, cursor);
     }
-    String value = hasData ? column.cell().apply(index) : null;
-    boolean cursorCell = selection != null && selection.row() == index && selection.column() == c;
-    Search.Matches findMatches = GridFind.cellMatches(grid, loaded, append, value, cursorCell);
-    boolean currentMatch = findMatches != null && cursorCell;
-    boolean selected = grid.cells && selection.contains(index, c);
-    boolean ring =
-        grid.cells && selection.row() == index && selection.column() == c && grid.focused;
-    float border = 0;
-    if (grid.cells) {
-      boolean cursor = selection.row() == index && selection.column() == c;
-      box.selected(selected).current(cursor);
-      if (selected) {
-        box.fill(grid.selectionFill());
+
+    El draw() {
+      float border = decorate();
+      float edge = Math.max(theme.space().s() - border, 0);
+      float before = indent(edge);
+      El view = hasData && column.view() != null ? column.view().apply(index) : null;
+      CellIcon icon = view == null && hasData && column.cellIcon() != null
+          ? column.cellIcon().apply(index)
+          : null;
+      String detail =
+          view == null && hasData && column.detail() != null ? column.detail().apply(index) : null;
+      if (detail != null && status != Status.CHANGED && status != Status.ERROR) {
+        box.value(tip(detail));
       }
-    }
-    if (grid.cells
-        && grid.o.highlightCrosshair
-        && !selected
-        && selection.row() >= 0
-        && selection.row() < grid.rows
-        && selection.column() >= 0
-        && selection.column() < grid.columns.size()
-        && (selection.row() == index || selection.column() == c)
-        && rowStatus == Status.UNCHANGED
-        && status == Status.UNCHANGED) {
-      box.fill(over(rowFill, theme.surface().hover()));
-    }
-    if (ring || currentMatch) {
-      border = grid.g.cursorWidth();
-      box.border(border, ring ? grid.g.cursor() : theme.accent().edge())
-          .radius(theme.radius().small())
-          .padding(0, Math.max(theme.space().s() - border, 0));
-    }
-    if (status == Status.CHANGED || status == Status.ERROR) {
-      box.value(statusName(status));
-      if (!selected && !rowSelected) { // the selection wins
-        box.fill(over(rowFill, status == Status.CHANGED ? grid.g.changed() : grid.g.error()));
+      float reserved = column.actionSpace(theme);
+      boolean hideActions = reserved > 0 && column.width() - before < grid.g.minColumn() + reserved;
+      if (hideActions) {
+        reserved = 0;
+      } else if (reserved > 0) {
+        box.style().paddingRight = Len.px(edge + reserved);
       }
-      if (status == Status.ERROR) {
-        box.invalid(true);
-        // A line of the danger color inside the cell, where the cursor's or the match's would be.
-        if (!ring && !currentMatch) {
-          border = theme.size().stroke();
-          box.border(border, theme.status().danger())
-              .radius(theme.radius().small())
-              .padding(0, Math.max(theme.space().s() - border, 0));
+      El valueText = null;
+      if (!loaded) {
+        box.child(text(theme, false, Text.ELLIPSIS, theme.text().muted()));
+      } else if (hasData) {
+        if (view == null) {
+          valueText = content(icon, detail, before, reserved);
+        } else {
+          label();
+          shieldControls(view, selection);
+          box.child(view);
+        }
+        if (!hideActions && column.actions() != null) {
+          actions(column.actions().apply(index), reserved);
         }
       }
-    }
-    if (selection != null
-        && selection.edit.refused != null
-        && selection.edit.refusedRow == index
-        && selection.edit.refusedColumn == c) {
-      // A switch that was refused: the edge and the message of a refused editor.
-      border = grid.g.cursorWidth();
-      box.invalid(true)
-          .border(border, theme.status().danger())
-          .radius(theme.radius().small())
-          .padding(0, Math.max(theme.space().s() - border, 0))
-          .overlay(GridEdit.alert(theme, selection.edit.refused)
-              .side(Side.BOTTOM, Style.Align.START, theme.space().xs()));
-    }
-    if (value != null
-        && !grid.o.fills.isEmpty()
-        && status == Status.UNCHANGED
-        && rowStatus == Status.UNCHANGED) {
-      GridFill fill = grid.o.fills.get(DataGrid.full(grid, c));
-      if (fill != null) {
-        fill.draw(
-            theme, box, index, box.fill() != 0 ? box.fill() : rowFill, selected || rowSelected);
+      if (selection != null) {
+        pointerHandlers();
       }
+      tooltip(icon, detail, valueText);
+      return box;
     }
-    float pad = theme.space().s();
-    float treeBefore = 0;
-    if (!treeCell && c == 0 && grid.o.indent != null && hasData) {
+
+    /** The selection wins over cell tints. The border occupies part of the padding. */
+    private float decorate() {
+      boolean selected = grid.cells && selection.contains(index, c);
+      if (grid.cells) {
+        box.selected(selected).current(cursor);
+        if (selected) {
+          box.fill(grid.selectionFill());
+        } else if (crosshair()) {
+          box.fill(over(rowFill, theme.surface().hover()));
+        }
+      }
+      if (status == Status.CHANGED || status == Status.ERROR) {
+        box.value(statusName(status));
+        if (!selected && !rowSelected) {
+          box.fill(over(rowFill, status == Status.CHANGED ? grid.g.changed() : grid.g.error()));
+        }
+        if (status == Status.ERROR) {
+          box.invalid(true);
+        }
+      }
+      float border = border();
+      if (value != null
+          && !grid.o.fills.isEmpty()
+          && status == Status.UNCHANGED
+          && rowStatus == Status.UNCHANGED) {
+        GridFill fill = grid.o.fills.get(DataGrid.full(grid, c));
+        if (fill != null) {
+          fill.draw(theme, box, index, backgroundColor(), selected || rowSelected);
+        }
+      }
+      return border;
+    }
+
+    private boolean crosshair() {
+      return grid.o.highlightCrosshair
+          && selection.row() >= 0
+          && selection.row() < grid.rows
+          && selection.column() >= 0
+          && selection.column() < grid.columns.size()
+          && (selection.row() == index || selection.column() == c)
+          && rowStatus == Status.UNCHANGED
+          && status == Status.UNCHANGED;
+    }
+
+    private int backgroundColor() {
+      return box.fill() != 0 ? box.fill() : rowFill;
+    }
+
+    private float border() {
+      if (selection != null
+          && selection.edit.refused != null
+          && selection.edit.refusedRow == index
+          && selection.edit.refusedColumn == c) {
+        box.invalid(true)
+            .overlay(GridEdit.alert(theme, selection.edit.refused)
+                .side(Side.BOTTOM, Style.Align.START, theme.space().xs()));
+        return outline(grid.g.cursorWidth(), theme.status().danger());
+      }
+      if (cursor && grid.cells && grid.focused) {
+        return outline(grid.g.cursorWidth(), grid.g.cursor());
+      }
+      if (cursor && matches != null) {
+        return outline(grid.g.cursorWidth(), theme.accent().edge());
+      }
+      return status == Status.ERROR
+          ? outline(theme.size().stroke(), theme.status().danger())
+          : 0;
+    }
+
+    private float outline(float width, int color) {
+      box.border(width, color)
+          .radius(theme.radius().small())
+          .padding(0, Math.max(theme.space().s() - width, 0));
+      return width;
+    }
+
+    /** The width occupied by the indentation, guides and handle in the first column. */
+    private float indent(float edge) {
+      if (treeCell) {
+        return tree(box, column.width(), edge);
+      }
+      if (c != 0 || grid.o.indent == null || !hasData) {
+        return 0;
+      }
       int depth =
           Math.clamp(grid.o.indent.applyAsInt(index), 0, Tree.deepest(theme, column.width()));
-      treeBefore = depth * theme.space().l();
-      float edge = Math.max(pad - border, 0);
-      box.padding(0, edge, 0, edge + treeBefore).justify(Style.Content.START);
+      float before = depth * theme.space().l();
+      box.padding(0, edge, 0, edge + before).justify(Style.Content.START);
+      return before;
     }
-    if (treeCell) {
-      Tree.Rows<?> tree = grid.o.tree;
-      float rowHeight = grid.g.rowHeight() - theme.size().stroke();
-      float cellWidth = Math.max(column.width() - theme.size().stroke(), 0);
-      float indent = theme.space().l();
-      float mark = theme.space().xl();
-      int shown = Math.min(tree.depth(index), Tree.deepest(theme, cellWidth));
-      float edge = Math.max(pad - border, 0);
-      box.padding(0, edge, 0, edge + shown * indent).gap(pad).justify(Style.Content.START);
-      if (shown > 0) {
-        box.child(Tree.guides(theme, shown, edge, mark, indent, rowHeight));
-      }
-      if (pending) {
-        box.child(el().w(mark).shrink(0));
-        Tree.Children<?> children = tree.pending(index);
-        if (children instanceof Tree.Children.Failed<?> failure) {
-          Tree.failed(theme, box, failure, rowHeight, 0);
-          if (failure.action() != null && failure.onAction() != null) {
-            // The action takes its own pointer down: selecting the cell could scroll it away.
-            box.children().getLast().onPointerDown((clicks, modifiers) -> {});
-          }
-        } else {
-          Tree.loading(theme, box, (Tree.Children.Loading<?>) children, rowHeight);
-        }
-      } else {
-        boolean leaf = tree.isLeaf(index);
-        boolean open = tree.isOpen(index);
-        Runnable toggle = leaf || grid.o.onToggle == null
-            ? null
-            : () -> {
-              if (selection != null && selection.isEditing()) {
-                return;
-              }
-              if (selection != null) {
-                change(grid, () -> selection.select(index, 0, false));
-              }
-              grid.o.onToggle.toggle(index, !open);
-            };
-        El handle = Tree.handle(theme, leaf, open, Integer.toString(index), rowHeight, toggle);
-        if (toggle != null) {
-          handle.onPointerDown((clicks, modifiers) -> {
-            if (selection != null) {
-              selection.edit.clearRefused();
-              selection.pressedCell = false;
-            }
-          });
-        }
-        box.child(handle);
-        treeBefore = shown * indent + mark + pad;
+
+    /** A view or an icon in place of text still describes the value and shows matches. */
+    private void label() {
+      box.label(value == null ? nullText(grid, index, c) : tip(value));
+      if (matches != null) {
+        box.fill(over(backgroundColor(), matchTint()));
       }
     }
-    El view = hasData && column.view() != null ? column.view().apply(index) : null;
-    CellIcon icon = view == null && hasData && column.cellIcon() != null
-        ? column.cellIcon().apply(index)
-        : null;
-    String detail =
-        view == null && hasData && column.detail() != null ? column.detail().apply(index) : null;
-    if (detail != null && status != Status.CHANGED && status != Status.ERROR) {
-      box.value(tip(detail)); // a change says itself there, and the detail's text alone says it
+
+    private int matchTint() {
+      return cursor ? theme.code().current() : theme.code().match();
     }
-    boolean alone = icon != null && icon.alone();
-    boolean right = !treeCell && column.align() == Align.RIGHT;
-    float actionSpace = column.actionSpace(theme);
-    boolean hideActions =
-        actionSpace > 0 && column.width() - treeBefore < grid.g.minColumn() + actionSpace;
-    if (hideActions) {
-      actionSpace = 0;
-    } else if (actionSpace > 0) {
-      box.style().paddingRight = Len.px(Math.max(pad - border, 0) + actionSpace);
-    }
-    // The room of the value and the detail after padding, actions, tree chrome and an icon.
-    float room = column.width()
-        - theme.size().stroke()
-        - 2 * pad
-        - actionSpace
-        - treeBefore
-        - (icon == null ? 0 : theme.size().icon() + pad);
-    El valueText = null;
-    boolean[] onActions = {false}; // whether the pointer is on the row's actions
-    float detailWidth = 0; // the detail's with its gap, 0 where it gives way
-    if (!loaded) {
-      box.child(text(theme, false, Text.ELLIPSIS, theme.text().muted()));
-    } else if (!append && !pending) {
-      if (view != null) {
-        // What the view stands for, in a dump.
-        box.label(value == null ? nullText(grid, index, c) : tip(value));
-        if (findMatches != null) {
-          box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
+
+    private El content(CellIcon icon, String detail, float before, float reserved) {
+      boolean alone = icon != null && icon.alone();
+      boolean right = !treeCell && column.align() == Align.RIGHT;
+      float pad = theme.space().s();
+      float iconWidth = icon == null ? 0 : theme.size().icon() + pad;
+      float room = column.width() - theme.size().stroke() - 2 * pad - reserved - before - iconWidth;
+      String display = shown(value == null ? nullText(grid, index, c) : value);
+      El more = null;
+      float detailWidth = 0;
+      if (detail != null) {
+        more = text(theme, column.mono(), shown(detail), theme.text().muted()).shrink(0);
+        float least =
+            alone ? 0 : natural(text(theme, column.mono(), TextSizing.least(display), 0)) + pad;
+        // The entire detail fits beside the icon or the start of the value, or it gives way.
+        detailWidth = natural(more) + pad;
+        if (room < detailWidth - pad + least) {
+          more = null;
+          detailWidth = 0;
+          detailHidden = true;
         }
-        shieldControls(view, selection);
-        box.child(view);
-      } else {
-        String shown = shown(value == null ? nullText(grid, index, c) : value);
-        El more = null;
-        if (detail != null) {
-          more = text(theme, column.mono(), shown(detail), theme.text().muted()).shrink(0);
-          float least =
-              alone ? 0 : natural(text(theme, column.mono(), TextSizing.least(shown), 0)) + pad;
-          // Whole beside the icon, or the value's first character and an ellipsis, or not at all.
-          detailWidth = natural(more) + pad;
-          if (room < detailWidth - pad + least) {
-            more = null;
-            detailWidth = 0;
-          }
-        }
-        if (more != null) {
-          box.gap(pad);
-          if (right) {
-            box.child(more);
-          }
-        }
-        if (icon != null) {
-          box.gap(pad).child(Icon.icon(icon.symbol(), icon.variant()));
-        }
-        if (!alone) {
-          El text;
-          if (grid.o.nullBadge && value == null) {
-            text = El.text(shown)
-                .font(theme.badge().text().font().get())
-                .fontSize(theme.badge().text().size())
-                .color(theme.text().muted())
-                .ellipsis()
-                .minSize(0, 0);
-            float pillH =
-                Math.min(theme.badge().row(), grid.g.rowHeight() - theme.space().s());
-            El pill = row()
-                .h(pillH)
-                .padding(0, theme.space().s())
-                .align(Style.Align.CENTER)
-                .radius(theme.radius().small())
-                .fill(theme.badge().neutral().soft())
-                .minSize(0, 0)
-                .clip()
-                .child(text);
-            valueText = text;
-            box.child(pill);
-          } else {
-            text = text(
-                theme,
-                column.mono(),
-                shown,
-                value == null || rowStatus == Status.DELETED
-                    ? theme.text().muted()
-                    : theme.text().primary());
-            if (c == 0 && (style == RowStyle.CATEGORY || style == RowStyle.GROUP)) {
-              text.font(theme.type().strong().font().get())
-                  .fontSize(theme.type().strong().size());
-            }
-            if (findMatches != null) {
-              GridFind.mark(text, findMatches, findTint(theme, currentMatch), currentMatch);
-            }
-            valueText = text;
-            box.child(text);
-          }
-          if (rowStatus == Status.DELETED) { // struck through, a line as the text is wide
-            float before = treeBefore + (icon == null ? 0 : theme.size().icon() + pad);
-            float width = Math.min(natural(text), room - detailWidth);
-            float x = right
-                ? column.width() - theme.size().stroke() - pad - actionSpace - width
-                : pad + before;
-            box.child(
-                el().absolute(x, Math.round((grid.g.rowHeight() - theme.size().stroke()) / 2))
-                    .size(Math.max(width, 0), theme.size().stroke())
-                    .fill(theme.text().muted()));
-          }
-        } else {
-          // What the icon stands for, in a dump.
-          box.label(value == null ? nullText(grid, index, c) : tip(value));
-          if (findMatches != null) {
-            box.fill(over(box.fill() != 0 ? box.fill() : rowFill, findTint(theme, currentMatch)));
-          }
-        }
-        if (more != null && !right) {
+      }
+      if (more != null) {
+        box.gap(pad);
+        if (right) {
           box.child(more);
         }
       }
-      El actions =
-          hideActions || column.actions() == null ? null : column.actions().apply(index);
-      if (actions != null) {
-        shieldControls(actions, selection);
-        int actionFill = box.fill() != 0 ? box.fill() : rowFill;
-        El slot = row()
-            .key("actions")
-            .align(Style.Align.CENTER)
-            .padding(0, theme.space().xs(), 0, theme.space().s())
-            .fill(actionFill)
-            .opacity(showActions ? 1 : HIDDEN_ACTIONS)
-            .child(actions);
-        if (actionSpace > 0) {
-          slot.padding(0, pad, 0, 0).w(actionSpace).clip();
-        }
-        // Hover looks run before the cell's tooltip look: on the actions, theirs stand alone.
-        slot.whenHovered(e -> onActions[0] = true);
-        if (selection != null) { // a press between the actions or on a disabled one acts on nothing
-          slot.onPointerDown((clicks, modifiers) -> selection.pressedCell = false);
-        }
-        slot.style().position = Style.Position.ABSOLUTE;
-        slot.style().right = Len.ZERO;
-        slot.style().top = Len.ZERO;
-        slot.style().bottom = Len.ZERO;
-        if (box.fill() == 0) {
-          pinned.add(slot);
-        }
-        if (!showActions) {
-          hiddenActions.add(slot);
-        }
-        box.child(slot);
+      if (icon != null) {
+        box.gap(pad).child(Icon.icon(icon.symbol(), icon.variant()));
       }
+      El valueText = null;
+      if (alone) {
+        label();
+      } else {
+        valueText = valueText(display);
+        if (rowStatus == Status.DELETED) {
+          float width = Math.min(natural(valueText), room - detailWidth);
+          float x = right
+              ? column.width() - theme.size().stroke() - pad - reserved - width
+              : pad + (before + iconWidth);
+          strike(x, width);
+        }
+      }
+      if (more != null && !right) {
+        box.child(more);
+      }
+      return valueText;
     }
-    if (selection != null) {
+
+    private El valueText(String display) {
+      if (grid.o.nullBadge && value == null) {
+        return nullBadge(display);
+      }
+      El label = text(
+          theme,
+          column.mono(),
+          display,
+          value == null || rowStatus == Status.DELETED
+              ? theme.text().muted()
+              : theme.text().primary());
+      if (c == 0 && (style == RowStyle.CATEGORY || style == RowStyle.GROUP)) {
+        label
+            .font(theme.type().strong().font().get())
+            .fontSize(theme.type().strong().size());
+      }
+      if (matches != null) {
+        GridFind.mark(label, matches, matchTint(), cursor);
+      }
+      box.child(label);
+      return label;
+    }
+
+    private El nullBadge(String display) {
+      El label = El.text(display)
+          .font(theme.badge().text().font().get())
+          .fontSize(theme.badge().text().size())
+          .color(theme.text().muted())
+          .ellipsis()
+          .minSize(0, 0);
+      box.child(row()
+          .h(Math.min(theme.badge().row(), grid.g.rowHeight() - theme.space().s()))
+          .padding(0, theme.space().s())
+          .align(Style.Align.CENTER)
+          .radius(theme.radius().small())
+          .fill(theme.badge().neutral().soft())
+          .minSize(0, 0)
+          .clip()
+          .child(label));
+      return label;
+    }
+
+    private void strike(float x, float width) {
+      float stroke = theme.size().stroke();
+      box.child(el().absolute(x, Math.round((grid.g.rowHeight() - stroke) / 2))
+          .size(Math.max(width, 0), stroke)
+          .fill(theme.text().muted()));
+    }
+
+    private void actions(El actions, float reserved) {
+      if (actions == null) {
+        return;
+      }
+      shieldControls(actions, selection);
+      El slot = row()
+          .key("actions")
+          .align(Style.Align.CENTER)
+          .padding(0, theme.space().xs(), 0, theme.space().s())
+          .fill(backgroundColor())
+          .opacity(actionsVisible ? 1 : HIDDEN_ACTIONS)
+          .child(actions);
+      if (reserved > 0) {
+        slot.padding(0, theme.space().s(), 0, 0).w(reserved).clip();
+      }
+      // Hover looks run before the cell's tooltip look: on the actions, theirs stand alone.
+      slot.whenHovered(e -> onActions = true);
+      if (selection != null) { // a press between the actions or on a disabled one acts on nothing
+        slot.onPointerDown((clicks, modifiers) -> selection.pressedCell = false);
+      }
+      slot.style().position = Style.Position.ABSOLUTE;
+      slot.style().right = Len.ZERO;
+      slot.style().top = Len.ZERO;
+      slot.style().bottom = Len.ZERO;
+      if (box.fill() == 0) {
+        pinned.add(slot);
+      }
+      if (!actionsVisible) {
+        hiddenActions.add(slot);
+      }
+      box.child(slot);
+    }
+
+    private void pointerHandlers() {
       box.onPointerDown(
           (clicks, modifiers) -> DataGrid.down(grid, index, c, false, clicks, modifiers));
       if (grid.o.menu != null) {
@@ -547,34 +551,91 @@ final class GridRow {
         });
       }
     }
-    String error = status == Status.ERROR && grid.o.cellError != null
-        ? grid.o.cellError.message(index, c)
-        : null;
-    String told = icon == null ? null : icon.tooltip();
-    // What is wrong first, then what the icon says, then what the column says once it is due.
-    String own = lines(error, told);
-    IntFunction<String> tooltips = hasData ? column.cellTooltip() : null;
-    if (valueText != null || alone || own != null || tooltips != null) {
-      // The icon's own tooltip, else the text an icon alone stands for, and the bounded text where
-      // the column or SHOWN cuts it short, with the detail where that or the detail is cut.
+
+    private void tooltip(CellIcon icon, String detail, El valueText) {
+      String error = status == Status.ERROR && grid.o.cellError != null
+          ? grid.o.cellError.message(index, c)
+          : null;
+      String own = lines(error, icon == null ? null : icon.tooltip());
+      IntFunction<String> tooltips = hasData ? column.cellTooltip() : null;
+      boolean alone = icon != null && icon.alone();
+      if (valueText == null && !alone && own == null && tooltips == null) {
+        return;
+      }
       String whole = value == null ? nullText(grid, index, c) : value;
-      boolean hidden = detail != null && detailWidth == 0;
       boolean clipped =
           valueText != null && whole.length() > SHOWN || detail != null && detail.length() > SHOWN;
-      El shownText = valueText;
       Tooltip.whenHovered(theme, box, () -> {
-        if (onActions[0]) {
+        if (onActions) {
           return null;
         }
-        boolean shortened = shownText != null && shownText.text().shortened();
-        String bounded = tip(whole);
-        String named = detail == null ? bounded : bounded + " " + tip(detail);
-        String cut = shortened || clipped || hidden ? named : null;
+        boolean shortened = valueText != null && valueText.text().shortened();
+        // An error and the icon's tooltip come before the column's, read only when due.
         String said = lines(own, tooltips == null ? null : tooltips.apply(index));
-        return said == null ? (alone && cut == null ? bounded : cut) : lines(said, cut);
+        if (detailHidden || clipped || shortened) {
+          String cut = detail == null ? tip(whole) : tip(whole) + " " + tip(detail);
+          return lines(said, cut);
+        }
+        return said == null && alone ? tip(whole) : said;
       });
     }
-    return box;
+  }
+
+  private float tree(El box, float width, float edge) {
+    Tree.Rows<?> tree = grid.o.tree;
+    float pad = theme.space().s();
+    float rowHeight = grid.g.rowHeight() - theme.size().stroke();
+    float cellWidth = Math.max(width - theme.size().stroke(), 0);
+    float indent = theme.space().l();
+    float mark = theme.space().xl();
+    int shown = Math.min(tree.depth(index), Tree.deepest(theme, cellWidth));
+    box.padding(0, edge, 0, edge + shown * indent).gap(pad).justify(Style.Content.START);
+    if (shown > 0) {
+      box.child(Tree.guides(theme, shown, edge, mark, indent, rowHeight));
+    }
+    if (pending) {
+      box.child(el().w(mark).shrink(0));
+      pendingChildren(box, tree.pending(index), rowHeight);
+      return 0;
+    }
+    box.child(handle(tree.isLeaf(index), tree.isOpen(index), rowHeight));
+    return shown * indent + mark + pad;
+  }
+
+  private void pendingChildren(El box, Tree.Children<?> children, float rowHeight) {
+    if (children instanceof Tree.Children.Failed<?> failure) {
+      Tree.failed(theme, box, failure, rowHeight, 0);
+      if (failure.action() != null && failure.onAction() != null) {
+        // A press on the action must not select the cell and scroll the action away.
+        box.children().getLast().onPointerDown((clicks, modifiers) -> {});
+      }
+    } else {
+      Tree.loading(theme, box, (Tree.Children.Loading<?>) children, rowHeight);
+    }
+  }
+
+  private El handle(boolean leaf, boolean open, float rowHeight) {
+    Runnable toggle = leaf || grid.o.onToggle == null
+        ? null
+        : () -> {
+          if (selection != null && selection.isEditing()) {
+            return;
+          }
+          if (selection != null) {
+            change(grid, () -> selection.select(index, 0, false));
+          }
+          grid.o.onToggle.toggle(index, !open);
+        };
+    El handle = Tree.handle(theme, leaf, open, Integer.toString(index), rowHeight, toggle);
+    if (toggle != null) {
+      handle.onPointerDown((clicks, modifiers) -> {
+        if (selection != null) {
+          selection.edit.clearRefused();
+          selection.pressedCell = false;
+        }
+      });
+    }
+    return handle;
   }
 
   /**
