@@ -243,9 +243,9 @@ public final class El {
   /**
    * Told how a press came about, as {@link PressHandler} is, and where: {@code x} and {@code y}
    * are where the pointer was in the element's content, in logical pixels from the left and the
-   * top of its border box as the last frame shows it, plus its own scroll offset, as {@link
-   * Drag#x} and {@link Drag#y} are; a slider puts its knob there, a color field reads its color
-   * there. Enter and Space give the middle of the border box.
+   * top of its border box in the tree that receives the event, plus its own scroll offset.
+   * As with {@link Drag#x} and {@link Drag#y}, earlier input in the same frame can have moved the
+   * element. Enter and Space give the center of the border box plus the scroll offset.
    */
   @FunctionalInterface
   public interface PressAtHandler {

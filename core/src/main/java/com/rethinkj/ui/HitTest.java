@@ -17,6 +17,27 @@ final class HitTest {
     Object id() {
       return Animator.identities(path).getLast();
     }
+
+    ContentPoint content(float x, float y) {
+      return HitTest.content(path, el(), x, y);
+    }
+  }
+
+  /** Logical pixels from the element's border box plus its own scroll offset. */
+  record ContentPoint(double x, double y) {}
+
+  /** The target can be an ancestor of the topmost element. The path starts at its window layer. */
+  static ContentPoint content(List<El> path, El target, float x, float y) {
+    double left = 0;
+    double top = 0;
+    for (El on : path) {
+      left += on.x();
+      top += on.y();
+      if (on == target) {
+        break;
+      }
+    }
+    return new ContentPoint(x - left + target.scrollX(), y - top + target.scrollY());
   }
 
   /** The topmost element under the point, or its nearest ancestor that is {@code wanted}. */
