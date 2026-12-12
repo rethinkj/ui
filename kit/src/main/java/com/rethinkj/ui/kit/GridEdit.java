@@ -704,7 +704,7 @@ final class GridEdit {
    */
   static void paste(Build b) {
     Selection sel = b.sel;
-    List<List<String>> rows = DataGrid.parseText(b.o.clipboard.read());
+    List<List<String>> rows = GridClipboard.parse(b.o.clipboard.read(), b.o.copyLimit);
     int n = b.columns.size();
     if (rows.isEmpty() || n == 0 || sel.row() < 0) {
       return;
@@ -714,13 +714,6 @@ final class GridEdit {
       String field = rows.getFirst().getFirst();
       forEachTarget(b, (row, column) -> add(b, cells, row, column, field));
     } else {
-      long count = 0;
-      for (List<String> fields : rows) {
-        count += fields.size();
-      }
-      if (count > b.o.copyLimit) {
-        return;
-      }
       int top = sel.row();
       int left = Math.clamp(sel.column(), 0, n - 1);
       int right = left;

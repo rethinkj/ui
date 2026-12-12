@@ -5210,8 +5210,8 @@ public final class DataGrid {
       return;
     }
     switch (command) {
-      case COPY -> copy(b, false);
-      case COPY_WITH_HEADERS -> copy(b, true);
+      case COPY -> GridClipboard.copy(b, false);
+      case COPY_WITH_HEADERS -> GridClipboard.copy(b, true);
       case PASTE -> GridEdit.paste(b);
       case SELECT_ALL -> change(b, () -> b.sel.selectAll(b.rowCount));
     }
@@ -5283,88 +5283,19 @@ public final class DataGrid {
     }
   }
 
-  static void copy(Build b, boolean headers) {
-    List<Range> ranges = new ArrayList<>();
-    for (Range range : b.sel.ranges()) { // without the row to append, which has no cells
-      if (range.top() < b.rowCount) {
-        ranges.add(new Range(
-            range.top(), range.left(), Math.min(range.bottom(), b.rowCount - 1), range.right()));
-      }
-    }
-    if (ranges.isEmpty()) {
-      return;
-    }
-    GridRanges selection = new GridRanges(ranges, b.columns.size());
-    long cells = selection.cellCount();
-    boolean missing = cells > b.o.copyLimit;
-    if (!missing && b.o.loaded != null) {
-      GridRanges.Spans spans = selection.spans();
-      while (!missing && spans.next()) {
-        for (int r = spans.top(); r <= spans.bottom() && !missing; r++) {
-          missing = !b.pending(r) && !b.o.loaded.test(r);
-        }
-      }
-    }
-    if (missing) {
-      if (b.o.onLargeCopy != null) {
-        b.o.onLargeCopy.accept(new Copy(ranges, headers, cells), b.o.copyLimit);
-      }
-      return;
-    }
-    b.o.clipboard.write(copyText(
-        b.columns, selection, headers, b.o.nullText, b.o.tree == null ? null : b::pending));
-  }
-
   /**
-   * The selected cells as spreadsheets paste them: a line per row with a selected cell, a field
-   * per column with one, separated by tabs, the lines by line feeds without one at the end, and
-   * the titles first with {@code headers}. Where several ranges make more than one rectangle, a
-   * cell in such a row and column that is not selected is an empty field. A field holding a tab, a line feed, a carriage return or a double
-   * quote is put in double quotes, with each double quote doubled, and so is an empty field that
-   * is alone on the last line, so that {@link #parseText} reads that line; NULL is {@code
-   * nullText}.
+   * Formats the selected rows and columns as tab-separated values, with column titles first if
+   * {@code headers} is true. Gaps between ranges become empty fields. A null cell becomes {@code
+   * nullText}. Rows are separated by a line feed.
+   *
+   * <p>Fields containing tabs, line breaks or double quotes are quoted, with each double quote
+   * doubled. A single empty field on the last row is quoted too, so {@link #parseText} preserves
+   * that row.
    */
   public static String copyText(
       List<Column> columns, List<Range> ranges, boolean headers, String nullText) {
-    return copyText(columns, new GridRanges(ranges, columns.size()), headers, nullText, null);
-  }
-
-  private static String copyText(
-      List<Column> columns,
-      GridRanges selection,
-      boolean headers,
-      String nullText,
-      IntPredicate skip) {
-    GridRanges.Cursor selected = selection.cursor();
-    int firstColumn = selection.nextColumn(0);
-    StringBuilder out = new StringBuilder();
-    if (headers) {
-      for (int c = firstColumn; c >= 0; c = selection.nextColumn(c + 1)) {
-        field(out, c == firstColumn, columns.get(c).title());
-      }
-    }
-    boolean first = !headers; // an empty first line still ends in a line feed
-    int lastLine = out.length();
-    for (int r = selected.nextRow(); r >= 0; r = selected.nextRow()) {
-      if (!first) {
-        out.append('\n');
-      }
-      first = false;
-      lastLine = out.length();
-      boolean skipped = skip != null && skip.test(r);
-      for (int c = firstColumn; c >= 0; c = selection.nextColumn(c + 1)) {
-        String value = null;
-        if (!skipped && selected.contains(c)) {
-          value = columns.get(c).cell().apply(r);
-          value = value == null ? nullText : value;
-        }
-        field(out, c == firstColumn, value == null ? "" : value);
-      }
-    }
-    if (out.length() == lastLine && firstColumn >= 0 && selection.nextColumn(firstColumn + 1) < 0) {
-      out.append("\"\""); // a last line of one empty field, which would read as no line
-    }
-    return out.toString();
+    return GridClipboard.encode(
+        columns, new GridRanges(ranges, columns.size()), headers, nullText, null);
   }
 
   /**
@@ -5394,68 +5325,16 @@ public final class DataGrid {
   }
 
   /**
-   * Tab-separated text, as {@link #copyText} writes it and spreadsheets copy it, as its rows of
-   * fields: a line ends in a line feed, a carriage return or both, the fields of a line are
-   * separated by tabs, and a field that begins with a double quote runs to the next double quote
-   * that is not doubled, tabs and line breaks included, each doubled quote standing for one; text
-   * after that quote up to the next tab or line end belongs to the field, and a quote that is
-   * never closed is text. A line break at the end ends the last line, and empty text has no
-   * rows. Rows may have different numbers of fields.
+   * Reads tab-separated values from a spreadsheet or {@link #copyText}. Rows end with LF, CR or
+   * CRLF and can have different numbers of fields. A final line break ends the last row. Empty
+   * text has no rows.
+   *
+   * <p>Double quotes at the start of a field can enclose tabs and line breaks. Inside quotes, two
+   * double quotes represent one. Text after the closing quote belongs to the same field. An
+   * unmatched opening quote is ordinary text.
    */
   public static List<List<String>> parseText(String text) {
-    List<List<String>> rows = new ArrayList<>();
-    int n = text.length();
-    if (n == 0) {
-      return rows;
-    }
-    List<String> fields = new ArrayList<>();
-    int i = 0;
-    while (true) {
-      StringBuilder field = new StringBuilder();
-      int end = -1; // after a closed quoted field
-      if (i < n && text.charAt(i) == '"') {
-        for (int j = i + 1; j < n; j++) {
-          char ch = text.charAt(j);
-          if (ch != '"') {
-            field.append(ch);
-          } else if (j + 1 < n && text.charAt(j + 1) == '"') {
-            field.append('"');
-            j++;
-          } else {
-            end = j + 1;
-            break;
-          }
-        }
-      }
-      if (end < 0) {
-        field.setLength(0);
-        end = i;
-      }
-      while (end < n
-          && text.charAt(end) != '\t'
-          && text.charAt(end) != '\n'
-          && text.charAt(end) != '\r') {
-        field.append(text.charAt(end++));
-      }
-      fields.add(field.toString());
-      i = end;
-      if (i >= n) {
-        rows.add(fields);
-        return rows;
-      }
-      char separator = text.charAt(i++);
-      if (separator == '\t') {
-        continue;
-      }
-      if (separator == '\r' && i < n && text.charAt(i) == '\n') {
-        i++;
-      }
-      rows.add(fields);
-      fields = new ArrayList<>();
-      if (i >= n) {
-        return rows;
-      }
-    }
+    return GridClipboard.parse(text, Long.MAX_VALUE);
   }
 
   /**
@@ -5614,20 +5493,6 @@ public final class DataGrid {
       Tooltip.tooltip(part, name + " " + all);
     }
     return StatusBar.group(name, part);
-  }
-
-  private static void field(StringBuilder out, boolean first, String value) {
-    if (!first) {
-      out.append('\t');
-    }
-    if (value.indexOf('\t') < 0
-        && value.indexOf('\n') < 0
-        && value.indexOf('\r') < 0
-        && value.indexOf('"') < 0) {
-      out.append(value);
-    } else {
-      out.append('"').append(value.replace("\"", "\"\"")).append('"');
-    }
   }
 
   // Parts

@@ -33,7 +33,9 @@ Pass `options().copy(app.clipboard())` to enable **Ctrl+C** and **Ctrl+Insert** 
 | `compactMenus(true)` | Groups Insert row and Delete rows under **Rows** when both are available. The **Column** submenu stays flat. |
 | `contextMenu(menuState, items)` | Adds Copy, Copy with headers, Paste, Set NULL, Insert/Delete row, and a `Column <title>` submenu before your custom items (a fixed list or `(row, column) -> items` for the cell the menu opened on, with column `-1` on a row number) |
 
-Use `DataGrid.copyText(columns, ranges, headers, nullText)` and `DataGrid.parseText(text)` to format or parse TSV directly.
+Use `DataGrid.copyText(columns, ranges, headers, nullText)` to format TSV directly. Gaps between selected cells become empty fields. Tabs, line breaks and quotes inside a field survive a round trip through `DataGrid.parseText(text)`. Empty input has no rows, while `""` in the clipboard text represents one empty field.
+
+These two helpers process the full input. The grid applies `copyLimit` when running a copy or [batch edit](/docs/components/data-grid/editing#pasting-and-clearing).
 
 ## Commands from an external menu
 
