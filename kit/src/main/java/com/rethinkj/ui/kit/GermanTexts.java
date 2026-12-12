@@ -392,6 +392,26 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String colorHue() {
+    return "Farbton";
+  }
+
+  @Override
+  public String saturationAndBrightness() {
+    return "Sättigung und Helligkeit";
+  }
+
+  @Override
+  public String hexColor() {
+    return "Hex";
+  }
+
+  @Override
+  public String expectedColor() {
+    return "Erwartet wird #RRGGBB oder #AARRGGBB";
+  }
+
+  @Override
   public String statusBar() {
     return "Statusleiste";
   }

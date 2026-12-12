@@ -410,9 +410,25 @@ public interface Texts {
     return "Tiles";
   }
 
-  /** The popover of a {@link HuePicker#button}. */
+  /** The popover of a {@link HuePicker#button} and the preview of a {@link ColorPicker}. */
   default String color() {
     return "Color";
+  }
+
+  default String colorHue() {
+    return "Hue";
+  }
+
+  default String saturationAndBrightness() {
+    return "Saturation and brightness";
+  }
+
+  default String hexColor() {
+    return "Hex";
+  }
+
+  default String expectedColor() {
+    return "Expected #RRGGBB or #AARRGGBB";
   }
 
   /** A hue's name: {@code Red} for {@link Theme.Hue#RED}. */

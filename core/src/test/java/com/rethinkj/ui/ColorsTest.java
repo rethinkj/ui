@@ -46,6 +46,23 @@ class ColorsTest {
   }
 
   @Test
+  void hsvRunsFromRedToRedAndKeepsTheOriginalChannels() {
+    assertEquals(new Colors.Hsv(0, 0, 0), Colors.hsv(Colors.BLACK));
+    assertEquals(new Colors.Hsv(0, 0, 1), Colors.hsv(Colors.WHITE));
+    assertEquals(new Colors.Hsv(210, 0.75, 160 / 255.0), Colors.hsv(Colors.rgb(40, 100, 160)));
+    assertEquals(0x80FF0000, new Colors.Hsv(360, 1, 1).argb(128));
+    assertEquals(0xFF80FF80, new Colors.Hsv(120, 0.5, 1).argb(255));
+    SplittableRandom random = new SplittableRandom(1);
+    for (int i = 0; i < 1000; i++) {
+      int color = random.nextInt();
+      assertEquals(color, Colors.hsv(color).argb(Colors.alpha(color)));
+    }
+    assertThrows(IllegalArgumentException.class, () -> new Colors.Hsv(361, 1, 1));
+    assertThrows(IllegalArgumentException.class, () -> new Colors.Hsv(0, Double.NaN, 1));
+    assertThrows(IllegalArgumentException.class, () -> new Colors.Hsv(0, 1, -1));
+  }
+
+  @Test
   void hexReadsWhatToHexWrites() {
     assertEquals(0xFF3D6FE6, Colors.hex("#3D6FE6"));
     assertEquals(0xFF3D6FE6, Colors.hex("3d6fe6"));

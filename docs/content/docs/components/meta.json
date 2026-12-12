@@ -53,6 +53,7 @@
     "radio",
     "segmented",
     "hue-picker",
+    "color-picker",
     "tile-grid",
     "calendar",
     "date-picker",

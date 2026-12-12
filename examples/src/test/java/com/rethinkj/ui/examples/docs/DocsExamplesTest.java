@@ -106,6 +106,7 @@ class DocsExamplesTest {
       Map.entry("kbd", List.of("view")),
       Map.entry("label-variants", List.of("view")),
       Map.entry("hue-button", List.of("open")),
+      Map.entry("color-picker", List.of("view")),
       Map.entry("command-palette", List.of("tables")),
       Map.entry("command-palette-scopes", List.of("tables")),
       Map.entry("filter-list", List.of("open", "typed")),
@@ -209,6 +210,7 @@ class DocsExamplesTest {
     controls(all, "slider-options", Controls::sliderOptions, 284, 48);
     controls(all, "swatches", Controls::swatches, 460, 140);
     controls(all, "hue-button", Controls::huePickerButton, 460, 140);
+    controls(all, "color-picker", Controls::colorPicker, 280, 300);
     controls(all, "combos", Controls::combos, 360, 240);
     controls(all, "check-list", Controls::checkList, 298, 272);
     controls(all, "multi-select", Controls::multiSelect, 268, 168);

@@ -89,6 +89,67 @@ public final class Colors {
   }
 
   /**
+   * A point in the HSV color model of the sRGB channels, without alpha.
+   *
+   * @param hue degrees around the color wheel, from 0 to 360 (both red)
+   * @param saturation from 0 (gray) to 1 (fully saturated)
+   * @param value from 0 (black) to 1 (the brightest channel at 255)
+   */
+  public record Hsv(double hue, double saturation, double value) {
+    public Hsv {
+      if (!(hue >= 0
+          && hue <= 360
+          && saturation >= 0
+          && saturation <= 1
+          && value >= 0
+          && value <= 1)) {
+        throw new IllegalArgumentException(
+            "Expected a hue from 0 to 360 and saturation and value from 0 to 1");
+      }
+    }
+
+    /** The color with the given alpha, from 0 to 255, rounded to the nearest sRGB channels. */
+    public int argb(int alpha) {
+      double sector = hue / 60;
+      double high = value * 255;
+      double low = high * (1 - saturation);
+      double middle = high - (high - low) * Math.abs(sector % 2 - 1);
+      int max = (int) Math.round(high);
+      int mid = (int) Math.round(middle);
+      int min = (int) Math.round(low);
+      return switch ((int) sector) {
+        case 0, 6 -> Colors.argb(alpha, max, mid, min);
+        case 1 -> Colors.argb(alpha, mid, max, min);
+        case 2 -> Colors.argb(alpha, min, max, mid);
+        case 3 -> Colors.argb(alpha, min, mid, max);
+        case 4 -> Colors.argb(alpha, mid, min, max);
+        default -> Colors.argb(alpha, max, min, mid);
+      };
+    }
+  }
+
+  /** The HSV coordinates of the sRGB channels. Gray has hue 0, black also saturation 0. */
+  public static Hsv hsv(int argb) {
+    int r = red(argb);
+    int g = green(argb);
+    int b = blue(argb);
+    int max = Math.max(r, Math.max(g, b));
+    double range = max - Math.min(r, Math.min(g, b));
+    if (range == 0) {
+      return new Hsv(0, 0, max / 255.0);
+    }
+    double sector;
+    if (max == r) {
+      sector = (g - b) / range;
+    } else if (max == g) {
+      sector = 2 + (b - r) / range;
+    } else {
+      sector = 4 + (r - g) / range;
+    }
+    return new Hsv((sector < 0 ? sector + 6 : sector) * 60, range / max, max / 255.0);
+  }
+
+  /**
    * The color written as {@code #RRGGBB} (opaque) or {@code #AARRGGBB}, as {@link #toHex} writes
    * it; the {@code #} may be left out, case does not count.
    *
