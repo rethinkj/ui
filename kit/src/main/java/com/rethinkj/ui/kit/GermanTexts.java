@@ -1295,4 +1295,10 @@ public class GermanTexts implements Texts {
   public String chartBar(String category, String series) {
     return series.isEmpty() ? category : category + ", " + series;
   }
+
+  @Override
+  public String chartSlice(String value, double share) {
+    return value + " (" + Ticks.plain(Math.round(share * 1000) / 10.0).replace('.', ',')
+        + "\u00a0%)";
+  }
 }

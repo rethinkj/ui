@@ -1241,4 +1241,9 @@ public interface Texts {
   default String chartBar(String category, String series) {
     return series.isEmpty() ? category : category + ", " + series;
   }
+
+  /** A {@link PieChart} slice's formatted value and share of the whole, in its tooltip and tree entry. */
+  default String chartSlice(String value, double share) {
+    return value + " (" + Ticks.plain(Math.round(share * 1000) / 10.0) + "%)";
+  }
 }

@@ -80,6 +80,7 @@
     "meter",
     "bar-chart",
     "line-chart",
+    "pie-chart",
     "callout",
     "empty-state",
     "chat"

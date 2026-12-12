@@ -96,9 +96,9 @@ import java.util.function.Predicate;
  * pointer; so does a text field while a press in it selects. A press that lands in a field selects
  * text and never drags an element around it.
  *
- * <p>The pointer finds its element by descending from the root: at each element the last child
- * whose rounded border box holds the point, since later children are drawn on top, then its
- * children in the same way. A child that sticks out of its parent's box is therefore hit only
+ * <p>The pointer descends from the root to the last child whose rounded border box holds the
+ * point (within its arc for {@link El#hitArc}), since later children are drawn on top, and so on
+ * down the tree. A child that sticks out of its parent's box is therefore hit only
  * inside that box, also where the parent does not clip; such a child is drawn whole but takes
  * the pointer only where its parent does. A view that wants a part to take the pointer beyond its
  * neighbor's edge gives it a parent that covers that area, as the kit's split puts its divider's
@@ -9685,6 +9685,9 @@ public final class App<S> {
     float halfH = el.height() / 2;
     float dx = x - (parentX + el.x() + halfW);
     float dy = y - (parentY + el.y() + halfH);
+    if (!el.takesAngle(dx, dy)) {
+      return false;
+    }
     // The corner on the point's side: top left, top right, bottom right, bottom left.
     float[] radii = el.radii();
     float radius =
