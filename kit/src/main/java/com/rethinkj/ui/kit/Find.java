@@ -89,6 +89,13 @@ public final class Find {
   /** What a search looks for in which part of the text. */
   private record For(Search.Query query, int from, int to) {}
 
+  /** A jump may outlive the app that started it when a tab moves between windows. */
+  private record Jump(String text, For target, int direction, int from, int floor) {
+    boolean applies(State state, String current) {
+      return text.equals(current) && target.equals(state.target(current.length()));
+    }
+  }
+
   /**
    * What the app keeps of a field's find bar, as a {@link Menu.State}: whether it is open and with
    * what, the switches, and the last search's matches. Keep one per field, such as one per tab;
@@ -147,7 +154,7 @@ public final class Find {
     For working;
     String workingText;
     Work jump;
-    String jumpText; // the text the jump searches
+    private Jump pendingJump;
     // The elements of the last build, for the handlers.
     El field;
     El findField;
@@ -223,10 +230,14 @@ public final class Find {
         working = null;
         workingText = null;
       }
+      cancelJump();
+    }
+
+    private void cancelJump() {
       if (jump != null) {
         jump.cancel();
         jump = null;
-        jumpText = null;
+        pendingJump = null;
       }
     }
 
@@ -326,7 +337,13 @@ public final class Find {
     }
     El before = state.field;
     state.field = field;
-    state.app = app;
+    Jump resume = null;
+    if (state.app != app) {
+      // The old app may never deliver. Repeat unfinished work on the new app.
+      resume = state.pendingJump;
+      state.cancel();
+      state.app = app;
+    }
     state.texts = Texts.CURRENT.get();
     String text = scope && !state.open
         ? null
@@ -362,10 +379,8 @@ public final class Find {
         }
       });
     }
-    if (state.jump != null && (text == null || !text.equals(state.jumpText))) {
-      state.jump.cancel(); // its offsets are those of a text that is gone
-      state.jump = null;
-      state.jumpText = null;
+    if (state.pendingJump != null && !state.pendingJump.applies(state, text)) {
+      state.cancelJump();
     }
     field.onKeyFirst(k -> {
       if (fieldKey(state, k)) {
@@ -393,6 +408,9 @@ public final class Find {
     Pattern pattern = state.open && state.mode != Mode.LINE ? state.pattern() : null;
     if (pattern != null) {
       search(app, state, pattern, text);
+      if (resume != null && resume.applies(state, text)) {
+        startJump(state, pattern, resume);
+      }
       if (!scope && state.fresh(text) && state.matches.count() > 0) {
         Search.Matches found = state.matches;
         int count = found.count();
@@ -678,6 +696,7 @@ public final class Find {
     if (pattern == null) {
       return;
     }
+    state.cancelJump();
     String text = state.text();
     if (state.isScope()) {
       remapScope(state, text);
@@ -705,38 +724,42 @@ public final class Find {
       }
     }
     if (hit == null) {
-      int start = floor;
       try {
-        hit = direct(pattern, text, target, direction, from, start, SYNC_MILLIS);
+        hit = direct(pattern, text, target, direction, from, floor, SYNC_MILLIS);
       } catch (Search.Stopped _) {
-        // Too long for a frame: the rest on another thread, whose answer selects.
-        if (state.jump != null) {
-          state.jump.cancel();
-        }
-        state.jumpText = text;
-        state.jump = state.app.background(
-            "Find the next match",
-            () -> direct(pattern, text, target, direction, from, start, BACKGROUND_MILLIS),
-            found -> {
-              state.jump = null;
-              state.jumpText = null;
-              if (found != null
-                  && state.field != null
-                  && state.text().equals(text)
-                  && target.equals(state.target(text.length()))) { // same query and words
-                select(state, found);
-              }
-            },
-            failure -> {
-              state.jump = null;
-              state.jumpText = null;
-            });
+        startJump(state, pattern, new Jump(text, target, direction, from, floor));
         return;
       }
     }
     if (hit != null) {
       select(state, hit);
     }
+  }
+
+  /** A search too long for a frame selects its match once the app receives the answer. */
+  private static void startJump(State state, Pattern pattern, Jump jump) {
+    state.jump = state.app.background(
+        "Find the next match",
+        () -> direct(
+            pattern,
+            jump.text(),
+            jump.target(),
+            jump.direction(),
+            jump.from(),
+            jump.floor(),
+            BACKGROUND_MILLIS),
+        found -> {
+          state.jump = null;
+          state.pendingJump = null;
+          if (found != null && state.field != null && jump.applies(state, state.text())) {
+            select(state, found);
+          }
+        },
+        failure -> {
+          state.jump = null;
+          state.pendingJump = null;
+        });
+    state.pendingJump = jump;
   }
 
   private static int[] direct(

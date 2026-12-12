@@ -190,6 +190,20 @@ class FindKeysTest {
   }
 
   @Test
+  void movingAnEditorToAnotherAppRestartsAnUnfinishedSearch() throws IOException {
+    Doc doc = new Doc("needle\n" + ("x".repeat(99) + "\n").repeat(Find.SYNC_CHARS / 100));
+    App<Doc> first = app(doc);
+    Script.run("size 640 240\nframe\nfocus #query\nkey F control\nframe", first, out);
+    assertEquals("Searching…", count(first.tree().dump()));
+    first.shutdown();
+
+    App<Doc> second = app(doc);
+    Script.run("size 640 240\nframe\nawait\nframe", second, out);
+    assertEquals("needle", doc.editor.find().query());
+    assertEquals("1 of 1", count(second.tree().dump()));
+  }
+
+  @Test
   void aMatchInTheFirstLineScrollsOutFromUnderTheBar() throws IOException {
     Doc doc = new Doc(TEXT);
     App<Doc> app = app(doc);
