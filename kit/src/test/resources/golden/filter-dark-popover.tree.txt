@@ -439,22 +439,18 @@ overlay bottom start gap 4 on #filter-5 role=button label="Filter status" 533,12
           el 336,101 200x20
             el #all role=checkbox label="Select all" 336,101 87x20 checked=mixed
               el 340,103 16x16
-                el 344,110 8x2
               text "Select all" 364,103 55x16
             text #count "3 of 4" 498,104 34x15
           el role=separator 336,125 200x1
           el #values role=list 336,130 200x80
             el #value-paid role=checkbox label="paid" 336,130 190x20 checked pos=1/4
               el 340,132 16x16
-                text "✓" 342,132 12x16
               text "paid" 364,132 26x16
             el #value-pending role=checkbox label="pending" 336,150 190x20 checked pos=2/4
               el 340,152 16x16
-                text "✓" 342,152 12x16
               text "pending" 364,152 50x16
             el #value-shipped role=checkbox label="shipped" 336,170 190x20 checked pos=3/4
               el 340,172 16x16
-                text "✓" 342,172 12x16
               text "shipped" 364,172 49x16
             el #value-refunded role=checkbox label="refunded" 336,190 190x20 checked=false pos=4/4
               el 340,192 16x16

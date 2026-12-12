@@ -107,7 +107,7 @@ class PixelGridTest {
                                 List.of(
                                     Menu.item("Open", () -> {}),
                                     Menu.separator(),
-                                    Menu.item("Copy name", () -> {})))
+                                    Menu.item("Copy name", () -> {}).icon(Symbol.COPY)))
                             .key("menu"))));
   }
 

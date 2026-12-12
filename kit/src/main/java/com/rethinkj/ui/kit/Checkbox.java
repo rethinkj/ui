@@ -1,14 +1,18 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.el;
-import static com.rethinkj.ui.kit.Label.label;
+import static com.rethinkj.ui.kit.Theme.over;
 
+import com.rethinkj.ui.Band;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Segment;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * A box with a check mark, and an optional text beside it. A press on the box or on its text
- * checks or clears it, and so do Enter and Space while it has the focus. Tab reaches it; a press
- * leaves the focus where it is, as a {@link Button}'s does.
+ * A box with an optional label. The check mark extends through the open top right corner.
+ * A press on the box or its text checks or clears it, as do Enter and Space while it has focus.
+ * Tab reaches it. A press leaves the focus where it is, as a {@link Button}'s does.
  */
 public final class Checkbox {
 
@@ -45,27 +49,60 @@ public final class Checkbox {
     Theme theme = Theme.CURRENT.get();
     boolean enabled = onToggle != null;
     boolean marked = checked || mixed;
-    Theme.Surfaces s = theme.surface();
-    int fill = marked ? (enabled ? theme.accent().color() : theme.border().divider()) : s.raised();
-    int edge = !enabled
-        ? theme.border().divider()
-        : marked ? theme.accent().pressed() : theme.border().strong();
+    Theme.CheckColors colors = theme.checkColors(marked, enabled);
     float side = theme.size().checkbox();
+    float stroke = theme.size().stroke();
+    float edge = marked ? stroke * 1.25f : stroke;
+    boolean open = checked && !mixed && side > 0;
     El box = el().size(side, side)
-        .center()
-        .radius(theme.radius().small())
-        .fill(fill)
-        .border(theme.size().stroke(), edge)
+        .radius(theme.radius().small() + stroke / 2)
+        .border(edge, colors.edge())
+        .arc(0.225f, open ? 0.8f : 1)
         .motion(theme.motion().feedback());
-    if (mixed) {
-      box.child(el().size(side / 2, theme.size().stroke() * 2)
-          .fill(enabled ? theme.text().onAccent() : theme.text().disabled()));
-    } else if (checked) {
-      box.child(
-          label("✓").color(enabled ? theme.text().onAccent() : theme.text().disabled()));
+    fill(box, open, colors.fill());
+    if (open) {
+      check(box, side, edge, colors);
+    } else if (mixed && side > 0) {
+      box.segmentSpace(16, 16)
+          .segments(new Segment(4.5f, 8, 11.5f, 8, side * 2.2f / 16, colors.mark()));
     }
     El row = ControlRow.controlRow(
-        theme, "checkbox", marked, text, onToggle, box, theme.radius().medium(), fill);
+        theme, "checkbox", marked, text, onToggle, box, theme.radius().medium());
+    if (enabled) {
+      int hover = over(colors.fill(), theme.surface().hover());
+      int pressed = over(colors.fill(), theme.surface().pressed());
+      row.whenHovered(e -> fill(box, open, hover)).whenPressed(e -> fill(box, open, pressed));
+    }
     return mixed ? row.checkedMixed() : row;
+  }
+
+  private static void fill(El box, boolean open, int color) {
+    box.fill(color);
+    if (open) {
+      // Fill the gap in the arc up to the diagonal. The rest of the corner
+      // shows whatever the checkbox sits on, including a highlighted row.
+      box.bands(
+          new Band(8, 1.25f, 8, 9.25f, 1.25f, 8, color),
+          new Band(9.25f, 1.25f, 8, 14.75f, 6.75f, 8, color));
+    }
+  }
+
+  private static void check(El box, float side, float edge, Theme.CheckColors colors) {
+    // Round off the two ends of the frame. The mark tapers as it curves up past the corner.
+    float unit = side / 16;
+    List<Segment> lines = new ArrayList<>(8);
+    if (edge > 0) {
+      float inset = edge / (2 * unit);
+      lines.add(new Segment(9.25f, inset, 9.25f, inset, edge, colors.edge()));
+      lines.add(new Segment(16 - inset, 6.75f, 16 - inset, 6.75f, edge, colors.edge()));
+    }
+    int ink = colors.mark();
+    lines.add(new Segment(3.9f, 7.88f, 5.35f, 9.2f, 2.1f * unit, ink));
+    lines.add(new Segment(5.35f, 9.2f, 6.98f, 11.02f, 2.32f * unit, ink));
+    lines.add(new Segment(6.98f, 11.02f, 9.28f, 8.05f, 2.32f * unit, ink));
+    lines.add(new Segment(9.28f, 8.05f, 11.69f, 5.35f, 2.2f * unit, ink));
+    lines.add(new Segment(11.69f, 5.35f, 14.22f, 2.92f, 2.08f * unit, ink));
+    lines.add(new Segment(14.22f, 2.92f, 16.88f, 0.75f, 1.96f * unit, ink));
+    box.segmentSpace(16, 16).segments(lines);
   }
 }

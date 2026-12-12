@@ -8,7 +8,6 @@ el 0,0 520x420
         text "Cancel" 83,58 43x16
       el #wrap role=checkbox label="Wrap" 143,50 65x32 checked
         el 147,58 16x16
-          text "✓" 149,58 12x16
         text "Wrap" 171,58 33x16
     el #tabs 12,92 220x64
       el #bar 13,93 218x37
@@ -169,5 +168,6 @@ el 0,0 520x420
       el 253,229 250x1
       el #item-2 role=menuitem label="Copy name" 253,232 250x28
         el 253,232 250x28
-          el 261,246 16x0
+          el 261,238 16x16
+            text label="copy" "\u{F32A}" 261,238 16x16
           text "Copy name" 285,238 210x16

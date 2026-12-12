@@ -95,7 +95,17 @@ class ThemeTest {
     check(failures, "disabled primary label", off.text(), Map.of("button", off.fill()), 2.5);
     check(failures, "accent edge", t.accent().edge(), surfaces, 3);
     // A primary button's ring lies a gap away from its accent, on the surfaces, as every ring.
-    // What is on: a checked box, a switch.
+    Theme.CheckColors checked = t.checkColors(true, true);
+    check(
+        failures,
+        "checkbox mark",
+        checked.mark(),
+        Map.of(
+            "box", checked.fill(),
+            "hovered", over(checked.fill(), s.hover()),
+            "pressed", over(checked.fill(), s.pressed())),
+        3);
+    // A switch that is on.
     check(
         failures,
         "accent",

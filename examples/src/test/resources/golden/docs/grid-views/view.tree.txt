@@ -37,7 +37,6 @@ el 0,0 500x180
               el 409,42 63x16
                 el role=checkbox label="Active auth-api" 429,40 24x20 checked
                   el 433,42 16x16
-                    text "✓" 435,42 11x16
             el 476,38 1x23
           el #row-1 role=row 13,62 474x24 selected current pos=2/5
             el #cell-1-0 role=gridcell 13,62 159x23 pos=1/4
@@ -60,7 +59,6 @@ el 0,0 500x180
               el 409,66 63x16
                 el role=checkbox label="Active billing" 429,64 24x20 checked
                   el 433,66 16x16
-                    text "✓" 435,66 11x16
             el 476,62 1x23
           el #row-2 role=row 13,86 474x24 pos=3/5
             el #cell-2-0 role=gridcell 13,86 159x23 pos=1/4
@@ -105,7 +103,6 @@ el 0,0 500x180
               el 409,114 63x16
                 el role=checkbox label="Active reports" 429,112 24x20 checked
                   el 433,114 16x16
-                    text "✓" 435,114 11x16
             el 476,110 1x23
           el #row-4 role=row 13,134 474x24 pos=5/5
             el #cell-4-0 role=gridcell 13,134 159x23 pos=1/4
@@ -128,5 +125,4 @@ el 0,0 500x180
               el 409,138 63x16
                 el role=checkbox label="Active archive" 429,136 24x20 checked
                   el 433,138 16x16
-                    text "✓" 435,138 11x16
             el 476,134 1x23

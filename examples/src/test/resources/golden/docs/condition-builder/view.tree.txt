@@ -21,7 +21,6 @@ el 0,0 640x276
           el 30,44 16x28
             el #enabled-0 role=checkbox label="Enable condition" 26,48 24x20 checked
               el 30,50 16x16
-                text "✓" 32,50 12x16
           el 50,44 546x28
             el #field-0 role=combobox label="Status" 50,44 140x28 expanded=false
               el #lead 59,50 16x16
@@ -41,7 +40,6 @@ el 0,0 640x276
             el 30,76 16x28
               el #enabled-1 role=checkbox label="Enable group" 26,80 24x20 checked
                 el 30,82 16x16
-                  text "✓" 32,82 12x16
             el 50,76 304x28
               el #join-1 role=radiogroup label="Join" 50,76 103x28
                 el #thumb 107,79 43x22
@@ -65,7 +63,6 @@ el 0,0 640x276
                 el 48,108 16x28
                   el #enabled-1-0 role=checkbox label="Enable condition" 44,112 24x20 checked
                     el 48,114 16x16
-                      text "✓" 50,114 12x16
                 el 68,108 528x28
                   el #field-1-0 role=combobox label="Age" 68,108 140x28 expanded=false
                     el #lead 77,114 16x16
@@ -82,7 +79,6 @@ el 0,0 640x276
                 el 48,140 16x28
                   el #enabled-1-1 role=checkbox label="Enable condition" 44,144 24x20 checked
                     el 48,146 16x16
-                      text "✓" 50,146 12x16
                 el 68,140 528x28
                   el #field-1-1 role=combobox label="Country" 68,140 140x28 expanded=false
                     el #lead 77,146 16x16
@@ -124,7 +120,6 @@ el 0,0 640x276
           el 30,204 16x28
             el #enabled-2 role=checkbox label="Enable condition" 26,208 24x20 checked
               el 30,210 16x16
-                text "✓" 32,210 12x16
           el 50,204 546x28
             el #field-2 role=combobox label="Created on" 50,204 140x28 expanded=false
               el #lead 59,210 16x16
@@ -151,7 +146,6 @@ el 0,0 640x276
           el 30,236 16x28
             el #enabled-3 role=checkbox label="Enable condition" 26,240 24x20 checked
               el 30,242 16x16
-                text "✓" 32,242 12x16
           el 50,236 546x28
             el #field-3 role=combobox label="Deleted at" 50,236 140x28 expanded=false
               el #lead 59,242 16x16
