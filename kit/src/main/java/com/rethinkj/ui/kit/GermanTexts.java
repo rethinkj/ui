@@ -1287,6 +1287,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String heatmapCell(String row, String column) {
+    return row + ", " + column;
+  }
+
+  @Override
   public String noData() {
     return "Keine Daten";
   }

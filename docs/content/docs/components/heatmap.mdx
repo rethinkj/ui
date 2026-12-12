@@ -1,0 +1,40 @@
+---
+title: Heatmap
+description: Compare values by row and column with a color scale, a legend, and a tooltip for each cell.
+---
+
+`Heatmap.heatmap` shows how a value varies across two categories. Hover over a cell to read its row, column, and value. In this example, Wednesday at 14:00 has no reading. Friday at 20:00 has a reading of zero.
+
+<Shot src="examples/docs/heatmap/view-{theme}" alt="CPU usage by weekday and hour, with a hatched cell on Wednesday at 14:00 and a color scale from 0% to 100%" />
+
+## Example
+
+```java snippet="heatmap"
+```
+
+Pass column labels from left to right and one [`Heatmap.Row`](/api/com/rethinkj/ui/kit/Heatmap.Row.html) per row from top to bottom. Each row takes a name and values in column order. A short row, a `null` entry, or a nonfinite number leaves a hatched cell. The chart ignores values past the last column. If no cell has a finite value, the chart shows `Texts.noData()`.
+
+The [heatmap](/api/com/rethinkj/ui/kit/Heatmap.html) fills its parent. Give it a height if the parent has none. In a narrow view, scroll sideways through the columns. Row labels stay in place. Hover over a shortened heading to see its full text.
+
+## Color scale
+
+The legend runs from the smallest to the largest reading, from the subtle border color to the first [chart color](/api/com/rethinkj/ui/kit/Theme.Chart.html). When every reading is the same, the legend shows one swatch in the middle color.
+
+Use [`Heatmap.options()`](/api/com/rethinkj/ui/kit/Heatmap.Options.html) to customize the scale.
+
+| Option | Effect |
+| --- | --- |
+| `range(min, max)` | Keeps the same scale across charts or updates. Both limits must be finite and `min < max`. A reading outside the range uses the nearest end color and keeps its actual value in the tooltip. |
+| `format(value -> …)` | Formats finite values in the legend, tooltips, and tree dump. The default writes plain numbers. |
+
+To shade values in a [DataGrid](/docs/components/data-grid), use `GridFill.heatmap` on a column.
+
+## In a tree dump
+
+The chart has `role=figure`. Each `#cell-<row>-<column>` uses zero-based indexes and carries both coordinates as its `label` and the formatted reading or `Texts.noData()` as its `value`.
+
+```text file="examples/src/test/resources/golden/docs/heatmap/view.tree.txt" start="role=figure" count="1"
+```
+
+```text file="examples/src/test/resources/golden/docs/heatmap/view.tree.txt" start="#cell-2-3" count="2"
+```
