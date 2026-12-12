@@ -581,7 +581,7 @@ public final class Rail {
    * that Tab reaches, the scroll offset, and the open context menu.
    */
   public static final class State {
-    final Roving keys = new Roving(true);
+    final Roving<String> keys = Roving.vertical();
     final ScrollState scroll = new ScrollState();
     private final Menu.State menu = new Menu.State();
     private MenuAnchor menuAnchor;
@@ -798,8 +798,7 @@ public final class Rail {
       state.menuAnchor = null;
     }
     boolean menuFound = false;
-    List<El> stops = new ArrayList<>();
-    List<String> ids = new ArrayList<>();
+    Roving.Stops<String> stops = new Roving.Stops<>();
     int itemIndex = 0;
     int actionIndex = 0;
     for (int group = 0; group < 2; group++) {
@@ -819,8 +818,7 @@ public final class Rail {
         if (!(entry instanceof Separator)) {
           El button = child.children().getFirst();
           if (button.isFocusable()) {
-            stops.add(button);
-            ids.add(button.key());
+            stops.add(button, button.key());
             menuFound |= switch (entry) {
               case Item item -> contextMenu(state, button, item.contextMenu(), item.key());
               case Action action -> contextMenu(state, button, action.contextMenu(), action.key());
@@ -841,7 +839,7 @@ public final class Rail {
     if (!state.scroll.atEnd()) {
       rail.child(overflow(theme, rail, false));
     }
-    state.keys.apply(rail, stops, ids);
+    state.keys.apply(rail, stops);
     return rail.disabled(stops.isEmpty());
   }
 
@@ -912,8 +910,10 @@ public final class Rail {
     boolean closable = railOptions.closable;
     Consumer<Boolean> onToggle = enabled
         ? show -> {
-          if (show || closable) {
-            onSelect.accept(show ? index : -1);
+          if (show.booleanValue()) {
+            onSelect.accept(index);
+          } else if (closable) {
+            onSelect.accept(-1);
           }
         }
         : null;
