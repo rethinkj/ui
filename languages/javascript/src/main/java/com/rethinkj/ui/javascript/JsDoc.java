@@ -5,6 +5,7 @@ import com.rethinkj.ui.kit.MarkdownDocument;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.StringJoiner;
 
 /**
  * Parses a JSDoc or TSDoc comment ({@code /** ... *}{@code /}) into {@link DocComment}.
@@ -23,7 +24,7 @@ import java.util.Objects;
  *   <li>The deprecation tag without text yields a non-null empty {@link MarkdownDocument}; no
  *       such tag yields {@code null}.
  *   <li>{@code @example}: appended to the body as a fenced code block tagged with the language
- *       ({@code javascript} or {@code typescript}), unless the example already starts with a fence.
+ *       ({@code javascript} or {@code typescript}), unless the example contains its own fenced block.
  *       An optional leading {@code <caption>...</caption>} becomes a line above the fence.
  *   <li>Inline {@code {@link ...}}, {@code {@linkcode ...}} and {@code {@linkplain ...}} outside
  *       code spans and fenced blocks become Markdown links ({@code @linkcode} wraps the label in
@@ -33,137 +34,84 @@ import java.util.Objects;
  */
 final class JsDoc {
 
-  private record Tag(String name, String content) {}
+  private final String language;
+  private final StringJoiner body = new StringJoiner("\n\n");
+  private final List<DocComment.Entry> parameters = new ArrayList<>();
+  private final StringJoiner returns = new StringJoiner("\n\n");
+  private final List<DocComment.Entry> exceptions = new ArrayList<>();
+  private final List<MarkdownDocument> see = new ArrayList<>();
+  private final StringJoiner deprecated = new StringJoiner("\n\n");
+  private boolean deprecatedSeen;
 
-  private JsDoc() {}
+  private JsDoc(String language) {
+    this.language = language;
+  }
 
   static DocComment parse(String text, String language) {
     Objects.requireNonNull(text, "text");
-    List<String> lines = stripComment(text);
-
-    List<String> bodyLines = new ArrayList<>();
-    List<Tag> tags = new ArrayList<>();
-
-    String currentTag = null;
-    StringBuilder currentContent = new StringBuilder();
-    char fenceChar = 0;
-    int fenceLength = 0;
-
-    for (String line : lines) {
-      int fence = fenceMarker(line, fenceChar, fenceLength);
-      if (fenceChar != 0) {
-        if (fence < 0) {
-          fenceChar = 0;
-          fenceLength = 0;
-        }
-        appendLine(currentTag, bodyLines, currentContent, line);
-        continue;
-      }
-      if (fence > 0) {
-        fenceChar = firstNonSpace(line);
-        fenceLength = fence;
-        appendLine(currentTag, bodyLines, currentContent, line);
-        continue;
-      }
-      String tagName = blockTagName(line);
-      if (tagName != null) {
-        if (currentTag != null) {
-          tags.add(new Tag(currentTag, trimBlankEdges(currentContent.toString())));
-        }
-        currentTag = tagName;
-        currentContent.setLength(0);
-        int at = line.indexOf('@');
-        int after = at + 1 + tagName.length();
-        while (after < line.length() && isHorizSpace(line.charAt(after))) {
-          after++;
-        }
-        currentContent.append(line, after, line.length());
-      } else {
-        appendLine(currentTag, bodyLines, currentContent, line);
-      }
-    }
-    if (currentTag != null) {
-      tags.add(new Tag(currentTag, trimBlankEdges(currentContent.toString())));
-    }
-
-    StringBuilder bodyBuilder = new StringBuilder();
-    String prose = trimBlankEdges(String.join("\n", bodyLines));
-    if (!prose.isEmpty()) {
-      bodyBuilder.append(expandInlineTags(prose));
-    }
-
-    List<DocComment.Entry> parameters = new ArrayList<>();
-    String returnsMarkdown = null;
-    List<DocComment.Entry> exceptions = new ArrayList<>();
-    List<MarkdownDocument> see = new ArrayList<>();
-    boolean deprecatedSeen = false;
-    String deprecatedMarkdown = null;
-
-    for (Tag tag : tags) {
-      switch (tag.name) {
-        case "param", "arg", "argument" -> {
-          DocComment.Entry entry = parseParam(tag.content);
-          if (entry != null) {
-            parameters.add(entry);
-          }
-        }
-        case "returns", "return" -> {
-          String md = parseReturns(tag.content);
-          if (md != null) {
-            returnsMarkdown = returnsMarkdown == null ? md : returnsMarkdown + "\n\n" + md;
-          }
-        }
-        case "throws", "exception" -> {
-          DocComment.Entry entry = parseThrows(tag.content);
-          if (entry != null) {
-            exceptions.add(entry);
-          }
-        }
-        case "see" -> {
-          if (!tag.content.isEmpty()) {
-            see.add(MarkdownDocument.parse(expandInlineTags(tag.content)));
-          }
-        }
-        case "deprecated" -> {
-          deprecatedSeen = true;
-          if (!tag.content.isEmpty()) {
-            String expanded = expandInlineTags(tag.content);
-            deprecatedMarkdown =
-                deprecatedMarkdown == null ? expanded : deprecatedMarkdown + "\n\n" + expanded;
-          }
-        }
-        case "example" -> {
-          String example = formatExample(tag.content, language);
-          if (example != null) {
-            if (!bodyBuilder.isEmpty()) {
-              bodyBuilder.append("\n\n");
-            }
-            bodyBuilder.append(example);
-          }
-        }
-        default -> {
-          // Unknown tags are ignored.
-        }
-      }
-    }
-
-    MarkdownDocument body =
-        bodyBuilder.isEmpty() ? null : MarkdownDocument.parse(bodyBuilder.toString());
-    MarkdownDocument returns =
-        returnsMarkdown == null ? null : MarkdownDocument.parse(returnsMarkdown);
-    MarkdownDocument deprecated = !deprecatedSeen
-        ? null
-        : MarkdownDocument.parse(deprecatedMarkdown == null ? "" : deprecatedMarkdown);
-
-    return new DocComment(body, parameters, returns, exceptions, see, deprecated);
+    return new JsDoc(language).read(stripComment(text));
   }
 
-  private static void appendLine(
-      String currentTag, List<String> bodyLines, StringBuilder currentContent, String line) {
-    if (currentTag == null) {
-      bodyLines.add(line);
-    } else {
-      currentContent.append('\n').append(line);
+  private DocComment read(List<String> lines) {
+    Fences fences = new Fences();
+    String tag = null;
+    StringBuilder content = new StringBuilder();
+    for (String line : lines) {
+      String nextTag = fences.inCode(line) ? null : blockTagName(line);
+      if (nextTag == null) {
+        if (!content.isEmpty()) {
+          content.append('\n');
+        }
+        content.append(line);
+      } else {
+        section(tag, trimBlankEdges(content.toString()));
+        tag = nextTag;
+        int start = skipHorizSpace(line, line.indexOf('@') + 1 + tag.length());
+        content.setLength(0);
+        content.append(line, start, line.length());
+      }
+    }
+    section(tag, trimBlankEdges(content.toString()));
+    return new DocComment(
+        body.length() == 0 ? null : MarkdownDocument.parse(body.toString()),
+        parameters,
+        returns.length() == 0 ? null : MarkdownDocument.parse(returns.toString()),
+        exceptions,
+        see,
+        deprecatedSeen ? MarkdownDocument.parse(deprecated.toString()) : null);
+  }
+
+  /** The prose before the first block tag has no tag name. A bare deprecation tag is meaningful. */
+  private void section(String tag, String content) {
+    if ("deprecated".equals(tag)) {
+      deprecatedSeen = true;
+    }
+    if (content.isEmpty()) {
+      return;
+    }
+    switch (tag) {
+      case null -> body.add(expandInlineTags(content));
+      case "param", "arg", "argument" -> addEntry(parameters, parseParam(content));
+      case "return", "returns" -> addParagraph(returns, parseReturns(content));
+      case "throws", "exception" -> addEntry(exceptions, parseThrows(content));
+      case "see" -> see.add(MarkdownDocument.parse(expandInlineTags(content)));
+      case "deprecated" -> deprecated.add(expandInlineTags(content));
+      case "example" -> addParagraph(body, formatExample(content, language));
+      default -> {
+        // Unknown tags are ignored.
+      }
+    }
+  }
+
+  private static void addEntry(List<DocComment.Entry> entries, DocComment.Entry entry) {
+    if (entry != null) {
+      entries.add(entry);
+    }
+  }
+
+  private static void addParagraph(StringJoiner paragraphs, String markdown) {
+    if (markdown != null) {
+      paragraphs.add(markdown);
     }
   }
 
@@ -398,30 +346,13 @@ final class JsDoc {
     }
     String[] lines = markdown.split("\n", -1);
     StringBuilder out = new StringBuilder(markdown.length());
-    char fenceChar = 0;
-    int fenceLength = 0;
-
-    for (int lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-      if (lineIndex > 0) {
+    Fences fences = new Fences();
+    for (int i = 0; i < lines.length; i++) {
+      if (i > 0) {
         out.append('\n');
       }
-      String line = lines[lineIndex];
-      int fence = fenceMarker(line, fenceChar, fenceLength);
-      if (fenceChar != 0) {
-        if (fence < 0) {
-          fenceChar = 0;
-          fenceLength = 0;
-        }
-        out.append(line);
-        continue;
-      }
-      if (fence > 0) {
-        fenceChar = firstNonSpace(line);
-        fenceLength = fence;
-        out.append(line);
-        continue;
-      }
-      out.append(expandInlineTagsInLine(line));
+      String line = lines[i];
+      out.append(fences.inCode(line) ? line : expandInlineTagsInLine(line));
     }
     return out.toString();
   }
@@ -689,6 +620,26 @@ final class JsDoc {
       return null;
     }
     return line.substring(start, end);
+  }
+
+  /** Fenced lines, including both delimiters, are literal for block tags and inline links. */
+  private static final class Fences {
+    private char marker;
+    private int length;
+
+    boolean inCode(String line) {
+      int fence = fenceMarker(line, marker, length);
+      if (fence < 0) {
+        marker = 0;
+        length = 0;
+        return true;
+      }
+      if (fence > 0) {
+        marker = firstNonSpace(line);
+        length = fence;
+      }
+      return marker != 0;
+    }
   }
 
   /**
