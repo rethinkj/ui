@@ -38,6 +38,7 @@ final class LinuxNotifications {
   private static final String OBJECT_PATH = "/" + NOTIFICATIONS.replace('.', '/');
   private static final String ACTION_INVOKED = "ActionInvoked";
   private static final String NOTIFICATION_CLOSED = "NotificationClosed";
+  private static final String DEFAULT_ACTION = "default";
 
   private static final int DBUS_BUS_SESSION = 0;
   private static final int DBUS_TYPE_INT32 = 'i';
@@ -369,7 +370,9 @@ final class LinuxNotifications {
     try (Arena arena = Arena.ofConfined();
         Call call = new Call(arena, "Notify")) {
       // Asked each time: a daemon such as dunst may change its markup setting on reload.
-      boolean markup = req.body.matches("(?s).*[&<>].*") && bodyMarkup(arena, conn);
+      String body = req.body;
+      boolean markup = (body.indexOf('&') >= 0 || body.indexOf('<') >= 0 || body.indexOf('>') >= 0)
+          && bodyMarkup(arena, conn);
       if (!buildNotifyArgs(arena, call.message, req, markup)) {
         fail(req, "Could not encode D-Bus Notify arguments.");
         return;
@@ -406,67 +409,61 @@ final class LinuxNotifications {
       Arena arena, MemorySegment msg, Request req, boolean markup) throws Throwable {
     MemorySegment iter = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
     H.ITER_INIT_APPEND_H.invokeExact(msg, iter);
-    if (!appendString(arena, iter, req.appName)
-        || !appendInt(arena, iter, DBUS_TYPE_UINT32, 0) // replaces_id
-        || !appendString(arena, iter, req.appIcon) // a file URI, else the desktop entry's
-        || !appendString(arena, iter, req.title)
-        || !appendString(
+    String body = markup
+        ? req.body.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        : req.body;
+    return appendString(arena, iter, req.appName)
+        && appendInt(arena, iter, DBUS_TYPE_UINT32, 0) // replaces_id
+        && appendString(arena, iter, req.appIcon) // a file URI, else the desktop entry's
+        && appendString(arena, iter, req.title)
+        && appendString(arena, iter, body)
+        && appendContainer(
             arena,
             iter,
-            markup
-                ? req.body.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                : req.body)) {
+            DBUS_TYPE_ARRAY,
+            "s",
+            actions ->
+                appendString(arena, actions, DEFAULT_ACTION) && appendString(arena, actions, ""))
+        && appendContainer(
+            arena, iter, DBUS_TYPE_ARRAY, "{sv}", hints -> appendHints(arena, hints, req.appId))
+        && appendInt(arena, iter, DBUS_TYPE_INT32, -1); // expire_timeout: server default
+  }
+
+  private static boolean appendHints(Arena arena, MemorySegment hints, String appId)
+      throws Throwable {
+    if (appId == null || appId.isEmpty()) {
+      return true;
+    }
+    return appendContainer(
+        arena,
+        hints,
+        DBUS_TYPE_DICT_ENTRY,
+        null,
+        entry -> appendString(arena, entry, "desktop-entry")
+            && appendContainer(
+                arena,
+                entry,
+                DBUS_TYPE_VARIANT,
+                "s",
+                variant -> appendString(arena, variant, appId)));
+  }
+
+  @FunctionalInterface
+  private interface Contents {
+    boolean append(MemorySegment iter) throws Throwable;
+  }
+
+  private static boolean appendContainer(
+      Arena arena, MemorySegment iter, int type, String signature, Contents contents)
+      throws Throwable {
+    MemorySegment child = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
+    MemorySegment element = signature == null ? MemorySegment.NULL : arena.allocateFrom(signature);
+    if ((int) H.ITER_OPEN_CONTAINER_H.invokeExact(iter, type, element, child) == 0) {
       return false;
     }
-    // actions: ["default", ""] so clicking the notification emits ActionInvoked(id, "default").
-    MemorySegment actions = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
-    if ((int) H.ITER_OPEN_CONTAINER_H.invokeExact(
-            iter, DBUS_TYPE_ARRAY, arena.allocateFrom("s"), actions)
-        == 0) {
-      return false;
-    }
-    boolean ok = appendString(arena, actions, "default") && appendString(arena, actions, "");
-    ok &= (int) H.ITER_CLOSE_CONTAINER_H.invokeExact(iter, actions) != 0;
-    if (!ok) {
-      return false;
-    }
-    // hints: a{sv} with "desktop-entry" -> appId when Window.identity was set.
-    MemorySegment hints = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
-    if ((int) H.ITER_OPEN_CONTAINER_H.invokeExact(
-            iter, DBUS_TYPE_ARRAY, arena.allocateFrom("{sv}"), hints)
-        == 0) {
-      return false;
-    }
-    if (req.appId != null && !req.appId.isEmpty()) {
-      MemorySegment entry = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
-      if ((int) H.ITER_OPEN_CONTAINER_H.invokeExact(
-              hints, DBUS_TYPE_DICT_ENTRY, MemorySegment.NULL, entry)
-          == 0) {
-        int _ = (int) H.ITER_CLOSE_CONTAINER_H.invokeExact(iter, hints);
-        return false;
-      }
-      boolean entryOk = appendString(arena, entry, "desktop-entry");
-      if (entryOk) {
-        MemorySegment variant = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
-        if ((int) H.ITER_OPEN_CONTAINER_H.invokeExact(
-                entry, DBUS_TYPE_VARIANT, arena.allocateFrom("s"), variant)
-            != 0) {
-          entryOk = appendString(arena, variant, req.appId);
-          entryOk &= (int) H.ITER_CLOSE_CONTAINER_H.invokeExact(entry, variant) != 0;
-        } else {
-          entryOk = false;
-        }
-      }
-      entryOk &= (int) H.ITER_CLOSE_CONTAINER_H.invokeExact(hints, entry) != 0;
-      if (!entryOk) {
-        int _ = (int) H.ITER_CLOSE_CONTAINER_H.invokeExact(iter, hints);
-        return false;
-      }
-    }
-    if ((int) H.ITER_CLOSE_CONTAINER_H.invokeExact(iter, hints) == 0) {
-      return false;
-    }
-    return appendInt(arena, iter, DBUS_TYPE_INT32, -1); // expire_timeout: server default
+    boolean written = contents.append(child);
+    // Finish every opened container, even if an append failed.
+    return (int) H.ITER_CLOSE_CONTAINER_H.invokeExact(iter, child) != 0 && written;
   }
 
   private static boolean appendString(Arena arena, MemorySegment iter, String value)
@@ -530,7 +527,7 @@ final class LinuxNotifications {
       return;
     }
     String action = cstr.reinterpret(Long.MAX_VALUE).getString(0);
-    if ("default".equals(action)) {
+    if (DEFAULT_ACTION.equals(action)) {
       Runnable clicked = handlers.remove(id);
       if (clicked != null) {
         try {
