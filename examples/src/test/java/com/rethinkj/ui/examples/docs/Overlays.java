@@ -884,7 +884,7 @@ final class Overlays {
         FilterList.entry("customers", state::customers).symbol(Symbol.TABLE).detail("public"));
     List<FilterList.Entry> queries =
         List.of(FilterList.entry("monthly_revenue", state::revenue).symbol(Symbol.DOCUMENT));
-    El root = col()
+    return col()
         .wFull()
         .hFull()
         .fill(theme.surface().window())
@@ -900,6 +900,5 @@ final class Overlays {
                 new CommandPalette.Source("#", "to open a query", FilterList.Entries.of(queries))
                     .scope("Queries"))));
     // docs:end command-palette-scopes
-    return root;
   }
 }

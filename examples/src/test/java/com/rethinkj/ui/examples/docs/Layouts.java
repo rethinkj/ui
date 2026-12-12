@@ -634,7 +634,7 @@ final class Layouts {
         .grow(1)
         // Below the cards the same gap as beside and between them, so they clear the status bar.
         .margin(0, gap, gap, gap);
-    El window = col()
+    return col()
         .wFull()
         .hFull()
         .fill(theme.surface().window())
@@ -644,7 +644,6 @@ final class Layouts {
             List.of(StatusBar.status(StatusBar.State.OK, "localhost", null)),
             List.of(StatusBar.text("Ln 3, Col 9"))));
     // docs:end cards-window
-    return window;
   }
 
   static El tabs(Layouts state) {
@@ -745,7 +744,7 @@ final class Layouts {
 
   static El calloutOptions(Layouts state) {
     // docs:start callout-options
-    El sync = Callout.callout(
+    return Callout.callout(
         Callout.Kind.INFO,
         "Sync paused",
         Callout.options()
@@ -755,7 +754,6 @@ final class Layouts {
             .onClose(state::dismissNotice)
             .actions(Button.button(SECONDARY, "Sign in", state::signIn)));
     // docs:end callout-options
-    return sync;
   }
 
   static El meter() {
@@ -1061,7 +1059,7 @@ final class Layouts {
         TitleBar.search("Search commands", "Ctrl+Shift+P", state::search),
         List.of(Button.icon(GHOST, Symbol.WEATHER_MOON, "Dark theme", state::toggleDark)
             .checked(state.dark)));
-    El window = col()
+    return col()
         .wFull()
         .hFull()
         .fill(theme.surface().window())
@@ -1069,7 +1067,6 @@ final class Layouts {
         .onKeyUp(MenuBar.keysUp(state.bar, menus))
         .children(bar, cards);
     // docs:end title-bar-compact
-    return window;
   }
 
   static El titleBarRail(Layouts state) {
@@ -1111,7 +1108,7 @@ final class Layouts {
         state.tool,
         state::tool,
         Rail.options().surface(Rail.Surface.TRANSPARENT));
-    El window = col()
+    return col()
         .wFull()
         .hFull()
         .fill(theme.surface().window())
@@ -1119,7 +1116,6 @@ final class Layouts {
         .child(bar)
         .child(row().grow(1).minSize(0, 0).children(rail, content));
     // docs:end title-bar-rail
-    return window;
   }
 
   static El titleBarWash(Layouts state) {
@@ -1139,7 +1135,7 @@ final class Layouts {
     int project = theme.withAccent(Theme.Hue.TEAL).accent().color();
     El icon = AppIcon.appIcon(16, project, Symbol.DATABASE);
     Background.Radial glow = TitleBar.glow(project); // its colors, spread over the window
-    El window = col()
+    return col()
         .wFull()
         .hFull()
         .fill(theme.surface().window())
@@ -1148,7 +1144,6 @@ final class Layouts {
         .child(TitleBar.titleBar(icon, "shop — staging").fill(Colors.TRANSPARENT))
         .child(cards);
     // docs:end title-bar-wash
-    return window;
   }
 
   static El toolbar(Layouts state) {

@@ -65,11 +65,11 @@ You can also drive an `App` directly from Java code (for example in unit tests).
 | `wheel(x, y, deltaX, deltaY)`, `wheel(x, y, deltaX, deltaY, modifiers)` | Mouse wheel scroll at position (positive scrolls down or right), with optional modifiers from `Key` |
 | `keyDown(key)`, `keyUp(key)` | Key press/release using web key names and modifiers, e.g., `new Key("S", Key.CONTROL, false)` |
 | `textInput(text)` | Sends typed text |
-| `frame()` | Dispatches queued input, rebuilds the view, and renders; returns `true` if visuals changed |
+| `frame()` | Dispatches input, rebuilds as needed and updates layout and animations. Returns `true` when there is something new to draw |
 | `advance(seconds)`, `time()` | Advances or reads the app clock used by animations, hover delays, and `after` timers |
 | `await(timeout)` | Waits for `background` tasks to finish (and for cancelled tasks only if they have an `onEnd` handler), then queues their callbacks for the next frame |
-| `tree()` | Returns the root of the last rendered frame (`tree().dump()` produces a [tree dump](/docs/testing/tree-dump)) |
-| `render()` | Renders the last frame to pixels and a tree dump |
+| `tree()` | Returns the root of the last frame (`tree().dump()` produces a [tree dump](/docs/testing/tree-dump)) |
+| `render()` | Draws the last frame on the CPU and returns its pixels and tree dump |
 
 See the [`App` Javadoc](/api/com/rethinkj/ui/App.html#method-summary) for additional methods (right-click, pointer leave, IME composition, focus/scroll helpers, `awaitProgress`, and inspecting hovered/focused elements).
 

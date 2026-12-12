@@ -227,7 +227,7 @@ class DocsExamplesTest {
     controls(all, "combo-free", Controls::comboFree, 268, 162);
     controls(all, "field-states", Controls::fieldStates, 344, 166);
     controls(all, "kbd", Controls::kbd, 288, 140);
-    controls(all, "label-variants", Controls::labelVariants, 368, 262);
+    controls(all, "label-variants", state -> Controls.labelVariants(), 368, 262);
     controls(all, "typed", Controls::typed, 360, 420);
     controls(all, "fields", Controls::fields, 360, 400);
     controls(all, "growing-text-area", Controls::growingTextArea, 304, 82);
