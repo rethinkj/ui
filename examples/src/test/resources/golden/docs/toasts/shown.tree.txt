@@ -7,24 +7,24 @@ el 0,0 460x240
     el role=button label="Fail" 143,12 47x28
       text "Fail" 156,18 21x16
 overlay edge bottom center gap 16 on 0,0 460x240
-  el #toasts 104,92 252x132
-    el #toast-1 role=status label="Saved orders.sql" 104,92 252x34
-      el 117,101 200x16
-        text label="checkmark_circle" "\u{F297}" 117,101 16x16
-        text "Saved orders.sql" 141,101 176x16
-      el #buttons 325,95 28x28
-        el #close-1 role=button label="Close" 325,95 28x28
-          text label="dismiss" "\u{F368}" 331,101 16x16
-    el #toast-2 role=status label="Exporting customers.csv…" 104,134 252x48
-      el 117,137 200x36
-        el 117,137 200x28
-          text "Exporting customers.csv…" 117,143 162x16
-          text "65%" 287,143 30x16
-        el #progress role=progressbar 117,169 200x4 value="65%"
-          el #fill 117,169 130x4
-      el #buttons 325,137 28x28
-        el #close-2 role=button label="Close" 325,137 28x28
-          text label="dismiss" "\u{F368}" 331,143 16x16
+  el #toasts 104,91 252x133
+    el #toast-1 role=status label="Saved orders.sql" 104,91 252x34
+      el 117,100 200x16
+        text label="checkmark_circle" "\u{F297}" 117,100 16x16
+        text "Saved orders.sql" 141,100 176x16
+      el #buttons 325,94 28x28
+        el #close-1 role=button label="Close" 325,94 28x28
+          text label="dismiss" "\u{F368}" 331,100 16x16
+    el #toast-2 role=status label="Exporting customers.csv…" 104,133 252x49
+      el 117,136 200x37
+        el 117,136 200x28
+          text "Exporting customers.csv…" 117,142 162x16
+          text "65%" 287,142 30x16
+        el #progress role=progressbar 117,168 200x5 value="65%"
+          el #fill 117,168 130x5
+      el #buttons 325,136 28x28
+        el #close-2 role=button label="Close" 325,136 28x28
+          text label="dismiss" "\u{F368}" 331,142 16x16
     el #toast-3 role=status label="Export failed" 104,190 252x34
       el 117,199 139x16
         text label="error_circle" "\u{F3F0}" 117,199 16x16

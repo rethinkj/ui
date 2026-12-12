@@ -1,13 +1,15 @@
 ---
 title: Progress
-description: Determinate and indeterminate progress bars, labeled bars, thin loading lines, rings, and spinners.
+description: Gradient progress bars with plain or hatched tracks, thin loading lines, rings, and spinners.
 ---
 
-`Progress` provides indicators for ongoing work: determinate bars, labeled bars with percentage/detail text, indeterminate sweeping bars, thin 2 px card-edge lines, compact rings, and spinners. For loading buttons, use `Button.options().state(BUSY)` ([Button](/docs/components/button)) instead, and add `.progress(fraction)` to show a ring.
+`Progress` bars have a gradient fill and a plain track by default. Pass `Progress.Track.HATCHED` to stripe the unfilled part of an individual bar. The default themes use a 5 px plain bar and a 6 px hatched bar.
 
-Javadoc: [`Progress`](/api/com/rethinkj/ui/kit/Progress.html).
+For a loading [button](/docs/components/button), use `Button.options().state(BUSY)` and add `.progress(fraction)` to show a ring.
 
-<Shot src="kit/gallery-{theme}-2x" rows="progress,running,labeled,ring" alt="Progress bars at 0, 42 and 100 percent, failed and done, running bars, spinners, labeled bars and rings from 0 to 100 percent" />
+Javadoc: [`Progress`](/api/com/rethinkj/ui/kit/Progress.html), [`Progress.Track`](/api/com/rethinkj/ui/kit/Progress.Track.html).
+
+<Shot src="kit/gallery-{theme}-2x" rows="progress,running,labeled,ring" alt="Gradient bars on plain and diagonally striped tracks, paused and running bars, spinners, labeled bars and progress rings" />
 
 ## Example
 
@@ -16,9 +18,9 @@ Javadoc: [`Progress`](/api/com/rethinkj/ui/kit/Progress.html).
 
 | Method | Description |
 | --- | --- |
-| `bar(fraction[, state])` | Horizontal progress bar (`fraction` clamped to `0.0`–`1.0`) |
-| `labeled(label, fraction, detail[, state])` | Bar with title above and right-aligned detail (defaults to percentage) |
-| `indeterminate()` | Animated bar when progress percentage is unknown |
+| `bar(fraction[, state][, track])` | Horizontal progress bar (`fraction` clamped to `0.0`–`1.0`) |
+| `labeled(label, fraction, detail[, state][, track])` | Bar with title above and right-aligned detail (defaults to percentage) |
+| `indeterminate([track])` | Animated bar when progress percentage is unknown |
 | `line()` / `line(fraction)` | Thin 2 px full-width bar for the top of a card; `line()` with no argument renders an indeterminate sweeping line |
 | `ring(fraction)` | 16 px ring that fills clockwise from the top, for places too small for a bar |
 | `spinner([size])` | Animated circular spinner (default 16 px) |
@@ -26,7 +28,7 @@ Javadoc: [`Progress`](/api/com/rethinkj/ui/kit/Progress.html).
 
 `Progress.State`: `NORMAL` (accent), `ERROR` (danger, marked `invalid`), `DONE` (success), `PAUSED` (muted).
 
-Tip: Give an `indeterminate()` bar and the `bar(fraction)` that replaces it the same `.key(...)` for a smooth transition.
+Give an indeterminate bar and the measured bar that replaces it the same track and `.key(...)` for a smooth transition.
 
 ## In a tree dump
 

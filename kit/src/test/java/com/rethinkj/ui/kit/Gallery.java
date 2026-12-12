@@ -324,18 +324,18 @@ final class Gallery {
         Progress.bar(0).w(w),
         Progress.bar(0.42).w(w),
         Progress.bar(1).w(w),
-        Progress.bar(0.64, Progress.State.ERROR).w(w),
+        Progress.bar(0.64, Progress.State.ERROR, Progress.Track.HATCHED).w(w),
         Progress.bar(1, Progress.State.DONE).w(w)
       },
       {
         Progress.bar(0.42, Progress.State.PAUSED).w(w),
         Progress.indeterminate().w(w),
-        Progress.indeterminate().w(w),
+        Progress.indeterminate(Progress.Track.HATCHED).w(w),
         Progress.spinner(),
         Progress.spinner()
       },
       {
-        Progress.labeled("orders.csv", 0.42, null).w(w),
+        Progress.labeled("orders.csv", 0.42, null, Progress.Track.HATCHED).w(w),
         Progress.labeled("orders.csv", 0.64, "Failed", Progress.State.ERROR).w(w),
         Progress.labeled("orders.csv", 1, "Done", Progress.State.DONE).w(w),
         Progress.line(0.42).w(w),

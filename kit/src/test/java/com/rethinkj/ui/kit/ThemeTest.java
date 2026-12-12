@@ -130,13 +130,13 @@ class ThemeTest {
       check(failures, "swatch " + each, theme(name).withAccent(each).accent().edge(), picker, 3);
     }
     check(failures, "chosen ring", t.accent().edge(), picker, 3);
-    // A progress bar's part done, in each of its states, on its track, and a running line, which
-    // has no track, on the surfaces it lies on; a spinner's arc on its ring.
-    Map<String, Integer> track = Map.of("progress track", t.border().control());
-    check(failures, "progress", t.accent().edge(), track, 3);
-    check(failures, "progress failed", t.status().danger(), track, 3);
-    check(failures, "progress done", t.status().success(), track, 3);
-    check(failures, "progress paused", t.text().muted(), track, 3);
+    // Both ends of the gradient stand out from the track and its stripes.
+    for (Progress.State state : Progress.State.values()) {
+      Theme.ProgressColors colors = t.progressColors(state);
+      Map<String, Integer> track = Map.of("track", colors.track(), "stripe", colors.stripe());
+      check(failures, "progress start " + state, over(colors.fill(), colors.start()), track, 3);
+      check(failures, "progress end " + state, over(colors.fill(), colors.end()), track, 3);
+    }
     check(failures, "progress line", t.accent().edge(), surfaces, 3);
     // A spinner's ring shows faintly on whatever it lies on, and its arc stands out from it: on
     // the surfaces, a status bar, a tree's or a list's selected row with and without the focus.

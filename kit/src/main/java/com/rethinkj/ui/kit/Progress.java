@@ -4,9 +4,11 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 
+import com.rethinkj.ui.Background;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Style;
+import java.util.Objects;
 
 /**
  * How far work has come, or that it runs: a bar with a value, a bar that runs while the length of
@@ -14,12 +16,11 @@ import com.rethinkj.ui.Style;
  * ring and a spinner for small places such as a button, a tab or a row of a tree. None takes the
  * focus or input.
  *
- * <p>A bar is a track of {@link Theme.Sizes#progress} with round ends in {@link
- * Theme.Borders#control}, {@link Theme.Sizes#field} wide unless the view sets a width ({@code
- * .wFull()} or {@code .grow(1)} fills its row), and the part done in the accent's edge, the
- * color of the lines the kit draws in the accent, which stands out 3:1 from the track in both
- * themes; it follows the value with {@link Theme.Motion#move}. A {@link State} gives the part done
- * the danger, success or muted color. A running bar ({@link #indeterminate}) has a piece that
+ * <p>A bar has a gradient fill and a plain or diagonally hatched {@link Track}. It is
+ * {@link Theme.Sizes#field} wide unless the view sets a width ({@code .wFull()} or
+ * {@code .grow(1)} fills its row). The fill follows the value with {@link Theme.Motion#move}.
+ * A {@link State} gives it the accent, danger, success or muted color.
+ * A running bar ({@link #indeterminate()}) has a piece that
  * grows out of the track's start, sweeps along it and shrinks into its end, its front ahead of
  * its back, easing in and out, once per {@link Theme.Motion#progress} seconds ({@link El#cycle}):
  * a calm sweep, as Fluent's single sliding piece, with the stretch of Material's line. A bar and
@@ -50,6 +51,14 @@ public final class Progress {
     PAUSED
   }
 
+  /** The part of a bar outside its gradient fill. */
+  public enum Track {
+    /** A plain track, the default. */
+    PLAIN,
+    /** Diagonal stripes on the unfilled track. */
+    HATCHED
+  }
+
   private Progress() {}
 
   /**
@@ -63,16 +72,30 @@ public final class Progress {
 
   /** A bar with a value, colored by what became of the work. */
   public static El bar(double fraction, State state) {
+    return bar(fraction, state, Track.PLAIN);
+  }
+
+  /** A bar with a value on the given track. */
+  public static El bar(double fraction, Track track) {
+    return bar(fraction, State.NORMAL, track);
+  }
+
+  /** A bar with a value, state and track. */
+  public static El bar(double fraction, State state, Track track) {
     Theme theme = Theme.CURRENT.get();
-    return states(
-            track(theme, theme.size().progress(), true, clamp(fraction), state), fraction, state)
+    return states(barTrack(theme, clamp(fraction), state, track), fraction, state)
         .w(theme.size().field());
   }
 
   /** A bar that runs while the length of the work is not known. */
   public static El indeterminate() {
+    return indeterminate(Track.PLAIN);
+  }
+
+  /** A bar that runs on the given track. */
+  public static El indeterminate(Track track) {
     Theme theme = Theme.CURRENT.get();
-    return track(theme, theme.size().progress(), true, Double.NaN, State.NORMAL)
+    return barTrack(theme, Double.NaN, State.NORMAL, track)
         .role("progressbar")
         .w(theme.size().field());
   }
@@ -83,20 +106,12 @@ public final class Progress {
    * something loads without taking room from what is around it.
    */
   public static El line(double fraction) {
-    Theme theme = Theme.CURRENT.get();
-    return states(
-            track(theme, theme.size().indicator(), false, clamp(fraction), State.NORMAL),
-            fraction,
-            State.NORMAL)
-        .wFull();
+    return states(lineTrack(clamp(fraction)), fraction, State.NORMAL);
   }
 
-  /** A {@link #line} that runs while the length of the work is not known. */
+  /** A {@link #line(double)} that runs while the length of the work is not known. */
   public static El line() {
-    Theme theme = Theme.CURRENT.get();
-    return track(theme, theme.size().indicator(), false, Double.NaN, State.NORMAL)
-        .role("progressbar")
-        .wFull();
+    return lineTrack(Double.NaN).role("progressbar");
   }
 
   /**
@@ -110,8 +125,18 @@ public final class Progress {
     return labeled(label, fraction, detail, State.NORMAL);
   }
 
-  /** As {@link #labeled(String, double, String)}, colored by what became of the work. */
+  /** A labeled bar colored by what became of the work. */
   public static El labeled(String label, double fraction, String detail, State state) {
+    return labeled(label, fraction, detail, state, Track.PLAIN);
+  }
+
+  /** A labeled bar on the given track. */
+  public static El labeled(String label, double fraction, String detail, Track track) {
+    return labeled(label, fraction, detail, State.NORMAL, track);
+  }
+
+  /** A labeled bar with a state and track. */
+  public static El labeled(String label, double fraction, String detail, State state, Track track) {
     Theme theme = Theme.CURRENT.get();
     Theme.TextStyle body = theme.type().body();
     El name = El.text(label)
@@ -129,9 +154,12 @@ public final class Progress {
         .shrink(0);
     El top =
         row().gap(theme.space().m()).align(Style.Align.CENTER).children(name, el().grow(1), text);
-    El bar = track(theme, theme.size().progress(), true, clamp(fraction), state).wFull();
+    El bar = barTrack(theme, clamp(fraction), state, track).wFull();
     return states(
-            col().gap(theme.space().xs()).w(theme.size().field()).children(top, bar),
+            col()
+                .gap(theme.space().s() + theme.space().xs())
+                .w(theme.size().field())
+                .children(top, bar),
             fraction,
             state)
         .label(label);
@@ -239,26 +267,35 @@ public final class Progress {
     return el.role("progressbar").value(percent(fraction)).invalid(state == State.ERROR);
   }
 
-  /**
-   * The track with its part done, or with a running piece when {@code fraction} is NaN, which the
-   * forms with a value therefore never pass; the piece is {@code #fill} in both, so that the one
-   * becomes the other.
-   */
-  private static El track(
-      Theme theme, float thickness, boolean round, double fraction, State state) {
-    float radius = round ? thickness / 2 : 0;
-    int color = switch (state) {
-      case NORMAL -> theme.accent().edge();
-      case ERROR -> theme.status().danger();
-      case DONE -> theme.status().success();
-      case PAUSED -> theme.text().muted();
-    };
-    El fill = el().key("fill")
-        .absolute(0, 0)
-        .hFull()
-        .radius(radius)
-        .fill(color)
-        .motion(theme.motion().move());
+  private static El barTrack(Theme theme, double fraction, State state, Track track) {
+    Objects.requireNonNull(track, "track");
+    boolean hatched = track == Track.HATCHED;
+    float height = theme.size().progress() + (hatched ? theme.size().stroke() : 0);
+    Theme.ProgressColors colors = theme.progressColors(state);
+    El bar = el().h(height).shrink(0).radius(height / 2).clip().fill(colors.track());
+    if (hatched) {
+      bar.background(
+          Background.stripes(colors.stripe(), theme.space().xs(), theme.space().s(), -55));
+    }
+    return bar.child(piece(theme, fraction)
+        .radius(height / 2)
+        .fill(colors.fill())
+        .background(Background.linear(
+            Len.ZERO, Len.ZERO, Len.percent(1), Len.ZERO, colors.start(), colors.end())));
+  }
+
+  private static El lineTrack(double fraction) {
+    Theme theme = Theme.CURRENT.get();
+    return el().h(theme.size().indicator())
+        .wFull()
+        .shrink(0)
+        .clip()
+        .child(piece(theme, fraction).fill(theme.accent().edge()));
+  }
+
+  // The same #fill goes from a running piece (NaN) to a measured fraction without jumping.
+  private static El piece(Theme theme, double fraction) {
+    El fill = el().key("fill").absolute(0, 0).hFull().motion(theme.motion().move());
     if (Double.isNaN(fraction)) {
       fill.wFull().cycle(theme.motion().progress(), (e, phase) -> {
         // The front leads the back by a fifth of the pass, both easing in and out.
@@ -270,12 +307,7 @@ public final class Progress {
     } else {
       fill.style().width = Len.percent((float) fraction);
     }
-    return el().h(thickness)
-        .shrink(0)
-        .radius(radius)
-        .clip()
-        .fill(round ? theme.border().control() : 0)
-        .child(fill);
+    return fill;
   }
 
   /** Cubic easing in and out, from 0 to 1. */
