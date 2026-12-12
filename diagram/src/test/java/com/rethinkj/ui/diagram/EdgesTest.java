@@ -148,7 +148,7 @@ class EdgesTest {
   }
 
   @Test
-  void savesALoopOutsideTheNodesWhole() throws IOException {
+  void savesALoopOutsideTheNodesWhole() {
     List<Node> nodes = List.of(Board.table("category", 0, 0, 120, 2));
     List<Edge> edges = List.of(new Edge(
         "parent_fk",

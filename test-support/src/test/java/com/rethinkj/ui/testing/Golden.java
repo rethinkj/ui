@@ -111,13 +111,13 @@ public final class Golden {
     Files.write(FAILED.resolve(name + ".expected.png"), Png.encode(expected));
     Files.write(FAILED.resolve(name + ".actual.png"), Png.encode(actual));
     String difference = sameSize
-        ? writeDifference(name, expected, actual) + " pixels differ"
+        ? writeDifference(name, expected, actual)
         : expected.width() + "x" + expected.height() + " stored, " + actual.width() + "x"
             + actual.height() + " rendered";
     fail("Image " + image + " changed: " + difference + ". See " + FAILED.toAbsolutePath());
   }
 
-  private static int writeDifference(String name, Pixels expected, Pixels actual)
+  private static String writeDifference(String name, Pixels expected, Pixels actual)
       throws IOException {
     byte[] diff = new byte[actual.rgba().length];
     int count = 0;
@@ -131,6 +131,6 @@ public final class Golden {
     Files.write(
         FAILED.resolve(name + ".diff.png"),
         Png.encode(new Pixels(actual.width(), actual.height(), diff)));
-    return count;
+    return count == 1 ? "1 pixel differs" : count + " pixels differ";
   }
 }

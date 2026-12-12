@@ -269,7 +269,7 @@ class CanvasTest {
   }
 
   @Test
-  void savesTheWholeDiagramAsPng() throws IOException {
+  void savesTheWholeDiagramAsPng() {
     Board board = new Board();
     byte[] png = Theme.CURRENT.with(
         Theme.LIGHT,
