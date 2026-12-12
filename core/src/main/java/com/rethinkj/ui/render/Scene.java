@@ -1426,12 +1426,58 @@ public final class Scene {
   }
 
   /** A picture's fitted rectangle and its clip, consumed before fitting the next picture. */
-  private static final class Placement {
+  private final class Placement {
     private float x;
     private float y;
     private float width;
     private float height;
     private int clip;
+
+    void fill(Bounds area) {
+      x = area.left;
+      y = area.top;
+      width = area.right - x;
+      height = area.bottom - y;
+    }
+
+    void fit(
+        Bounds area, Image.Fit fit, float intrinsicWidth, float intrinsicHeight, boolean free) {
+      fill(area);
+      if (fit == Image.Fit.FILL) return;
+      float factor = fit == Image.Fit.CONTAIN
+          ? Math.min(width / intrinsicWidth, height / intrinsicHeight)
+          : Math.max(width / intrinsicWidth, height / intrinsicHeight);
+      float fitWidth = intrinsicWidth * factor;
+      float fitHeight = intrinsicHeight * factor;
+      x += (width - fitWidth) / 2;
+      y += (height - fitHeight) / 2;
+      width = fitWidth;
+      height = fitHeight;
+      if (!free) {
+        width = edge(x + width) - edge(x);
+        height = edge(y + height) - edge(y);
+        x = edge(x);
+        y = edge(y);
+      }
+    }
+
+    /** Intersect the picture with the visible part of its box. */
+    boolean clipTo(Bounds area, int outer) {
+      if (outer < 0) return false;
+      clip = outer;
+      // Use a square clip as well. Outside a rounded box the elliptic distance is only a lower
+      // bound.
+      if (x < area.left || y < area.top || x + width > area.right || y + height > area.bottom) {
+        clip = clip(area.left, area.top, area.right, area.bottom, SQUARE, outer);
+        if (clip < 0) return false;
+      }
+      float left = clipGet(clip, X);
+      float top = clipGet(clip, Y);
+      return x < left + clipGet(clip, WIDTH)
+          && x + width > left
+          && y < top + clipGet(clip, HEIGHT)
+          && y + height > top;
+    }
   }
 
   /**
@@ -1443,6 +1489,7 @@ public final class Scene {
     private final Placement target = new Placement();
     private final float[] borders = new float[4];
     private final float[] visible = new float[4];
+    private final int[] sideClips = new int[4];
     private float[] shown;
     private float[] radii;
     private int[] colors;
@@ -1574,9 +1621,9 @@ public final class Scene {
           || background instanceof Background.Radial
           || background instanceof Background.Stripes;
       if (colors != null) {
-        float[][] parts = parts();
-        for (int side = 0; side < parts.length; side++) {
-          int own = sideClip(parts[side]);
+        clipSides();
+        for (int side = 0; side < sideClips.length; side++) {
+          int own = sideClips[side];
           if (own >= 0) fill(el, background, padding, colors[side], own);
         }
       } else if (el.fill() >>> 24 != 0 || shown != NO_BORDER || gradient) {
@@ -1596,12 +1643,19 @@ public final class Scene {
       stops(background, padding, opacity);
     }
 
-    private float[][] parts() {
-      return sideParts(left, top, width, height, shown, colors, free);
-    }
-
-    private int sideClip(float[] part) {
-      return clip(part[0], part[1], part[2], part[3], SQUARE, clip);
+    /** Give each border color its own region so every pixel is drawn once. */
+    private void clipSides() {
+      float right = left + width;
+      float bottom = top + height;
+      float split = Math.min(top + shown[0], bottom);
+      float end = Math.max(bottom - shown[2], split);
+      // Cut between the inner edges of the two vertical sides to keep each one whole.
+      float middle = colors[1] == colors[3] ? right : left + (shown[3] + width - shown[1]) / 2;
+      if (!free) middle = edge(middle);
+      sideClips[0] = clip(left, top, right, split, SQUARE, clip);
+      sideClips[1] = clip(middle, split, right, end, SQUARE, clip);
+      sideClips[2] = clip(left, end, right, bottom, SQUARE, clip);
+      sideClips[3] = clip(left, split, middle, end, SQUARE, clip);
     }
 
     /** Return the index of the last shader instance, which records how many fallbacks to skip. */
@@ -1617,9 +1671,9 @@ public final class Scene {
         return count - 1;
       }
       int last = -1;
-      float[][] parts = parts();
-      for (int side = 0; side < parts.length; side++) {
-        int own = sideClip(parts[side]);
+      clipSides();
+      for (int side = 0; side < sideClips.length; side++) {
+        int own = sideClips[side];
         if (own >= 0) {
           if (last < 0) shaders.add(program);
           shaderInstance(el, hidden, colors[side], own, index);
@@ -1654,7 +1708,7 @@ public final class Scene {
     }
 
     private void picture(Image image, Image.Fit fit, int maskColor, Bounds area) {
-      if (fit(area, fit, image.width(), image.height(), clip, true)) {
+      if (fit(area, fit, image.width(), image.height())) {
         image(image, maskColor, target, opacity);
       }
     }
@@ -1662,75 +1716,16 @@ public final class Scene {
     private void graphic(Vector vector, Image.Fit fit, int currentColor, Bounds area) {
       float intrinsicWidth = fit == Image.Fit.FILL ? 0 : vector.width();
       float intrinsicHeight = fit == Image.Fit.FILL ? 0 : vector.height();
-      if (fit(area, fit, intrinsicWidth, intrinsicHeight, clip, true)) {
+      if (fit(area, fit, intrinsicWidth, intrinsicHeight)) {
         vector(vector, currentColor);
       }
     }
 
-    /** Fit the texels, then clip to the painted corners and to the box they must cover. */
-    private boolean fit(
-        Bounds area,
-        Image.Fit fit,
-        float intrinsicWidth,
-        float intrinsicHeight,
-        int outer,
-        boolean corners) {
-      float l = area.left;
-      float t = area.top;
-      float r = area.right;
-      float b = area.bottom;
-      // The rectangle the texels map onto, by the fit.
-      float x = l;
-      float y = t;
-      float w = r - l;
-      float h = b - t;
-      if (fit != Image.Fit.FILL) {
-        float k = fit == Image.Fit.CONTAIN
-            ? Math.min(w / intrinsicWidth, h / intrinsicHeight)
-            : Math.max(w / intrinsicWidth, h / intrinsicHeight);
-        float fitW = intrinsicWidth * k;
-        float fitH = intrinsicHeight * k;
-        x = l + (w - fitW) / 2;
-        y = t + (h - fitH) / 2;
-        w = fitW;
-        h = fitH;
-        if (!free) {
-          w = edge(x + w) - edge(x);
-          h = edge(y + h) - edge(y);
-          x = edge(x);
-          y = edge(y);
-        }
-      }
+    private boolean fit(Bounds area, Image.Fit fit, float intrinsicWidth, float intrinsicHeight) {
+      target.fit(area, fit, intrinsicWidth, intrinsicHeight, free);
       boolean rounded = radii[0] > 0 || radii[1] > 0 || radii[2] > 0 || radii[3] > 0;
-      boolean beyond = x < l || y < t || x + w > r || y + h > b;
-      int own = outer;
-      if (corners && rounded) {
-        own = paddingClip(left, top, width, height, shown, radii, outer);
-        if (own < 0) {
-          return false;
-        }
-      }
-      // Square as well where rounded: outside its bounds the elliptic distance is only a lower
-      // bound.
-      if (beyond) {
-        own = clip(l, t, r, b, SQUARE, own);
-        if (own < 0) {
-          return false;
-        }
-      }
-      float clipX = clipGet(own, X);
-      float clipY = clipGet(own, Y);
-      float clipRight = clipX + clipGet(own, WIDTH);
-      float clipBottom = clipY + clipGet(own, HEIGHT);
-      if (!(x < clipRight && x + w > clipX && y < clipBottom && y + h > clipY)) {
-        return false;
-      }
-      target.x = x;
-      target.y = y;
-      target.width = w;
-      target.height = h;
-      target.clip = own;
-      return true;
+      int outer = rounded ? paddingClip(left, top, width, height, shown, radii, clip) : clip;
+      return target.clipTo(area, outer);
     }
 
     /** Cache the raster as a color glyph, or as an image when too large for an atlas page. */
@@ -1758,33 +1753,10 @@ public final class Scene {
       // A large vector is an image. Use the same pixel edges as an image stretched to this
       // rectangle, including the rounding of the far edge relative to its origin.
       Bounds area = bounds(target.x, target.y, target.x + target.width, target.y + target.height);
-      if (!area.empty() && fit(area, Image.Fit.FILL, rw, rh, target.clip, false)) {
-        image(raster, 0, target, opacity);
-      }
+      if (area.empty()) return;
+      target.fill(area);
+      if (target.clipTo(area, target.clip)) image(raster, 0, target, opacity);
     }
-  }
-
-  /**
-   * Four clipped sub-rectangles for per-side border colors: top rows, right half, bottom rows, left
-   * half, so every pixel is drawn once. The cuts lie on physical pixels unless a spring moves the
-   * element or the scene has no scale; shortcut: then a faint seam can show along them.
-   */
-  private float[][] sideParts(
-      float left, float top, float width, float height, float[] sides, int[] colors, boolean free) {
-    float bottom = top + height;
-    float split = Math.min(top + sides[0], bottom);
-    float end = Math.max(bottom - sides[2], split);
-    // Between the inner edges of the left and the right border, so that each stays whole.
-    float middle = colors[1] == colors[3] ? left + width : left + (sides[3] + width - sides[1]) / 2;
-    if (!free) {
-      middle = edge(middle);
-    }
-    return new float[][] {
-      {left, top, left + width, split},
-      {middle, split, left + width, end},
-      {left, end, left + width, bottom},
-      {left, split, middle, end}
-    };
   }
 
   /** Add the gradient stops of the preceding rectangle, relative to its padding box. */
