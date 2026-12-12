@@ -215,7 +215,7 @@ class JavaTest {
   }
 
   @Test
-  void parsesTraditionalJavadocTagsInlineTagsAndHtmlSubset() {
+  void parsesJavadocInlineTagsAndHtml() {
     String javadoc = """
         /**
          * Computes <b>sum</b> and <i>product</i> for {@code a < b} with {@literal x & y > 0}.
@@ -240,23 +240,10 @@ class JavaTest {
          *    |   leaf
          *    +-- end</pre>
          *
-         * @param <T> the element type
-         * @param count number of {@code items}
-         * @param empty
-         * @return the computed value
-         * @throws IllegalArgumentException when {@code count < 0}
-         * @exception java.io.IOException on I/O failure
-         * @see Foo#bar(int, String)
-         * @see Foo#bar(int) custom label
-         * @see <a href="https://example.com">Spec</a>
-         * @see "The Java Language Specification"
-         * @deprecated use {@link #compute()} instead
          * @since 1.0
          */""";
 
     DocComment doc = JAVA.docComment(javadoc);
-    assertNotNull(doc);
-    assertNotNull(doc.body());
     String bodyTree = doc.body().tree();
     assertTrue(bodyTree.contains("strong\n    text \"sum\""), bodyTree);
     assertTrue(bodyTree.contains("emphasis\n    text \"product\""), bodyTree);
@@ -286,7 +273,19 @@ class JavaTest {
         bodyTree.contains("code \"new File(\"\n  link \"#path\"\n    code \"#path\"\n  code \")\""),
         bodyTree);
     assertTrue(bodyTree.contains("text \"@since 1.0\""), bodyTree);
+  }
 
+  @Test
+  void parsesJavadocParametersReturnValueAndExceptions() {
+    DocComment doc = JAVA.docComment("""
+        /**
+         * @param <T> the element type
+         * @param count number of {@code items}
+         * @param empty
+         * @return the computed value
+         * @throws IllegalArgumentException when {@code count < 0}
+         * @exception java.io.IOException on I/O failure
+         */""");
     assertEquals(3, doc.parameters().size());
     assertEquals("<T>", doc.parameters().get(0).name());
     assertNull(doc.parameters().get(0).type());
@@ -296,7 +295,6 @@ class JavaTest {
     assertEquals("empty", doc.parameters().get(2).name());
     assertNull(doc.parameters().get(2).description());
 
-    assertNotNull(doc.returns());
     assertEquals("the computed value", plainText(doc.returns()));
 
     assertEquals(2, doc.exceptions().size());
@@ -305,7 +303,18 @@ class JavaTest {
     assertTrue(doc.exceptions().get(0).description().tree().contains("code \"count < 0\""));
     assertEquals("java.io.IOException", doc.exceptions().get(1).name());
     assertEquals("on I/O failure", plainText(doc.exceptions().get(1).description()));
+  }
 
+  @Test
+  void parsesJavadocReferencesAndDeprecation() {
+    DocComment doc = JAVA.docComment("""
+        /**
+         * @see Foo#bar(int, String)
+         * @see Foo#bar(int) custom label
+         * @see <a href="https://example.com">Spec</a>
+         * @see "The Java Language Specification"
+         * @deprecated use {@link #compute()} instead
+         */""");
     assertEquals(4, doc.see().size());
     assertTrue(doc.see()
         .get(0)
@@ -316,7 +325,6 @@ class JavaTest {
     assertTrue(doc.see().get(2).tree().contains("link \"https://example.com\"\n    text \"Spec\""));
     assertEquals("\"The Java Language Specification\"", plainText(doc.see().get(3)));
 
-    assertNotNull(doc.deprecated());
     assertTrue(doc.deprecated().tree().contains("link \"#compute()\"\n    code \"#compute()\""));
   }
 
@@ -379,8 +387,6 @@ class JavaTest {
           /// @since 23""";
 
     DocComment doc = JAVA.docComment(md);
-    assertNotNull(doc);
-    assertNotNull(doc.body());
     String bodyTree = doc.body().tree();
     assertTrue(bodyTree.contains("strong\n    text \"weighted\""), bodyTree);
     assertTrue(
@@ -397,7 +403,6 @@ class JavaTest {
     assertEquals("x", doc.parameters().get(1).name());
     assertTrue(doc.parameters().get(1).description().tree().contains("code \"code\""));
 
-    assertNotNull(doc.returns());
     assertEquals("the result", plainText(doc.returns()));
     assertTrue(doc.returns().tree().contains("code \"yaml\" \"a: 1\\n\\nb: 2\\n\""));
     assertTrue(doc.returns().tree().contains("code \"\" \"Result r = run();\\n\""));
@@ -412,7 +417,6 @@ class JavaTest {
         doc.see().get(0).tree().contains("link \"Foo#bar(int)\"\n    code \"Foo#bar(int)\""));
     assertTrue(doc.see().get(1).tree().contains("link \"https://example.com\"\n    text \"Docs\""));
 
-    assertNotNull(doc.deprecated());
     assertTrue(doc.deprecated().tree().contains("code \"\" \"use(next());\\n\""));
     assertTrue(doc.deprecated().tree().contains("code \"\" \"old();\\n\""));
   }
