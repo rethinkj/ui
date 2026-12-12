@@ -1,0 +1,37 @@
+---
+title: PieChart
+description: Show how named values divide a total, with an optional hole, center content, and slice selection.
+---
+
+`PieChart.pieChart` divides a circle among named values, clockwise from the top. The legend and each slice's tooltip show its name, value, and percentage of the total.
+
+<Shot src="examples/docs/pie-chart/view-{theme}" alt="A pie chart of queries by operation beside a donut chart of storage by file type with the total of 120 GB in the center" />
+
+## Show a pie
+
+Give each slice an amount. The chart computes the percentages and ignores zero, negative, and non-finite values. A single positive value fills the circle. With no values to draw, the chart shows `Texts.noData()`. The chart fills its parent, so give it a height where the parent has none.
+
+```java snippet="pie-chart-plain"
+```
+
+Slice `i` uses `theme.chart().color(i)` even if an earlier value was skipped. Use `slice.color(argb)` to override the color in both the chart and the legend. When amounts change, the boundaries between slices move together with `Theme.Motion.move()`.
+
+## Select a slice in a donut
+
+Set `innerRadius` to a fraction of the outer radius, from zero up to but excluding one. Zero gives a pie. The hole can hold an element, such as a total that changes to the chosen amount. Content is clipped to the hole. Use `format` to add units to the values.
+
+```java snippet="pie-chart"
+```
+
+By default the chart takes no focus. With `select`, **Tab** stops once on the chart. Click a slice or use the arrow keys to move through the visible slices, wrapping at either end. **Home** and **End** choose the first and last. **Enter** or **Space** chooses the first when none is selected.
+
+Supply the selected index in the original list on every build. Use `-1` for no selection. Only a user change calls the handler. A press inside the hole never selects a slice.
+
+## In a tree dump
+
+The chart has `role=figure` and the label you give it. Each `#slice-<index>` has a name, formatted value, and percentage. The chosen slice has `selected`. The slices share a bounding box, so use a point inside the slice for a scripted press.
+
+```text file="examples/src/test/resources/golden/docs/pie-chart/view.tree.txt" start="#slice-0 role=button" count="1"
+```
+
+Javadoc for [PieChart](/api/com/rethinkj/ui/kit/PieChart.html), [PieChart.Slice](/api/com/rethinkj/ui/kit/PieChart.Slice.html), and [PieChart.Options](/api/com/rethinkj/ui/kit/PieChart.Options.html).

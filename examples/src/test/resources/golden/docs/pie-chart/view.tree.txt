@@ -1,0 +1,51 @@
+el 0,0 780x352
+  el 12,12 756x328
+    el 12,12 372x328
+      el 29,29 338x38
+        el 29,29 338x38
+          text role=heading "Queries" 29,29 338x19 level=3
+          text "Last hour" 29,52 338x15
+      el role=figure label="Queries" 29,79 338x244
+        el #legend 29,79 338x30
+          el 29,79 86x30
+            el 29,90 8x8
+            text "Reads\n720 (66.7%)" 41,79 74x30
+          el 127,79 87x30
+            el 127,90 8x8
+            text "Writes\n240 (22.2%)" 139,79 75x30
+          el 226,79 86x30
+            el 226,90 8x8
+            text "Other\n120 (11.1%)" 238,79 74x30
+        el #plot 29,117 338x206
+          el #pie-0-1-2 95,117 206x206
+            el #slice-2 label="Other" 95,117 206x206 value="120 (11.1%)"
+            el #slice-1 label="Writes" 95,117 206x206 value="240 (22.2%)"
+            el #slice-0 label="Reads" 95,117 206x206 value="720 (66.7%)"
+    el 396,12 372x328
+      el 413,29 338x38
+        el 413,29 338x38
+          text role=heading "Storage" 413,29 338x19 level=3
+          text "By file type" 413,52 338x15
+      el role=figure label="Storage" 413,79 338x244
+        el #legend 413,79 338x30
+          el 413,79 99x30
+            el 413,90 8x8
+            text "Data\n64 GB (53.3%)" 425,79 87x30
+          el 524,79 98x30
+            el 524,90 8x8
+            text "Indexes\n40 GB (33.3%)" 536,79 86x30
+          el 634,79 99x30
+            el 634,90 8x8
+            text "Logs\n16 GB (13.3%)" 646,79 87x30
+        el #plot 413,117 338x206
+          el #donut-0-1-2 479,117 206x206
+            el #slice-2 role=button label="Logs" 479,117 206x206 value="16 GB (13.3%)"
+            el 479,117 206x206
+            el #slice-1 role=button label="Indexes" 479,117 206x206 value="40 GB (33.3%)"
+            el 479,117 206x206
+            el #slice-0 role=button label="Data" 479,117 206x206 value="64 GB (53.3%)"
+            el 479,117 206x206
+            el #center 516,154 132x132
+              el 533,196 98x49
+                text "120 GB" 533,196 98x34
+                text "Total" 568,230 28x15

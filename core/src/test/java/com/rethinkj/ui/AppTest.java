@@ -262,6 +262,28 @@ class AppTest {
   }
 
   @Test
+  void onlyAnArcThatOptsInLetsPressesThroughOutsideItsSweep() {
+    List<String> pressed = new ArrayList<>();
+    var app = new App<>(
+        pressed,
+        log -> el().size(100, 100)
+            .child(el().absolute(0, 0).size(100, 100).arc(0, 0).onPress(() -> log.add("below")))
+            .child(el().absolute(0, 0)
+                .size(100, 100)
+                .arc(-0.25f, 0.5f)
+                .hitArc()
+                .onPress(() -> log.add("arc"))));
+    app.resize(100, 100, 1);
+    app.frame();
+    press(app, 10, 50); // start
+    press(app, 50, 10); // across the top
+    press(app, 90, 50); // end
+    press(app, 50, 90);
+    app.frame();
+    assertEquals(List.of("arc", "arc", "below", "below"), pressed);
+  }
+
+  @Test
   void aSquareClipInARoundedOneIsNotPressedInTheCutCorner() {
     List<String> pressed = new ArrayList<>();
     App<List<String>> app = new App<>(

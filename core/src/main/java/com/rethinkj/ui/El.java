@@ -111,6 +111,7 @@ public final class El {
   private float targetOpacity = 1; // as the view set it, which motion springs towards
   private float arcStart;
   private float arcSweep = 1;
+  private boolean hitArc;
   private boolean exiting;
   private boolean moving;
   private WindowPart windowPart;
@@ -1317,8 +1318,8 @@ public final class El {
    * border becomes a ring cut off square at both ends, as a {@code Progress} ring, one with a fill
    * a pie. A sweep of 0 draws neither, 1, the default, both whole. The arc's edges are smoothed
    * like any other. Its shadows, image, children, clip and focus ring stay whole, and so does what
-   * takes a press. With {@link #motion} the sweep springs like the other values; the start
-   * changes at once.
+   * takes a press unless you call {@link #hitArc}. With {@link #motion} the sweep springs like
+   * the other values. The start changes at once.
    *
    * @param start where the arc begins, in turns: 0 at the top, 0.25 at the right
    * @param sweep how much of a turn it covers, from 0 to 1
@@ -1343,6 +1344,29 @@ public final class El {
   /** How much of a turn the {@link #arc} covers; 1, the whole element, without one. */
   public float arcSweep() {
     return arcSweep;
+  }
+
+  /**
+   * Limits pointer input on this element and its children to the angles of its {@link #arc}, from
+   * the start inclusive to the end exclusive, following the sweep as it springs. The center counts
+   * as the start. The rounded border box still sets the outer edge, and a ring still takes input
+   * inside its hole.
+   */
+  public El hitArc() {
+    hitArc = true;
+    return this;
+  }
+
+  /** Whether the angle from the center to the point takes input. */
+  boolean takesAngle(float dx, float dy) {
+    if (!hitArc || arcSweep == 1) {
+      return true;
+    }
+    if (dx == 0 && dy == 0) {
+      return arcSweep > 0;
+    }
+    double turn = Math.atan2(dx, -dy) / Math.TAU - (arcStart - Math.floor(arcStart));
+    return turn - Math.floor(turn) < arcSweep;
   }
 
   /**
