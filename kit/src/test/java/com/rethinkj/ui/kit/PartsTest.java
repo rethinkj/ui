@@ -1,6 +1,8 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.labeled;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -117,9 +119,7 @@ class PartsTest implements NeedsText {
     assertEquals("Run now", app.focused().label());
     Script.run("size 186 80\nframe\nframe\nadvance 0.3\nframe", app, out);
     assertEquals(
-        Theme.DARK.size().control(),
-        Workbench.labeled(app, "Run now").width(),
-        app.tree().dump());
+        Theme.DARK.size().control(), labeled(app, "Run now").width(), app.tree().dump());
     assertEquals("Run now", app.focused().label());
     assertFalse(app.tree().dump().contains("#more "));
     Script.run("size 64 80\nframe\nframe\nadvance 0.3\nframe\nkey Enter\nframe", app, out);
@@ -131,7 +131,7 @@ class PartsTest implements NeedsText {
         out);
     assertEquals(List.of("run", "find"), log);
     Script.run("size 500 80\nframe\nframe\nadvance 0.3\nframe", app, out);
-    assertTrue(Workbench.labeled(app, "Run now").width() > Theme.DARK.size().control());
+    assertTrue(labeled(app, "Run now").width() > Theme.DARK.size().control());
   }
 
   @Test
@@ -148,15 +148,15 @@ class PartsTest implements NeedsText {
                 value[0],
                 Metric.options().secondary("of 10,000 available").animate())));
     Script.run("size 120 64\nframe", app, out);
-    float width = Workbench.find(app, "value-111").width();
+    float width = find(app, "value-111").width();
     value[0] = "888";
     app.invalidate();
     app.frame();
-    assertTrue(Workbench.find(app, "value-111").isExiting());
+    assertTrue(find(app, "value-111").isExiting());
     Script.run("advance 1\nframe", app, out);
     assertFalse(app.tree().dump().contains("111"));
-    assertEquals(width, Workbench.find(app, "value-888").width());
-    assertFalse(Workbench.find(app, "value-888").text().shortened());
+    assertEquals(width, find(app, "value-888").width());
+    assertFalse(find(app, "value-888").text().shortened());
   }
 
   @Test

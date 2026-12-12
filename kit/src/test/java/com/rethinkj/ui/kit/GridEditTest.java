@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
-import static com.rethinkj.ui.kit.Workbench.dumpLine;
+import static com.rethinkj.ui.testing.Elements.dumpLine;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -306,26 +307,26 @@ class GridEditTest implements NeedsText {
     Ledger ledger = new Ledger(T, 40);
     App<Ledger> app = start(ledger);
     run(app, "key Enter\nframe");
-    El editor = CellEditorTest.find(app, "editor");
-    El cell = CellEditorTest.find(app, "cell-0-1");
+    El editor = find(app, "editor");
+    El cell = find(app, "cell-0-1");
     assertNotNull(editor, app.tree().dump());
     assertEquals(cell.x(), editor.x(), "over the cell");
     assertEquals(cell.width(), editor.width());
     assertTrue(line(app, "field").contains("\"Ada Lovelace\""), line(app, "field"));
     assertTrue(line(app, "field").endsWith("focused caret 12"), line(app, "field"));
     // The text starts where the cell's does: the frame's edge and padding make up the cell's.
-    El field = CellEditorTest.find(app, "field");
+    El field = find(app, "field");
     assertEquals(cell.x() + cell.children().getFirst().x(), editor.x() + field.x(), 0.01f);
 
     run(app, "type \" Jr.\"\nframe\nkey Enter\nframe");
     assertEquals(List.of("commit 0,1 Ada Lovelace Jr."), ledger.log);
     assertEquals("Ada Lovelace Jr.", ledger.changes.cell(0, 1));
-    assertNull(CellEditorTest.find(app, "editor"));
+    assertNull(find(app, "editor"));
     assertEquals(1, ledger.selection.row(), "a row down");
     assertEquals("ledger", app.focused().key(), "the grid has the focus back");
     assertTrue(line(app, "cell-0-1").contains("value=\"changed\""), line(app, "cell-0-1"));
     assertTrue(line(app, "row-0").contains("value=\"changed\""), line(app, "row-0"));
-    assertNotNull(CellEditorTest.find(CellEditorTest.find(app, "row-0"), "mark"));
+    assertNotNull(find(find(app, "row-0"), "mark"));
   }
 
   @Test
@@ -333,7 +334,7 @@ class GridEditTest implements NeedsText {
     Ledger ledger = new Ledger(T, 40);
     App<Ledger> app = start(ledger);
     run(app, "key F2\ntype \"x\"\nkey Escape\nframe");
-    assertNull(CellEditorTest.find(app, "editor"));
+    assertNull(find(app, "editor"));
     assertTrue(ledger.log.isEmpty());
 
     run(app, "type \"Zoe\"\nframe"); // typing on the grid opens it with the text in place
@@ -356,7 +357,7 @@ class GridEditTest implements NeedsText {
     assertEquals(0, ledger.selection.column());
     run(app, "key Tab shift\nframe"); // on the grid: Tab is not the grid's
     run(app, "focus #ledger\nkey Home\nkey F2\nframe");
-    assertNull(CellEditorTest.find(app, "editor"), "the id is not editable");
+    assertNull(find(app, "editor"), "the id is not editable");
     run(app, "key ArrowRight\nkey F2\nkey Tab shift\nframe");
     assertEquals(0, ledger.selection.column());
   }
@@ -369,10 +370,10 @@ class GridEditTest implements NeedsText {
     assertEquals(List.of("commit 0,1 Ada Lovelace!"), ledger.log);
     assertEquals(3, ledger.selection.row(), "and the press selected the other cell");
     assertEquals(2, ledger.selection.column());
-    assertNull(CellEditorTest.find(app, "editor"));
+    assertNull(find(app, "editor"));
     // A press in the editor is the editor's.
     run(app, "key F2\nframe\npress #field\nframe");
-    assertNotNull(CellEditorTest.find(app, "editor"));
+    assertNotNull(find(app, "editor"));
     // A double press opens it.
     run(app, "key Escape\nframe\npress #cell-5-1\npress #cell-5-1 clicks 2\nframe");
     assertTrue(
@@ -415,7 +416,7 @@ class GridEditTest implements NeedsText {
     assertEquals("field", app.focused().key(), "the editor keeps the focus");
     run(app, "press #cell-4-4\nframe"); // a press elsewhere tries again and selects nothing
     assertEquals(0, ledger.selection.row());
-    assertNotNull(CellEditorTest.find(app, "editor"));
+    assertNotNull(find(app, "editor"));
     assertEquals("field", app.focused().key(), "the editor keeps the focus after the press");
     run(app, "key Backspace\nframe");
     assertEquals("Grace Hoppe", ledger.selection.draft(), "and the keys");
@@ -423,7 +424,7 @@ class GridEditTest implements NeedsText {
     ledger.refuse = null;
     run(app, "key Enter\nframe");
     assertEquals("Grace Hopper", ledger.changes.cell(0, 1));
-    assertNull(CellEditorTest.find(app, "editor"));
+    assertNull(find(app, "editor"));
   }
 
   /** At every scale a right-aligned editor is as wide as its text, which stays where it was. */
@@ -444,8 +445,8 @@ class GridEditTest implements NeedsText {
             + "key ArrowDown\nkey ArrowRight\nkey ArrowRight\nframe\nkey Enter\nframe",
         app,
         out);
-    El field = CellEditorTest.find(app, "field");
-    El text = CellEditorTest.find(app, "cell-1-3").children().getFirst();
+    El field = find(app, "field");
+    El text = find(app, "cell-1-3").children().getFirst();
     assertNotNull(field, app.tree().dump());
     float right = rect(line(app, "field"))[2];
     String dump = app.tree().dump();
@@ -483,7 +484,7 @@ class GridEditTest implements NeedsText {
     assertEquals("Grace", ledger.changes.cell(0, 1));
     assertFalse(ledger.selection.isEditing());
     run(app, "frame");
-    assertNull(CellEditorTest.find(app, "editor"));
+    assertNull(find(app, "editor"));
     assertEquals(0, ledger.selection.row(), "the cursor stays where it was");
 
     ledger.refuse = "Customer names are unique";
@@ -514,9 +515,9 @@ class GridEditTest implements NeedsText {
         List.of("commit 1,4 true", "commit 1,4 null", "commit 1,4 false", "commit 1,4 true"),
         ledger.log,
         "Enter switches it too");
-    assertNull(CellEditorTest.find(app, "editor"), "no editor");
+    assertNull(find(app, "editor"), "no editor");
     run(app, "type \"x\"\nframe");
-    assertNull(CellEditorTest.find(app, "editor"), "letters do nothing");
+    assertNull(find(app, "editor"), "letters do nothing");
   }
 
   @Test
@@ -707,9 +708,9 @@ class GridEditTest implements NeedsText {
     assertEquals(List.of("new 0,5 delivered"), ledger.log);
 
     run(app, "press #cell-1-5\nframe\nkey Enter\nframe\nadvance 1\nframe");
-    El current = Workbench.find(overlay(app, "choices"), e -> "refunded".equals(e.label()));
+    El current = find(overlay(app, "choices"), e -> "refunded".equals(e.label()));
     assertNotNull(current);
-    assertNotNull(Workbench.find(current, e -> "checkmark".equals(e.label())));
+    assertNotNull(find(current, e -> "checkmark".equals(e.label())));
   }
 
   @Test
@@ -792,7 +793,7 @@ class GridEditTest implements NeedsText {
 
   /** The text a cell shows. */
   private static String shown(App<?> app, String key) {
-    return CellEditorTest.find(app, key).children().stream()
+    return find(app, key).children().stream()
         .filter(e -> e.text() != null)
         .map(e -> e.text().string())
         .findFirst()
@@ -964,14 +965,14 @@ class GridEditTest implements NeedsText {
     assertEquals(41, ledger.changes.rowCount());
     assertEquals(2, ledger.selection.row(), "on the new row");
     assertTrue(line(app, "row-2").contains("value=\"new\""), line(app, "row-2"));
-    El number = CellEditorTest.find(app, "number-2");
+    El number = find(app, "number-2");
     assertEquals("+", number.children().getFirst().text().string());
     run(app, "type \"Nina\"\nkey Enter\nframe");
     assertEquals("Nina", ledger.changes.cell(2, 1));
     run(app, "press #cell-5-1\nkey Delete control\nframe");
     assertTrue(line(app, "row-5").contains("value=\"deleted\""), line(app, "row-5"));
     run(app, "key F2\nframe");
-    assertNull(CellEditorTest.find(app, "editor"), "a deleted row is not edited");
+    assertNull(find(app, "editor"), "a deleted row is not edited");
     assertEquals(
         List.of(GridChanges.Kind.DELETE, GridChanges.Kind.INSERT),
         ledger.changes.changes().stream().map(GridChanges.Change::kind).toList());
@@ -988,7 +989,7 @@ class GridEditTest implements NeedsText {
     Ledger ledger = new Ledger(T, 3);
     ledger.more = o -> o.appendRow();
     App<Ledger> app = start(ledger);
-    El number = CellEditorTest.find(app, "number-3");
+    El number = find(app, "number-3");
     assertEquals("*", number.children().getFirst().text().string());
     run(app, "press #cell-3-1\nframe\nkey F2\nkey Escape\nframe");
     assertEquals(3, ledger.changes.rowCount(), "nothing added without a value");
@@ -997,7 +998,7 @@ class GridEditTest implements NeedsText {
     assertEquals("Ivy", ledger.changes.cell(3, 1));
     assertEquals(Status.NEW, ledger.changes.rowStatus(3));
     assertEquals(4, ledger.selection.row(), "on the row to append again");
-    assertNotNull(CellEditorTest.find(app, "number-4"));
+    assertNotNull(find(app, "number-4"));
   }
 
   @Test
@@ -1041,10 +1042,10 @@ class GridEditTest implements NeedsText {
     Ledger ledger = new Ledger(T, 40);
     App<Ledger> app = start(ledger);
     run(app, "key Enter\nframe");
-    assertNull(CellEditorTest.find(app, "expand"), "Ada Lovelace fits the cell");
+    assertNull(find(app, "expand"), "Ada Lovelace fits the cell");
     run(app, "type \" and the analytical engine of Charles Babbage\"\nframe");
-    El expand = CellEditorTest.find(app, "expand");
-    El editor = CellEditorTest.find(app, "editor");
+    El expand = find(app, "expand");
+    El editor = find(app, "editor");
     assertNotNull(expand, app.tree().dump());
     assertTrue(expand.x() + expand.width() <= editor.x() + editor.width(), "inside the editor");
     run(app, "press #expand\nframe\nadvance 1\nframe");
@@ -1116,7 +1117,7 @@ class GridEditTest implements NeedsText {
     run(app, "key F2\nframe\nframe\nkey End\ntype \"?\"\nframe");
     app.post(() -> ledger.custom = null); // the app takes its editor away while it is open
     run(app, "await\nframe");
-    assertNotNull(CellEditorTest.find(app, "field"), "the grid's own field takes over");
+    assertNotNull(find(app, "field"), "the grid's own field takes over");
     assertEquals("Grace Lovelace?", ledger.selection.draft(), "with the draft");
   }
 

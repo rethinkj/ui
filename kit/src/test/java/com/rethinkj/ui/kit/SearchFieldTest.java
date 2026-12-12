@@ -2,13 +2,13 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.TextField.searchField;
+import static com.rethinkj.ui.testing.Elements.role;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Cursor;
-import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
@@ -65,19 +65,6 @@ class SearchFieldTest implements NeedsText {
         .strip();
   }
 
-  private static El textbox(El root) {
-    if ("textbox".equals(root.role())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = textbox(child);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
   @Test
   void clearButtonAppearsOnlyWithTextAndKeepsFocusInTheField() throws IOException {
     App<State> app = app("");
@@ -106,7 +93,7 @@ class SearchFieldTest implements NeedsText {
     assertEquals("Clear", app.focused().label());
     assertEquals(
         T.accent().edge(),
-        textbox(app.tree()).borderColor(),
+        role(app.tree(), "textbox").borderColor(),
         "the frame keeps its focused look while the clear button has focus");
     run(app, "key Space\nframe\nadvance 1");
     assertEquals("", app.state().query);

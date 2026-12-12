@@ -21,7 +21,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import java.util.function.Predicate;
 
 /**
  * The frame of a database tool as the app holds it: where the lines of its splits are, the open
@@ -222,42 +221,6 @@ final class Workbench {
     Path folder = Path.of("target", name, themeName);
     String script = Files.readString(Path.of("src/test/resources/scripts", name + ".txt"));
     Golden.assertSnaps(name + "-" + themeName + "-", Script.run(script, app, folder), snap);
-  }
-
-  // Finding elements
-
-  /** The first element with this key in tree order, or null. */
-  static El find(App<?> app, String key) {
-    return find(app.tree(), e -> key.equals(e.key()));
-  }
-
-  /** The line of the tree dump of the first element with this key, without the indent, or null. */
-  static String dumpLine(App<?> app, String key) {
-    return app.tree()
-        .dump()
-        .lines()
-        .map(String::strip)
-        .filter(l -> l.startsWith("el #" + key + " ") || l.startsWith("text #" + key + " "))
-        .findFirst()
-        .orElse(null);
-  }
-
-  /** The first element with this label in tree order, or null. */
-  static El labeled(App<?> app, String label) {
-    return find(app.tree(), e -> label.equals(e.label()));
-  }
-
-  static El find(El el, Predicate<El> wanted) {
-    if (wanted.test(el)) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, wanted);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   /** The left edge of the element in the window, or NaN if it is not in the tree. */

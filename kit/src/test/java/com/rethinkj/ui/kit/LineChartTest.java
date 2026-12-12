@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.StructureTest.line;
 import static com.rethinkj.ui.kit.StructureTest.rect;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -110,18 +111,12 @@ class LineChartTest implements NeedsText {
     assertEquals(2, tree.lines().filter(line -> line.contains("#crosshair-0 ")).count(), tree);
     assertTrue(tree.contains("Limit"));
     assertFalse(tree.contains("Outside"));
-    var plot = Workbench.find(app, "plot");
+    var plot = find(app, "plot");
     assertTrue(plot.fadesBands());
-    assertEquals(color, Workbench.find(app, "crosshair-0").fill());
+    assertEquals(color, find(app, "crosshair-0").fill());
     assertEquals(
-        color,
-        Workbench.find(app, "legend")
-            .children()
-            .getFirst()
-            .children()
-            .getFirst()
-            .fill());
-    var start = Workbench.find(app, "series-0").segments().getFirst();
+        color, find(app, "legend").children().getFirst().children().getFirst().fill());
+    var start = find(app, "series-0").segments().getFirst();
     assertEquals(3, start.width());
     assertEquals(color, start.color());
     assertEquals(600, start.y1(), 0.01, "window starts on the interpolated line");

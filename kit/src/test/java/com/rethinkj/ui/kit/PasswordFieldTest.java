@@ -4,7 +4,8 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.TextField.passwordField;
 import static com.rethinkj.ui.kit.TextField.revealable;
 import static com.rethinkj.ui.kit.TextField.textField;
-import static com.rethinkj.ui.kit.Workbench.find;
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.role;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -243,27 +244,14 @@ class PasswordFieldTest implements NeedsText {
     // Focus elsewhere hides the hint while Caps Lock stays on.
     Script.run("focus #user\nframe", app, out);
     assertEquals("user", app.focused().key());
-    El hint = findStatus(app.tree());
+    El hint = role(app.tree(), "status");
     assertTrue(
         hint != null && !hint.isPlaced(), "hint is hidden when focus leaves the password field");
     assertEquals(T.size().control(), find(app, "pw").padding(Side.RIGHT));
 
     // Returning focus while Caps Lock is still on shows it again.
     Script.run("focus #pw\nframe", app, out);
-    hint = findStatus(app.tree());
+    hint = role(app.tree(), "status");
     assertTrue(hint != null && hint.isPlaced(), "hint returns with focus");
-  }
-
-  private static El findStatus(El root) {
-    if ("status".equals(root.role())) {
-      return root;
-    }
-    for (El child : root.children()) {
-      El found = findStatus(child);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 }

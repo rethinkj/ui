@@ -2,6 +2,8 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.findInOverlays;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -1327,19 +1329,6 @@ class TabGroupsTest implements NeedsText {
     assertEquals("Refresh", app.focused().label(), "a's own memory, not its grid");
   }
 
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
   @Test
   void aWindowWhoseDraggedTabClosesTakesDropsAgain() throws IOException {
     Docs docs = start().state();
@@ -1544,7 +1533,7 @@ class TabGroupsTest implements NeedsText {
         frame
         advance 1
         frame""", app, out);
-    assertNull(findOverlay(app.tree(), "menu"));
+    assertNull(findInOverlays(app, "menu"));
   }
 
   @Test
@@ -1725,7 +1714,7 @@ class TabGroupsTest implements NeedsText {
     assertTrue(line(pinMenu, "label=\"Close\"").contains("disabled"), pinMenu);
     assertFalse(line(pinMenu, "label=\"Close others\"").contains("disabled"), pinMenu);
     assertFalse(line(pinMenu, "label=\"Close to the right\"").contains("disabled"), pinMenu);
-    El menuEl = findOverlay(app.tree(), "menu");
+    El menuEl = findInOverlays(app, "menu");
     assertNotNull(menuEl, pinMenu);
     assertEquals(3, menuEl.children().size(), "separator-only custom list adds no divider");
     assertTrue(menuEl.children().stream().allMatch(c -> "menuitem".equals(c.role())));
@@ -1738,7 +1727,7 @@ class TabGroupsTest implements NeedsText {
         frame
         advance 1
         frame""", app, out);
-    El aMenu = findOverlay(app.tree(), "menu");
+    El aMenu = findInOverlays(app, "menu");
     assertNotNull(aMenu);
     assertEquals(5, aMenu.children().size(), "exactly one divider before trimmed custom item");
     assertNull(aMenu.children().get(3).role(), "single separator between built-in and custom");
@@ -1808,16 +1797,6 @@ class TabGroupsTest implements NeedsText {
         frame""", app, out);
     assertEquals(List.of("a"), closeRequests);
     assertEquals(List.of("pin", "keep"), groups.main().active().tabs());
-  }
-
-  private static El findOverlay(El root, String key) {
-    for (El overlay : root.shownOverlays()) {
-      El found = find(overlay, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   @Test

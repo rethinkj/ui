@@ -54,7 +54,19 @@ public final class Elements {
 
   /** The first element with this label in the main tree, or null. */
   public static El labeled(App<?> app, String label) {
-    return find(app.tree(), element -> label.equals(element.label()));
+    return labeled(app.tree(), label);
+  }
+
+  public static El labeled(El root, String label) {
+    return find(root, element -> label.equals(element.label()));
+  }
+
+  public static El labeled(El root, String role, String label) {
+    return find(root, element -> role.equals(element.role()) && label.equals(element.label()));
+  }
+
+  public static El role(El root, String role) {
+    return find(root, element -> role.equals(element.role()));
   }
 
   /** The first element or text line with this key in the dump, without indentation, or null. */

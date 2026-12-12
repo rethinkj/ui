@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,9 +33,9 @@ class ValueDiffTest {
                     ValueDiff.changed(value, "delivered").key("long")))
         .provide(Texts.CURRENT, value -> new GermanTexts());
     Script.run("size 164 132\nframe\nmove #long\nframe\nadvance 1\nframe", app, out);
-    assertEquals("Geändert von NULL zu leer", Workbench.find(app, "change").label());
-    assertEquals("Eingefügt: NULL", Workbench.find(app, "added").label());
-    assertEquals("Entfernt: leer", Workbench.find(app, "removed").label());
+    assertEquals("Geändert von NULL zu leer", find(app, "change").label());
+    assertEquals("Eingefügt: NULL", find(app, "added").label());
+    assertEquals("Entfernt: leer", find(app, "removed").label());
     assertTrue(
         app.tree()
             .dump()

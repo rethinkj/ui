@@ -1,5 +1,6 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,7 +49,7 @@ class TooltipTest implements NeedsText {
     assertFalse(app.tree().dump().contains("role=tooltip"));
     Script.run("advance 0.01\nframe", app, out);
     assertTrue(reads[0] > 0);
-    assertEquals(whole, Workbench.find(app, "anchor").overlays().getFirst().label());
+    assertEquals(whole, find(app, "anchor").overlays().getFirst().label());
 
     Script.run("size 600 120\nframe\nadvance 0.25\nframe", app, out);
     assertFalse(app.tree().dump().contains("role=tooltip"), "the text now fits");
@@ -138,7 +139,7 @@ class TooltipTest implements NeedsText {
             .child(Tooltip.tooltip(
                 El.el().key("a").size(40, 20), tip, Tooltip.options().description("below"))));
     Script.run("size 560 240\nframe\nmove #a\nframe\nadvance 1\nframe", app, out);
-    El panel = Workbench.find(app, "a").overlays().getFirst();
+    El panel = find(app, "a").overlays().getFirst();
     assertTrue(panel.y() >= 0 && panel.y() + panel.height() <= 240, "in the window");
     El words = panel.children().getFirst(); // the text, and the description below it
     float end = panel.height() - panel.padding(Side.BOTTOM) - panel.border(Side.BOTTOM);

@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
-import static com.rethinkj.ui.kit.Workbench.dumpLine;
+import static com.rethinkj.ui.testing.Elements.dumpLine;
+import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -403,9 +404,5 @@ class GridColumnsTest implements NeedsText {
 
   private static List<Integer> ints(int[] values) {
     return java.util.Arrays.stream(values).boxed().toList();
-  }
-
-  private static com.rethinkj.ui.El find(App<?> app, String key) {
-    return CellEditorTest.find(app, key);
   }
 }

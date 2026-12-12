@@ -2,6 +2,8 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.findInOverlays;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -52,19 +54,6 @@ class MenuBarTest implements NeedsText {
       }
     }
     throw new AssertionError("no #" + key + " in\n" + tree);
-  }
-
-  private static El find(El el, String key) {
-    if (key.equals(el.key())) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = find(child, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   @ParameterizedTest(name = "{0} at {1}x")
@@ -407,16 +396,6 @@ class MenuBarTest implements NeedsText {
     assertEquals(7, MenuBar.mnemonic("Save && &close"));
     assertEquals("Fish & chips &", MenuBar.text("Fish && &chips &&"));
     assertEquals(-1, MenuBar.mnemonic("Tools"));
-  }
-
-  private static El findInOverlays(App<?> app, String key) {
-    for (El overlay : app.tree().shownOverlays()) {
-      El found = find(overlay, key);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   private static com.rethinkj.ui.Text.Box labelUnderline(El el) {
