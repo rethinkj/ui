@@ -616,7 +616,13 @@ public final class CodeEditor {
     private int minMarkerSlots;
     // In a diff view: no band behind the caret's line, which its tints and fillers would mix with,
     // and no folds, which would hide lines on one side only.
-    boolean diff;
+    private boolean diff;
+
+    static State forDiff() {
+      State state = new State().readOnly(true);
+      state.diff = true;
+      return state;
+    }
 
     record ExtraBlocks(
         List<El.Block> blocks,
@@ -2470,7 +2476,7 @@ public final class CodeEditor {
       if (column % tabSize == 0) {
         out.guide(i, color);
       }
-      column = c == '\t' ? (column / tabSize + 1) * tabSize : column + 1;
+      column = TabStops.advance(column, c, tabSize);
     }
   }
 
@@ -2962,7 +2968,7 @@ public final class CodeEditor {
     Object[] startStates = state.baseStartStates(highlighter);
     for (int i = hunk.oldStart(); i < hunk.oldEnd() && i < state.baseLines.length; i++) {
       String raw = state.baseLines[i];
-      String shown = raw.isEmpty() ? " " : expandTabs(raw, tabSize);
+      String shown = raw.isEmpty() ? " " : TabStops.expand(raw, tabSize);
       El lineEl = El.text(shown)
           .font(mono.font().get())
           .fontSize(mono.size())
@@ -3075,28 +3081,6 @@ public final class CodeEditor {
         sb.append('\n');
       }
       sb.append(lines[i]);
-    }
-    return sb.toString();
-  }
-
-  private static String expandTabs(String raw, int tabSize) {
-    if (raw.indexOf('\t') < 0) {
-      return raw;
-    }
-    StringBuilder sb = new StringBuilder(raw.length() + 8);
-    int col = 0;
-    for (int i = 0; i < raw.length(); i++) {
-      char c = raw.charAt(i);
-      if (c == '\t') {
-        int spaces = tabSize - (col % tabSize);
-        for (int s = 0; s < spaces; s++) {
-          sb.append(' ');
-        }
-        col += spaces;
-      } else {
-        sb.append(c);
-        col++;
-      }
     }
     return sb.toString();
   }
@@ -3970,7 +3954,7 @@ public final class CodeEditor {
     DocComment parsed = state.docComment(state.language, raw);
     int firstStart = state.builtText.lastIndexOf('\n', doc.start() - 1) + 1;
     float indent =
-        indentColumns(state.builtText, firstStart, doc.start(), editor.text().tabSize())
+        TabStops.columns(state.builtText, firstStart, doc.start(), editor.text().tabSize())
             * spaceWidth;
     El container = El.col()
         .key("doc-" + doc.firstLine())
@@ -4201,15 +4185,6 @@ public final class CodeEditor {
       out.add(new DocRange(c.start(), c.end(), firstLine, lastLine));
     }
     return out;
-  }
-
-  /** Columns of the spaces and tabs in {@code text[from, to)}, with stops every {@code tabSize}. */
-  private static int indentColumns(String text, int from, int to, int tabSize) {
-    int columns = 0;
-    for (int i = from; i < to; i++) {
-      columns = text.charAt(i) == '\t' ? (columns / tabSize + 1) * tabSize : columns + 1;
-    }
-    return columns;
   }
 
   private static boolean isHorizontalSpace(String text, int from, int to) {
