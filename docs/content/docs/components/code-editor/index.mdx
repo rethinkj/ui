@@ -104,7 +104,7 @@ Create a `new CodeEditor.State()` per editor, or `new CodeEditor.State(TextDocum
 | `declaration(provider)`, `declarationInBackground(name, provider)` | Supplies an `IntFunction<CodeEditor.Location>` for Ctrl+B and Ctrl+click go to declaration (synchronously or in the background). See [Navigation and usages](/docs/components/code-editor/navigation-and-docs#navigation-and-usages) |
 | `usages(provider)`, `usagesInBackground(name, provider)` | Supplies an `IntFunction<List<CodeEditor.Location>>` for Alt+F7 find usages and Ctrl+Shift+F7 highlight usages (synchronously or in the background). See [Navigation and usages](/docs/components/code-editor/navigation-and-docs#navigation-and-usages) |
 | `onOpen(handler)` | Receives a `CodeEditor.Location` in another document when navigating outside this editor. See [Navigation and usages](/docs/components/code-editor/navigation-and-docs#navigation-and-usages) |
-| `occurrences(boolean)` | Toggles highlighting other occurrences of the word under the cursor (on by default) |
+| `occurrences(boolean)` | Highlight other whole-word matches of the word at the caret or the single selected word. On by default, paused while Find is open. |
 | `findBar(boolean)`, `find()` | Enables/disables the find bar (on by default) and returns its `Find.State` |
 | `readOnly(boolean)` | Makes the editor read-only, so it needs no `onChange` (off by default) |
 | `firstLine(line)` | Numbers the gutter (and Go to line) from `line` (1 or more, 1 by default), for an excerpt of a larger file |

@@ -638,7 +638,7 @@ public final class CodeEditor {
 
     /**
      * Whether the other occurrences of the word at the caret are marked while nothing or a whole
-     * word is selected; on unless set.
+     * word is selected. On by default, suspended while the find bar is open.
      */
     public State occurrences(boolean on) {
       occurrences = on;
@@ -1928,15 +1928,6 @@ public final class CodeEditor {
     Theme theme = Theme.CURRENT.get();
     Theme.Code code = theme.code();
     String extra = highlighter == null ? "" : highlighter.wordCharacters();
-    String word = state.occurrences && !state.find.isOpen()
-        ? word(value, state.caret, state.anchor, extra)
-        : null;
-    // Where the word at the caret starts, which is not marked: only its other occurrences are.
-    int own = word == null
-        ? -1
-        : state.caret == state.anchor
-            ? CodeWords.start(value, Math.min(state.caret, value.length()), extra)
-            : Math.min(state.caret, state.anchor);
     El rail = El.el()
         .fill(theme.surface().band())
         .border(0, theme.size().stroke(), 0, 0, theme.border().divider())
@@ -1985,6 +1976,9 @@ public final class CodeEditor {
       allChanges.addAll(markupChanges);
     }
     String builtText = state.builtText;
+    WordOccurrences occurrences = state.occurrences && !state.find.isOpen()
+        ? WordOccurrences.at(builtText, state.caret, state.anchor, extra)
+        : null;
     int markerSlots = Math.max(state.minMarkerSlots, maxMarkersPerLine(builtText, markers));
     List<InlayHint> inlayHints = marks.hints();
     if (!inlayHints.isEmpty()) {
@@ -2044,13 +2038,8 @@ public final class CodeEditor {
           for (int at : pair) {
             out.background(at - start, at - start + 1, code.bracket());
           }
-          if (word != null) {
-            int n = word.length();
-            for (int at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + n)) {
-              if (start + at != own && whole(text, at, at + n, extra)) {
-                out.background(at, at + n, code.occurrence());
-              }
-            }
+          if (occurrences != null) {
+            occurrences.highlight(text, start, out, code.occurrence());
           }
           for (Highlight h : highlights) {
             if (h.tone == Highlight.Tone.OCCURRENCE && h.to > start && h.from < end) {
@@ -3402,31 +3391,6 @@ public final class CodeEditor {
       }
     }
     return starts[0];
-  }
-
-  /** The word at the caret, if nothing or exactly a word is selected; else null. */
-  static String word(String text, int caret, int anchor, String extra) {
-    int s = Math.clamp(Math.min(caret, anchor), 0, text.length());
-    int e = Math.clamp(Math.max(caret, anchor), 0, text.length());
-    if (s == e) {
-      s = CodeWords.start(text, s, extra);
-      e = CodeWords.end(text, e, extra);
-    }
-    if (s == e || !whole(text, s, e, extra)) {
-      return null;
-    }
-    for (int i = s; i < e; i = text.offsetByCodePoints(i, 1)) {
-      if (!CodeWords.isWordChar(text.codePointAt(i), extra)) {
-        return null;
-      }
-    }
-    return text.substring(s, e);
-  }
-
-  /** Whether no code-word character lies right before {@code from} or after {@code to}. */
-  static boolean whole(String text, int from, int to, String extra) {
-    return (from == 0 || !CodeWords.isWordChar(text.codePointBefore(from), extra))
-        && (to == text.length() || !CodeWords.isWordChar(text.codePointAt(to), extra));
   }
 
   /**

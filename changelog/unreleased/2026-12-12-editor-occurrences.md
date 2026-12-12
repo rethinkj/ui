@@ -1,0 +1,1 @@
+- `CodeEditor` now highlights other occurrences of the word at the caret correctly after Windows line breaks, leaving the current occurrence unmarked.

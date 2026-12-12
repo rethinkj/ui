@@ -515,16 +515,6 @@ class FindKeysTest implements NeedsText {
   }
 
   @Test
-  void theWordAtTheCaretIsMarkedWhereverItOccurs() throws IOException {
-    Doc doc = new Doc(TEXT);
-    App<Doc> app = app(doc);
-    run(app, "frame\nfocus #query\nkey End\nkey ArrowLeft\nkey ArrowLeft");
-    assertEquals("orders", CodeEditor.word(doc.text, caret(doc), caret(doc), ""));
-    assertEquals(null, CodeEditor.word("a.b", 1, 2, ""), "a selection that is no word");
-    assertEquals("b", CodeEditor.word("a.b", 2, 3, ""));
-  }
-
-  @Test
   void controlDSelectsTheWordAndThenItsNextOccurrence() throws IOException {
     Doc doc = new Doc(TEXT);
     App<Doc> app = app(doc);
@@ -770,7 +760,7 @@ class FindKeysTest implements NeedsText {
 
     // Press on the scrollbar track right beside the open find bar.
     float trackX = bar.x() + bar.width() + strip / 2;
-    float trackY = bar.y() + bar.height() / 2;
+    float trackY = bar.y() + bar.height() / 2f;
     Script.run(
         "size 640 240 scale 2\npress " + trackX + "," + trackY + "\nframe\nadvance 0.25\nframe",
         app,
