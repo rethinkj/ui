@@ -1,0 +1,1 @@
+- `DataGrid` stops parsing an oversized paste at the field limit and correctly selects the pasted cells even at the end of a grid with billions of rows.

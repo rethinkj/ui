@@ -1,10 +1,15 @@
 package com.rethinkj.ui.kit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.rethinkj.ui.Clipboard;
 import com.rethinkj.ui.kit.DataGrid.Align;
+import com.rethinkj.ui.kit.DataGrid.CellValue;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.Range;
+import com.rethinkj.ui.kit.DataGrid.Selection;
+import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -86,5 +91,36 @@ class GridClipboardTest {
             false,
             "NULL"),
         "two empty fields are a line already");
+  }
+
+  @Test
+  void aPasteNearTheLastRowSelectsOnlyThePartThatFits() {
+    NeedsText.assumeLoaded(); // the header loads its font when the grid is built
+    Clipboard clipboard = Clipboard.inMemory();
+    DataGrid.Commands commands = new DataGrid.Commands();
+    Selection selection = new Selection(DataGrid.Mode.CELLS);
+    List<CellValue> edits = new ArrayList<>();
+    int last = Integer.MAX_VALUE - 1;
+    selection.select(last - 1, 0);
+    DataGrid.dataGrid(
+        List.of(new Column("name", 100, DataGrid.DataType.TEXT, row -> "").editable()),
+        Integer.MAX_VALUE,
+        DataGrid.options()
+            .commands(commands)
+            .select(selection)
+            .copy(clipboard)
+            .copyLimit(4)
+            .onPaste(edits::addAll));
+
+    clipboard.write("one\ntwo\nthree\nfour\nfive");
+    commands.run(DataGrid.Command.PASTE);
+    assertTrue(edits.isEmpty());
+    assertEquals(last - 1, selection.row());
+
+    clipboard.write("\"one\nline\"\ntwo\nthree\nfour");
+    commands.run(DataGrid.Command.PASTE);
+    assertEquals(
+        List.of(new CellValue(last - 1, 0, "one\nline"), new CellValue(last, 0, "two")), edits);
+    assertEquals(List.of(new Range(last - 1, 0, last, 0)), selection.ranges());
   }
 }

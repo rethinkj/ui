@@ -67,7 +67,9 @@ For typed records or POJOs, use `options().onCommit(table, (row, value) -> error
 
 ## Pasting and clearing
 
-A single pasted value fills the selected cells in cell mode. In row mode it changes just the cell at the cursor. **Delete** and **Ctrl+0** use the same targets. A block of tab-separated values starts at the cursor in either mode. The grid skips read-only cells and values that fail validation.
+A single pasted value fills the selected cells in cell mode. In row mode it changes just the cell at the cursor. **Delete** and **Ctrl+0** use the same targets.
+
+A block of tab-separated values starts at the cursor in either mode. The grid clips the block to the available data rows and visible columns. In cell mode, it selects that rectangle. Read-only cells and values that fail validation stay unchanged.
 
 `copyLimit` applies to these operations too. For a block, the grid counts the incoming fields. For a cell selection, it counts the same fields as [copying](/docs/components/data-grid/selection#copying), including gaps. If the limit is exceeded, the grid skips the whole edit. Set it to zero to prevent pasting and clearing.
 
