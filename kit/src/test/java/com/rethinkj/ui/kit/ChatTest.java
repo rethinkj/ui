@@ -961,6 +961,18 @@ class ChatTest {
     assertTrue(builtRows.contains(45), "changed out-of-view row was rebuilt");
     assertFalse(builtRows.contains(44), "unchanged out-of-view row stayed cached");
     assertFalse(builtRows.contains(57), "unchanged out-of-view row stayed cached");
+
+    // A key that leaves and returns at the same revision now names a different message.
+    messages.remove(57);
+    app.invalidate();
+    app.frame();
+    messages.add(57, new Entry(57, "Replacement message."));
+    app.invalidate();
+    app.frame();
+    String replaced = app.tree().dump();
+    assertTrue(
+        replaced.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 2\"")),
+        replaced);
   }
 
   @Test
