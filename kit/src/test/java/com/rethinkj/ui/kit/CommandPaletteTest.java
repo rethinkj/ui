@@ -43,8 +43,7 @@ class CommandPaletteTest implements NeedsText {
       app = new Studio(Theme.DARK).app();
       steps = "size 720 400\nframe\npress #query\n" + steps;
     }
-    Script.run(steps + "\nframe\nadvance 0.25\nframe\nsnap s", app, out);
-    return Files.readString(out.resolve("s.tree.txt"));
+    return ChoiceView.run(steps, app, out);
   }
 
   @Test
@@ -70,7 +69,7 @@ class CommandPaletteTest implements NeedsText {
     assertTrue(line(tree, "role=textbox label=\"Command\"").contains(" focused"), tree);
 
     tree = run("type \"nq\"");
-    assertEquals("File: New query", ComboBoxTest.options(tree).getFirst());
+    assertEquals("File: New query", ChoiceView.options(tree).getFirst());
     assertTrue(line(tree, "#option-0").contains(" selected"), tree);
 
     tree = run("key Enter");
@@ -85,7 +84,7 @@ class CommandPaletteTest implements NeedsText {
 
   @Test
   void commandsThatMatchEquallyStayInTheMenusOrder() throws IOException {
-    List<String> options = ComboBoxTest.options(run("key F1\nframe\ntype \"fi\""));
+    List<String> options = ChoiceView.options(run("key F1\nframe\ntype \"fi\""));
     List<String> all = CommandPalette.commands(app.state().menus()).stream()
         .map(FilterList.Entry::text)
         .filter(text -> text.startsWith("File: "))
@@ -98,7 +97,7 @@ class CommandPaletteTest implements NeedsText {
   @Test
   void disabledCommandsShowButTheKeysPassThem() throws IOException {
     String tree = run("key F1\nframe\ntype \"file c\"");
-    List<String> options = ComboBoxTest.options(tree);
+    List<String> options = ChoiceView.options(tree);
     assertEquals("File: Close", options.getFirst(), options.toString());
     assertTrue(line(tree, "#option-0").contains(" disabled"), tree);
     assertFalse(line(tree, "#option-0").contains(" selected"), "not highlighted: " + tree);
@@ -125,7 +124,7 @@ class CommandPaletteTest implements NeedsText {
     run("key F1\nframe\ntype \"csv\"\nframe\nkey Enter");
     String tree = run("key F1");
     assertTrue(tree.contains("el #group-0 role=group label=\"Recently used\""), tree);
-    List<String> options = ComboBoxTest.options(tree);
+    List<String> options = ChoiceView.options(tree);
     assertEquals(List.of("File: Export › CSV", "View: Refresh"), options.subList(0, 2));
     assertTrue(tree.contains("role=group label=\"Other commands\""), tree);
     assertEquals(
@@ -135,9 +134,9 @@ class CommandPaletteTest implements NeedsText {
   @Test
   void aPrefixFindsTablesAndTheTextAfterItFilters() throws IOException {
     String tree = run("key F1\nframe\ntype \"@\"");
-    assertEquals(Bench.TABLES.length, ComboBoxTest.options(tree).size());
+    assertEquals(Bench.TABLES.length, ChoiceView.options(tree).size());
     tree = run("type \"pay\"");
-    assertEquals("payments", ComboBoxTest.options(tree).getFirst());
+    assertEquals("payments", ChoiceView.options(tree).getFirst());
     assertTrue(tree.contains("\"shop.public.payments\""), "its path at the right: " + tree);
     run("key Enter");
     assertEquals("Open payments", app.state().status);
@@ -151,7 +150,7 @@ class CommandPaletteTest implements NeedsText {
     String tree = run("key F1\nframe\ntype \"#ord\"");
     assertTrue(tree.contains("\"Loading…\""), tree);
     tree = run("await");
-    assertEquals(List.of("remote_ord"), ComboBoxTest.options(tree));
+    assertEquals(List.of("remote_ord"), ChoiceView.options(tree));
     assertFalse(tree.contains("Loading"), tree);
     tree = run("key Escape");
     assertFalse(tree.contains("#palette"), tree);
@@ -207,7 +206,7 @@ class CommandPaletteTest implements NeedsText {
     run("key F1\nframe\ntype \"theme\"\nframe\nkey Enter");
     Studio s = app.state();
     String tree = run("");
-    assertEquals(List.of("Dark", "Light"), ComboBoxTest.options(tree));
+    assertEquals(List.of("Dark", "Light"), ChoiceView.options(tree));
     assertTrue(line(tree, "#option-0").contains(" selected"), "the current one: " + tree);
     run("key ArrowDown");
     assertSame(Theme.LIGHT, s.t, "previewed");
@@ -262,10 +261,10 @@ class CommandPaletteTest implements NeedsText {
                 List.of(
                     new CommandPalette.Source("@", "a table", FilterList.Entries.by(x::find))))));
     l.palette.open("@");
-    Script.run("size 480 320 scale 2\nframe\nkey Enter\nframe\nsnap s", loader, out);
-    String tree = Files.readString(out.resolve("s.tree.txt"));
+    Script.run("size 480 320 scale 2\nframe\nkey Enter\nframe", loader, out);
+    String tree = loader.tree().dump();
     assertTrue(l.palette.isOpen(), tree);
-    assertEquals(List.of("orders", "orders", "Read tables"), ComboBoxTest.options(tree));
+    assertEquals(List.of("orders", "orders", "Read tables"), ChoiceView.options(tree));
     assertTrue(line(tree, "#option-0").contains(" selected"), "the best of the new: " + tree);
     Script.run("key ArrowDown\nframe\nkey Enter\nframe", loader, out);
     assertEquals("s1.orders", l.opened, "the second, though both read the same");
@@ -275,11 +274,9 @@ class CommandPaletteTest implements NeedsText {
     l.palette.open("@");
     loader.invalidate();
     Script.run(
-        "frame\nadvance 1\nframe\npress role=option label=\"Read tables\"\nframe\nsnap s",
-        loader,
-        out);
-    tree = Files.readString(out.resolve("s.tree.txt"));
-    assertEquals(5, ComboBoxTest.options(tree).size(), tree);
+        "frame\nadvance 1\nframe\npress role=option label=\"Read tables\"\nframe", loader, out);
+    tree = loader.tree().dump();
+    assertEquals(5, ChoiceView.options(tree).size(), tree);
     assertTrue(line(tree, "role=textbox").contains(" focused"), "the field has the keys: " + tree);
     Script.run("key Escape\nframe", loader, out);
     assertFalse(l.palette.isOpen(), "Escape closes it after a press, too");
@@ -484,7 +481,7 @@ class CommandPaletteTest implements NeedsText {
   void itLooksLikeAMenu(String theme, int scale) throws IOException {
     Studio.assertScript("palette", theme, scale, 720, 400, out, "commands");
     String typed = Studio.tree(out, "palette", theme, scale, "typed");
-    assertTrue(ComboBoxTest.options(typed).getFirst().startsWith("File: Export"), typed);
+    assertTrue(ChoiceView.options(typed).getFirst().startsWith("File: Export"), typed);
   }
 
   @Test
@@ -532,12 +529,12 @@ class CommandPaletteTest implements NeedsText {
     String tablesTree = Files.readString(dir.resolve("tables.tree.txt"));
     assertTrue(tablesTree.contains("role=radiogroup label=\"Scope\""), tablesTree);
     assertTrue(line(tablesTree, "role=radio label=\"Tables\"").contains(" checked"), tablesTree);
-    assertEquals(List.of("orders", "customers"), ComboBoxTest.options(tablesTree));
+    assertEquals(List.of("orders", "customers"), ChoiceView.options(tablesTree));
 
     String commandsTree = Files.readString(dir.resolve("commands.tree.txt"));
     assertTrue(
         line(commandsTree, "role=radio label=\"Commands\"").contains(" checked"), commandsTree);
-    assertEquals(List.of("Query: Run", "Query: Format"), ComboBoxTest.options(commandsTree));
+    assertEquals(List.of("Query: Run", "Query: Format"), ChoiceView.options(commandsTree));
 
     String pinnedTree = Files.readString(dir.resolve("pinned.tree.txt"));
     assertTrue(pinnedTree.contains("#palette"), "action leaves palette open: " + pinnedTree);
@@ -610,7 +607,7 @@ class CommandPaletteTest implements NeedsText {
     assertTrue(line(tree, "role=textbox").contains(" focused caret 4"), tree);
     tree = run(target, "type \"e\"");
     assertEquals("#orde", palette.text());
-    assertEquals(List.of("orders_daily"), ComboBoxTest.options(tree));
+    assertEquals(List.of("orders_daily"), ChoiceView.options(tree));
 
     // Tab from last scope wraps to Commands; Shift+Tab wraps back to Queries.
     tree = run(target, "key Tab");
@@ -641,8 +638,7 @@ class CommandPaletteTest implements NeedsText {
   }
 
   private String run(App<?> target, String steps) throws IOException {
-    Script.run(steps + "\nframe\nadvance 0.25\nframe\nsnap s", target, out);
-    return Files.readString(out.resolve("s.tree.txt"));
+    return ChoiceView.run(steps, target, out);
   }
 
   private static List<String> rows(String tree) {

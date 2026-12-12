@@ -9,12 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
-import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -53,8 +51,9 @@ class ComboBoxEntriesTest implements NeedsText {
     }
   }
 
-  private List<Path> snap(App<?> app, String steps, String name) throws IOException {
-    return Script.run(steps + "\nframe\nsnap " + name, app, out.resolve(name));
+  private String run(App<?> app, String steps) throws IOException {
+    Script.run(steps + "\nframe", app, out);
+    return app.tree().dump();
   }
 
   @Test
@@ -73,25 +72,22 @@ class ComboBoxEntriesTest implements NeedsText {
           FilterList.entry("archived_orders", null).group("Archive"));
     });
     try {
-      List<Path> loading =
-          snap(app, "size 300 240 scale 2\nframe\npress #table\nframe\nadvance 0.25", "loading");
-      String tree = Files.readString(loading.get(1));
+      String tree = run(app, "size 300 240 scale 2\nframe\npress #table\nframe\nadvance 0.25");
       assertTrue(tree.contains("\"Loading…\""), tree);
-      Golden.assertMatches(
-          "combobox-entries-dark-2x-loading", Png.decode(Files.readAllBytes(loading.get(0))), tree);
+      Golden.assertMatches("combobox-entries-dark-2x-loading", app.render().pixels(), tree);
 
       release.countDown();
-      tree = Files.readString(snap(app, "await", "found").get(1));
-      assertEquals(List.of("orders", "archived_orders"), ComboBoxTest.options(tree));
+      tree = run(app, "await");
+      assertEquals(List.of("orders", "archived_orders"), ChoiceView.options(tree));
 
       // The choice shows closed although the entries found do not hold it.
-      tree = Files.readString(snap(app, "key Escape", "closed").get(1));
-      assertTrue(ComboBoxTest.line(tree, "#table").contains("label=\"pinned_table\""), tree);
+      tree = run(app, "key Escape");
+      assertTrue(ChoiceView.line(tree, "#table").contains("label=\"pinned_table\""), tree);
 
       // Opened again, it waits for the new answer instead of offering the old one.
-      tree = Files.readString(snap(app, "press #table", "again").get(1));
-      assertEquals(List.of(), ComboBoxTest.options(tree));
-      snap(app, "await\nframe\nkey Enter", "chosen");
+      tree = run(app, "press #table");
+      assertEquals(List.of(), ChoiceView.options(tree));
+      run(app, "await\nframe\nkey Enter");
       assertEquals("orders", picker.current);
       assertFalse(picker.state.isOpen());
     } finally {
@@ -106,21 +102,19 @@ class ComboBoxEntriesTest implements NeedsText {
     picker.entries = FilterList.Entries.of(List.of(FilterList.entry("orders", () -> {})));
     App<Picker> app = picker.app();
 
-    List<Path> clear = snap(app, "size 300 90 scale 2\nframe\nfocus #table\nkey Tab", "clear");
-    String tree = Files.readString(clear.get(1));
-    assertTrue(ComboBoxTest.line(tree, "#clear").contains("label=\"Clear\""), tree);
+    String tree = run(app, "size 300 90 scale 2\nframe\nfocus #table\nkey Tab");
+    assertTrue(ChoiceView.line(tree, "#clear").contains("label=\"Clear\""), tree);
     assertEquals("clear", app.focused().key());
-    Golden.assertMatches(
-        "combobox-entries-dark-2x-clear", Png.decode(Files.readAllBytes(clear.get(0))), tree);
+    Golden.assertMatches("combobox-entries-dark-2x-clear", app.render().pixels(), tree);
 
-    tree = Files.readString(snap(app, "key Space\nframe\nadvance 0.3", "space").get(1));
+    tree = run(app, "key Space\nframe\nadvance 0.3");
     assertNull(picker.current);
     assertFalse(picker.state.isOpen());
     assertFalse(tree.contains("#clear"), tree);
 
     picker.current = "orders";
     app.invalidate();
-    snap(app, "frame\nadvance 0.3\nframe\npress #clear", "press");
+    run(app, "frame\nadvance 0.3\nframe\npress #clear");
     assertNull(picker.current);
     assertFalse(picker.state.isOpen());
   }

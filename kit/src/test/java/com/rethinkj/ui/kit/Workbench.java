@@ -254,7 +254,7 @@ final class Workbench {
     return find(app.tree(), e -> label.equals(e.label()));
   }
 
-  private static El find(El el, Predicate<El> wanted) {
+  static El find(El el, Predicate<El> wanted) {
     if (wanted.test(el)) {
       return el;
     }

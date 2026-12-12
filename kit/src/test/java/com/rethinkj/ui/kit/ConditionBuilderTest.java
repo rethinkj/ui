@@ -424,6 +424,6 @@ class ConditionBuilderTest {
   }
 
   private static String line(App<?> app, String key) {
-    return ComboBoxTest.line(app.tree().dump(), "#" + key);
+    return ChoiceView.line(app.tree().dump(), "#" + key);
   }
 }

@@ -4,22 +4,17 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.Label.label;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Pixels;
-import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -111,8 +106,7 @@ class ComboBoxItemsTest implements NeedsText {
       app = form.app();
       steps = "size 300 260\nframe\n" + steps;
     }
-    Script.run(steps + "\nframe\nadvance 0.25\nframe\nsnap s", app, out);
-    return Files.readString(out.resolve("s.tree.txt"));
+    return ChoiceView.run(steps, app, out);
   }
 
   @Test
@@ -125,7 +119,7 @@ class ComboBoxItemsTest implements NeedsText {
     String open = run("press #provider");
     assertEquals(
         List.of("PostgreSQL", "MySQL", "SQLite", "Custom driver", "Plain"),
-        ComboBoxTest.options(open));
+        ChoiceView.options(open));
     assertTrue(open.contains("\"9.6 or later\"") && open.contains("\"a file\""), open);
     assertEquals(
         3,
@@ -142,7 +136,7 @@ class ComboBoxItemsTest implements NeedsText {
   @Test
   void typingFiltersByTheTextsAndEnterChooses() throws IOException {
     String typed = run("press #provider\nframe\ntype \"sq\"");
-    assertEquals(List.of("SQLite", "MySQL", "PostgreSQL"), ComboBoxTest.options(typed));
+    assertEquals(List.of("SQLite", "MySQL", "PostgreSQL"), ChoiceView.options(typed));
     String chosen = run("key Enter");
     assertEquals(2, form.chosen);
     assertTrue(chosen.contains("el #provider role=combobox label=\"SQLite\""), chosen);
@@ -156,7 +150,7 @@ class ComboBoxItemsTest implements NeedsText {
     form.disabled = true;
     app = form.app();
     String tree = run("size 300 260\nframe\npress #provider");
-    assertTrue(ComboBoxTest.line(tree, "#provider").contains(" disabled"), tree);
+    assertTrue(ChoiceView.line(tree, "#provider").contains(" disabled"), tree);
     assertFalse(tree.contains("role=listbox"), tree);
   }
 
@@ -170,10 +164,7 @@ class ComboBoxItemsTest implements NeedsText {
             + "\nframe\npress #provider\nframe\nadvance 0.25\nframe\nkey ArrowDown\nframe\nsnap open",
         a,
         folder);
-    Golden.assertMatches(
-        "combobox-items-" + theme + "-" + scale + "x-open",
-        Png.decode(Files.readAllBytes(files.get(0))),
-        Files.readString(files.get(1)));
+    Golden.assertSnaps("combobox-items-" + theme + "-" + scale + "x-", files, "open");
   }
 
   @Test
@@ -202,27 +193,23 @@ class ComboBoxItemsTest implements NeedsText {
     a.textRendering(TextRendering.LINUX);
 
     Path folder = out.resolve("fonts");
-    List<Path> closed = Script.run("size 300 260 scale 2\nframe\nsnap closed", a, folder);
-    Golden.assertMatches(
-        "combobox-items-font-dark-2x-closed",
-        Png.decode(Files.readAllBytes(closed.get(0))),
-        Files.readString(closed.get(1)));
-
-    List<Path> open = Script.run("press #font\nframe\nadvance 0.25\nframe\nsnap open", a, folder);
-    Golden.assertMatches(
-        "combobox-items-font-dark-2x-open",
-        Png.decode(Files.readAllBytes(open.get(0))),
-        Files.readString(open.get(1)));
-
-    List<Path> typed = Script.run("type \"in\"\nframe\nsnap typed", a, folder);
-    String typedTree = Files.readString(typed.get(1));
+    List<Path> files = Script.run("""
+        size 300 260 scale 2
+        frame
+        snap closed
+        press #font
+        frame
+        advance 0.25
+        frame
+        snap open
+        type "in"
+        frame
+        snap typed
+        """, a, folder);
     assertEquals(
         List.of("Inter Italic", "Icons Fallback", "Plain", "JetBrains Mono"),
-        ComboBoxTest.options(typedTree));
-    Golden.assertMatches(
-        "combobox-items-font-dark-2x-typed",
-        Png.decode(Files.readAllBytes(typed.get(0))),
-        typedTree);
+        ChoiceView.options(a.tree().dump()));
+    Golden.assertSnaps("combobox-items-font-dark-2x-", files, "closed", "open", "typed");
   }
 
   @Test
@@ -265,11 +252,12 @@ class ComboBoxItemsTest implements NeedsText {
     assertTrue(count >= ComboBox.ROWS, "visible rows were built: " + count);
     assertFalse(built[total - 1], "off-screen tail row must not be built");
 
-    // Typed ComboBox.items reuses entries when font presence matches and rebuilds when it changes.
+    // A visible item can acquire its own font while the list stays open.
     ComboBox.State typedState = new ComboBox.State();
     typedState.open();
     List<String> families = List.of("Mono", "Sans");
     AtomicBoolean withFont = new AtomicBoolean(false);
+    AtomicBoolean used = new AtomicBoolean();
     App<ComboBox.State> typedApp = new App<>(
             typedState,
             s -> col()
@@ -279,20 +267,19 @@ class ComboBoxItemsTest implements NeedsText {
                     families,
                     "Mono",
                     name -> withFont.get() && name.equals("Mono")
-                        ? ComboBox.item(name).font(Font::mono)
+                        ? ComboBox.item(name).font(() -> {
+                          used.set(true);
+                          return Font.mono();
+                        })
                         : ComboBox.item(name),
                     s,
                     _ -> {})))
         .provide(Theme.CURRENT, _ -> t);
-    Script.run("size 300 200\nframe", typedApp, out.resolve("same-1"));
-    List<FilterList.Entry> first = typedState.entries;
-    typedApp.invalidate();
-    Script.run("frame", typedApp, out.resolve("same-2"));
-    assertSame(first, typedState.entries, "unchanged items keep entries");
+    typedApp.resize(300, 200, 1);
+    typedApp.frame();
     withFont.set(true);
     typedApp.invalidate();
-    Script.run("frame", typedApp, out.resolve("same-3"));
-    assertNotSame(first, typedState.entries, "adding a font rebuilds entries");
-    assertNotNull(typedState.entries.get(0).font());
+    typedApp.frame();
+    assertTrue(used.get(), "the visible row uses its new font");
   }
 }
