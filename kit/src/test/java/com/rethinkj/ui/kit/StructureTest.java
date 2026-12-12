@@ -113,6 +113,23 @@ class StructureTest implements NeedsText {
   }
 
   @Test
+  void aNarrowDividerShortensItsTextAndKeepsItsFullLabel() {
+    String label = "New messages since yesterday";
+    App<Object> app =
+        new App<>(new Object(), state -> El.col().wFull().child(Divider.divider(label)));
+    app.resize(96, 40, 1);
+    app.frame();
+    El divider = app.tree().children().getFirst();
+    assertEquals(label, divider.label());
+    El words = divider.children().stream()
+        .filter(child -> child.text() != null)
+        .findFirst()
+        .orElseThrow();
+    assertTrue(words.text().shortened());
+    assertTrue(words.x() + words.width() <= divider.width());
+  }
+
+  @Test
   void aPathWithoutSpacesBreaksInsideACalloutAndAnEmptyState() throws IOException {
     String text = "Cannot read the connections in"
         + " /a/very/long/path/without/any/space/connections.json: it is not valid JSON.";
