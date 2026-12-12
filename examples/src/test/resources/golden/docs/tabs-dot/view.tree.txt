@@ -13,11 +13,11 @@ el 0,0 360x152
             text label="apps" "\u{F132}" 25,63 16x16
             text "Overview" 45,63 59x16
           el #tab-1 role=tab label="Files" 114,57 64x28
-            el 114,57 64x28
+            el 114,57 64x24
             text label="folder" "\u{E643}" 122,63 16x16
             text "Files" 142,63 28x16
           el #tab-2 role=tab label="History" 180,57 79x28
-            el 180,57 79x28
+            el 180,57 79x24
             text label="history" "\u{E705}" 188,63 16x16
             text "History" 208,63 43x16
       el #panel role=tabpanel label="Overview" 13,86 334x53
