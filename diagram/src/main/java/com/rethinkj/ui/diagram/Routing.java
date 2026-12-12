@@ -1003,6 +1003,18 @@ final class Routing {
     return count;
   }
 
+  /** Sorts a prefix and leaves its distinct coordinates in order at the start. */
+  private static int sortUnique(double[] values, int count) {
+    Arrays.sort(values, 0, count);
+    int unique = 0;
+    for (int i = 0; i < count; i++) {
+      if (unique == 0 || Double.compare(values[i], values[unique - 1]) != 0) {
+        values[unique++] = values[i];
+      }
+    }
+    return unique;
+  }
+
   /** First index in sorted {@code a[0..len)} with {@code a[i] >= target}. */
   private static int lowerBound(double[] a, int len, double target) {
     int lo = 0;
@@ -1059,6 +1071,7 @@ final class Routing {
     private final Leg to = new Leg(3);
     private final double[] floors = new double[SIDES.length];
     private final int[] order = new int[SIDES.length];
+    private double[] channels = new double[16];
     private double loY;
     private double hiY;
     private double spanY;
@@ -1074,15 +1087,14 @@ final class Routing {
     Path route(Edge edge, Node start, Node end, double[] offsets) {
       from.attach(start, edge.from(), edge.fromMarker(), offsets[0]);
       to.attach(end, edge.to(), edge.toMarker(), offsets[1]);
+      loY = Math.min(from.y, to.y);
+      hiY = Math.max(from.y, to.y);
+      spanY = hiY - loY;
       Path best = null;
       for (int[] sides : SIDES) {
         best = cheaper(best, bestChannel(sides[0], sides[1]));
       }
-      if (best != null && best.cost < CRAMPED) return best;
-      loY = Math.min(from.y, to.y);
-      hiY = Math.max(from.y, to.y);
-      spanY = hiY - loY;
-      return detour(best);
+      return best == null || best.cost >= CRAMPED ? detour(best) : best;
     }
 
     /** Marker lengths to retain if the current straight edge needs a bump. */
@@ -1107,8 +1119,7 @@ final class Routing {
           toSide,
           new double[] {from.port(fromSide), x, x, to.port(toSide)},
           new double[] {from.y, from.y, to.y, to.y});
-      path.bounds(1, new double[] {lo, hi});
-      obstacles.price(path, style);
+      path.boundBetween(1, lo, hi);
       return path;
     }
 
@@ -1118,22 +1129,22 @@ final class Routing {
       double qx = to.port(toSide);
       double y1 = from.y;
       double y2 = to.y;
-      // A C needs its ends a marker apart where it has markers, so that they do not lie on each
-      // other.
       double apart = from.reach + to.reach > 0 ? style.marker() : 0;
-      boolean close = fromSide == toSide && Math.abs(y1 - y2) < Math.max(apart - EPSILON, EPSILON);
-      Path best = null;
-      double gap = fromSide * (qx - px);
-      if (y1 == y2 && fromSide == -toSide && gap > 0) {
-        best = new Path(fromSide, toSide, new double[] {px, qx}, new double[] {y1, y2});
-        obstacles.price(best, style);
-        if (apart > 0 && gap < from.reach + to.reach + style.marker() / 2) {
-          best.cost += CRAMPED; // its markers would lie on each other: any other free way first
-        }
+      if (fromSide == toSide && Math.abs(y1 - y2) < Math.max(apart - EPSILON, EPSILON)) {
+        return null; // No room for both ends on the same side.
       }
-      // Where the channel may lie: far enough from each port for its marker and a bend; and where
-      // it
-      // would like to, a stub from each.
+      if (y1 == y2 && fromSide == -toSide) {
+        double gap = fromSide * (qx - px);
+        if (gap <= 0) return null;
+        Path straight = new Path(fromSide, toSide, new double[] {px, qx}, new double[] {y1, y2});
+        obstacles.price(straight, style);
+        if (apart > 0 && gap < from.reach + to.reach + style.marker() / 2) {
+          straight.cost += CRAMPED;
+        }
+        return straight;
+      }
+
+      // Each end needs room for a marker and a bend. Prefer a full stub where possible.
       double need1 = from.need;
       double need2 = to.need;
       double lo = Math.max(
@@ -1152,107 +1163,80 @@ final class Routing {
         wantLo = lo;
         wantHi = hi;
       }
-      // Between facing ports at one height a channel is no shape of its own, only a straight line.
-      if (lo <= hi && !(y1 == y2 && fromSide == -toSide) && !close) {
-        hi = Math.max(lo, hi); // Math.clamp below throws on lo = 0.0, hi = -0.0
-        double middle = Math.clamp(
-            Double.isInfinite(wantLo)
-                ? wantHi
-                : Double.isInfinite(wantHi) ? wantLo : (wantLo + wantHi) / 2,
-            lo,
-            hi);
-        Path through = channel(fromSide, toSide, middle, lo, hi);
-        best = cheaper(best, through);
-        if (through.cost >= CRAMPED) {
-          double top = Math.min(y1, y2);
-          double bottom = Math.max(y1, y2);
-          if (through.hits == 0) {
-            double cleared = Math.clamp(
-                obstacles.clearVertical(middle, top, bottom, stub, null).position, lo, hi);
-            if (cleared != middle) {
-              best = cheaper(best, channel(fromSide, toSide, cleared, lo, hi));
-            }
-          }
-          if (best.cost >= CRAMPED) {
-            // Of those that cost as much, the one nearest the middle.
-            Path beside = null;
-            double distance = Double.POSITIVE_INFINITY;
-            int n = obstacles.nodes.size();
-            double[] nLeft = obstacles.nodes.left;
-            double[] nRight = obstacles.nodes.right;
-            double[] nTop = obstacles.nodes.top;
-            double[] nBottom = obstacles.nodes.bottom;
-            double[] raw = new double[16];
-            int rawCount = 0;
-            double loMin = lo - stub;
-            double hiMax = hi + stub;
-            for (int i = 0; i < n; i++) {
-              if (nTop[i] - margin < bottom && nBottom[i] + margin > top) {
-                double left = nLeft[i] - stub;
-                if (left >= loMin && left <= hiMax) {
-                  if (rawCount == raw.length) {
-                    raw = Arrays.copyOf(raw, rawCount * 2);
-                  }
-                  raw[rawCount++] = left;
-                }
-                double right = nRight[i] + stub;
-                if (right >= loMin && right <= hiMax) {
-                  if (rawCount == raw.length) {
-                    raw = Arrays.copyOf(raw, rawCount * 2);
-                  }
-                  raw[rawCount++] = right;
-                }
-              }
-            }
-            if (rawCount > 0) {
-              Arrays.sort(raw, 0, rawCount);
-              int u = 0;
-              for (int i = 0; i < rawCount; i++) {
-                if (u == 0 || Double.compare(raw[i], raw[u - 1]) != 0) {
-                  raw[u++] = raw[i];
-                }
-              }
-              for (int i = 0; i < u; i++) {
-                raw[i] = Math.clamp(
-                    obstacles.clearVertical(raw[i], top, bottom, stub, null).position, lo, hi);
-              }
-              Arrays.sort(raw, 0, u);
-              int xCount = 0;
-              for (int i = 0; i < u; i++) {
-                if (xCount == 0 || Double.compare(raw[i], raw[xCount - 1]) != 0) {
-                  raw[xCount++] = raw[i];
-                }
-              }
-              Path scratch = new Path(fromSide, toSide, new double[4], new double[4]);
-              scratch.bounds[1] = new double[] {lo, hi};
-              scratch.xs[0] = px;
-              scratch.xs[3] = qx;
-              scratch.ys[0] = y1;
-              scratch.ys[1] = y1;
-              scratch.ys[2] = y2;
-              scratch.ys[3] = y2;
-              for (int i = 0; i < xCount; i++) {
-                double x = raw[i];
-                scratch.xs[1] = x;
-                scratch.xs[2] = x;
-                double off = Math.abs(x - middle);
-                double limit = beside == null
-                    ? Double.POSITIVE_INFINITY
-                    : off < distance ? Math.nextUp(beside.cost + EPSILON) : beside.cost - EPSILON;
-                if (obstacles.priceBelow(scratch, style, limit, 0)
-                    && (beside == null
-                        || scratch.cost < beside.cost - EPSILON
-                        || scratch.cost <= beside.cost + EPSILON && off < distance)) {
-                  beside = scratch.copy();
-                  distance = off;
-                }
-              }
-            }
-            best = cheaper(best, beside);
-          }
+      if (lo > hi) return null;
+      hi = Math.max(lo, hi); // Math.clamp rejects lo = 0.0 and hi = -0.0.
+      double middle = Math.clamp(
+          Double.isInfinite(wantLo)
+              ? wantHi
+              : Double.isInfinite(wantHi) ? wantLo : (wantLo + wantHi) / 2,
+          lo,
+          hi);
+      Path best = channel(fromSide, toSide, middle, lo, hi);
+      obstacles.price(best, style);
+      if (best.cost < CRAMPED) return best;
+      if (best.hits == 0) {
+        double cleared = clearChannel(middle, lo, hi);
+        if (cleared != middle) {
+          Path shifted = channel(fromSide, toSide, cleared, lo, hi);
+          obstacles.price(shifted, style);
+          best = cheaper(best, shifted);
+        }
+      }
+      if (best.cost >= CRAMPED) {
+        best = cheaper(best, besideNodes(fromSide, toSide, middle, lo, hi));
+      }
+      return best;
+    }
+
+    private double clearChannel(double x, double lo, double hi) {
+      return Math.clamp(obstacles.clearVertical(x, loY, hiY, stub, null).position, lo, hi);
+    }
+
+    /** Where several channels cost the same, prefer the one closest to the middle. */
+    private Path besideNodes(int fromSide, int toSide, double middle, double lo, double hi) {
+      int count = channelPositions(lo, hi);
+      if (count == 0) return null;
+      Path scratch = channel(fromSide, toSide, middle, lo, hi);
+      Path best = null;
+      double distance = Double.POSITIVE_INFINITY;
+      for (int i = 0; i < count; i++) {
+        double x = channels[i];
+        scratch.move(1, x);
+        double off = Math.abs(x - middle);
+        double limit = best == null
+            ? Double.POSITIVE_INFINITY
+            : off < distance ? Math.nextUp(best.cost + EPSILON) : best.cost - EPSILON;
+        if (obstacles.priceBelow(scratch, style, limit, 0)
+            && (best == null
+                || scratch.cost < best.cost - EPSILON
+                || scratch.cost <= best.cost + EPSILON && off < distance)) {
+          best = scratch.copy();
+          distance = off;
         }
       }
       return best;
+    }
+
+    /** Try each gap once. Different node sides can clear to the same position. */
+    private int channelPositions(double lo, double hi) {
+      NodeIndex nodes = obstacles.nodes;
+      int count = 0;
+      for (int i = 0; i < nodes.size(); i++) {
+        if (nodes.top[i] - margin < hiY && nodes.bottom[i] + margin > loY) {
+          double left = nodes.left[i] - stub;
+          if (left >= lo - stub && left <= hi + stub) addChannel(count++, left);
+          double right = nodes.right[i] + stub;
+          if (right >= lo - stub && right <= hi + stub) addChannel(count++, right);
+        }
+      }
+      int unique = sortUnique(channels, count);
+      for (int i = 0; i < unique; i++) channels[i] = clearChannel(channels[i], lo, hi);
+      return sortUnique(channels, unique);
+    }
+
+    private void addChannel(int index, double x) {
+      if (index == channels.length) channels = Arrays.copyOf(channels, index * 2);
+      channels[index] = x;
     }
 
     /** A channel wins a tie with a detour. Otherwise the earlier pair of sides wins a tie. */
@@ -1756,11 +1740,11 @@ final class Routing {
     Path path = new Path(
         side, straight.toSide, new double[] {px, c1, c1, c2, c2, qx}, new double[] {y, y, m, m, y, y
         });
-    path.bounds(
-        2,
-        count > 0
-            ? new double[] {y + style.lane(), Double.POSITIVE_INFINITY}
-            : new double[] {Double.NEGATIVE_INFINITY, y - style.lane()});
+    if (count > 0) {
+      path.boundBetween(2, y + style.lane(), Double.POSITIVE_INFINITY);
+    } else {
+      path.boundBetween(2, Double.NEGATIVE_INFINITY, y - style.lane());
+    }
     obstacles.price(path, style);
     apart(path, px + side * need1, qx - side * need2, style.lane());
     return path;
@@ -1813,10 +1797,6 @@ final class Routing {
     /** Whether it is a C: out of one side and back into the same side through one channel. */
     boolean sameSide() {
       return fromSide == toSide && xs.length == 4;
-    }
-
-    void bounds(int run, double[] bounds) {
-      this.bounds[run] = bounds;
     }
 
     /** Reuse the bounds array when trying the next row of a detour. */
@@ -2007,13 +1987,7 @@ final class Routing {
           si++;
         }
       }
-      Arrays.sort(rawRows);
-      int unique = 0;
-      for (int i = 0; i < rawRows.length; i++) {
-        if (unique == 0 || Double.compare(rawRows[i], rawRows[unique - 1]) != 0) {
-          rawRows[unique++] = rawRows[i];
-        }
-      }
+      int unique = sortUnique(rawRows, rawRows.length);
       baseRows = unique == rawRows.length ? rawRows : Arrays.copyOf(rawRows, unique);
       Arrays.sort(tops);
       Arrays.sort(bottoms);
