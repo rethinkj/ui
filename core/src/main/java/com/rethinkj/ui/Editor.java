@@ -78,12 +78,8 @@ final class Editor {
   private Lines.Budget highlightBudget;
   private String composition = "";
   private int compositionCursor;
-  // What the pointer selects by while it is down: 1 graphemes, 2 words, 3 everything or, in a
-  // multi-line field, lines, and 4 everything; and the range the press selected, which a drag by
-  // words or lines keeps.
-  private int unit = 1;
-  private int pressFrom;
-  private int pressTo;
+  private Unit unit = Unit.GRAPHEME;
+  private SelectionRange pressed; // original word or line, kept when the drag reverses
   private float scroll; // in logical pixels
   // A multi-line field's scroll when it last left the tree, and whether it comes back to it now
   // (a FieldState keeps the editor across that).
@@ -832,7 +828,7 @@ final class Editor {
   void blur() {
     composition = "";
     doc.clearRun(this);
-    unit = 1;
+    unit = Unit.GRAPHEME;
     escaped = false;
     changed = true;
   }
@@ -1653,12 +1649,30 @@ final class Editor {
 
   // ---- The pointer
 
-  /**
-   * A press: places the caret at {@code boundary}, or selects the word under {@code hit} for a
-   * double click and everything for a triple one, or in a multi-line field the line under it with
-   * its line feed, and everything for a fourth; with Shift it moves the caret and keeps the
-   * anchor.
-   */
+  /** A drag keeps the unit of its first press, even across fields of a selection scope. */
+  enum Unit {
+    GRAPHEME,
+    WORD,
+    LINE,
+    ALL;
+
+    static Unit forPress(int clicks, boolean multiline) {
+      if (clicks <= 1) {
+        return GRAPHEME;
+      }
+      if (clicks == 2) {
+        return WORD;
+      }
+      return clicks >= 4 && multiline ? ALL : LINE;
+    }
+
+    /** A line covers a single-line field, but still selects by line in the next field. */
+    Unit in(boolean multiline) {
+      return this == LINE && !multiline ? ALL : this;
+    }
+  }
+
+  /** A press selects its unit. Shift keeps the anchor and moves just the caret. */
   void press(int boundary, int hit, int clicks, boolean extend) {
     press(boundary, Text.HintStop.DEFAULT, hit, clicks, extend);
   }
@@ -1667,31 +1681,23 @@ final class Editor {
    * Like {@link #press(int, int, int, boolean)} with a stop at the boundary. Returns the unit
    * the drag uses, including when it continues into another field of a selection scope.
    */
-  int press(int boundary, Text.HintStop stop, int hit, int clicks, boolean extend) {
+  Unit press(int boundary, Text.HintStop stop, int hit, int clicks, boolean extend) {
     composition = "";
     doc.clearRun(this);
     goal = Float.NaN;
     changed = true;
     reveal = true;
     if (extend) {
-      unit = 1;
+      unit = Unit.GRAPHEME;
       caret = boundary;
       stopOn(stop);
       return unit;
     }
-    boolean multi = multiline();
-    unit = Math.clamp(clicks, 1, multi ? 4 : 3);
-    SelectionRange range = switch (unit) {
-      case 1 -> new SelectionRange(boundary, boundary);
-      case 2 -> wordAt(hit);
-      case 3 -> multi ? lineAt(hit) : new SelectionRange(0, text.length());
-      default -> new SelectionRange(0, text.length());
-    };
-    pressFrom = range.from();
-    pressTo = range.to();
-    anchor = pressFrom;
-    caret = pressTo;
-    stopOn(unit == 1 ? stop : Text.HintStop.DEFAULT);
+    unit = Unit.forPress(clicks, multiline());
+    pressed = rangeAt(unit, boundary, hit);
+    anchor = pressed.anchor();
+    caret = pressed.caret();
+    stopOn(unit == Unit.GRAPHEME ? stop : Text.HintStop.DEFAULT);
     return unit;
   }
 
@@ -1699,23 +1705,12 @@ final class Editor {
   boolean drag(int boundary, int hit) {
     int oldCaret = caret;
     int oldAnchor = anchor;
-    boolean multi = multiline();
-    switch (unit) {
-      case 1 -> caret = boundary;
-      case 2, 3 -> {
-        if (unit == 3 && !multi) {
-          break;
-        }
-        SelectionRange range = unit == 2 ? wordAt(hit) : lineAt(hit);
-        if (range.from() < pressFrom) {
-          anchor = pressTo;
-          caret = range.from();
-        } else {
-          anchor = pressFrom;
-          caret = Math.max(range.to(), pressTo);
-        }
-      }
-      default -> {}
+    if (unit == Unit.GRAPHEME) {
+      caret = boundary;
+    } else if (unit.in(multiline()) != Unit.ALL) {
+      SelectionRange range = pressed.through(rangeAt(unit, boundary, hit));
+      anchor = range.anchor();
+      caret = range.caret();
     }
     boolean moved = caret != oldCaret || anchor != oldAnchor;
     changed |= moved;
@@ -1750,33 +1745,27 @@ final class Editor {
     return setRange(caret, caret, false);
   }
 
-  /** Like {@link #drag(int, int)}, from an explicit anchor range and selection unit. */
-  boolean dragFrom(int from, int to, int dragUnit, int boundary, int hit) {
-    boolean multi = multiline();
-    return switch (dragUnit) {
-      case 1 -> setRange(from, boundary, true);
-      case 2, 3 -> {
-        if (dragUnit == 3 && !multi) {
-          yield setRange(0, text.length(), true);
-        }
-        SelectionRange range = dragUnit == 2 ? wordAt(hit) : lineAt(hit);
-        if (range.from() < from) {
-          yield setRange(to, range.from(), true);
-        }
-        yield setRange(from, Math.max(range.to(), to), true);
-      }
-      default -> setRange(0, text.length(), true);
-    };
+  /** Like {@link #drag(int, int)}, from the original range of a scope selection. */
+  boolean dragFrom(SelectionRange origin, Unit by, int boundary, int hit) {
+    if (by == Unit.GRAPHEME) {
+      return setRange(origin.anchor(), boundary, true);
+    }
+    SelectionRange target = rangeAt(by, boundary, hit);
+    SelectionRange range = by.in(multiline()) == Unit.ALL ? target : origin.through(target);
+    return setRange(range.anchor(), range.caret(), true);
   }
 
   /** The caret endpoint in this field when a cross-field drag reaches {@code (boundary, hit)}. */
-  int dragEnd(int boundary, int hit, int dragUnit, boolean forward) {
-    boolean multi = multiline();
-    return switch (dragUnit) {
-      case 1 -> boundary;
-      case 2 -> wordAt(hit).end(forward);
-      case 3 -> multi ? lineAt(hit).end(forward) : (forward ? text.length() : 0);
-      default -> forward ? text.length() : 0;
+  int dragEnd(int boundary, int hit, Unit by, boolean forward) {
+    return rangeAt(by, boundary, hit).end(forward);
+  }
+
+  private SelectionRange rangeAt(Unit by, int boundary, int hit) {
+    return switch (by.in(multiline())) {
+      case GRAPHEME -> new SelectionRange(boundary, boundary);
+      case WORD -> wordAt(hit);
+      case LINE -> lineAt(hit);
+      case ALL -> new SelectionRange(0, text.length());
     };
   }
 

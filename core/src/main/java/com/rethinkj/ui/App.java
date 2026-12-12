@@ -658,7 +658,7 @@ public final class App<S> {
     if (shift && scopeId != null) {
       ScopeAnchor anchor = shiftAnchor(scope, scopeId, field);
       if (anchor != null) {
-        Selecting next = new Selecting(fieldId, anchor, 1, x, y);
+        Selecting next = new Selecting(fieldId, anchor, Editor.Unit.GRAPHEME, x, y);
         selectAcrossScope(scope, next, field, x, y);
         return next;
       }
@@ -669,7 +669,7 @@ public final class App<S> {
     GlyphPoint at = glyphPoint(field, path, x, y);
     Editor editor = field.editor();
     Text.CaretPos caret = field.text().nearestCaret(at.x, at.y);
-    int unit = editor.press(
+    Editor.Unit unit = editor.press(
         editor.fromShown(caret.index()),
         caret.stop(),
         editor.fromShown(field.text().hit(at.x, at.y)),
@@ -1245,23 +1245,23 @@ public final class App<S> {
   private record ActiveDrag(Dragging drag) implements Capture {}
 
   /**
-   * A field press and its optional scope anchor. The unit counts presses (1 grapheme, 2 word,
-   * 3 line or all, 4 all). The last pointer position drives scrolling at the edge.
+   * A field press and its optional scope anchor. The last pointer position drives scrolling at
+   * the edge.
    */
   private static final class Selecting implements Capture {
     final Object id;
     ScopeAnchor anchor;
-    final int unit;
+    final Editor.Unit unit;
     float x;
     float y;
     boolean moved;
     double scrollTime = Double.NaN;
 
     Selecting(Object id) {
-      this(id, null, 1, 0, 0);
+      this(id, null, Editor.Unit.GRAPHEME, 0, 0);
     }
 
-    Selecting(Object id, ScopeAnchor anchor, int unit, float x, float y) {
+    Selecting(Object id, ScopeAnchor anchor, Editor.Unit unit, float x, float y) {
       this.id = id;
       this.anchor = anchor;
       this.unit = unit;
@@ -6572,8 +6572,7 @@ public final class App<S> {
     boolean changed = false;
     int offset;
     if (fieldCmp == 0) {
-      changed = targetEditor.dragFrom(
-          anchor.from().offset(), anchor.to().offset(), s.unit, boundary, hit);
+      changed = targetEditor.dragFrom(anchor.offsets(), s.unit, boundary, hit);
       for (ScopeField field : fields) {
         if (field != targetSf) {
           changed |= field.el.editor().collapse();
