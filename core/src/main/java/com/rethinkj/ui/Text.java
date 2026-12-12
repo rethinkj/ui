@@ -1996,95 +1996,10 @@ public final class Text implements Measure {
       }
     }
 
-    CaretPos nearestCaret(float x, boolean stops) {
+    RowPoint point(float x, int start) {
       int i = chunkAtX(x);
-      Para p = part(i);
-      float localX = (float) (x - xs[i]);
-      int best = 0;
-      HintStop bestStop = HintStop.DEFAULT;
-      float distance = Float.POSITIVE_INFINITY;
-      for (int b : p.boundaries(0, p.text.length())) {
-        float cx = p.pen(b);
-        float before = stops && p.hints != null ? p.beforeGap(b) : 0;
-        float after = stops && p.hints != null ? p.afterGap(b) : 0;
-        float roomBefore = p.roomBefore(b);
-        float roomAfter = p.roomAfter(b);
-        if (before > 0) {
-          float d = outside(localX, cx - before - roomBefore, cx - before);
-          if (d < distance) {
-            distance = d;
-            best = b;
-            bestStop = HintStop.LEFT;
-          }
-        }
-        float d =
-            outside(localX, before > 0 ? cx : cx - roomBefore, after > 0 ? cx : cx + roomAfter);
-        if (d < distance) {
-          distance = d;
-          best = b;
-          bestStop = HintStop.DEFAULT;
-        }
-        if (after > 0) {
-          float da = outside(localX, cx + after, cx + after + roomAfter);
-          if (da < distance) {
-            distance = da;
-            best = b;
-            bestStop = HintStop.RIGHT;
-          }
-        }
-      }
-      return new CaretPos(bounds[i] + best, bestStop);
-    }
-
-    int hit(float x) {
-      int i = chunkAtX(x);
-      Para p = part(i);
-      float localX = (float) (x - xs[i]);
-      List<Integer> graphemes = p.boundaries(0, p.text.length());
-      int found = graphemes.getFirst();
-      for (int k = 0; k < graphemes.size() - 1; k++) {
-        if (p.pen(graphemes.get(k)) <= localX) {
-          found = graphemes.get(k);
-        }
-      }
-      return bounds[i] + found;
-    }
-
-    int positionAt(float x) {
-      if (x < 0) {
-        return -1;
-      }
-      int i = chunkAtX(x);
-      Para p = part(i);
-      float localX = (float) (x - xs[i]);
-      if (localX < 0 || localX >= p.run.width()) {
-        return -1;
-      }
-      List<Integer> graphemes = p.boundaries(0, p.text.length());
-      if (p.hints != null) {
-        for (int k = 0; k < graphemes.size() - 1; k++) {
-          int b0 = graphemes.get(k);
-          int b1 = graphemes.get(k + 1);
-          float g0 = p.pen(b0) + p.afterGap(b0);
-          float g1 = p.pen(b1) - p.beforeGap(b1);
-          if (localX < g0) {
-            return -1;
-          }
-          if (localX < g1) {
-            return bounds[i] + b0;
-          }
-        }
-        return -1;
-      }
-      int found = -1;
-      for (int k = 0; k < graphemes.size() - 1; k++) {
-        if (p.pen(graphemes.get(k)) <= localX) {
-          found = graphemes.get(k);
-        } else {
-          break;
-        }
-      }
-      return found < 0 ? -1 : bounds[i] + found;
+      Para para = part(i);
+      return new RowPoint(para, 0, para.text.length(), start + bounds[i], (float) (x - xs[i]));
     }
   }
 
@@ -2518,12 +2433,12 @@ public final class Text implements Measure {
         if (inBlockBand(lines, slot, y)) {
           return new CaretPos(blockClickPosition(lines, slot), HintStop.DEFAULT);
         }
-        return nearestCaretOnRow(slot, rowInLine(lines, slot, y), x, true);
+        return pointOnRow(slot, rowInLine(lines, slot, y), x).nearest(true);
       }
       int[] at = rowAt(y);
       return at[0] < 0
           ? new CaretPos(0, HintStop.DEFAULT)
-          : nearestCaretOnRow(at[0], at[1], x, true);
+          : pointOnRow(at[0], at[1], x).nearest(true);
     }
     if (placedSpans.isEmpty()) {
       return new CaretPos(0, HintStop.DEFAULT);
@@ -2566,10 +2481,10 @@ public final class Text implements Measure {
         if (inBlockBand(lines, slot, y)) {
           return blockClickPosition(lines, slot);
         }
-        return hitOnRow(slot, rowInLine(lines, slot, y), x);
+        return pointOnRow(slot, rowInLine(lines, slot, y), x).hit();
       }
       int[] at = rowAt(y);
-      return at[0] < 0 ? 0 : hitOnRow(at[0], at[1], x);
+      return at[0] < 0 ? 0 : pointOnRow(at[0], at[1], x).hit();
     }
     if (placedSpans.isEmpty()) {
       return 0;
@@ -2585,22 +2500,123 @@ public final class Text implements Measure {
     return fromGlyphs(found);
   }
 
-  private int hitOnRow(int line, int row, float x) {
+  /** A point on one shaped row or chunk. The paragraph's offsets start at base in the field. */
+  private record RowPoint(Para para, int from, int to, int base, float x) {
+    // Even on a very long wrapped line, read only the part under the pointer.
+    private Graphemes graphemes() {
+      return new Graphemes(para.text.substring(from, to));
+    }
+
+    /** Word selection clamps to the first or last grapheme, including the one at a soft wrap. */
+    int hit() {
+      float left = para.pen(from);
+      Graphemes chars = graphemes();
+      int found = from;
+      for (int i = 0; i < to - from; i = chars.next(i)) {
+        if (para.pen(from + i) - left <= x) {
+          found = from + i;
+        }
+      }
+      return base + found;
+    }
+
+    /** Unlike a word selection, a text query excludes inline hints and empty space. */
+    int position() {
+      float left = para.pen(from);
+      if (from == to || x < 0 || x >= para.pen(to) - left) {
+        return -1;
+      }
+      Graphemes chars = graphemes();
+      if (para.hints == null) {
+        int found = -1;
+        for (int i = 0; i < to - from && para.pen(from + i) - left <= x; i = chars.next(i)) {
+          found = base + from + i;
+        }
+        return found;
+      }
+      for (int i = 0; i < to - from; ) {
+        int at = from + i;
+        if (x < para.pen(at) + para.afterGap(at) - left) {
+          return -1;
+        }
+        i = chars.next(i);
+        int next = from + i;
+        if (x < para.pen(next) - para.beforeGap(next) - left) {
+          return base + at;
+        }
+      }
+      return -1;
+    }
+
+    /** The caret at a wrap belongs to the next row. Its BEFORE hints end the previous one. */
+    CaretPos nearest(boolean hintStops) {
+      CaretSearch search = new CaretSearch(x, base + from);
+      float left = para.pen(from);
+      boolean hinted = hintStops && para.hints != null;
+      Graphemes chars = graphemes();
+      for (int i = 0; i < to - from; i = chars.next(i)) {
+        candidate(search, from + i, left, hinted);
+      }
+      if (to == para.text.length()) {
+        candidate(search, to, left, hinted);
+      }
+      return search.result();
+    }
+
+    private void candidate(CaretSearch search, int at, float left, boolean hinted) {
+      float pen = para.pen(at) - left;
+      float before = hinted && (from == 0 || at != from) ? para.beforeGap(at) : 0;
+      float after = hinted ? para.afterGap(at) : 0;
+      // A background's room touches the stop on its side of a hint.
+      float roomBefore = para.roomBefore(at);
+      float roomAfter = para.roomAfter(at);
+      if (before > 0) {
+        search.consider(base + at, HintStop.LEFT, pen - before - roomBefore, pen - before);
+      }
+      search.consider(
+          base + at,
+          HintStop.DEFAULT,
+          before > 0 ? pen : pen - roomBefore,
+          after > 0 ? pen : pen + roomAfter);
+      if (after > 0) {
+        search.consider(base + at, HintStop.RIGHT, pen + after, pen + after + roomAfter);
+      }
+    }
+  }
+
+  /** Keeps the first stop at the smallest distance from the pointer. */
+  private static final class CaretSearch {
+    private final float x;
+    private int index;
+    private HintStop stop = HintStop.DEFAULT;
+    private float distance = Float.POSITIVE_INFINITY;
+
+    CaretSearch(float x, int start) {
+      this.x = x;
+      index = start;
+    }
+
+    void consider(int at, HintStop side, float left, float right) {
+      float d = x < left ? left - x : x > right ? x - right : 0;
+      if (d < distance) {
+        distance = d;
+        index = at;
+        stop = side;
+      }
+    }
+
+    CaretPos result() {
+      return new CaretPos(index, stop);
+    }
+  }
+
+  private RowPoint pointOnRow(int line, int row, float x) {
     Para para = para(line);
     int start = shownLines().start(line);
     if (para.chunks != null) {
-      return start + para.chunks.hit(x);
+      return para.chunks.point(x, start);
     }
-    List<Integer> bounds = para.boundaries(para.rowStart(row), para.rowEnd(row));
-    int found = bounds.getFirst();
-    float left = para.pen(para.rowStart(row));
-    float localX = x - rowX(para, row);
-    for (int i = 0; i < bounds.size() - 1; i++) {
-      if (para.pen(bounds.get(i)) - left <= localX) {
-        found = bounds.get(i);
-      }
-    }
-    return start + found;
+    return new RowPoint(para, para.rowStart(row), para.rowEnd(row), start, x - rowX(para, row));
   }
 
   /**
@@ -2650,58 +2666,7 @@ public final class Text implements Measure {
       }
       row = (int) within;
     }
-    return positionOnRow(line, row, x);
-  }
-
-  private int positionOnRow(int line, int row, float x) {
-    Para para = para(line);
-    if (para.text.isEmpty()) {
-      return -1;
-    }
-    int start = shownLines().start(line);
-    if (para.chunks != null) {
-      int local = para.chunks.positionAt(x);
-      return local < 0 ? -1 : start + local;
-    }
-    int rowStart = para.rowStart(row);
-    int rowEnd = para.rowEnd(row);
-    if (rowStart >= rowEnd) {
-      return -1;
-    }
-    float localX = x - rowX(para, row);
-    if (localX < 0) {
-      return -1;
-    }
-    float left = para.pen(rowStart);
-    float right = para.pen(rowEnd) - left;
-    if (localX >= right) {
-      return -1;
-    }
-    List<Integer> bounds = para.boundaries(rowStart, rowEnd);
-    if (para.hints != null) {
-      for (int i = 0; i < bounds.size() - 1; i++) {
-        int b0 = bounds.get(i);
-        int b1 = bounds.get(i + 1);
-        float g0 = para.pen(b0) + para.afterGap(b0) - left;
-        float g1 = para.pen(b1) - para.beforeGap(b1) - left;
-        if (localX < g0) {
-          return -1;
-        }
-        if (localX < g1) {
-          return start + b0;
-        }
-      }
-      return -1;
-    }
-    int found = -1;
-    for (int i = 0; i < bounds.size() - 1; i++) {
-      if (para.pen(bounds.get(i)) - left <= localX) {
-        found = bounds.get(i);
-      } else {
-        break;
-      }
-    }
-    return found < 0 ? -1 : start + found;
+    return pointOnRow(line, row, x).position();
   }
 
   private boolean inBlockBand(Lines lines, int slot, double y) {
@@ -4313,15 +4278,6 @@ public final class Text implements Measure {
     return new int[] {line, para(line).rowAt(clamped - lines.start(line))};
   }
 
-  /** The positions a caret can take on a row: a wrapped row ends before its last grapheme. */
-  private static List<Integer> rowBounds(Para para, int row) {
-    List<Integer> bounds = para.boundaries(para.rowStart(row), para.rowEnd(row));
-    if (row + 1 < para.rowCount() && bounds.size() > 1) {
-      bounds.removeLast(); // that position starts the next row
-    }
-    return bounds;
-  }
-
   /**
    * Width of BEFORE inline hints at {@code index}, in physical pixels; 0 for none, and 0 where
    * {@code index} starts a wrapped row: such hints end the row before, and the caret at {@code
@@ -4435,67 +4391,7 @@ public final class Text implements Measure {
 
   /** The position nearest to {@code x} on row {@code row} of line {@code line}. */
   private int nearestOnRow(int line, int row, float x) {
-    return nearestCaretOnRow(line, row, x, false).index();
-  }
-
-  /** How far {@code x} lies outside {@code lo} to {@code hi}, 0 inside. */
-  private static float outside(float x, float lo, float hi) {
-    return x < lo ? lo - x : x > hi ? x - hi : 0;
-  }
-
-  /**
-   * The position nearest to {@code x} on a row, with its stop; among the default stops only unless
-   * {@code stops}, for moves that land on the default stop.
-   */
-  private CaretPos nearestCaretOnRow(int line, int row, float x, boolean stops) {
-    Para para = para(line);
-    int lineStart = shownLines().start(line);
-    if (para.chunks != null) {
-      CaretPos local = para.chunks.nearestCaret(x, stops);
-      return new CaretPos(lineStart + local.index(), local.stop());
-    }
-    int rowStart = para.rowStart(row);
-    int rowEnd = para.rowEnd(row);
-    float left = para.pen(rowStart);
-    float localX = x - rowX(para, row);
-    int best = rowStart;
-    HintStop bestStop = HintStop.DEFAULT;
-    float distance = Float.POSITIVE_INFINITY;
-    List<Integer> bounds = rowBounds(para, row);
-    boolean wrapped = row + 1 < para.rowCount();
-    for (int b : bounds) {
-      float cx = para.pen(b) - left;
-      boolean hinted = stops && para.hints != null;
-      float before = hinted && !(row > 0 && b == rowStart) ? para.beforeGap(b) : 0;
-      float after = hinted && !(wrapped && b == rowEnd) ? para.afterGap(b) : 0;
-      // A background's room lies between its glyphs and a hint: a press on it, or on the nearer
-      // half of its glyph, lands on the stop the room touches.
-      float roomBefore = para.roomBefore(b);
-      float roomAfter = para.roomAfter(b);
-      if (before > 0) {
-        float d = outside(localX, cx - before - roomBefore, cx - before);
-        if (d < distance) {
-          distance = d;
-          best = b;
-          bestStop = HintStop.LEFT;
-        }
-      }
-      float d = outside(localX, before > 0 ? cx : cx - roomBefore, after > 0 ? cx : cx + roomAfter);
-      if (d < distance) {
-        distance = d;
-        best = b;
-        bestStop = HintStop.DEFAULT;
-      }
-      if (after > 0) {
-        float da = outside(localX, cx + after, cx + after + roomAfter);
-        if (da < distance) {
-          distance = da;
-          best = b;
-          bestStop = HintStop.RIGHT;
-        }
-      }
-    }
-    return new CaretPos(lineStart + best, bestStop);
+    return pointOnRow(line, row, x).nearest(false).index();
   }
 
   /**
@@ -4599,8 +4495,10 @@ public final class Text implements Measure {
     if (at[1] + 1 == para.rowCount()) {
       return shownLines().start(at[0]) + para.text.length();
     }
-    List<Integer> bounds = rowBounds(para, at[1]);
-    return shownLines().start(at[0]) + bounds.getLast();
+    int from = para.rowStart(at[1]);
+    int to = para.rowEnd(at[1]);
+    Graphemes row = new Graphemes(para.text.substring(from, to));
+    return shownLines().start(at[0]) + from + row.previous(to - from);
   }
 
   /** Whether a position starts the first row of its line, which a wrapped line is not after. */
