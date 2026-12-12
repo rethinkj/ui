@@ -27,12 +27,11 @@ import java.util.function.Supplier;
  * inside it, only the inner one shows ({@link El#givesWayInside}), and the whole text of a cut
  * label ({@link #whenShortened}) counts as one.
  *
- * <p>It lies on the popup surface with the control border, the medium radius and the shadow of a
- * card, its text in the small type, wrapping where it would be wider than {@link
- * Theme.Sizes#tooltip}. Its {@link Options} add the key combination of the anchor's action on
- * keycaps, a muted description below the text, and a {@link Callout.Kind} with the callout's icon
- * and tint, for an error at a field. Content of the view's own, such as what an update brings, takes
- * the place of the text:
+ * <p>Text shows on a lightly tinted surface, light in a dark theme and dark in a light one.
+ * The title and the muted description below it wrap at {@link Theme.Sizes#tooltip}. Its {@link
+ * Options} add the description, the action's key combination on keycaps at the end of the title
+ * row, and a {@link Callout.Kind} with the callout's icon and tint, for an error at a field.
+ * Content of the view's own keeps the theme's popup surface and colors.
  *
  * <pre>{@code
  * Tooltip.tooltip(run, "Run statement", Tooltip.options().shortcut(Key.CONTROL, "Enter"))
@@ -118,7 +117,7 @@ public final class Tooltip {
   public static El tooltip(El anchor, String text, Options options) {
     Objects.requireNonNull(text, "text");
     Theme theme = Theme.CURRENT.get();
-    return tooltip(theme, anchor, () -> panel(theme, text(theme, text), text, options));
+    return tooltip(theme, anchor, () -> panel(theme, text, options));
   }
 
   /**
@@ -175,10 +174,7 @@ public final class Tooltip {
    * highlight without giving it the focus, as a menu's item.
    */
   static El whole(Theme theme, String text) {
-    return panel(theme, text(theme, text), text, options())
-        .key(WHOLE)
-        .whenShortened()
-        .givesWayInside();
+    return panel(theme, text).key(WHOLE).whenShortened().givesWayInside();
   }
 
   private static El tooltip(Theme theme, El anchor, Supplier<El> panel) {
@@ -259,64 +255,72 @@ public final class Tooltip {
 
   /** As {@link #panel(Theme, String)}, with a shortcut, a description, a kind or another side. */
   static El panel(Theme theme, String text, Options options) {
-    return panel(theme, text(theme, text), text, options);
-  }
-
-  private static El text(Theme theme, String text) {
-    return wrapping(theme, label(Label.Variant.SMALL, text).color(theme.text().primary()));
+    return panel(theme, null, text, options);
   }
 
   private static El wrapping(Theme theme, El text) {
+    text.style().minWidth = Len.ZERO;
     text.wrapText().ellipsis().style().maxWidth = Len.px(theme.size().tooltip());
     return text;
   }
 
-  private static El panel(Theme theme, El content, String label, Options options) {
-    El words = content;
+  private static El panel(Theme theme, El content, String title, Options options) {
+    boolean custom = content != null;
+    Theme.TooltipStyle style = theme.tooltipStyle(options.kind, custom);
+    El words = custom
+        ? content
+        : wrapping(
+            theme,
+            label(Label.Variant.SMALL, title)
+                .font(theme.type().strong().font().get())
+                .color(style.title()));
+    boolean details = options.description != null;
     if (options.shortcut != null) {
       words = row()
           .align(Style.Align.CENTER)
           .gap(theme.space().m())
           .child(words)
           .child(Kbd.kbd(theme, options.shortcut));
+      if (!custom && details) {
+        words.justify(Style.Content.SPACE_BETWEEN);
+      }
     }
-    if (options.description != null) {
+    if (details) {
       words = col()
-          .gap(theme.space().xs())
+          .gap(custom ? theme.space().xs() : theme.space().s())
           .child(words)
           .child(wrapping(
-              theme,
-              label(Label.Variant.SMALL, options.description)
-                  .color(
-                      options.kind == null
-                          ? theme.text().muted()
-                          : theme.callout().text())));
+              theme, label(Label.Variant.SMALL, options.description).color(style.description())));
     }
     El panel = row()
         .key(KEY)
         .role("tooltip")
-        .label(label)
+        .label(title)
         .inert() // it only shows, also content of the view's own with links
         .align(Style.Align.START)
         .gap(theme.space().s())
-        .padding(theme.space().s(), theme.space().m())
-        .radius(theme.radius().medium())
-        .fill(
-            options.kind == null
-                ? theme.surface().popup()
-                : theme.callout().of(options.kind).fill())
-        .border(
-            theme.size().stroke(),
-            options.kind == null
-                ? theme.border().control()
-                : theme.callout().of(options.kind).border())
-        .shadow(theme.elevation().card())
-        .motion(theme.motion().fade())
-        .side(options.side, options.align, theme.space().s());
+        .fill(style.fill())
+        .border(theme.size().stroke(), style.edge())
+        .shadow(style.shadow())
+        .motion(theme.motion().fade());
+    if (custom) {
+      panel
+          .padding(theme.space().s(), theme.space().m())
+          .radius(theme.radius().medium())
+          .side(options.side, options.align, theme.space().s());
+    } else {
+      // Let the column and the text inside shrink beside an icon and fixed-width keycaps.
+      words.style().minWidth = Len.ZERO;
+      float gap = theme.space().s() + theme.space().xs();
+      panel
+          .padding(details ? gap + theme.size().stroke() : gap, theme.space().l())
+          .radius(theme.radius().medium() + theme.space().xs())
+          .side(options.side, options.align, gap);
+    }
     if (options.kind != null) {
       panel.child(Icon.icon(
               Callout.symbol(options.kind), Icon.Variant.MUTED, theme.size().icon())
-          .color(theme.callout().of(options.kind).mark()));
+          .color(style.mark()));
     }
     return panel.child(words);
   }

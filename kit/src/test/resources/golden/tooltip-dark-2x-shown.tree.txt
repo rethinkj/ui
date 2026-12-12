@@ -39,6 +39,6 @@ el 0,0 360x240
       el #more role=button label="More…" 243,246 100x28
         text "More…" 271,252 44x15
   text #status "Ready · orders · UTF-8 · wrap" 12,213 336x15
-overlay bottom center gap 4 on #help role=button label="?" 156,12 33x28
-  el #tooltip role=tooltip label="Keyboard shortcuts" 108,44 129x25
-    text "Keyboard shortcuts" 117,49 111x15
+overlay bottom center gap 6 on #help role=button label="?" 156,12 33x28
+  el #tooltip role=tooltip label="Keyboard shortcuts" 103,46 139x29
+    text "Keyboard shortcuts" 116,53 113x15

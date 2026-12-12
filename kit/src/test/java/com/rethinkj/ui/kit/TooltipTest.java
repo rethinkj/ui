@@ -1,12 +1,15 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.labeled;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Text;
@@ -107,7 +110,7 @@ class TooltipTest implements NeedsText {
     assertTrue(waiting.contains("label=\"?\""), waiting);
     String shown = Bench.tree(out, "tooltip", theme, scale, "shown");
     assertTrue(
-        shown.contains("\noverlay bottom center gap 4 on #help role=button label=\"?\""), shown);
+        shown.contains("\noverlay bottom center gap 6 on #help role=button label=\"?\""), shown);
     assertTrue(shown.contains(" role=tooltip label=\"Keyboard shortcuts\" "), shown);
   }
 
@@ -116,7 +119,7 @@ class TooltipTest implements NeedsText {
     App<Bench> app = Bench.assertScript("keytip", "dark", 2, out);
     String shown = Bench.tree(out, "keytip", "dark", 2, "shown");
     assertTrue(
-        shown.contains("\noverlay bottom center gap 4 on #help role=button label=\"?\""), shown);
+        shown.contains("\noverlay bottom center gap 6 on #help role=button label=\"?\""), shown);
     assertTrue(shown.contains(" label=\"?\" ") && shown.contains(" focused\n"), shown);
     String size = "size 360 240 scale 2\n";
     Script.run(size + "key A\nframe\nadvance 0.25\nframe\n", app, out); // it fades out
@@ -126,6 +129,24 @@ class TooltipTest implements NeedsText {
     assertTrue(app.tree().dump().contains("role=tooltip"), "back with the focus");
     Script.run(size + "key Tab\nframe\nadvance 0.25\nframe\n", app, out);
     assertFalse(app.tree().dump().contains("role=tooltip"), "the focus left");
+  }
+
+  @Test
+  void aNarrowTooltipKeepsTheShortcutInsideItsPadding() throws IOException {
+    App<int[]> app = new App<>(
+        new int[0],
+        state -> El.col()
+            .child(Tooltip.tooltip(
+                El.el().key("save").size(40, 20),
+                "Save notification_preferences.json",
+                Tooltip.options()
+                    .kind(Callout.Kind.INFO)
+                    .shortcut(Key.CONTROL, "S")
+                    .description("Write your changes to the current file."))));
+    Script.run("size 200 180\nframe\nmove #save\nframe\nadvance 1\nframe", app, out);
+    El panel = find(app, "save").overlays().getFirst();
+    float end = bounds(app, panel).right() - panel.padding(Side.RIGHT) - panel.border(Side.RIGHT);
+    assertEquals(end, bounds(app, labeled(panel, "Ctrl+S")).right(), 1);
   }
 
   @ParameterizedTest(name = "{0}")

@@ -1,0 +1,1 @@
+- Text tooltips now stand out against the surrounding view with a contrasting, lightly tinted surface, a semibold title and shortcut keycaps at the end of the title row. Custom content keeps its original colors.

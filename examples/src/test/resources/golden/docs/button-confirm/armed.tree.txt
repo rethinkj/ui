@@ -12,6 +12,6 @@ el 0,0 248x80
         text "Drop?" 112,34 64x0
     el role=button label="Confirm Delete row" 193,12 28x28
       text label="delete" "\u{E47B}" 199,18 16x16
-overlay bottom center gap 4 on role=button label="Confirm Delete row" 193,12 28x28
-  el #confirm role=tooltip label="Delete?" 177,44 61x25
-    text "Delete?" 186,49 43x15
+overlay bottom center gap 6 on role=button label="Confirm Delete row" 193,12 28x28
+  el #confirm role=tooltip label="Delete?" 173,46 69x29
+    text "Delete?" 186,53 43x15

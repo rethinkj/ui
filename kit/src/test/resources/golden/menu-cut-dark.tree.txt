@@ -21,6 +21,6 @@ overlay right start gap 5 on #item-1 role=menuitem label="Move to" 305,53 113x28
       el 5,86 630x28
         el 13,100 16x0
         text "Production / Europe / Reporting / Quarterly / Finance / Controlling / Archive / Northwest / Secondary" 37,92 590x16
-overlay bottom center gap 4 on #subitem-0 role=menuitem label="Production / Europe / Reporting / Quarterly / Finance / Controlling / Archive / Northwest / Primary" 5,58 630x28
-  el #whole-text role=tooltip label="Production / Europe / Reporting / Quarterly / Finance / Controlling / Archive / Northwest / Primary" 151,90 338x40
-    text "Production / Europe / Reporting / Quarterly / Finance / Controlling / Archive / Northwest / Primary" 160,95 320x30
+overlay bottom center gap 6 on #subitem-0 role=menuitem label="Production / Europe / Reporting / Quarterly / Finance / Controlling / Archive / Northwest / Primary" 5,58 630x28
+  el #whole-text role=tooltip label="Production / Europe / Reporting / Quarterly / Finance / Controlling / Archive / Northwest / Primary" 147,92 346x44
+    text "Production / Europe / Reporting / Quarterly / Finance / Controlling / Archive / Northwest / Primary" 160,99 320x30

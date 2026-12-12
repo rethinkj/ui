@@ -1301,7 +1301,7 @@ public record Theme(
    * @param hover translucent, over a control's background while the pointer is over it
    * @param pressed translucent, over a control's background while it is pressed
    * @param scrim translucent, over the whole window under a modal dialog
-   * @param popup a palette, a popover, a tooltip or a toast, above everything else
+   * @param popup a palette, a popover, a custom tooltip or a toast, above everything else
    * @param highlight opaque, the item of a popup's list under the pointer or the keys: a neutral
    *     tone apart from the accent's tint, which marks a selection
    * @param input the recessed surface of an editable field or select
@@ -2253,8 +2253,8 @@ public record Theme(
    * a wide one only grays it. The renderer mixes them in linear light, where a shadow shows about
    * half as much as the same alpha in CSS.
    *
-   * @param card cards on the window, lifted a little, and tooltips
-   * @param popup menus and a select's list
+   * @param card cards on the window, lifted a little, and custom tooltips
+   * @param popup menus, text tooltips and a select's list
    * @param dialog dialogs, above the scrim
    * @param control primary and secondary buttons at rest, lifted a hair above their surface; a
    *     pressed one has none
@@ -2427,6 +2427,33 @@ public record Theme(
         mix(panel, hue, dark ? 0.55 : 0.39),
         size.stroke(),
         mix(hue, text.primary(), dark ? 0.50 : 0.34));
+  }
+
+  record TooltipStyle(
+      int fill, int edge, int title, int description, int mark, List<Shadow> shadow) {}
+
+  TooltipStyle tooltipStyle(Callout.Kind kind, boolean custom) {
+    // A view's own content already has colors for this theme. Only invert the kit's text panels.
+    boolean light = lightness(surface.panel()) < 0.5;
+    Theme inverse = light ? LIGHT : DARK;
+    Theme base = custom ? this : inverse;
+    CalloutTone tone = kind == null ? null : base.callout.of(kind);
+    int fill = tone == null ? base.surface.popup() : tone.fill();
+    int title = base.text.primary();
+    int description = tone == null ? base.text.muted() : base.callout.text();
+    int mark = tone == null ? accent.color() : tone.mark();
+    if (custom) {
+      int edge = tone == null ? border.control() : tone.border();
+      return new TooltipStyle(fill, edge, title, description, mark, elevation.card());
+    }
+    fill = mix(fill, mark, light ? 0.088 : 0.034);
+    return new TooltipStyle(
+        fill,
+        mix(fill, title, 0.09),
+        title,
+        mix(description, title, 0.14),
+        mark,
+        base.elevation.popup());
   }
 
   record KeycapColors(int fill, int edge, int bottom, int ink) {}
