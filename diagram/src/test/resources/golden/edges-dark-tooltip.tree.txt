@@ -75,8 +75,8 @@ el #board role=graphics-document label="Diagram" 0,0 600x300 value="Zoom 100%" h
       text "category" 281,191 128x27
       text "column 1" 281,218 128x20
       text "column 2" 281,238 128x19
-overlay bottom center gap 4 on #billing_fk role=graphics-symbol label="order_billing_fk" 197,94 43x8
-  el #tooltip role=tooltip label="order_billing_fk" 146,106 146x42
-    el 155,111 128x32
-      text "order_billing_fk" 155,111 128x15
-      text "ON DELETE RESTRICT" 155,128 128x15
+overlay bottom center gap 6 on #billing_fk role=graphics-symbol label="order_billing_fk" 197,94 43x8
+  el #tooltip role=tooltip label="order_billing_fk" 142,108 154x50
+    el 155,116 128x34
+      text "order_billing_fk" 155,116 128x15
+      text "ON DELETE RESTRICT" 155,135 128x15

@@ -343,9 +343,9 @@ el 0,0 140x40
 el 0,0 140x40
   el #c role=button label="Apply" 56,6 28x28 hovered
     text label="checkmark" "\u{E305}" 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Apply" 56,6 28x28
-  el #tooltip role=tooltip label="Apply" 88,8 51x25
-    text "Apply" 97,13 33x15
+overlay bottom center gap 6 on #c role=button label="Apply" 56,6 28x28
+  el #tooltip role=tooltip label="Apply" 41,11 59x29
+    text "Apply" 54,18 33x15
 # success ghost, pressed
 el 0,0 140x40
   el #c role=button label="Apply" 56,6 28x28 hovered
@@ -354,9 +354,9 @@ el 0,0 140x40
 el 0,0 140x40
   el #c role=button label="Apply" 56,6 28x28 focused
     text label="checkmark" "\u{E305}" 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Apply" 56,6 28x28
-  el #tooltip role=tooltip label="Apply" 88,8 51x25
-    text "Apply" 97,13 33x15
+overlay bottom center gap 6 on #c role=button label="Apply" 56,6 28x28
+  el #tooltip role=tooltip label="Apply" 41,11 59x29
+    text "Apply" 54,18 33x15
 # success ghost, disabled
 el 0,0 140x40
   el #c role=button label="Apply" 56,6 28x28 disabled
@@ -369,9 +369,9 @@ el 0,0 140x40
 el 0,0 140x40
   el #c role=button label="Undo" 56,6 28x28 hovered
     text label="arrow_undo" "\u{E126}" 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Undo" 56,6 28x28
-  el #tooltip role=tooltip label="Undo" 88,8 49x25
-    text "Undo" 97,13 31x15
+overlay bottom center gap 6 on #c role=button label="Undo" 56,6 28x28
+  el #tooltip role=tooltip label="Undo" 42,11 57x29
+    text "Undo" 55,18 31x15
 # accent ghost, pressed
 el 0,0 140x40
   el #c role=button label="Undo" 56,6 28x28 hovered
@@ -380,9 +380,9 @@ el 0,0 140x40
 el 0,0 140x40
   el #c role=button label="Undo" 56,6 28x28 focused
     text label="arrow_undo" "\u{E126}" 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Undo" 56,6 28x28
-  el #tooltip role=tooltip label="Undo" 88,8 49x25
-    text "Undo" 97,13 31x15
+overlay bottom center gap 6 on #c role=button label="Undo" 56,6 28x28
+  el #tooltip role=tooltip label="Undo" 42,11 57x29
+    text "Undo" 55,18 31x15
 # accent ghost, disabled
 el 0,0 140x40
   el #c role=button label="Undo" 56,6 28x28 disabled
@@ -405,9 +405,9 @@ el 0,0 140x40
       el 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Refresh" 56,6 28x28
-  el #tooltip role=tooltip label="Refresh" 39,15 62x25
-    text "Refresh" 48,20 44x15
+overlay bottom center gap 6 on #c role=button label="Refresh" 56,6 28x28
+  el #tooltip role=tooltip label="Refresh" 35,11 70x29
+    text "Refresh" 48,18 44x15
 # busy icon, pressed
 el 0,0 140x40
   el #c role=button label="Refresh" 56,6 28x28 busy
@@ -426,9 +426,9 @@ el 0,0 140x40
       el 62,12 16x16
       el 62,12 16x16
       el 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Refresh" 56,6 28x28
-  el #tooltip role=tooltip label="Refresh" 39,15 62x25
-    text "Refresh" 48,20 44x15
+overlay bottom center gap 6 on #c role=button label="Refresh" 56,6 28x28
+  el #tooltip role=tooltip label="Refresh" 35,11 70x29
+    text "Refresh" 48,18 44x15
 # busy icon, disabled
 el 0,0 140x40
   el #c role=button label="Refresh" 56,6 28x28 disabled
@@ -445,9 +445,9 @@ el 0,0 140x40
     el #progress role=progressbar 62,12 16x16 value="42%"
       el 62,12 16x16
       el #fill 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Download update" 56,6 28x28
-  el #tooltip role=tooltip label="Download update" 11,15 118x25
-    text "Download update" 20,20 100x15
+overlay bottom center gap 6 on #c role=button label="Download update" 56,6 28x28
+  el #tooltip role=tooltip label="Download update" 7,11 127x29
+    text "Download update" 20,18 101x15
 # progress icon, pressed
 el 0,0 140x40
   el #c role=button label="Download update" 56,6 28x28 busy
@@ -460,9 +460,9 @@ el 0,0 140x40
     el #progress role=progressbar 62,12 16x16 value="42%"
       el 62,12 16x16
       el #fill 62,12 16x16
-overlay bottom center gap 4 on #c role=button label="Download update" 56,6 28x28
-  el #tooltip role=tooltip label="Download update" 11,15 118x25
-    text "Download update" 20,20 100x15
+overlay bottom center gap 6 on #c role=button label="Download update" 56,6 28x28
+  el #tooltip role=tooltip label="Download update" 7,11 127x29
+    text "Download update" 20,18 101x15
 # progress icon, disabled
 el 0,0 140x40
   el #c role=button label="Download update" 56,6 28x28 disabled

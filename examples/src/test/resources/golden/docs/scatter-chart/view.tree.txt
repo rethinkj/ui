@@ -58,6 +58,6 @@ el 0,0 560x348
           text "60%" 328,304 28x15
           text "80%" 414,304 27x15
           text "100%" 496,304 35x15
-overlay bottom center gap 4 on #point-0-6 label="Reads" 420,197 24x24
-  el #tooltip role=tooltip label="Reads (81%, 36 ms) · Size 470" 336,225 192x25
-    text "Reads (81%, 36 ms) · Size 470" 345,230 174x15
+overlay bottom center gap 6 on #point-0-6 label="Reads" 420,197 24x24
+  el #tooltip role=tooltip label="Reads (81%, 36 ms) · Size 470" 332,227 201x29
+    text "Reads (81%, 36 ms) · Size 470" 345,234 175x15

@@ -167,7 +167,7 @@ class RailTest implements NeedsText {
         """, left, out);
     String leftDump = left.tree().dump();
     assertTrue(
-        leftDump.contains("overlay right center gap 4 on #item-0 role=button label=\"Explorer\""),
+        leftDump.contains("overlay right center gap 6 on #item-0 role=button label=\"Explorer\""),
         leftDump);
     assertTrue(leftDump.contains("label=\"Ctrl+1\""), leftDump);
 
@@ -186,7 +186,7 @@ class RailTest implements NeedsText {
         """, right, out);
     String rightDump = right.tree().dump();
     assertTrue(
-        rightDump.contains("overlay left center gap 4 on #item-1 role=button label=\"Search\""),
+        rightDump.contains("overlay left center gap 6 on #item-1 role=button label=\"Search\""),
         rightDump);
   }
 

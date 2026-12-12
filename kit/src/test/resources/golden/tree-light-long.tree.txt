@@ -102,6 +102,6 @@ el 0,0 200x300
         text label="chevron_right" "\u{F2AF}" 48,348 16x16
       text label="table" "\u{EBF4}" 68,348 16x16
       text "accounts_002" 88,348 86x16
-overlay bottom center gap 4 on #row-6 role=treeitem label="notification_preferences" 8,152 184x24
-  el #tooltip role=tooltip label="notification_preferences" 22,180 156x25
-    text "notification_preferences" 31,185 138x15
+overlay bottom center gap 6 on #row-6 role=treeitem label="notification_preferences" 8,152 184x24
+  el #tooltip role=tooltip label="notification_preferences" 17,182 166x29
+    text "notification_preferences" 30,189 140x15

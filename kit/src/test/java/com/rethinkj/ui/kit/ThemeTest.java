@@ -547,6 +547,7 @@ class ThemeTest {
           4.5);
       check(failures, "strong badge text", tone.strongText(), Map.of("strong", tone.strong()), 4.5);
     }
+    checkTooltip(failures, t, null);
     // Callouts: the title and the text below it on each kind's tinted fill and on the neutral
     // surface, the icon on each fill and on each neutral icon badge, plus prose links and inline
     // code for Markdown alerts; a ghost button's text under its overlays over each fill (a
@@ -559,6 +560,7 @@ class ThemeTest {
         .min()
         .orElseThrow();
     for (Callout.Kind kind : Callout.Kind.values()) {
+      checkTooltip(failures, t, kind);
       Theme.CalloutTone tone = callouts.of(kind);
       int fill = tone.fill();
       int hovered = over(fill, s.hover());
@@ -1038,6 +1040,16 @@ class ThemeTest {
       Shadow card = t.elevation().card().get(1);
       Shadow popup = t.elevation().popup().get(1);
       assertTrue(card.y() < popup.y() && card.blur() < popup.blur(), card + " below " + popup);
+    }
+  }
+
+  private static void checkTooltip(List<String> failures, Theme theme, Callout.Kind kind) {
+    Theme.TooltipStyle tip = theme.tooltipStyle(kind, false);
+    Map<String, Integer> on = Map.of(kind == null ? "tooltip" : kind + " tooltip", tip.fill());
+    check(failures, "tooltip title", tip.title(), on, 4.5);
+    check(failures, "tooltip description", tip.description(), on, 4.5);
+    if (kind != null) {
+      check(failures, "tooltip mark", tip.mark(), on, 3);
     }
   }
 
