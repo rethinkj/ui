@@ -13,8 +13,9 @@ class EditorTest {
 
   /** Every position {@code next} stops at, from the start. */
   private static List<Integer> stops(String text) {
+    Graphemes graphemes = new Graphemes(text);
     List<Integer> stops = new ArrayList<>();
-    for (int i = 0; i < text.length(); i = Editor.next(text, i)) {
+    for (int i = 0; i < text.length(); i = graphemes.next(i)) {
       stops.add(i);
     }
     stops.add(text.length());
@@ -30,11 +31,11 @@ class EditorTest {
     assertEquals(List.of(0, 4), stops("🇩🇪"), "a flag of two regional indicators");
     assertEquals(List.of(0, 2, 3), stops("\r\nx"), "CR LF");
 
-    assertEquals(1, Editor.previous("a😀b", 3));
-    assertEquals(0, Editor.previous("👍🏽", 4));
-    assertEquals(1, Editor.snap("a😀b", 2), "inside a pair goes to its start");
-    assertEquals(0, Editor.snap("é", 1), "before the mark goes to the letter");
-    assertEquals(3, Editor.snap("abc", 9));
+    assertEquals(1, new Graphemes("a😀b").previous(3));
+    assertEquals(0, new Graphemes("👍🏽").previous(4));
+    assertEquals(1, new Graphemes("a😀b").snap(2), "inside a pair goes to its start");
+    assertEquals(0, new Graphemes("é").snap(1), "before the mark goes to the letter");
+    assertEquals(3, new Graphemes("abc").snap(9));
   }
 
   @Test
@@ -154,7 +155,7 @@ class EditorTest {
         if (!CodeWords.isWordChar(c) && c != ' ') {
           // A grapheme that is no word is one on its own, exactly as long as the JDK's.
           assertArrayEquals(
-              new int[] {at, Editor.next(s, at)},
+              new int[] {at, new Graphemes(s).next(at)},
               word,
               () -> at + " in " + s.codePoints().boxed().toList());
         }
@@ -164,7 +165,9 @@ class EditorTest {
 
   private static void assertBoundary(String text, int at) {
     assertEquals(
-        Editor.snap(text, at), at, () -> at + " in " + text.codePoints().boxed().toList());
+        new Graphemes(text).snap(at),
+        at,
+        () -> at + " in " + text.codePoints().boxed().toList());
   }
 
   @Test

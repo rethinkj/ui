@@ -6214,7 +6214,8 @@ public final class App<S> {
       return;
     }
     // On the boundaries Editor#setRange snaps the highlight to.
-    String part = text.substring(Editor.snap(text, slice.from()), Editor.snap(text, slice.to()));
+    Graphemes graphemes = new Graphemes(text);
+    String part = text.substring(graphemes.snap(slice.from()), graphemes.snap(slice.to()));
     if (!part.isEmpty()) {
       if (!out.isEmpty()) {
         out.append('\n');

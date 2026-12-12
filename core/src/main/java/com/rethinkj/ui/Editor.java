@@ -22,12 +22,11 @@ import java.util.function.IntPredicate;
  *
  * <p>Positions are indexes into the Java string. The caret only stops at grapheme boundaries
  * ({@link BreakIterator#getCharacterInstance}), so it never splits a surrogate pair, a letter from
- * its combining mark or an emoji sequence, and Backspace removes a whole grapheme. Words come from
- * {@link BreakIterator#getWordInstance}: a segment with a letter or a digit is a word; in a field of
- * {@link El#codeWords}, a run of letters, digits and {@code _} is, and of the characters the
- * highlighter's language adds ({@link Highlighter#wordCharacters}). The JDK's
- * grapheme iterator reads its whole text when it is set, so a multi-line field asks it about the
- * line of a position alone, which a line feed bounds on both sides.
+ * its combining mark or an emoji sequence, and Backspace removes a whole grapheme.
+ * {@link Graphemes} limits how much text a caret move has to read. A word between the boundaries
+ * of {@link BreakIterator#getWordInstance} contains at least one letter or digit. A field with
+ * {@link El#codeWords} groups letters, digits, marks, {@code _} and the extra characters from
+ * {@link Highlighter#wordCharacters}.
  *
  * <p>A single-line field turns line breaks into spaces, and Home and End go to the ends of the
  * text. A multi-line field keeps them as line feeds, turning a carriage return with its line feed,
@@ -1541,7 +1540,7 @@ final class Editor {
     if (room <= 0) {
       return "";
     }
-    BreakIterator chars = characters(inserted);
+    BreakIterator chars = Graphemes.iterator(inserted);
     int end = 0;
     for (int b = chars.next(); b != BreakIterator.DONE; b = chars.next()) {
       if (inserted.codePointCount(0, b) > room) {
@@ -2307,105 +2306,23 @@ final class Editor {
     return new int[] {snap(word[0]), snapUp(word[1])};
   }
 
-  // Enough context on each side of a position for BreakIterator to find grapheme boundaries
-  // without scanning an entire megabyte-long line.
-  private static final int GRAPHEME_WINDOW = 64;
-
-  /**
-   * The part of the text that grapheme boundaries near {@code index} depend on: all of a
-   * single-line field, or the line of a multi-line one, narrowed to a window around {@code index}
-   * bounded by sure grapheme boundaries when the line is long.
-   */
-  private int[] around(int index) {
-    int from = 0;
-    int to = text.length();
-    if (lines != null) {
-      int line = lines.line(index);
-      from = lines.start(line);
-      to = lines.end(line);
-    }
-    if (to - from > GRAPHEME_WINDOW * 4) {
-      if (index - from > GRAPHEME_WINDOW) {
-        for (int i = index - GRAPHEME_WINDOW; i > from; i--) {
-          if (Text.graphemeBreak(text, i)) {
-            from = i;
-            break;
-          }
-        }
-      }
-      if (to - index > GRAPHEME_WINDOW) {
-        for (int i = index + GRAPHEME_WINDOW; i < to; i++) {
-          if (Text.graphemeBreak(text, i)) {
-            to = i;
-            break;
-          }
-        }
-      }
-    }
-    return new int[] {from, to};
-  }
-
-  /** The grapheme boundary at or before {@code index}. */
   private int snap(int index) {
-    index = Math.clamp(index, 0, text.length());
-    int[] part = around(index);
-    if (part[0] == 0 && part[1] == text.length()) {
-      return snap(text, index);
-    }
-    return part[0] + snap(text.substring(part[0], part[1]), index - part[0]);
+    return new Graphemes(text).snap(index);
   }
 
-  /** The grapheme boundary at or after {@code index}. */
+  /** The grapheme boundary at or after the offset. */
   private int snapUp(int index) {
-    int at = snap(index);
-    return at == index ? at : next(at);
+    Graphemes graphemes = new Graphemes(text);
+    int at = graphemes.snap(index);
+    return at == index ? at : graphemes.next(at);
   }
 
-  /** The grapheme boundary before {@code index}, or 0; a line feed is one. */
   private int previous(int index) {
-    if (lines == null || index <= 0) {
-      return previous(text, index);
-    }
-    int[] part = around(index);
-    if (index == part[0]) {
-      return index - 1; // over the line feed before the line
-    }
-    return part[0] + previous(text.substring(part[0], part[1]), index - part[0]);
+    return new Graphemes(text).previous(index);
   }
 
-  /** The grapheme boundary after {@code index}, or the end; a line feed is one. */
   private int next(int index) {
-    if (lines == null || index >= text.length()) {
-      return next(text, index);
-    }
-    int[] part = around(index);
-    if (index == part[1]) {
-      return index + 1; // over the line feed after the line
-    }
-    return part[0] + next(text.substring(part[0], part[1]), index - part[0]);
-  }
-
-  private static BreakIterator characters(String text) {
-    BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-    chars.setText(text);
-    return chars;
-  }
-
-  /** The grapheme boundary at or before {@code index}. */
-  static int snap(String text, int index) {
-    index = Math.clamp(index, 0, text.length());
-    BreakIterator chars = characters(text);
-    return chars.isBoundary(index) ? index : chars.preceding(index);
-  }
-
-  /** The grapheme boundary before {@code index}, or 0. */
-  static int previous(String text, int index) {
-    return index <= 0 ? 0 : characters(text).preceding(index);
-  }
-
-  /** The grapheme boundary after {@code index}, or the end. */
-  static int next(String text, int index) {
-    return index >= text.length() ? text.length() : characters(text).following(index);
+    return new Graphemes(text).next(index);
   }
 
   private static BreakIterator words(String text) {

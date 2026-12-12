@@ -783,8 +783,7 @@ public final class Text implements Measure {
 
   void mask(int character) {
     String one = Character.isValidCodePoint(character) ? Character.toString(character) : "";
-    BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-    chars.setText(one + one);
+    BreakIterator chars = Graphemes.iterator(one + one);
     // Two of them must be two graphemes: no combining mark, joiner or half of a flag.
     if (one.isEmpty()
         || Character.isWhitespace(character)
@@ -1263,8 +1262,7 @@ public final class Text implements Measure {
     String text = para.text;
     float room =
         placedWidth + SLACK - shaping.shape(ELLIPSIS, size, scale, features).width();
-    BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-    chars.setText(text);
+    BreakIterator chars = Graphemes.iterator(text);
     List<Integer> fits = new ArrayList<>();
     fits.add(span.from);
     for (int b = chars.following(span.from);
@@ -1363,8 +1361,7 @@ public final class Text implements Measure {
       // Only the mask is shaped, so that nothing of the string reaches the fonts and their caches.
       List<Integer> bounds = new ArrayList<>();
       bounds.add(0);
-      BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-      chars.setText(shown);
+      BreakIterator chars = Graphemes.iterator(shown);
       for (int b = chars.following(0); b != BreakIterator.DONE; b = chars.next()) {
         bounds.add(b);
       }
@@ -1716,7 +1713,7 @@ public final class Text implements Measure {
       int cut = -1;
       int sure = -1;
       for (int i = target; i > target - CHUNK_WINDOW && cut < 0; i--) {
-        if (graphemeBreak(text, i) && !(rtlNear(text, i - 1, -1) && rtlNear(text, i, 1))) {
+        if (Graphemes.certainBreak(text, i) && !(rtlNear(text, i - 1, -1) && rtlNear(text, i, 1))) {
           sure = sure < 0 ? i : sure;
           char before = text.charAt(i - 1);
           cut = Character.isWhitespace(before) || ",;)]}".indexOf(before) >= 0 ? i : -1;
@@ -1727,8 +1724,8 @@ public final class Text implements Measure {
       } else if (cut < 0) { // a long run of marks, emoji or right-to-left letters
         // shortcut: a cut inside a right-to-left run shows its two parts in the order of the text,
         // left to right; order the chunks of such a run if long right-to-left passages need it.
-        BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-        chars.setText(text.substring(pos, Math.min(text.length(), target + CHUNK_WINDOW)));
+        BreakIterator chars =
+            Graphemes.iterator(text.substring(pos, Math.min(text.length(), target + CHUNK_WINDOW)));
         int b = chars.preceding(CHUNK_SIZE + 1);
         if (b <= 0) { // one grapheme longer than the window: the chunk ends with it
           chars.setText(text.substring(pos));
@@ -1762,39 +1759,6 @@ public final class Text implements Measure {
       }
     }
     return false;
-  }
-
-  /**
-   * Whether graphemes break at {@code at} whatever the text around it, so that the text on either
-   * side can be segmented alone: no rule of Unicode's grapheme clusters joins the two characters
-   * there, which are no mark, format or control character, surrogate, Hangul jamo, modifier letter
-   * or one of the few letters that join (UAX #29).
-   */
-  static boolean graphemeBreak(String text, int at) {
-    return at > 0 && at < text.length() && plain(text.charAt(at - 1)) && plain(text.charAt(at));
-  }
-
-  private static boolean plain(char c) {
-    return switch (Character.getType(c)) {
-      case Character.NON_SPACING_MARK,
-          Character.ENCLOSING_MARK,
-          Character.COMBINING_SPACING_MARK,
-          Character.FORMAT,
-          Character.CONTROL,
-          Character.SURROGATE,
-          Character.PRIVATE_USE,
-          Character.UNASSIGNED,
-          Character.MODIFIER_LETTER,
-          Character.LINE_SEPARATOR,
-          Character.PARAGRAPH_SEPARATOR -> false;
-      default ->
-        !(c >= 0x1100 && c <= 0x11FF
-            || c >= 0xA960 && c <= 0xA97F
-            || c >= 0xD7B0 && c <= 0xD7FF
-            || c == 0x0D4E
-            || c == 0x0E33
-            || c == 0x0EB3);
-    };
   }
 
   /**
@@ -2280,8 +2244,7 @@ public final class Text implements Measure {
         }
         if (limit > 0 && width(start, next) > limit) { // one segment wider than the row
           if (chars == null) {
-            chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-            chars.setText(text);
+            chars = Graphemes.iterator(text);
           }
           int fits = start; // the last place the row may end, or start while there is none
           for (int b = chars.following(start);
@@ -2386,8 +2349,7 @@ public final class Text implements Measure {
      * line is short.
      */
     List<Integer> boundaries(int from, int to) {
-      BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-      chars.setText(text.substring(from, to));
+      BreakIterator chars = Graphemes.iterator(text.substring(from, to));
       List<Integer> found = new ArrayList<>();
       found.add(from);
       for (int b = chars.following(0); b != BreakIterator.DONE; b = chars.next()) {
@@ -2522,8 +2484,7 @@ public final class Text implements Measure {
 
   /** The number of grapheme boundaries after {@code from} up to and with {@code to}. */
   private static int graphemes(String text, int from, int to) {
-    BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ROOT);
-    chars.setText(text);
+    BreakIterator chars = Graphemes.iterator(text);
     int count = 0;
     for (int b = chars.following(from); b != BreakIterator.DONE && b <= to; b = chars.next()) {
       count++;
