@@ -35,7 +35,9 @@ final class LinuxNotifications {
 
   // The notification service uses its well-known name as its interface and object path.
   private static final String NOTIFICATIONS = "org.freedesktop.Notifications";
-  private static final String OBJECT_PATH = "/" + NOTIFICATIONS.replace('.', '/');
+  private static final char OBJECT_SEPARATOR = '/';
+  private static final String OBJECT_PATH =
+      OBJECT_SEPARATOR + NOTIFICATIONS.replace('.', OBJECT_SEPARATOR);
   private static final String ACTION_INVOKED = "ActionInvoked";
   private static final String NOTIFICATION_CLOSED = "NotificationClosed";
   private static final String DEFAULT_ACTION = "default";
@@ -417,53 +419,56 @@ final class LinuxNotifications {
         && appendString(arena, iter, req.appIcon) // a file URI, else the desktop entry's
         && appendString(arena, iter, req.title)
         && appendString(arena, iter, body)
-        && appendContainer(
-            arena,
-            iter,
-            DBUS_TYPE_ARRAY,
-            "s",
-            actions ->
-                appendString(arena, actions, DEFAULT_ACTION) && appendString(arena, actions, ""))
-        && appendContainer(
-            arena, iter, DBUS_TYPE_ARRAY, "{sv}", hints -> appendHints(arena, hints, req.appId))
+        && appendActions(arena, iter)
+        && appendHints(arena, iter, req.appId)
         && appendInt(arena, iter, DBUS_TYPE_INT32, -1); // expire_timeout: server default
   }
 
-  private static boolean appendHints(Arena arena, MemorySegment hints, String appId)
-      throws Throwable {
-    if (appId == null || appId.isEmpty()) {
-      return true;
-    }
-    return appendContainer(
-        arena,
-        hints,
-        DBUS_TYPE_DICT_ENTRY,
-        null,
-        entry -> appendString(arena, entry, "desktop-entry")
-            && appendContainer(
-                arena,
-                entry,
-                DBUS_TYPE_VARIANT,
-                "s",
-                variant -> appendString(arena, variant, appId)));
+  private static boolean appendActions(Arena arena, MemorySegment iter) throws Throwable {
+    Container actions = Container.open(arena, iter, DBUS_TYPE_ARRAY, "s");
+    return actions != null
+        && actions.finish(appendString(arena, actions.iter, DEFAULT_ACTION)
+            && appendString(arena, actions.iter, ""));
   }
 
-  @FunctionalInterface
-  private interface Contents {
-    boolean append(MemorySegment iter) throws Throwable;
+  private static boolean appendHints(Arena arena, MemorySegment iter, String appId)
+      throws Throwable {
+    Container hints = Container.open(arena, iter, DBUS_TYPE_ARRAY, "{sv}");
+    return hints != null
+        && hints.finish(
+            appId == null || appId.isEmpty() || appendDesktopEntry(arena, hints.iter, appId));
   }
 
-  private static boolean appendContainer(
-      Arena arena, MemorySegment iter, int type, String signature, Contents contents)
+  private static boolean appendDesktopEntry(Arena arena, MemorySegment iter, String appId)
       throws Throwable {
-    MemorySegment child = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
-    MemorySegment element = signature == null ? MemorySegment.NULL : arena.allocateFrom(signature);
-    if ((int) H.ITER_OPEN_CONTAINER_H.invokeExact(iter, type, element, child) == 0) {
+    Container entry = Container.open(arena, iter, DBUS_TYPE_DICT_ENTRY, null);
+    if (entry == null) {
       return false;
     }
-    boolean written = contents.append(child);
-    // Finish every opened container, even if an append failed.
-    return (int) H.ITER_CLOSE_CONTAINER_H.invokeExact(iter, child) != 0 && written;
+    boolean written = appendString(arena, entry.iter, "desktop-entry");
+    if (written) {
+      Container value = Container.open(arena, entry.iter, DBUS_TYPE_VARIANT, "s");
+      written = value != null && value.finish(appendString(arena, value.iter, appId));
+    }
+    return entry.finish(written);
+  }
+
+  /** An open container and the parent iterator needed to close it. */
+  private record Container(MemorySegment parent, MemorySegment iter) {
+    static Container open(Arena arena, MemorySegment parent, int type, String signature)
+        throws Throwable {
+      MemorySegment iter = arena.allocate(DBUS_MESSAGE_ITER_SIZE, 8);
+      MemorySegment element =
+          signature == null ? MemorySegment.NULL : arena.allocateFrom(signature);
+      return (int) H.ITER_OPEN_CONTAINER_H.invokeExact(parent, type, element, iter) == 0
+          ? null
+          : new Container(parent, iter);
+    }
+
+    /** Finish an opened container even if an append failed. */
+    boolean finish(boolean written) throws Throwable {
+      return (int) H.ITER_CLOSE_CONTAINER_H.invokeExact(parent, iter) != 0 && written;
+    }
   }
 
   private static boolean appendString(Arena arena, MemorySegment iter, String value)
