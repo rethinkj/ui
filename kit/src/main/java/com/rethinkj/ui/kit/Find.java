@@ -16,7 +16,6 @@ import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.TextEdit;
 import com.rethinkj.ui.Work;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -113,28 +112,7 @@ public final class Find {
     boolean wholeWord;
     boolean regex;
     boolean inSelection;
-    // The selection of several lines the bar opened with, which a search in the selection takes: -1
-    // for none, and empty once all its lines are deleted, where an undo can put them back.
-    int scopeFrom = -1;
-    int scopeTo = -1;
-    // The revision of the field's text that the scope's offsets are in, and that text.
-    long scopeRevision;
-    String scopeBase;
-    // The field's undo steps that deleted at the scope's start and end, the latest first: an undo
-    // that inserts one's text there puts the scope's part of it back in.
-    final ArrayDeque<Deleted> scopeHead = new ArrayDeque<>();
-    final ArrayDeque<Deleted> scopeTail = new ArrayDeque<>();
-    // The deletions by Delete and Backspace that the field groups into its last undo step, Delete
-    // on at the same
-    // offset and Backspace on up to where the last one began: where the last one was (-1 for none),
-    // what they took and how much of it from the scope, and the edge's list it heads once they
-    // reach an edge.
-    int runAt = -1;
-    String runText = "";
-    int runBefore;
-    int runIn;
-    ArrayDeque<Deleted> runEdge;
-    boolean deleteKey; // the last key the field had was Delete or Backspace
+    final FindRange range = new FindRange();
     // The field's editing state when it has none of its own, whose edits move the scope along.
     final FieldState fieldState = new FieldState();
     int caret;
@@ -193,7 +171,7 @@ public final class Find {
 
     /** Whether the search keeps to the selection the bar opened with. */
     public boolean inSelection() {
-      return !isScope() && inSelection && scopeTo > scopeFrom;
+      return !isScope() && inSelection && range.nonEmpty();
     }
 
     /**
@@ -248,8 +226,8 @@ public final class Find {
 
     private For target(int length) {
       boolean scoped = inSelection();
-      int from = scoped ? Math.min(scopeFrom, length) : 0;
-      int to = scoped ? Math.min(scopeTo, length) : length;
+      int from = scoped ? Math.min(range.from(), length) : 0;
+      int to = scoped ? Math.min(range.to(), length) : length;
       return new For(search(), from, to);
     }
 
@@ -364,16 +342,14 @@ public final class Find {
         edited = state.fieldState;
         field.fieldState(edited);
       }
-      followEdits(state, edited, text);
+      state.range.follow(edited, text);
     }
     if (text != null) { // a scope's while the bar is open: core then reads its whole text
       El.SelectHandler ownSelect = field.onSelect();
       field.onSelect((caret, anchor) -> {
         state.caret = caret;
         state.anchor = anchor;
-        if (caret != anchor || caret != state.runAt) {
-          state.runAt = -1; // the caret moved, which ends the field's undo step
-        }
+        state.range.caret(caret, anchor);
         if (ownSelect != null) {
           ownSelect.select(caret, anchor);
         }
@@ -386,23 +362,7 @@ public final class Find {
       if (fieldKey(state, k)) {
         return true;
       }
-      int other = k.modifiers() & ~Key.SHIFT;
-      switch (k.name()) {
-        case "Delete" -> state.deleteKey = k.modifiers() == 0 || k.modifiers() == Key.CONTROL;
-        case "Backspace" -> state.deleteKey = other == 0 || other == Key.CONTROL;
-        case "ArrowLeft",
-            "ArrowRight",
-            "ArrowUp",
-            "ArrowDown",
-            "Home",
-            "End",
-            "PageUp",
-            "PageDown" -> {
-          state.runAt = -1; // moving ends the field's undo step, also End where the caret is
-          state.deleteKey = false;
-        }
-        default -> state.deleteKey = false;
-      }
+      state.range.key(k);
       return false;
     });
     Pattern pattern = state.open && state.mode != Mode.LINE ? state.pattern() : null;
@@ -482,7 +442,7 @@ public final class Find {
   }
 
   private static void open(State state, Mode mode) {
-    state.runAt = -1; // the focus leaves the field, which ends its undo step
+    state.range.endRun(); // opening the bar takes focus from the field
     El field = state.field;
     if (field == null) {
       return;
@@ -503,14 +463,13 @@ public final class Find {
     int origin = scope ? (s < e ? s : 0) : s;
     if (mode != Mode.LINE) {
       if (scope) {
-        state.scopeFrom = state.scopeTo = -1;
+        state.range.clear();
         state.inSelection = false;
       } else {
         int feed = text.indexOf('\n', s);
         boolean oneLine = feed < 0 || feed >= e;
-        // A selection in a line is the text to find, unless it is a match the bar found; the word
-        // at
-        // the caret is, when the bar opens.
+        // Seed the query with the selection unless it is a match the bar found. With no
+        // selection, use the word at the caret when the bar first opens.
         boolean found = wasOpen && state.fresh(text) && state.matches.indexOf(s, e) >= 0;
         String chosen = null;
         if (s < e && oneLine && !found) {
@@ -525,13 +484,10 @@ public final class Find {
           state.query = state.regex ? quote(chosen) : chosen;
         }
         if (s < e && !oneLine) { // the lines a search in the selection keeps to
-          state.scopeFrom = s;
-          state.scopeTo = e;
-          forgetDeleted(state);
+          state.range.select(s, e);
         } else if (!wasOpen) {
-          state.scopeFrom = state.scopeTo = -1;
+          state.range.clear();
           state.inSelection = false;
-          forgetDeleted(state);
         }
       }
     }
@@ -608,7 +564,7 @@ public final class Find {
           if (state.isScope()) {
             return false;
           }
-          if (state.scopeTo <= state.scopeFrom) {
+          if (!state.range.nonEmpty()) {
             return true;
           }
           state.inSelection = !state.inSelection;
@@ -778,146 +734,6 @@ public final class Find {
     state.app.select(state.field, match[1], match[0]);
     state.caret = match[1];
     state.anchor = match[0];
-  }
-
-  /**
-   * Moves the lines a search in the selection keeps to along with the field's edits since the last
-   * build, the bar's replacements among them: text above moves them, and so do whole lines typed or
-   * put back in front of them; other text in them, also at their start, grows them, and text typed
-   * right at their end stays out, unless it is text deleted there that an undo puts back, also all
-   * of their lines. A
-   * change the field does not know, as one the app made to an edit or a string it set, goes by where
-   * the texts differ.
-   */
-  private static void followEdits(State state, FieldState edited, String text) {
-    long revision = edited.revision(text);
-    String base = state.scopeBase;
-    state.scopeBase = text;
-    long since = state.scopeRevision;
-    if (revision == since) {
-      return;
-    }
-    state.scopeRevision = revision;
-    if (state.scopeTo < 0) {
-      return;
-    }
-    List<TextEdit> edits = edited.editsSince(since, text);
-    if (edits.isEmpty() && base != null) {
-      edits = List.of(difference(base, text));
-    }
-    for (TextEdit edit : edits) {
-      int at = edit.from();
-      int cut = edit.to();
-      int from = state.scopeFrom;
-      int to = state.scopeTo;
-      String put = edit.text();
-      int runAt = state.runAt;
-      boolean deleteKey = state.deleteKey;
-      state.runAt = -1;
-      state.deleteKey = false;
-      Deleted tail = state.scopeTail.peek();
-      if (at == cut && at == to && tail != null && put.equals(tail.text())) { // undone at the end
-        state.scopeTail.pop();
-        if (from == to) { // all its lines, which the step deleted with the text around them
-          state.scopeFrom = at + tail.before();
-        }
-        state.scopeTo = at + tail.before() + tail.in();
-        continue;
-      }
-      Deleted head = state.scopeHead.peek();
-      if (at == cut && at == from && head != null && put.equals(head.text())) { // and at the start
-        state.scopeHead.pop();
-        state.scopeFrom = at + head.before();
-        state.scopeTo += put.length();
-        continue;
-      }
-      if (at == cut && at == to) { // other text inserted at the end stays out
-        continue;
-      }
-      if (put.isEmpty() && edits.size() == 1 && base != null) { // base is the text it applies to
-        String gone = base.substring(at, cut);
-        int in = Math.max(0, Math.min(cut, to) - Math.max(at, from));
-        int before = Math.max(0, Math.min(cut, from) - at);
-        if (deleteKey && at == runAt) {
-          state.runText += gone;
-          state.runBefore += before;
-          state.runIn += in;
-        } else if (deleteKey && cut == runAt) {
-          state.runText = gone + state.runText;
-          state.runBefore += before;
-          state.runIn += in;
-        } else {
-          state.runText = gone;
-          state.runBefore = before;
-          state.runIn = in;
-          state.runEdge = null;
-        }
-        ArrayDeque<Deleted> edge = at <= to && cut >= to
-            ? state.scopeTail
-            : at <= from && cut >= from ? state.scopeHead : null;
-        Deleted step = new Deleted(state.runText, state.runBefore, state.runIn);
-        if (edge != null && edge != state.runEdge) {
-          if (state.runEdge != null) { // the run took all of the scope: its step moves to the end
-            state.runEdge.pop();
-          }
-          state.runEdge = edge;
-          edge.push(step);
-          if (edge.size() > 100) { // as many steps as the field's undo history keeps
-            edge.removeLast();
-          }
-        } else if (state.runEdge != null) {
-          state.runEdge.pop();
-          state.runEdge.push(step);
-        }
-        state.runAt = deleteKey ? at : -1;
-      }
-      state.scopeFrom = follow(from, edit, true, text);
-      state.scopeTo = follow(to, edit, false, text);
-    }
-  }
-
-  /**
-   * An undo step of the field that deleted {@code text} at an edge of the scope, of which {@code in}
-   * characters after the first {@code before} were the scope's.
-   */
-  private record Deleted(String text, int before, int in) {}
-
-  /** Forgets the text deleted at the scope's edges and the run of deletions in it. */
-  private static void forgetDeleted(State state) {
-    state.scopeHead.clear();
-    state.scopeTail.clear();
-    state.runAt = -1;
-    state.runEdge = null;
-  }
-
-  /**
-   * Where {@code offset} is after {@code edit}: an offset in what it replaced goes to its end.
-   * shortcut: whether an insertion starts a line is read in {@code text}, after all the edits, which
-   * a later edit of the same change in front of it can mislead.
-   */
-  private static int follow(int offset, TextEdit edit, boolean start, String text) {
-    int at = edit.from();
-    int end = at + edit.text().length();
-    boolean linesAbove = start
-        && at == edit.to()
-        && offset == at
-        && edit.text().endsWith("\n")
-        && (at == 0 || at <= text.length() && text.charAt(at - 1) == '\n');
-    if (offset <= at && !linesAbove) {
-      return offset;
-    }
-    return offset >= edit.to() ? offset - edit.to() + end : end;
-  }
-
-  /** The one edit from {@code prev} to {@code text}: the part between their common ends. */
-  private static TextEdit difference(String prev, String text) {
-    int same = commonPrefix(prev, text, prev.length());
-    int tail = 0;
-    while (tail < Math.min(prev.length(), text.length()) - same
-        && prev.charAt(prev.length() - 1 - tail) == text.charAt(text.length() - 1 - tail)) {
-      tail++;
-    }
-    return new TextEdit(same, prev.length() - tail, text.substring(same, text.length() - tail));
   }
 
   /**
@@ -1297,7 +1113,7 @@ public final class Find {
               texts.findInSelection(),
               new Key("L", Key.ALT, false),
               state.inSelection(),
-              state.scopeTo > state.scopeFrom
+              state.range.nonEmpty()
                   ? () -> {
                     state.inSelection = !state.inSelection;
                     changed(state);
