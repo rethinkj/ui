@@ -828,6 +828,7 @@ public final class Scene {
   private final Atlas atlas;
   private final TextRendering rendering;
   private float scale = Float.NaN; // physical pixels per logical one; NaN draws boxes unsnapped
+  private final Surface surface = new Surface();
   private final List<Image> images = new ArrayList<>();
   private final Map<Image, Integer> imageIndex = new IdentityHashMap<>();
   private final List<Background.Program> shaders = new ArrayList<>();
@@ -1042,14 +1043,6 @@ public final class Scene {
     float clipRight = clipX + clipGet(clip, WIDTH);
     float clipBottom = clipY + clipGet(clip, HEIGHT);
     Style s = el.style();
-    float[] borders = {
-      stroke(el.border(Side.TOP)),
-      stroke(el.border(Side.RIGHT)),
-      stroke(el.border(Side.BOTTOM)),
-      stroke(el.border(Side.LEFT))
-    };
-    boolean hasBorder = (borders[0] > 0 || borders[1] > 0 || borders[2] > 0 || borders[3] > 0)
-        && el.borderColor() >>> 24 != 0;
     float[] radii = el.radii();
     boolean inside =
         left < clipRight && left + width > clipX && top < clipBottom && top + height > clipY;
@@ -1061,66 +1054,6 @@ public final class Scene {
     for (int i = shadows.size() - 1; i >= 0; i--) {
       shadow(shadows.get(i), left, top, width, height, radii, cutShadow, opacity, clip);
     }
-    int[] colors = el.borderColors();
-    // A transparent side is no border, as one transparent color is, and all of them none at all.
-    boolean perSide = colors != null && (colors[0] | colors[1] | colors[2] | colors[3]) >>> 24 != 0;
-    float[] shown = hasBorder ? borders : NO_BORDER; // the borders the rectangle draws
-    if (perSide && inside) {
-      float[] sides = borders.clone();
-      for (int side = 0; side < 4; side++) {
-        sides[side] = colors[side] >>> 24 != 0 ? sides[side] : 0;
-      }
-      shown = sides;
-    }
-    if (inside) {
-      Background background = el.background();
-      if (background instanceof Background.Program program) {
-        int lastShader = shader(
-            program, el, left, top, width, height, borders, shown, radii, colors, perSide,
-            hasBorder, opacity, clip, free);
-        int afterShader = count;
-        paint(
-            el,
-            program.fallback(),
-            left,
-            top,
-            width,
-            height,
-            borders,
-            shown,
-            radii,
-            colors,
-            perSide,
-            hasBorder,
-            opacity,
-            clip,
-            free);
-        if (lastShader >= 0) {
-          long slot = (long) lastShader * STRIDE + SHADER_FALLBACK;
-          data.set(
-              ValueLayout.JAVA_INT,
-              slot,
-              data.get(ValueLayout.JAVA_INT, slot) | (count - afterShader));
-        }
-      } else {
-        paint(
-            el,
-            background,
-            left,
-            top,
-            width,
-            height,
-            borders,
-            shown,
-            radii,
-            colors,
-            perSide,
-            hasBorder,
-            opacity,
-            clip,
-            free);
-      }
-    }
     int ringed = el != ring ? 0 : el.focusRing() != null ? el.focusRing() : ringColor;
     float ringWidth = stroke(RING);
     float gap = stroke(el.focusRingGap());
@@ -1131,114 +1064,41 @@ public final class Scene {
             || top - out < Math.max(clipY, 0)
             || left + width + out > Math.min(clipRight, windowWidth)
             || top + height + out > Math.min(clipBottom, windowHeight));
-    if (inset
-        && gap > 0
-        && behindColor >>> 24 != 0
-        && inside
-        && width > 2 * ringWidth
-        && height > 2 * ringWidth) {
-      // The inner ring's gap, under the element's image and content, and on each side only as
-      // far as that content leaves room.
-      float[] room = new float[4];
-      for (int c = 0; c < 4; c++) {
-        room[c] = el.text() != null || el.image() != null || el.vector() != null
-            ? borders[c] + el.padding(SIDES[c])
-            : c % 2 == 0 ? height : width;
-      }
-      for (El child : el.children()) {
-        if (child.isPlaced()) {
-          room[0] = Math.min(room[0], child.y());
-          room[1] = Math.min(room[1], el.width() - child.x() - child.width());
-          room[2] = Math.min(room[2], el.height() - child.y() - child.height());
-          room[3] = Math.min(room[3], child.x());
-        }
-      }
-      float[] stripRadii = new float[4];
-      float[] strip = new float[4];
-      for (int c = 0; c < 4; c++) {
-        stripRadii[c] = Math.max(0, radii[c] - ringWidth);
-        // Whole physical pixels, rounded down, and one short of the content, whose glyphs can
-        // reach a pixel beyond their line box, as the dots of an Ü do.
-        float fit = Float.isNaN(scale)
-            ? room[c] - ringWidth - 1
-            : (float) ((Math.floor((room[c] - ringWidth) * (double) scale + 1e-3) - 1) / scale);
-        strip[c] = Math.clamp(fit, 0, gap);
-      }
-      rect(
-          left + ringWidth,
-          top + ringWidth,
-          width - 2 * ringWidth,
-          height - 2 * ringWidth,
-          stripRadii,
-          strip,
-          0,
-          behindColor,
-          opacity,
-          clip);
-    }
-    if (el.image() != null && inside) {
-      image(
-          el.image(),
-          el.fit(),
-          el.maskColor(),
-          left,
-          top,
-          width,
-          height,
-          borders[0] + el.padding(Side.TOP),
-          borders[1] + el.padding(Side.RIGHT),
-          borders[2] + el.padding(Side.BOTTOM),
-          borders[3] + el.padding(Side.LEFT),
-          shown,
-          radii,
-          opacity,
-          clip,
-          free);
-    }
-    if (el.vector() != null && inside) {
-      vector(
-          el.vector(),
-          el.vectorColor(),
-          el.fit(),
-          left,
-          top,
-          width,
-          height,
-          borders[0] + el.padding(Side.TOP),
-          borders[1] + el.padding(Side.RIGHT),
-          borders[2] + el.padding(Side.BOTTOM),
-          borders[3] + el.padding(Side.LEFT),
-          shown,
-          radii,
-          opacity,
-          clip,
-          free);
+    if (inside) {
+      surface.place(left, top, width, height, opacity, clip, free);
+      surface.draw(el, radii, behindColor, ringWidth, inset ? gap : 0);
     }
     int inner = clip;
     if (s.overflowX != Style.Overflow.VISIBLE || s.overflowY != Style.Overflow.VISIBLE) {
       inner = clip(left, top, left + width, top + height, radii, clip);
     }
     if (inner >= 0) { // else everything below is clipped away
-      for (Band band : el.bands()) {
-        band(band, el, left, top, width, height, opacity, inner);
+      List<Band> bands = el.bands();
+      for (int i = 0; i < bands.size(); i++) {
+        band(bands.get(i), el, left, top, width, height, opacity, inner);
       }
-      for (Segment segment : el.segments()) {
-        segment(segment, el, left, top, width, height, opacity, inner);
+      List<Segment> segments = el.segments();
+      for (int i = 0; i < segments.size(); i++) {
+        segment(segments.get(i), el, left, top, width, height, opacity, inner);
       }
       float content = contentBehind(el, opacity, behind);
       int contentColor = contentBehindColor(el, opacity, behindColor);
+      List<El> children = el.children();
       if (el.text() != null) {
-        for (El child : el.children()) {
+        for (int i = 0; i < children.size(); i++) {
+          El child = children.get(i);
           if (child.rangeBoxes() != null) {
             range(child, x, y, opacity, inner, clip, free);
           }
         }
         text(el, left, top, opacity, inner, clip, content);
       }
-      ContentBox own = free ? null : contentBox(el, x, y, left, top, width, height);
+      ContentBox own =
+          free || children.isEmpty() ? null : contentBox(el, x, y, left, top, width, height);
       Text fieldText = el.text() != null && el.text().isField() ? el.text() : null;
       int blockClip = -2;
-      for (El child : el.children()) {
+      for (int i = 0; i < children.size(); i++) {
+        El child = children.get(i);
         if (child.rangeBoxes() == null) {
           int childClip = inner;
           if (fieldText != null && fieldText.clipsToContent(child)) {
@@ -1559,82 +1419,348 @@ public final class Scene {
     count++;
   }
 
+  private record Bounds(float left, float top, float right, float bottom) {
+    boolean empty() {
+      return !(right > left && bottom > top);
+    }
+  }
+
+  /** A picture's fitted rectangle and its clip, consumed before fitting the next picture. */
+  private static final class Placement {
+    private float x;
+    private float y;
+    private float width;
+    private float height;
+    private int clip;
+  }
+
   /**
-   * Emits the element's rectangle (fill, border and any gradient/stripes {@code background}) and
-   * any {@link Background.Picture} or {@link Background.Graphic} background.
+   * Geometry for painting one border box. Draw its background, inner ring gap and content
+   * before descending into the children, so the scene can reuse the same storage for every box.
+   * Do not keep a reference to the element or its tree.
    */
-  private void paint(
-      El el,
-      Background background,
-      float left,
-      float top,
-      float width,
-      float height,
-      float[] borders,
-      float[] shown,
-      float[] radii,
-      int[] colors,
-      boolean perSide,
-      boolean hasBorder,
-      float opacity,
-      int clip,
-      boolean free) {
-    boolean hasGradient = background instanceof Background.Linear
-        || background instanceof Background.Radial
-        || background instanceof Background.Stripes;
-    if (perSide) {
-      float[][] parts = sideParts(left, top, width, height, shown, colors, free);
+  private final class Surface {
+    private final Placement target = new Placement();
+    private final float[] borders = new float[4];
+    private final float[] visible = new float[4];
+    private float[] shown;
+    private float[] radii;
+    private int[] colors;
+    private float left;
+    private float top;
+    private float width;
+    private float height;
+    private float opacity;
+    private int clip;
+    private boolean free;
+
+    void place(
+        float left, float top, float width, float height, float opacity, int clip, boolean free) {
+      this.left = left;
+      this.top = top;
+      this.width = width;
+      this.height = height;
+      this.opacity = opacity;
+      this.clip = clip;
+      this.free = free;
+    }
+
+    void draw(El el, float[] radii, int behindColor, float ringWidth, float gap) {
+      this.radii = radii;
+      borders(el);
+      if (el.background() != null || colors != null) {
+        background(el);
+      } else if (shown != NO_BORDER || el.fill() >>> 24 != 0) {
+        rect(left, top, width, height, radii, shown, el.fill(), el.borderColor(), opacity, clip);
+        arc(el);
+      }
+      if (gap > 0 && behindColor >>> 24 != 0 && width > 2 * ringWidth && height > 2 * ringWidth) {
+        ringGap(el, behindColor, ringWidth, gap);
+      }
+      content(el);
+    }
+
+    private void borders(El el) {
+      boolean any = false;
       for (int side = 0; side < 4; side++) {
-        float[] part = parts[side];
-        int own = clip(part[0], part[1], part[2], part[3], SQUARE, clip);
-        if (own >= 0) {
-          rect(left, top, width, height, radii, shown, el.fill(), colors[side], opacity, own);
-          arc(el);
-          stops(background, left, top, width, height, borders, opacity, free);
+        borders[side] = stroke(el.border(SIDES[side]));
+        any |= borders[side] > 0;
+      }
+      colors = el.borderColors();
+      if (colors != null && (colors[0] | colors[1] | colors[2] | colors[3]) >>> 24 == 0)
+        colors = null;
+      // A transparent side takes room in layout but does not hide any of the fill.
+      if (colors == null) {
+        shown = any && el.borderColor() >>> 24 != 0 ? borders : NO_BORDER;
+      } else {
+        for (int side = 0; side < 4; side++) {
+          visible[side] = colors[side] >>> 24 == 0 ? 0 : borders[side];
+        }
+        shown = visible;
+      }
+    }
+
+    private void ringGap(El el, int behindColor, float ringWidth, float gap) {
+      // The inner ring's gap, under the element's image and content, and on each side only as
+      // far as that content leaves room.
+      float[] room = new float[4];
+      for (int c = 0; c < 4; c++) {
+        room[c] = el.text() != null || el.image() != null || el.vector() != null
+            ? borders[c] + el.padding(SIDES[c])
+            : c % 2 == 0 ? height : width;
+      }
+      for (El child : el.children()) {
+        if (child.isPlaced()) {
+          room[0] = Math.min(room[0], child.y());
+          room[1] = Math.min(room[1], el.width() - child.x() - child.width());
+          room[2] = Math.min(room[2], el.height() - child.y() - child.height());
+          room[3] = Math.min(room[3], child.x());
         }
       }
-    } else if (el.fill() >>> 24 != 0 || hasBorder || hasGradient) {
-      rect(left, top, width, height, radii, shown, el.fill(), el.borderColor(), opacity, clip);
-      arc(el);
-      stops(background, left, top, width, height, borders, opacity, free);
-    }
-    if (background instanceof Background.Picture picture) {
-      image(
-          picture.image(),
-          picture.fit(),
+      float[] stripRadii = new float[4];
+      float[] strip = new float[4];
+      for (int c = 0; c < 4; c++) {
+        stripRadii[c] = Math.max(0, radii[c] - ringWidth);
+        // Whole physical pixels, rounded down, and one short of the content, whose glyphs can
+        // reach a pixel beyond their line box, as the dots of an Ü do.
+        float fit = Float.isNaN(scale)
+            ? room[c] - ringWidth - 1
+            : (float) ((Math.floor((room[c] - ringWidth) * (double) scale + 1e-3) - 1) / scale);
+        strip[c] = Math.clamp(fit, 0, gap);
+      }
+      rect(
+          left + ringWidth,
+          top + ringWidth,
+          width - 2 * ringWidth,
+          height - 2 * ringWidth,
+          stripRadii,
+          strip,
           0,
-          left,
-          top,
-          width,
-          height,
-          borders[0],
-          borders[1],
-          borders[2],
-          borders[3],
-          shown,
-          radii,
+          behindColor,
           opacity,
-          clip,
-          free);
+          clip);
     }
-    if (background instanceof Background.Graphic graphic) {
-      vector(
-          graphic.vector(),
-          graphic.color(),
-          graphic.fit(),
-          left,
-          top,
-          width,
-          height,
-          borders[0],
-          borders[1],
-          borders[2],
-          borders[3],
-          shown,
-          radii,
-          opacity,
-          clip,
-          free);
+
+    private Bounds bounds(float l, float t, float r, float b) {
+      return free ? new Bounds(l, t, r, b) : new Bounds(edge(l), edge(t), edge(r), edge(b));
+    }
+
+    private Bounds inset(float insetTop, float insetRight, float insetBottom, float insetLeft) {
+      return bounds(
+          left + insetLeft, top + insetTop, left + width - insetRight, top + height - insetBottom);
+    }
+
+    private void background(El el) {
+      Background background = el.background();
+      Bounds padding = inset(borders[0], borders[1], borders[2], borders[3]);
+      int lastShader = -1;
+      if (background instanceof Background.Program program) {
+        if (!padding.empty()) lastShader = shader(el, program);
+        background = program.fallback();
+      }
+      int afterShader = count;
+      paint(el, background, padding);
+      if (lastShader >= 0) {
+        long slot = (long) lastShader * STRIDE + SHADER_FALLBACK;
+        data.set(
+            ValueLayout.JAVA_INT,
+            slot,
+            data.get(ValueLayout.JAVA_INT, slot) | (count - afterShader));
+      }
+    }
+
+    private void paint(El el, Background background, Bounds padding) {
+      boolean gradient = background instanceof Background.Linear
+          || background instanceof Background.Radial
+          || background instanceof Background.Stripes;
+      if (colors != null) {
+        float[][] parts = parts();
+        for (int side = 0; side < parts.length; side++) {
+          int own = sideClip(parts[side]);
+          if (own >= 0) fill(el, background, padding, colors[side], own);
+        }
+      } else if (el.fill() >>> 24 != 0 || shown != NO_BORDER || gradient) {
+        fill(el, background, padding, el.borderColor(), clip);
+      }
+      if (padding.empty()) return;
+      if (background instanceof Background.Picture picture) {
+        picture(picture.image(), picture.fit(), 0, padding);
+      } else if (background instanceof Background.Graphic graphic) {
+        graphic(graphic.vector(), graphic.fit(), graphic.color(), padding);
+      }
+    }
+
+    private void fill(El el, Background background, Bounds padding, int border, int clip) {
+      rect(left, top, width, height, radii, shown, el.fill(), border, opacity, clip);
+      arc(el);
+      stops(background, padding, opacity);
+    }
+
+    private float[][] parts() {
+      return sideParts(left, top, width, height, shown, colors, free);
+    }
+
+    private int sideClip(float[] part) {
+      return clip(part[0], part[1], part[2], part[3], SQUARE, clip);
+    }
+
+    /** Return the index of the last shader instance, which records how many fallbacks to skip. */
+    private int shader(El el, Background.Program program) {
+      int hidden = 0;
+      for (int side = 0; side < 4; side++) {
+        if (shown[side] == 0 && borders[side] > 0) hidden |= 1 << side;
+      }
+      int index = shaders.size();
+      if (colors == null) {
+        shaders.add(program);
+        shaderInstance(el, hidden, shown == NO_BORDER ? 0 : el.borderColor(), clip, index);
+        return count - 1;
+      }
+      int last = -1;
+      float[][] parts = parts();
+      for (int side = 0; side < parts.length; side++) {
+        int own = sideClip(parts[side]);
+        if (own >= 0) {
+          if (last < 0) shaders.add(program);
+          shaderInstance(el, hidden, colors[side], own, index);
+          last = count - 1;
+        }
+      }
+      return last;
+    }
+
+    private void shaderInstance(El el, int hidden, int border, int clip, int shaderIndex) {
+      long offset = rectangle(left, top, width, height, radii, borders, clip);
+      data.set(ValueLayout.JAVA_INT, offset + KIND, SHADER);
+      color(offset + FILL, el.fill(), opacity);
+      data.set(ValueLayout.JAVA_INT, offset + SHADER_INDEX, shaderIndex);
+      data.set(ValueLayout.JAVA_INT, offset + SHADER_FALLBACK, hidden << 16);
+      put(offset + SHADER_OPACITY, opacity);
+      data.set(ValueLayout.JAVA_INT, offset + SHADER_BORDER, border);
+      count++;
+      arc(el);
+    }
+
+    private void content(El el) {
+      if (el.image() == null && el.vector() == null) return;
+      Bounds content = inset(
+          borders[0] + el.padding(Side.TOP),
+          borders[1] + el.padding(Side.RIGHT),
+          borders[2] + el.padding(Side.BOTTOM),
+          borders[3] + el.padding(Side.LEFT));
+      if (content.empty()) return;
+      if (el.image() != null) picture(el.image(), el.fit(), el.maskColor(), content);
+      if (el.vector() != null) graphic(el.vector(), el.fit(), el.vectorColor(), content);
+    }
+
+    private void picture(Image image, Image.Fit fit, int maskColor, Bounds area) {
+      if (fit(area, fit, image.width(), image.height(), clip, true)) {
+        image(image, maskColor, target, opacity);
+      }
+    }
+
+    private void graphic(Vector vector, Image.Fit fit, int currentColor, Bounds area) {
+      float intrinsicWidth = fit == Image.Fit.FILL ? 0 : vector.width();
+      float intrinsicHeight = fit == Image.Fit.FILL ? 0 : vector.height();
+      if (fit(area, fit, intrinsicWidth, intrinsicHeight, clip, true)) {
+        vector(vector, currentColor);
+      }
+    }
+
+    /** Fit the texels, then clip to the painted corners and to the box they must cover. */
+    private boolean fit(
+        Bounds area,
+        Image.Fit fit,
+        float intrinsicWidth,
+        float intrinsicHeight,
+        int outer,
+        boolean corners) {
+      float l = area.left;
+      float t = area.top;
+      float r = area.right;
+      float b = area.bottom;
+      // The rectangle the texels map onto, by the fit.
+      float x = l;
+      float y = t;
+      float w = r - l;
+      float h = b - t;
+      if (fit != Image.Fit.FILL) {
+        float k = fit == Image.Fit.CONTAIN
+            ? Math.min(w / intrinsicWidth, h / intrinsicHeight)
+            : Math.max(w / intrinsicWidth, h / intrinsicHeight);
+        float fitW = intrinsicWidth * k;
+        float fitH = intrinsicHeight * k;
+        x = l + (w - fitW) / 2;
+        y = t + (h - fitH) / 2;
+        w = fitW;
+        h = fitH;
+        if (!free) {
+          w = edge(x + w) - edge(x);
+          h = edge(y + h) - edge(y);
+          x = edge(x);
+          y = edge(y);
+        }
+      }
+      boolean rounded = radii[0] > 0 || radii[1] > 0 || radii[2] > 0 || radii[3] > 0;
+      boolean beyond = x < l || y < t || x + w > r || y + h > b;
+      int own = outer;
+      if (corners && rounded) {
+        own = paddingClip(left, top, width, height, shown, radii, outer);
+        if (own < 0) {
+          return false;
+        }
+      }
+      // Square as well where rounded: outside its bounds the elliptic distance is only a lower
+      // bound.
+      if (beyond) {
+        own = clip(l, t, r, b, SQUARE, own);
+        if (own < 0) {
+          return false;
+        }
+      }
+      float clipX = clipGet(own, X);
+      float clipY = clipGet(own, Y);
+      float clipRight = clipX + clipGet(own, WIDTH);
+      float clipBottom = clipY + clipGet(own, HEIGHT);
+      if (!(x < clipRight && x + w > clipX && y < clipBottom && y + h > clipY)) {
+        return false;
+      }
+      target.x = x;
+      target.y = y;
+      target.width = w;
+      target.height = h;
+      target.clip = own;
+      return true;
+    }
+
+    /** Cache the raster as a color glyph, or as an image when too large for an atlas page. */
+    private void vector(Vector vector, int currentColor) {
+      float s = Float.isNaN(scale) ? 1f : scale;
+      int pw = Math.max(1, Math.round(target.width * s));
+      int ph = Math.max(1, Math.round(target.height * s));
+      if (pw + 1 <= atlas.pageSize() && ph + 1 <= atlas.pageSize()) {
+        Atlas.Slot slot = atlas.vector(vector, pw, ph, currentColor);
+        if (!slot.isEmpty()) {
+          glyph(target.x, target.y, pw / s, ph / s, slot, Colors.WHITE, opacity, target.clip, 0);
+        }
+        return;
+      }
+      // shortcut: at most MOST_RASTER pixels a side, scaled up beyond; crop to the clip if too
+      // soft.
+      float shrink = Math.min(1f, (float) MOST_RASTER / Math.max(pw, ph));
+      int rw = Math.max(1, Math.round(pw * shrink));
+      int rh = Math.max(1, Math.round(ph * shrink));
+      Raster key = new Raster(vector, rw, rh, vector.usesCurrentColor() ? currentColor : 0);
+      Image raster = rasters.computeIfAbsent(key, k -> {
+        Image last = lastRasters.get(k);
+        return last != null ? last : Image.of(vector.rasterize(rw, rh, currentColor), s * shrink);
+      });
+      // A large vector is an image. Use the same pixel edges as an image stretched to this
+      // rectangle, including the rounding of the far edge relative to its origin.
+      Bounds area = bounds(target.x, target.y, target.x + target.width, target.y + target.height);
+      if (!area.empty() && fit(area, Image.Fit.FILL, rw, rh, target.clip, false)) {
+        image(raster, 0, target, opacity);
+      }
     }
   }
 
@@ -1661,165 +1787,16 @@ public final class Scene {
     };
   }
 
-  /**
-   * Emits {@link #SHADER} instance(s) for a {@link Background.Program} unless its padding box is
-   * empty, returning the index of the last emitted {@link #SHADER} instance, or -1 if none.
-   */
-  private int shader(
-      Background.Program program,
-      El el,
-      float left,
-      float top,
-      float width,
-      float height,
-      float[] borders,
-      float[] shown,
-      float[] radii,
-      int[] colors,
-      boolean perSide,
-      boolean hasBorder,
-      float opacity,
-      int clip,
-      boolean free) {
-    float l = left + borders[3];
-    float t = top + borders[0];
-    float r = left + width - borders[1];
-    float b = top + height - borders[2];
-    if (!free) {
-      l = edge(l);
-      t = edge(t);
-      r = edge(r);
-      b = edge(b);
-    }
-    if (!(r > l && b > t)) {
-      return -1;
-    }
-    // The sides whose border takes room but is not drawn: shade counts from the padding box.
-    int hidden = 0;
-    for (int side = 0; side < 4; side++) {
-      hidden |= shown[side] == 0 && borders[side] > 0 ? 1 << side : 0;
-    }
-    if (perSide) {
-      int index = -1;
-      int last = -1;
-      float[][] parts = sideParts(left, top, width, height, shown, colors, free);
-      for (int side = 0; side < 4; side++) {
-        float[] part = parts[side];
-        int own = clip(part[0], part[1], part[2], part[3], SQUARE, clip);
-        if (own >= 0) {
-          if (index < 0) {
-            index = shaders.size();
-            shaders.add(program);
-          }
-          shaderInstance(
-              left,
-              top,
-              width,
-              height,
-              radii,
-              borders,
-              hidden,
-              el.fill(),
-              colors[side],
-              opacity,
-              own,
-              index);
-          arc(el);
-          last = count - 1;
-        }
-      }
-      return last;
-    }
-    int index = shaders.size();
-    shaders.add(program);
-    shaderInstance(
-        left,
-        top,
-        width,
-        height,
-        radii,
-        borders,
-        hidden,
-        el.fill(),
-        hasBorder ? el.borderColor() : 0,
-        opacity,
-        clip,
-        index);
-    arc(el);
-    return count - 1;
-  }
-
-  private void shaderInstance(
-      float x,
-      float y,
-      float width,
-      float height,
-      float[] radii,
-      float[] borders,
-      int hidden,
-      int fill,
-      int border,
-      float opacity,
-      int clip,
-      int shaderIndex) {
-    long offset = next();
-    put(offset + X, x);
-    put(offset + Y, y);
-    put(offset + WIDTH, width);
-    put(offset + HEIGHT, height);
-    radii(offset, radii);
-    put(offset + BORDER_WIDTH, borders[0]);
-    put(offset + BORDER_RIGHT, borders[1]);
-    put(offset + BORDER_BOTTOM, borders[2]);
-    put(offset + BORDER_LEFT, borders[3]);
-    put(offset + ARC_START, 0);
-    put(offset + ARC_GAP, 0);
-    data.set(ValueLayout.JAVA_INT, offset + CLIP, clip);
-    data.set(ValueLayout.JAVA_INT, offset + KIND, SHADER);
-    color(offset + FILL, fill, opacity);
-    data.set(ValueLayout.JAVA_INT, offset + SHADER_INDEX, shaderIndex);
-    data.set(ValueLayout.JAVA_INT, offset + SHADER_FALLBACK, hidden << 16);
-    put(offset + SHADER_OPACITY, opacity);
-    data.set(ValueLayout.JAVA_INT, offset + SHADER_BORDER, border);
-    count++;
-  }
-
-  /**
-   * Turns the rectangle just added into a {@link #GRADIENT} with the given gradient or stripes
-   * {@code background}, unless it is none, and adds its {@link #STOPS}: their positions resolved on
-   * the padding box, snapped to the pixel grid unless a spring moves the element.
-   */
-  private void stops(
-      Background background,
-      float left,
-      float top,
-      float width,
-      float height,
-      float[] borders,
-      float opacity,
-      boolean free) {
+  /** Add the gradient stops of the preceding rectangle, relative to its padding box. */
+  private void stops(Background background, Bounds padding, float opacity) {
     if (background == null
         || background instanceof Background.Picture
         || background instanceof Background.Graphic
-        || background instanceof Background.Program) {
-      return;
-    }
-    float l = left + borders[3];
-    float t = top + borders[0];
-    float r = left + width - borders[1];
-    float b = top + height - borders[2];
-    if (!free) {
-      l = edge(l);
-      t = edge(t);
-      r = edge(r);
-      b = edge(b);
-    }
-    // Without a padding box there is nothing to resolve a percentage on, and no fill to show.
-    if (!(r > l && b > t)) {
-      return;
-    }
-    float w = r - l;
-    float h = b - t;
+        || padding.empty()) return;
+    float l = padding.left;
+    float t = padding.top;
+    float w = padding.right - l;
+    float h = padding.bottom - t;
     data.set(ValueLayout.JAVA_INT, (long) (count - 1) * STRIDE + KIND, GRADIENT);
     long offset = next();
     for (int slot = BORDER + 16; slot < STRIDE; slot += 4) {
@@ -1876,88 +1853,7 @@ public final class Scene {
     return len.kind() == Len.Kind.PERCENT ? len.value() * extent : len.value();
   }
 
-  /**
-   * An image in a box inset from the element's border box (the padding box for a {@link
-   * Background.Picture}, the content box for {@link El#image}): the rectangle that {@code fit}
-   * gives it, snapped to the pixel grid unless a spring moves the element, clipped to where the
-   * element's rectangle with the borders it draws ({@code shown}, a transparent side's 0) shows its
-   * fill when the element is rounded, and to the inset box when the image reaches beyond it.
-   */
-  private void image(
-      Image image,
-      Image.Fit fit,
-      int maskColor,
-      float left,
-      float top,
-      float width,
-      float height,
-      float insetTop,
-      float insetRight,
-      float insetBottom,
-      float insetLeft,
-      float[] shown,
-      float[] radii,
-      float opacity,
-      int clip,
-      boolean free) {
-    float l = left + insetLeft;
-    float t = top + insetTop;
-    float r = left + width - insetRight;
-    float b = top + height - insetBottom;
-    if (!free) {
-      l = edge(l);
-      t = edge(t);
-      r = edge(r);
-      b = edge(b);
-    }
-    if (!(r > l && b > t)) {
-      return;
-    }
-    // The rectangle the texels map onto, by the fit.
-    float x = l;
-    float y = t;
-    float w = r - l;
-    float h = b - t;
-    if (fit != Image.Fit.FILL) {
-      float k = fit == Image.Fit.CONTAIN
-          ? Math.min(w / image.width(), h / image.height())
-          : Math.max(w / image.width(), h / image.height());
-      float fitW = image.width() * k;
-      float fitH = image.height() * k;
-      x = l + (w - fitW) / 2;
-      y = t + (h - fitH) / 2;
-      w = fitW;
-      h = fitH;
-      if (!free) {
-        w = edge(x + w) - edge(x);
-        h = edge(y + h) - edge(y);
-        x = edge(x);
-        y = edge(y);
-      }
-    }
-    boolean rounded = radii[0] > 0 || radii[1] > 0 || radii[2] > 0 || radii[3] > 0;
-    boolean beyond = x < l || y < t || x + w > r || y + h > b;
-    int own = clip;
-    if (rounded) {
-      own = paddingClip(left, top, width, height, shown, radii, clip);
-      if (own < 0) {
-        return;
-      }
-    }
-    // Square as well where rounded: outside its bounds the elliptic distance is only a lower bound.
-    if (beyond) {
-      own = clip(l, t, r, b, SQUARE, own);
-      if (own < 0) {
-        return;
-      }
-    }
-    float clipX = clipGet(own, X);
-    float clipY = clipGet(own, Y);
-    float clipRight = clipX + clipGet(own, WIDTH);
-    float clipBottom = clipY + clipGet(own, HEIGHT);
-    if (!(x < clipRight && x + w > clipX && y < clipBottom && y + h > clipY)) {
-      return;
-    }
+  private void image(Image image, int maskColor, Placement placement, float opacity) {
     Integer index = imageIndex.get(image);
     if (index == null) {
       index = images.size();
@@ -1965,13 +1861,13 @@ public final class Scene {
       imageIndex.put(image, index);
     }
     long offset = next();
-    put(offset + X, x);
-    put(offset + Y, y);
-    put(offset + WIDTH, w);
-    put(offset + HEIGHT, h);
+    put(offset + X, placement.x);
+    put(offset + Y, placement.y);
+    put(offset + WIDTH, placement.width);
+    put(offset + HEIGHT, placement.height);
     data.set(ValueLayout.JAVA_INT, offset + IMAGE_SIZE, image.width() | image.height() << 16);
     data.set(ValueLayout.JAVA_INT, offset + LEVELS, image.levels());
-    data.set(ValueLayout.JAVA_INT, offset + CLIP, own);
+    data.set(ValueLayout.JAVA_INT, offset + CLIP, placement.clip);
     data.set(ValueLayout.JAVA_INT, offset + KIND, IMAGE);
     boolean mask = maskColor != 0;
     color(offset + FILL, mask ? maskColor : Colors.WHITE, opacity);
@@ -1986,106 +1882,6 @@ public final class Scene {
   private record Raster(Vector vector, int width, int height, int color) {}
 
   private static final int MOST_RASTER = 2048;
-
-  /**
-   * Appends a rasterized {@link Vector} fitted into the element's content box, cached in the atlas
-   * as a color glyph (or as an image instance when larger than an atlas page).
-   */
-  private void vector(
-      Vector vector,
-      int currentColor,
-      Image.Fit fit,
-      float left,
-      float top,
-      float width,
-      float height,
-      float insetTop,
-      float insetRight,
-      float insetBottom,
-      float insetLeft,
-      float[] shown,
-      float[] radii,
-      float opacity,
-      int clip,
-      boolean free) {
-    float l = left + insetLeft;
-    float t = top + insetTop;
-    float r = left + width - insetRight;
-    float b = top + height - insetBottom;
-    if (!free) {
-      l = edge(l);
-      t = edge(t);
-      r = edge(r);
-      b = edge(b);
-    }
-    if (!(r > l && b > t)) {
-      return;
-    }
-    float x = l;
-    float y = t;
-    float w = r - l;
-    float h = b - t;
-    if (fit != Image.Fit.FILL) {
-      float vw = vector.width();
-      float vh = vector.height();
-      float k = fit == Image.Fit.CONTAIN ? Math.min(w / vw, h / vh) : Math.max(w / vw, h / vh);
-      float fitW = vw * k;
-      float fitH = vh * k;
-      x = l + (w - fitW) / 2;
-      y = t + (h - fitH) / 2;
-      w = fitW;
-      h = fitH;
-      if (!free) {
-        w = edge(x + w) - edge(x);
-        h = edge(y + h) - edge(y);
-        x = edge(x);
-        y = edge(y);
-      }
-    }
-    boolean rounded = radii[0] > 0 || radii[1] > 0 || radii[2] > 0 || radii[3] > 0;
-    boolean beyond = x < l || y < t || x + w > r || y + h > b;
-    int own = clip;
-    if (rounded) {
-      own = paddingClip(left, top, width, height, shown, radii, clip);
-      if (own < 0) {
-        return;
-      }
-    }
-    if (beyond) {
-      own = clip(l, t, r, b, SQUARE, own);
-      if (own < 0) {
-        return;
-      }
-    }
-    float clipX = clipGet(own, X);
-    float clipY = clipGet(own, Y);
-    float clipRight = clipX + clipGet(own, WIDTH);
-    float clipBottom = clipY + clipGet(own, HEIGHT);
-    if (!(x < clipRight && x + w > clipX && y < clipBottom && y + h > clipY)) {
-      return;
-    }
-    float s = Float.isNaN(scale) ? 1f : scale;
-    int pw = Math.max(1, Math.round(w * s));
-    int ph = Math.max(1, Math.round(h * s));
-    if (pw + 1 <= atlas.pageSize() && ph + 1 <= atlas.pageSize()) {
-      Atlas.Slot slot = atlas.vector(vector, pw, ph, currentColor);
-      if (!slot.isEmpty()) {
-        glyph(x, y, pw / s, ph / s, slot, Colors.WHITE, opacity, own, 0);
-      }
-      return;
-    }
-    // shortcut: at most MOST_RASTER pixels a side, scaled up beyond; crop to the clip if too soft.
-    float shrink = Math.min(1f, (float) MOST_RASTER / Math.max(pw, ph));
-    int rw = Math.max(1, Math.round(pw * shrink));
-    int rh = Math.max(1, Math.round(ph * shrink));
-    Raster key = new Raster(vector, rw, rh, vector.usesCurrentColor() ? currentColor : 0);
-    Image raster = rasters.computeIfAbsent(key, k -> {
-      Image last = lastRasters.get(k);
-      return last != null ? last : Image.of(vector.rasterize(rw, rh, currentColor), s * shrink);
-    });
-    // Stretched onto the rectangle fitted above, inside the clip found there.
-    image(raster, Image.Fit.FILL, 0, x, y, w, h, 0, 0, 0, 0, shown, SQUARE, opacity, own, free);
-  }
 
   /**
    * A clip of where the element's rectangle shows its fill, as the renderers find it (see {@link
@@ -3064,6 +2860,16 @@ public final class Scene {
       int border,
       float opacity,
       int clip) {
+    long offset = rectangle(x, y, width, height, radii, borders, clip);
+    data.set(ValueLayout.JAVA_INT, offset + KIND, RECT);
+    color(offset + FILL, fill, opacity);
+    color(offset + BORDER, border, opacity);
+    count++;
+  }
+
+  /** Write the geometry shared by a rectangle and a shader instance. */
+  private long rectangle(
+      float x, float y, float width, float height, float[] radii, float[] borders, int clip) {
     long offset = next();
     put(offset + X, x);
     put(offset + Y, y);
@@ -3077,10 +2883,7 @@ public final class Scene {
     put(offset + ARC_START, 0);
     put(offset + ARC_GAP, 0);
     data.set(ValueLayout.JAVA_INT, offset + CLIP, clip);
-    data.set(ValueLayout.JAVA_INT, offset + KIND, RECT);
-    color(offset + FILL, fill, opacity);
-    color(offset + BORDER, border, opacity);
-    count++;
+    return offset;
   }
 
   /** The radii of the corners: top left, top right, bottom right, bottom left. */
