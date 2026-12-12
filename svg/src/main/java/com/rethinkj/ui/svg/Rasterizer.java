@@ -123,7 +123,6 @@ final class Rasterizer {
     double[] into = layered ? new double[target.length] : target;
     double elementOpacity = layered ? 1 : shape.opacity();
     Transform full = rootTransform.multiply(shape.transform());
-    double maxScale = Math.max(1e-3, full.maxScale());
 
     if (!shape.fill().isNone() && shape.fillOpacity() > 0) {
       Paint paint = monochrome ? monochromePaint(shape.fill()) : shape.fill();
@@ -141,16 +140,7 @@ final class Rasterizer {
 
     if (!shape.stroke().isNone() && shape.strokeOpacity() > 0 && shape.strokeWidth() > 0) {
       Paint paint = monochrome ? monochromePaint(shape.stroke()) : shape.stroke();
-      List<Path.Subpath> userSubs = shape.path().flatten(Transform.IDENTITY, 0.15 / maxScale);
-      List<Path.Subpath> strokeSubs = Stroker.stroke(
-          userSubs,
-          shape.strokeWidth(),
-          shape.lineCap(),
-          shape.lineJoin(),
-          shape.miterLimit(),
-          shape.dashArray(),
-          shape.dashOffset(),
-          full);
+      List<Path.Subpath> strokeSubs = new Stroker(shape, full).outlines();
       double[] cov = rasterizeCoverage(strokeSubs, FillRule.NONZERO, clip);
       blendPaint(
           into,
