@@ -1274,6 +1274,21 @@ final class Layouts {
     return Frame.of(path.wFull(), table.w(320));
   }
 
+  static El breadcrumbDots(Layouts state) {
+    // docs:start breadcrumb-dots
+    El path = Breadcrumb.breadcrumb(
+        state.crumbs,
+        List.of(
+            Breadcrumb.crumb("shop", () -> state.open("shop")).icon(Symbol.DATABASE),
+            Breadcrumb.crumb("public", () -> state.open("public"))
+                .icon(Symbol.FOLDER)
+                .children(state::tables),
+            Breadcrumb.crumb("orders", null).icon(Symbol.TABLE)),
+        Breadcrumb.Variant.DOTS);
+    // docs:end breadcrumb-dots
+    return Frame.of(path.wFull());
+  }
+
   static El propertiesElements(Layouts state) {
     Theme theme = Theme.CURRENT.get();
     // docs:start properties-elements

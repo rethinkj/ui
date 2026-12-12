@@ -91,6 +91,7 @@ class ThemeTest {
     check(failures, "selected segment", t.segmentText(), Map.of("segment", s.segment()), 4.5);
     check(failures, "other segments", t.text().muted(), Map.of("track", s.segmentTrack()), 4.5);
     check(failures, "current page", t.text().primary(), Map.of("navigation", s.navigation()), 4.5);
+    check(failures, "current breadcrumb", t.breadcrumbText(), surfaces, 4.5);
     Button.Look off = Button.look(t, Button.Variant.PRIMARY, Button.Tone.NEUTRAL, false);
     check(failures, "disabled primary label", off.text(), Map.of("button", off.fill()), 2.5);
     check(failures, "accent edge", t.accent().edge(), surfaces, 3);

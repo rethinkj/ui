@@ -1,0 +1,1 @@
+- Pass `Breadcrumb.Variant.DOTS` to `Breadcrumb.breadcrumb` for dot separators and an accented current location. Menu buttons keep their chevrons. Existing breadcrumbs look the same.

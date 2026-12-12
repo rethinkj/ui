@@ -2456,10 +2456,21 @@ public record Theme(
   }
 
   int segmentText() {
-    int ink = lightness(surface.segmentTrack()) < 0.5
-        ? mix(accent.edge(), text.primary(), 0.34)
-        : mix(accent.color(), text.primary(), 0.19);
-    return Colors.contrast(ink, surface.segment()) >= 4.5 ? ink : text.primary();
+    return accentText(lightness(surface.segmentTrack()) < 0.5, surface.segment());
+  }
+
+  int breadcrumbText() {
+    return accentText(lightness(surface.panel()) < 0.5, surface.panel());
+  }
+
+  private int accentText(boolean dark, int background) {
+    int ink =
+        dark ? mix(accent.edge(), text.primary(), 0.34) : mix(accent.color(), text.primary(), 0.19);
+    return Colors.contrast(ink, background) >= 4.5 ? ink : text.primary();
+  }
+
+  float breadcrumbDot() {
+    return size.dot() * 0.75f;
   }
 
   int sliderTrack() {

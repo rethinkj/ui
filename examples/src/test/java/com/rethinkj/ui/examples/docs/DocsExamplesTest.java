@@ -123,6 +123,7 @@ class DocsExamplesTest {
       Map.entry("drawer", List.of("open")),
       Map.entry("drawer-inspector", List.of("open")),
       Map.entry("details", List.of("view", "children", "hidden")),
+      Map.entry("breadcrumb-dots", List.of("view")),
       Map.entry("stepper", List.of("access")),
       Map.entry("properties-elements", List.of("view")),
       Map.entry("toolbar", List.of("view", "more")),
@@ -299,6 +300,7 @@ class DocsExamplesTest {
     layouts(all, "title-bar-rail", Layouts::titleBarRail, 640, 240);
     layouts(all, "title-bar-wash", Layouts::titleBarWash, 640, 240);
     layouts(all, "details", Layouts::details, 520, 280);
+    layouts(all, "breadcrumb-dots", Layouts::breadcrumbDots, 304, 52);
     all.put("stepper", new Example(t -> new App<>(new Wizard(), Wizard::view), 448, 244));
     layouts(all, "properties-elements", Layouts::propertiesElements, 360, 150);
     layouts(all, "toolbar", Layouts::toolbar, 600, 100);

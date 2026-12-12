@@ -1,0 +1,18 @@
+el 0,0 304x52
+  el role=navigation label="Breadcrumb" 12,12 280x28
+    el #crumb-0 12,12 76x28
+      el role=link label="shop" 12,12 58x28
+        text label="database" "\u{F0D7}" 16,18 16x16
+        text "shop" 36,18 30x16
+      el 72,12 16x28
+        el 79,25 3x3
+    el #crumb-1 90,12 84x28
+      el role=link label="public" 90,12 66x28
+        text label="folder" "\u{E643}" 94,18 16x16
+        text "public" 114,18 38x16
+      el role=button label="Inside public" 158,12 16x28 expanded=false
+        text label="chevron_right" "\u{F2AE}" 160,20 12x12
+    el #crumb-2 176,12 68x28
+      el role=link label="orders" 176,12 68x28 current
+        text label="table" "\u{EBF4}" 180,18 16x16
+        text "orders" 200,18 40x16
