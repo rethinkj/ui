@@ -21,28 +21,17 @@ final class SystemNotifications implements Notifications {
   private static Path writtenFile;
 
   private final Window window;
-  private final App<?> app;
 
-  SystemNotifications(Window window, App<?> app) {
+  SystemNotifications(Window window) {
     this.window = window;
-    this.app = app;
   }
 
   @Override
   public Handle show(String title, String body, Runnable clicked, Consumer<String> failed) {
-    Runnable onClick = () -> {
-      // Unminimize before App.notify's posted handle.raise() brings the window to the front.
-      app.post(() -> {
-        if (window.isOpen() && window.isMinimized()) {
-          window.restore();
-        }
-      });
-      clicked.run();
-    };
     if (WINDOWS) {
-      return Win32Notifications.show(window, title, body, onClick, failed);
+      return Win32Notifications.show(window, title, body, clicked, failed);
     }
-    return LinuxNotifications.show(window, title, body, onClick, failed);
+    return LinuxNotifications.show(window, title, body, clicked, failed);
   }
 
   /**

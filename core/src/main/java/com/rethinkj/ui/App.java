@@ -28,13 +28,11 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ThreadFactory;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -321,13 +319,10 @@ public final class App<S> {
   private record Asked(Object key, int lines) {}
 
   private Clipboard clipboard = Clipboard.inMemory();
-  private Dialogs dialogs = Dialogs.NONE;
-  private Browser browser = Browser.NONE;
-  private Notifications notifications = Notifications.NONE;
-  private Trays trays = Trays.NONE;
   private Object fileOver; // the identity of the element the system's drag is over, or null
   private Consumer<Drop> fileOverHandler; // its onFileDrop, which gets the LEAVE
   private Windows windows = Windows.NONE;
+  private final DesktopServices desktop = new DesktopServices(scheduler, () -> windows.of(this));
   private boolean ran; // a handler ran in this frame; see ranHandlers()
   private Editor blinking; // the editor of the focused field
   private ScopeSelection scopeSelection; // active selection across read-only fields in a scope
@@ -1988,12 +1983,12 @@ public final class App<S> {
 
   /** What shows the system's dialogs: the runner's ({@link Dialogs}), {@link Dialogs#NONE} at first. */
   public Dialogs dialogs() {
-    return dialogs;
+    return desktop.dialogs;
   }
 
   /** Sets what shows the system's dialogs, as a runner does for its windows and a test may. */
   public void dialogs(Dialogs dialogs) {
-    this.dialogs = Objects.requireNonNull(dialogs, "dialogs");
+    desktop.dialogs = Objects.requireNonNull(dialogs, "dialogs");
   }
 
   /**
@@ -2013,22 +2008,7 @@ public final class App<S> {
    */
   public void fileDialog(
       FileDialog dialog, Consumer<FileDialog.Choice> onChoice, Consumer<String> onError) {
-    Objects.requireNonNull(dialog, "dialog");
-    Objects.requireNonNull(onChoice, "onChoice");
-    Objects.requireNonNull(onError, "onError");
-    AtomicBoolean answered = new AtomicBoolean(); // once, whatever the implementation does
-    dialogs.file(
-        dialog,
-        choice -> {
-          if (answered.compareAndSet(false, true)) {
-            post(() -> onChoice.accept(choice));
-          }
-        },
-        error -> {
-          if (answered.compareAndSet(false, true)) {
-            post(() -> onError.accept(error));
-          }
-        });
+    desktop.fileDialog(dialog, onChoice, onError);
   }
 
   /**
@@ -2040,32 +2020,17 @@ public final class App<S> {
    * opens: its {@code dialog} step answers, as for {@link #fileDialog}.
    */
   public void messageBox(MessageBox box, IntConsumer onButton, Consumer<String> onError) {
-    Objects.requireNonNull(box, "box");
-    Objects.requireNonNull(onButton, "onButton");
-    Objects.requireNonNull(onError, "onError");
-    AtomicBoolean answered = new AtomicBoolean();
-    dialogs.message(
-        box,
-        button -> {
-          if (answered.compareAndSet(false, true)) {
-            post(() -> onButton.accept(button));
-          }
-        },
-        error -> {
-          if (answered.compareAndSet(false, true)) {
-            post(() -> onError.accept(error));
-          }
-        });
+    desktop.messageBox(box, onButton, onError);
   }
 
   /** What opens web addresses: the runner's ({@link Browser}), {@link Browser#NONE} at first. */
   public Browser browser() {
-    return browser;
+    return desktop.browser;
   }
 
   /** Sets what opens web addresses, as a runner does for its windows and a test may. */
   public void browser(Browser browser) {
-    this.browser = Objects.requireNonNull(browser, "browser");
+    desktop.browser = Objects.requireNonNull(browser, "browser");
   }
 
   /**
@@ -2082,26 +2047,17 @@ public final class App<S> {
    * }</pre>
    */
   public void openUri(URI uri, Consumer<String> onError) {
-    Objects.requireNonNull(uri, "uri");
-    Objects.requireNonNull(onError, "onError");
-    Consumer<String> failed = error -> post(() -> onError.accept(error));
-    String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-    // The authority, not getHost(), which is null for a host such as bücher.example.
-    if (!(scheme.equals("http") || scheme.equals("https")) || uri.getRawAuthority() == null) {
-      failed.accept(uri + " is not a web address: only http and https addresses open.");
-      return;
-    }
-    browser.open(uri, failed);
+    desktop.openUri(uri, onError);
   }
 
   /** What shows the system tray icon: the runner's ({@link Trays}), {@link Trays#NONE} at first. */
   public Trays trays() {
-    return trays;
+    return desktop.trays;
   }
 
   /** Sets what shows the system tray icon, as a runner does for its windows and a test may. */
   public void trays(Trays trays) {
-    this.trays = Objects.requireNonNull(trays, "trays");
+    desktop.trays = Objects.requireNonNull(trays, "trays");
   }
 
   /**
@@ -2114,44 +2070,12 @@ public final class App<S> {
    * tray click "<label>"} clicks an entry.
    */
   public void tray(Tray tray, Consumer<String> onError) {
-    Objects.requireNonNull(tray, "tray");
-    Objects.requireNonNull(onError, "onError");
-    AtomicBoolean reported = new AtomicBoolean();
-    Consumer<String> failed = error -> {
-      if (reported.compareAndSet(false, true)) {
-        post(() -> onError.accept(error));
-      }
-    };
-    trays.show(postTrayHandlers(tray), failed);
+    desktop.tray(tray, onError);
   }
 
   /** Removes the app's system tray icon, if one is shown. */
   public void removeTray() {
-    trays.remove();
-  }
-
-  private Tray postTrayHandlers(Tray tray) {
-    return new Tray(tray.icon(), tray.tooltip(), postTrayEntries(tray.entries()));
-  }
-
-  private List<Tray.Entry> postTrayEntries(List<Tray.Entry> entries) {
-    List<Tray.Entry> wrapped = new ArrayList<>(entries.size());
-    for (Tray.Entry entry : entries) {
-      wrapped.add(
-          switch (entry) {
-            case Tray.Button b -> new Tray.Button(b.label(), () -> post(b.onClick()), b.enabled());
-            case Tray.Checkbox c ->
-              new Tray.Checkbox(
-                  c.label(),
-                  c.checked(),
-                  checked -> post(() -> c.onToggle().accept(checked)),
-                  c.enabled());
-            case Tray.Separator s -> s;
-            case Tray.Submenu s ->
-              new Tray.Submenu(s.label(), postTrayEntries(s.entries()), s.enabled());
-          });
-    }
-    return wrapped;
+    desktop.trays.remove();
   }
 
   /**
@@ -2159,20 +2083,20 @@ public final class App<S> {
    * Notifications#NONE} at first.
    */
   public Notifications notifications() {
-    return notifications;
+    return desktop.notifications;
   }
 
   /** Sets what shows desktop notifications, as a runner does for its windows and a test may. */
   public void notifications(Notifications notifications) {
-    this.notifications = Objects.requireNonNull(notifications, "notifications");
+    desktop.notifications = Objects.requireNonNull(notifications, "notifications");
   }
 
   /**
    * Shows a desktop notification of the system with {@code title} and {@code body}. When the user
-   * clicks it while the app runs, the app shows its window, if hidden, and asks for it to come to
-   * the front, which a Wayland compositor may refuse, and {@code onClick} runs as a {@link #post
-   * posted} task: on the app's thread, with a frame after it. If the system cannot show the notification, {@code
-   * onError} gets what went wrong as a posted task instead. Call it on the app's thread, usually in
+   * clicks it while the app runs, a {@link #post posted} task restores a minimized window, shows
+   * a hidden one, asks for focus and runs {@code onClick} on the app's thread. A Wayland
+   * compositor may refuse focus. If the system cannot show the notification, {@code onError}
+   * gets the reason as a posted task instead. Call this method on the app's thread, usually in
    * a handler; it does not wait for the system, as a window's runner hands the notification
    * over on a thread of its own. Set the app's name and icon beforehand with {@link
    * com.rethinkj.ui.window.Window#identity} and {@link com.rethinkj.ui.window.Window.Options#icon}.
@@ -2180,9 +2104,8 @@ public final class App<S> {
    * shown so far, and {@code notification click "<title>"} clicks one.
    *
    * <p>Returns a handle whose {@link Notifications.Handle#close() close()} withdraws the
-   * notification where the system can and keeps {@code onClick} and {@code onError} from running
-   * afterwards. Call {@code close()} on the app's thread; it does nothing if the notification is
-   * gone already and may be called more than once.
+   * notification where the system can and cancels any pending click or error, including showing
+   * the window. Call {@code close()} on the app's thread. Calling it again has no effect.
    *
    * <pre>{@code
    * Notifications.Handle notice = app.notify(
@@ -2192,44 +2115,7 @@ public final class App<S> {
    */
   public Notifications.Handle notify(
       String title, String body, Runnable onClick, Consumer<String> onError) {
-    Objects.requireNonNull(title, "title");
-    Objects.requireNonNull(body, "body");
-    Objects.requireNonNull(onClick, "onClick");
-    Objects.requireNonNull(onError, "onError");
-    AtomicBoolean done = new AtomicBoolean();
-    AtomicBoolean closed = new AtomicBoolean();
-    Notifications.Handle handle = Objects.requireNonNull(
-        notifications.show(
-            title,
-            body,
-            () -> {
-              if (done.compareAndSet(false, true)) {
-                post(() -> {
-                  if (closed.get()) {
-                    return; // closed after the click arrived
-                  }
-                  Windows.Handle window = windows.of(this);
-                  if (window != null) {
-                    window.show(); // also a window hidden to the tray
-                  }
-                  onClick.run();
-                });
-              }
-            },
-            error -> {
-              if (done.compareAndSet(false, true)) {
-                post(() -> {
-                  if (!closed.get()) {
-                    onError.accept(error);
-                  }
-                });
-              }
-            }),
-        "notifications.show");
-    return () -> {
-      closed.set(true);
-      handle.close();
-    };
+    return desktop.notify(title, body, onClick, onError);
   }
 
   /**

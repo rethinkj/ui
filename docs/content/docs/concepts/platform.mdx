@@ -79,7 +79,7 @@ On Windows, call `window.frameDark(boolean)` to match a standard framed window's
 ```java snippet="images-handlers"
 ```
 
-`app.fileDialog(dialog, onChoice, onError)` opens the OS file picker asynchronously without freezing the UI:
+`app.fileDialog(dialog, onChoice, onError)` opens the system file picker and returns immediately. The window keeps drawing. On the app thread, `onChoice` receives the selection or cancellation, and `onError` handles a failure to show the dialog.
 
 | [`FileDialog`](/api/com/rethinkj/ui/FileDialog.html) method | Description |
 | --- | --- |
@@ -88,30 +88,34 @@ On Windows, call `window.frameDark(boolean)` to match a standard framed window's
 | `chooseFolder(title)`, `.many()` | Pick one or multiple directories |
 | `.filter("SQL", "sql")`, `.in(folder)` | Add file extension filters and initial directory |
 
-The `Choice` result exposes `paths()` (empty if canceled), `path()` (the first path, or `null` if canceled), `cancelled()`, and `filter()` (the chosen filter index, or `-1` if canceled or unknown, such as on Linux). On Linux, file dialogs use the XDG Desktop Portal (falling back to `zenity`).
+`Choice.paths()` lists the selected paths. `path()` gives the first one. If the user cancels, `cancelled()` is true, the list is empty and `path()` is `null`. `filter()` gives the zero-based filter index or `-1` if canceled or unknown. On Linux, SDL tries the XDG Desktop Portal first and falls back to `zenity`.
 
 ## Native message boxes
 
 ```java snippet="message-box"
 ```
 
-`app.messageBox(box, onButton, onError)` shows a system alert ([`MessageBox`](/api/com/rethinkj/ui/MessageBox.html)`.information`, `warning`, or `error`) with up to three `.buttons(...)` and returns the clicked button index. Configure default/cancel buttons with `.defaultButton(index)` and `.cancelButton(index)` (call after `.buttons(...)`).
+`app.messageBox(box, onButton, onError)` shows a system alert. Choose `information`, `warning` or `error` on [`MessageBox`](/api/com/rethinkj/ui/MessageBox.html). Set one to three labels with `buttons(...)`. This makes the first button the default for Enter and the last the cancel button for Escape or closing the box. To change either, call `defaultButton(index)` or `cancelButton(index)` after setting the labels.
 
-Because native message boxes block all windows, prefer the kit's [Dialog](/docs/components/dialog) for normal in-app confirmations.
+The app receives the zero-based button index through `onButton` or an error through `onError`. Both run as posted tasks after the box closes.
+
+A native message box blocks all windows in its `WindowLoop` until it closes. Use the kit's [Dialog](/docs/components/dialog) for in-app confirmations that should leave other windows responsive.
 
 ## Open a web address
 
 ```java snippet="open-uri"
 ```
 
-`app.openUri(uri, onError)` opens an `http` or `https` address in the system's default browser. It passes the address to the OS and returns right away. If the OS reports a failure, `onError` runs later as a posted task. Any other scheme, such as a `file:` or `mailto:` link, also goes to `onError` as a posted task, and nothing opens. Getting no error does not guarantee that a browser started or that the page loaded.
+`app.openUri(uri, onError)` hands an absolute `http` or `https` address with an authority, such as `https://example.org`, to the default browser. An invalid address, an unsupported scheme such as `file` or `mailto`, or a failure reported during handoff runs `onError` later on the app thread. The app cannot tell whether the page loaded.
 
 ## Desktop notifications
 
 ```java snippet="notify"
 ```
 
-`app.notify(title, body, onClick, onError)` shows a system desktop notification and returns a [`Notifications.Handle`](/api/com/rethinkj/ui/Notifications.Handle.html). Clicking it while the app runs shows the window if it is hidden, asks for it to come to the front (a Wayland compositor may refuse) and runs `onClick` on the app's thread as a posted task; failures go to `onError` the same way. Its `close()`, called on the app's thread, withdraws a notification that is no longer current from the desktop and the notification center, and `onClick` and `onError` no longer run; for a notification that is gone already it does nothing.
+`app.notify(title, body, onClick, onError)` shows a desktop notification and returns a [`Notifications.Handle`](/api/com/rethinkj/ui/Notifications.Handle.html). A click restores a minimized window, shows a hidden one and requests focus before running `onClick`. A Wayland compositor can decline the focus request. If the system cannot show the notification, `onError` receives the reason. Both callbacks run as posted tasks on the app thread.
+
+Call `close()` on the app thread to withdraw the notification where the system allows it. Closing it before a queued click or failure runs cancels the callback and keeps the window as it was. Later replies do not wake the app. Calling `close()` again has no effect.
 
 - Set `Window.identity(id, name)` before opening the first window: Windows requires an identity to show WinRT toast notifications (and uses it together with `Window.Options#icon` for the app's name and icon), and Linux passes the name and `desktop-entry` hint over D-Bus (`org.freedesktop.Notifications`).
 - Notifications do not include action buttons, and clicks are delivered only while the app is running.
@@ -128,7 +132,7 @@ Because native message boxes block all windows, prefer the kit's [Dialog](/docs/
 
 ## Headless scripts
 
-In headless mode, scripts answer dialogs automatically with `dialog "<path>"`, `dialog cancel`, and `dialog button "<text>"`, click shown notifications with `notification click "<title>"` and tray entries with `tray click "<label>"`, and simulate file drops with `drop`. They do not open a browser, show OS notifications, or a system tray icon; instead, `snap` writes out the addresses opened, the notifications shown, and each window's tray menu. See [Scripts](/docs/testing/scripts).
+In a [script](/docs/testing/scripts#system-dialogs-and-file-drops), queue a `dialog` answer before the frame that opens the dialog. Use `notification click` or `tray click` for a notification or tray item the app has shown. Follow these actions with `await` and `frame` to run the posted callbacks. A `snap` records opened addresses, notifications and tray menus without contacting the desktop.
 
 ## Clipboard
 

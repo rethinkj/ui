@@ -935,7 +935,7 @@ public final class WindowLoop {
         failed.accept(Sdl.getError());
       }
     });
-    app.notifications(new SystemNotifications(e.window, app));
+    app.notifications(new SystemNotifications(e.window));
     e.trays = new SystemTrays(e.window);
     app.trays(e.trays);
     app.systemFonts(systemFonts);
