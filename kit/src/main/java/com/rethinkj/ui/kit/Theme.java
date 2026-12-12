@@ -2347,6 +2347,10 @@ public record Theme(
     return mix(surface.panel(), text.muted(), lightness(surface.panel()) < 0.5 ? 0.02 : 0.06);
   }
 
+  int sliderTrack() {
+    return mix(surface.panel(), text.muted(), 0.30);
+  }
+
   record SwitchColors(int track, int edge, int knob, float opacity) {}
 
   SwitchColors switchColors(boolean on, boolean enabled) {

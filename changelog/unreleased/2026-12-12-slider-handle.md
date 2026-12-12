@@ -1,0 +1,1 @@
+- `Slider` now shows a slim handle between rounded track ends and marks snap points with dots. The handle grows taller while pressed. The hit area and snap distance stay the same.

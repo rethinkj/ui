@@ -10,34 +10,32 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Style;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Objects;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
 /**
- * A whole number between two ends, chosen by dragging a knob along a track. The part of the track
- * up to the knob is in the accent. Dragging puts the knob under the pointer, by steps; while the
- * slider has the focus, the arrow keys move it by a step, Page Up and Page Down by a tenth of the
- * range, and Home and End to the ends; Enter and Space do nothing. A press on the track puts the
- * knob there. The stops are {@code min} and every {@code step} after it: where the range is no
- * whole number of steps (0 to 10 by 3), the last stop is the last one before {@code max} (9),
- * which End and dragging to the end go to. The app keeps the number. It is {@link
+ * A whole number between two ends, chosen by pressing or dragging along a track. A narrow
+ * handle sits in a gap in the track, with the part before it in the accent. The arrow keys move
+ * the value by a step, Page Up and Page Down by a tenth of the range, and Home and End to the
+ * ends. Enter and Space do nothing. The stops are {@code min} and every {@code step} after it.
+ * If the range is not a whole number of steps (0 to 10 by 3), End and dragging to the end go
+ * to the last stop before {@code max} (9). The app keeps the number. The slider is {@link
  * Theme.Sizes#field} wide unless the view sets a width with {@code .w(...)}, and as high as a
  * control. In a tree dump it is {@code role=slider} with its number as {@code value}.
  *
  * <p>{@link Options} adds snap detents, a formatted value readout and leading or trailing slots
- * beside the track. Detents within {@code [min, max]} appear as subtle tick marks on the track and
- * need not lie on the step grid; pointer presses and drags within half the knob's width of a
- * detent snap to it, and Page Up and Page Down jump to the next or previous detent in that
- * direction (falling back to the usual page move when none lies ahead); on a detent, a key never
+ * beside the track. Detents within {@code [min, max]} appear as dots on the track and need
+ * not lie on the step grid. A press or drag within half the theme's {@linkplain Theme.Sizes#checkbox
+ * checkbox size} of a detent snaps to it. Page Up and Page Down jump to the next or previous
+ * detent, falling back to the usual page move when none lies ahead. On a detent, a key never
  * moves the number against its direction, so End leaves a detent at {@code max} beyond the last
  * stop there.
  * Arrow keys, Home and End stay as without detents. With slots or a readout the track is {@link
  * Theme.Sizes#field} wide and the slots add to it, unless the view sets a width; keys go to the
  * slider only while it has the focus itself, not a slot in it. The readout is as wide as the
  * widest of its texts at the value, {@code min} and the last stop; a format whose text in between
- * is wider than at both ends may narrow the track during a drag, but the knob still follows the
+ * is wider than at both ends may narrow the track during a drag, but the handle still follows the
  * pointer.
  */
 public final class Slider {
@@ -54,8 +52,8 @@ public final class Slider {
     private Options() {}
 
     /**
-     * Preset values drawn as subtle tick marks on the track with magnetic snapping; values outside
-     * {@code [min, max]} are ignored, and a detent need not lie on the step grid.
+     * Preset values drawn as dots on the track. Values outside {@code [min, max]} are ignored,
+     * and a detent need not lie on the step grid.
      */
     public Options detents(int... values) {
       this.detents = values == null ? new int[0] : values.clone();
@@ -139,51 +137,21 @@ public final class Slider {
     int at = Math.clamp(value, min, max);
     long range = (long) max - min;
     float share = (float) ((double) ((long) at - min) / range);
-    float knob = theme.size().checkbox();
-    float track = 2 * theme.space().xs();
     int[] detents = validDetents(options.detents, min, max);
-    // The rail runs between the knob's center at either end, so that shares of it place the knob
-    // at any width.
-    El done = el().h(track)
-        .radius(track / 2)
-        .fill(enabled ? theme.accent().color() : theme.border().divider())
+    // Keep the travel and snap radius independent of the visible handle's width.
+    float inset = theme.size().checkbox() / 2;
+    float thickness = theme.space().s() + theme.space().xs();
+    El handle = el().fill(enabled ? theme.accent().edge() : theme.text().disabled())
         .motion(theme.motion().move());
-    done.style().width = Len.percent(share);
-    int fill = enabled ? theme.text().onAccent() : theme.surface().raised();
-    El thumb = el().size(knob, knob)
-        .radius(knob / 2)
-        .fill(fill)
-        .border(
-            theme.size().stroke(),
-            enabled ? theme.accent().color() : theme.border().divider())
-        .shadow(enabled ? theme.elevation().controlHover() : List.of())
-        .motion(theme.motion().move());
-    Style place = thumb.style();
-    place.position = Style.Position.ABSOLUTE;
-    place.left = Len.percent(share);
-    place.top = Len.px((track - knob) / 2);
-    place.marginLeft = Len.px(-knob / 2);
-    El rail = el().h(track)
+    placeHandle(
+        handle,
+        share,
+        thickness,
+        theme.space().s(),
+        theme.size().checkbox() + theme.space().s());
+    El rail = el().h(thickness)
         .grow(1)
-        .radius(track / 2)
-        .fill(enabled ? theme.border().strong() : theme.border().divider())
-        .child(done);
-    float tickW = theme.size().stroke();
-    float tickH = track + 2 * theme.space().xs();
-    for (int detent : detents) {
-      float detentShare = (float) ((double) ((long) detent - min) / range);
-      int tickColor = !enabled
-          ? theme.border().divider()
-          : detent <= at ? theme.accent().color() : theme.border().strong();
-      El tick = el().size(tickW, tickH).radius(tickW / 2).fill(tickColor);
-      Style tickPlace = tick.style();
-      tickPlace.position = Style.Position.ABSOLUTE;
-      tickPlace.left = Len.percent(detentShare);
-      tickPlace.top = Len.px((track - tickH) / 2);
-      tickPlace.marginLeft = Len.px(-tickW * detentShare);
-      rail.child(tick);
-    }
-    rail.child(thumb);
+        .children(track(theme, share, thickness, enabled, detents, min, range), handle);
 
     boolean hasExtras =
         options.leading != null || options.trailing != null || options.readout != null;
@@ -202,8 +170,8 @@ public final class Slider {
           .w(theme.size().field())
           .grow(1)
           .hFull()
-          .minSize(knob, 0)
-          .padding(0, knob / 2)
+          .minSize(2 * inset, 0)
+          .padding(0, inset)
           .align(Style.Align.CENTER)
           .child(rail);
       slider.gap(theme.space().s()).radius(theme.radius().medium());
@@ -220,14 +188,13 @@ public final class Slider {
       }
       interactive = trackArea;
     } else {
-      slider.padding(0, knob / 2).radius(theme.size().control() / 2).child(rail);
+      slider.padding(0, inset).radius(theme.size().control() / 2).child(rail);
       interactive = slider;
     }
     if (!enabled) {
       return slider;
     }
     long page = Math.max(step, range / 10 / step * step);
-    double snapRadius = knob / 2.0;
     // The number reported last: a drag compares with it, not with the value it began with, so that
     // going back to that value reports it and two places in one step report one number.
     int[] last = {value};
@@ -242,7 +209,7 @@ public final class Slider {
         .onPress((clicks, modifiers, x, y) -> {
           last[0] = value;
           report.accept(
-              snapWithDetents(x - rail.x(), rail.width(), min, max, step, detents, snapRadius));
+              snapWithDetents(x - rail.x(), rail.width(), min, max, step, detents, inset));
         })
         .onDrag(d -> {
           if (d.phase() == Drag.Phase.START) {
@@ -252,14 +219,20 @@ public final class Slider {
             double railW = Float.isNaN(d.width())
                 ? rail.width()
                 : d.width() - (interactive.width() - rail.width());
-            report.accept(
-                snapWithDetents(d.x() - rail.x(), railW, min, max, step, detents, snapRadius));
+            report.accept(snapWithDetents(d.x() - rail.x(), railW, min, max, step, detents, inset));
           }
         })
-        .whenHovered(e -> thumb.fill(over(fill, theme.surface().hover())))
-        .whenPressed(e -> thumb
-            .fill(over(fill, theme.surface().pressed()))
-            .border(theme.size().stroke(), theme.accent().color()));
+        .whenHovered(
+            e -> handle.fill(over(theme.accent().edge(), theme.surface().hover())))
+        .whenPressed(e -> {
+          placeHandle(
+              handle,
+              share,
+              thickness,
+              thickness / 2,
+              theme.size().checkbox() + theme.space().m());
+          handle.fill(theme.text().primary());
+        });
     return slider.focusable().keepFocus().focusRing(theme.accent().edge()).onKey(k -> {
       if (k.modifiers() != 0 || !slider.isFocused()) {
         return false; // a key for a focused slot is the slot's
@@ -296,6 +269,61 @@ public final class Slider {
       }
       return true;
     });
+  }
+
+  private static void placeHandle(El handle, float share, float track, float width, float height) {
+    handle.size(width, height).radius(width / 2).absolute(0, (track - height) / 2);
+    handle.style().left = Len.percent(share);
+    handle.style().marginLeft = Len.px(-width / 2);
+  }
+
+  // Slide two full-length strips behind a rounded clip. Their inner ends stay the same distance
+  // from the handle even as one disappears at the end of the range.
+  private static El track(
+      Theme theme,
+      float share,
+      float thickness,
+      boolean enabled,
+      int[] detents,
+      int min,
+      long range) {
+    int disabled = theme.border().divider();
+    El done = layer(theme, share - 1, -thickness)
+        .radius(thickness / 2)
+        .fill(enabled ? theme.accent().color() : disabled);
+    El rest = layer(theme, share, thickness)
+        .radius(thickness / 2)
+        .fill(enabled ? theme.sliderTrack() : disabled);
+    if (detents.length > 0) {
+      // Counter each strip's offset once so its dots stay put as the handle passes over them.
+      El before = layer(theme, 1 - share, thickness);
+      El after = layer(theme, -share, -thickness);
+      int muted = enabled ? theme.text().muted() : theme.text().disabled();
+      for (int detent : detents) {
+        float stop = (float) ((double) ((long) detent - min) / range);
+        before.child(mark(stop, thickness / 2, enabled ? theme.text().onAccent() : muted));
+        after.child(mark(stop, thickness / 2, muted));
+      }
+      done.clip().child(before);
+      rest.clip().child(after);
+    }
+    return el().absolute(0, 0).wFull().hFull().radius(thickness / 2).clip().children(done, rest);
+  }
+
+  private static El layer(Theme theme, float offset, float gap) {
+    El layer = el().absolute(0, 0).wFull().hFull().motion(theme.motion().move());
+    layer.style().left = Len.percent(offset);
+    layer.style().marginLeft = Len.px(gap);
+    return layer;
+  }
+
+  private static El mark(float stop, float dot, int color) {
+    El mark = el().absolute(0, dot / 2).size(dot, dot).radius(dot / 2).fill(color);
+    mark.style().left = Len.percent(stop);
+    // Keep an endpoint dot inside the rounded cap.
+    float inset = stop == 0 ? dot : stop == 1 ? -dot : 0;
+    mark.style().marginLeft = Len.px(inset - dot / 2);
+    return mark;
   }
 
   /** Formatted value readout in tabular figures, sized for the range so dragging does not shake. */

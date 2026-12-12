@@ -1228,33 +1228,43 @@ el 0,0 140x40
 # slider, rest
 el 0,0 140x40
   el #c role=slider label="Size" 10,6 120x28 value="13"
-    el 18,18 104x4
-      el 18,18 42x4
-      el 52,12 16x16
+    el 18,17 104x6
+      el 18,17 104x6
+        el -50,17 104x6
+        el 66,17 104x6
+      el 58,10 4x20
 # slider, hover
 el 0,0 140x40
   el #c role=slider label="Size" 10,6 120x28 value="13" hovered
-    el 18,18 104x4
-      el 18,18 42x4
-      el 52,12 16x16
+    el 18,17 104x6
+      el 18,17 104x6
+        el -50,17 104x6
+        el 66,17 104x6
+      el 58,10 4x20
 # slider, pressed
 el 0,0 140x40
   el #c role=slider label="Size" 10,6 120x28 value="13" hovered
-    el 18,18 104x4
-      el 18,18 42x4
-      el 52,12 16x16
+    el 18,17 104x6
+      el 18,17 104x6
+        el -50,17 104x6
+        el 66,17 104x6
+      el 58,8 3x24
 # slider, focused
 el 0,0 140x40
   el #c role=slider label="Size" 10,6 120x28 value="13" focused
-    el 18,18 104x4
-      el 18,18 42x4
-      el 52,12 16x16
+    el 18,17 104x6
+      el 18,17 104x6
+        el -50,17 104x6
+        el 66,17 104x6
+      el 58,10 4x20
 # slider, disabled
 el 0,0 140x40
   el #c role=slider label="Size" 10,6 120x28 disabled value="13"
-    el 18,18 104x4
-      el 18,18 42x4
-      el 52,12 16x16
+    el 18,17 104x6
+      el 18,17 104x6
+        el -50,17 104x6
+        el 66,17 104x6
+      el 58,10 4x20
 # nav list, rest
 el 0,0 140x40
   el #c role=listbox label="Tables" 10,4 120x32
