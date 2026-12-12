@@ -58,7 +58,9 @@ Create a lane once with `app.lane(name)` and store it in your state. A lane prov
 
 ## Post a task from any thread
 
-`app.post(runnable)` safely queues a task from any thread to run on the app thread and triggers a frame redraw. It never blocks and wakes an idle window immediately.
+Call `app.post(runnable)` from any thread to queue a task on the app thread. `WindowLoop` wakes an idle window. The task runs during `frame()` in input order. A task posted from inside a handler waits for the next frame, even when the handler itself is a posted task.
+
+[Custom runners](/docs/reference/custom-runner) can check `handlersWaiting()` for pending input and install `onPost(wake)` to wake a sleeping event loop. In a script, use `await` followed by `frame` to run posted tasks.
 
 ## Schedule delayed actions
 
@@ -68,7 +70,7 @@ Create a lane once with `app.lane(name)` and store it in your state. A lane prov
 ```java snippet="after-handlers"
 ```
 
-`app.after(seconds, action)` runs `action` on the first frame at or after the delay on the app clock. In a desktop window it wakes automatically; in a headless script it triggers when `advance` reaches that time.
+`app.after(seconds, action)` runs `action` in the first frame at or after the delay on the app clock. `WindowLoop` wakes for the timer. In a script, `advance` moves the clock and `frame` runs the actions due. `await` does not move the clock.
 
 ## Shutting down and custom threads
 

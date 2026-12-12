@@ -137,36 +137,17 @@ class PostTest {
     });
     app.frame();
     assertEquals(List.of("first"), s.log);
+    assertTrue(app.handlersWaiting(), "the second task needs another frame");
     app.frame();
     assertEquals(List.of("first", "second"), s.log);
-  }
-
-  @Test
-  void anIdleAppDrawsNothingWithAQuietThreadAndOnceAfterAPost() throws InterruptedException {
-    App<Counter> app = start();
-    CountDownLatch quiet = new CountDownLatch(1);
-    Thread idle = Thread.ofVirtual().start(() -> {
-      try {
-        quiet.await(); // a background thread that posts nothing
-      } catch (InterruptedException _) {
-        Thread.currentThread().interrupt();
-      }
-    });
-    for (int i = 0; i < 3; i++) {
-      assertFalse(app.frame(), "nothing to draw");
-    }
-    Thread poster = Thread.ofPlatform().start(() -> app.post(() -> app.state().count = 7));
-    poster.join();
-    assertTrue(app.frame(), "the task changed the state, and the frame draws it");
-    assertFalse(app.frame(), "once");
-    assertEquals(7, app.state().count);
-    quiet.countDown();
-    idle.join();
+    assertFalse(app.handlersWaiting());
   }
 
   @Test
   void aBurstOfTasksWakesTheRunnerOnceUntilTheAppTakesIt() throws InterruptedException {
     App<Counter> app = start();
+    assertFalse(app.frame(), "nothing to draw");
+    app.after(5, () -> app.state().count++);
     AtomicInteger wakes = new AtomicInteger();
     app.onPost(wakes::incrementAndGet);
     Thread burst = Thread.ofPlatform().start(() -> {
@@ -176,8 +157,12 @@ class PostTest {
     });
     burst.join();
     assertEquals(1, wakes.get());
+    assertEquals(app.time(), app.nextAction(), "a hidden window can run the posts now");
+    assertEquals(app.time(), app.nextChange(), "posts take precedence over a later timer");
     assertTrue(app.frame());
     assertEquals(100, app.state().count, "all of the burst in one frame");
+    assertFalse(app.frame(), "one redraw for the burst");
+    assertEquals(app.time() + 5, app.nextAction());
     app.post(() -> app.state().count++);
     assertEquals(2, wakes.get(), "a task after the app took the burst wakes again");
   }

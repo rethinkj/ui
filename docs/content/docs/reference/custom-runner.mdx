@@ -12,21 +12,23 @@ By default, `WindowLoop` runs your app in an SDL window. If you want to embed re
 | `cursor()` | Returns the mouse cursor shape requested by the hovered element so you can update the OS cursor after each frame. |
 | `clipboard(clipboard)`, `dialogs(dialogs)`, `windows(windows)` | Connects system clipboard, file dialogs, message boxes, and multi-window support. Without them, the app uses an in-memory clipboard and `Dialogs.NONE`, and opening new windows throws an exception. |
 | `browser(browser)`, `notifications(notifications)`, `trays(trays)` | Connects opening web URLs, desktop notifications, and system tray icons. Default to `Browser.NONE`, `Notifications.NONE`, and `Trays.NONE`. |
-| `nextChange()` | Returns the absolute app-clock timestamp of the next scheduled visual change (cursor blink, hover delay, or `after` timer), or positive infinity when idle. Compute the sleep duration as `Math.max(0, app.nextChange() - app.time())`. |
-| `nextAction()` | Returns the app-clock timestamp when queued handlers or the next `App.after` timer are due (or positive infinity), ignoring visual-only updates like cursor blink or `cycle` — useful while a window is hidden. |
+| `nextChange()` | Returns the current app time for waiting handlers, or the time of the next timer or visual change, such as a cursor blink or hover delay. Returns positive infinity when idle. |
+| `nextAction()` | Use this while the window is hidden. It includes waiting handlers and `after` timers and ignores purely visual changes. |
 | `pointerAt(x, y)` | Updates the resting pointer position (for example, after a scale change) without starting drags, text selection, or `onHoverFor` timers. |
 | `keyDown(key, untaken)` | Like `keyDown(key)`, but invokes `untaken` during `frame()` if nothing consumed the key (for example, forwarding Alt+Space to the system window menu). |
 | `keyText(text)` | Forwards text generated from the last key before the window enabled text input (such as right after clicking or Tabbing into a field), dropping it if that key did not go to a text-accepting element. |
 | `onPost(wake)` | Calls `wake` on the posting thread once per burst of tasks to wake your event loop. The first post after the app takes the burst calls it again. |
 | `timing()` | Returns how long each part of the last `frame()` took in nanoseconds (`input`, `build`, and `layout`). See [Frame times](/docs/testing/frame-times). |
-| `handlersWaiting()` | Returns `true` if queued handlers (such as `onRowsBuilt` after a list builds different rows) need another frame immediately. |
+| `handlersWaiting()` | Returns `true` when input, posted tasks or handlers left by the last frame need another frame now. Scripts hold posted tasks until `await`. |
 | `invalidate()` | Marks the view dirty when state changed outside this app's handlers (for example, call this on sibling windows sharing the same state when `ranHandlers()` is `true`). |
 | `inputArea()` | Returns `InputArea(x, y, width, height, cursor, password)` in logical pixels for the focused text field (or `null`), used to position IME windows and toggle text input. |
 | `windowActive(boolean)`, `windowMaximized(boolean)` | Updates `WindowState.CURRENT` and rebuilds the view (for example, to dim inactive title bars or toggle the maximize/restore button). |
 | `systemFonts(boolean)` | Enables fallback to OS fonts for characters missing from bundled fonts. Off by default for deterministic tests; `WindowLoop` turns it on. |
 | `textRendering(rendering)`, `imageMemory(bytes)` | Configures text hinting mode and GPU image cache size. |
 
-Call all `App` methods except `post` from the app's thread (`App.post` may be called from any thread). Only the `wake` callback passed to `onPost` runs on the posting thread.
+Call `App` methods on the app thread. You can call `post` from any thread. Its `onPost` callback runs on the posting thread, so use it to signal the event loop. A task may arrive after you have checked for work. Make sure a wake that arrives just before the loop starts waiting still ends the wait.
+
+While `isMoving()` is true, keep drawing visible windows. Otherwise, compute the delay in seconds with `Math.max(0, app.nextChange() - app.time())`, using `nextAction()` for a hidden window. A positive infinite delay means the loop can wait for an event.
 
 If your runner creates its own native surface (Win32, Xlib, or Wayland), you can present directly with `new GpuPresenter(WindowHandle, transparent)` instead of reading pixels back with `GpuRenderer.render`, passing `true` for `transparent` when the surface should composite with premultiplied alpha. Call `present(scene, width, height, scale)` on each frame, present again a refresh later while `pending()` is `true`, and close the presenter before destroying the native surface.
 
