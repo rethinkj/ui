@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.find;
 import static com.rethinkj.ui.testing.Elements.labeled;
 import static com.rethinkj.ui.testing.Elements.role;
@@ -20,9 +21,9 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.RowHeights;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.ScrollState;
-import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.render.Pixels;
+import com.rethinkj.ui.testing.Elements.Bounds;
 import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.Font;
@@ -542,7 +543,8 @@ class MarkdownTest implements NeedsText {
     tree = run(app, "key Escape\nframe\npress role=group at left+0 right\nframe\nadvance 1\nframe");
     assertEquals("Copy-, Select all, Copy code", menuItems(tree), "on panel outside the text");
     assertTrue(
-        bounds(tree, "role=group")[0] < bounds(tree, "role=code")[0],
+        bounds(app, role(app.tree(), "group")).x()
+            < bounds(app, role(app.tree(), "code")).x(),
         "left edge of the panel is outside the code field");
     tree =
         run(app, "key Escape\nframe\nfocus #wrap\nframe\nkey ContextMenu\nframe\nadvance 1\nframe");
@@ -629,11 +631,10 @@ class MarkdownTest implements NeedsText {
     // Narrow width so the last row runs up to the right edge and ends in the inline link.
     Script.run("size 160 240\nframe", app, out);
     String tree = app.tree().dump();
-    float[] heading = bounds(tree, "#heading-configure-the-connection");
-    float[] link = bounds(tree, "role=link label=\"the connection\"");
+    Bounds heading = bounds(app, find(app, "heading-configure-the-connection"));
+    Bounds link = bounds(app, labeled(app.tree(), "link", "the connection"));
     assertTrue(
-        heading[0] + heading[2] - (link[0] + link[2]) < 8,
-        "link ends at the heading's right edge:\n" + tree);
+        heading.right() - link.right() < 8, "link ends at the heading's right edge:\n" + tree);
 
     // The press reaches the link; the anchor is still there after it: Tab reaches it, and the
     // Menu key opens Copy link.
@@ -659,8 +660,8 @@ class MarkdownTest implements NeedsText {
             .child(Markdown.markdown(parsed, Markdown.options()).grow(1)));
     plain.textRendering(TextRendering.LINUX);
     Script.run("size 160 240\nframe", plain, out);
-    float[] plainHeading = bounds(plain.tree().dump(), "#heading-configure-the-connection");
-    assertEquals(plainHeading[3], heading[3], 0.5f);
+    Bounds plainHeading = bounds(plain, find(plain, "heading-configure-the-connection"));
+    assertEquals(plainHeading.height(), heading.height(), 0.5f);
   }
 
   @Test
@@ -728,12 +729,12 @@ class MarkdownTest implements NeedsText {
   void aCodeBlockHeaderShowsLanguageAndCopiesCode() throws IOException {
     App<Doc> app = app(DOC);
     String tree = run(app, "frame");
-    assertTrue(line(tree, "label=\"sql\"").contains("label=\"sql\""), tree);
+    assertNotNull(labeled(app, "sql"), tree);
     assertTrue(line(tree, "#wrap").startsWith("el #wrap role=button label=\"Wrap lines\""), tree);
     assertTrue(line(tree, "label=\"Copy code\"").startsWith("el #copy role=button"), tree);
-    float[] copyBounds = bounds(tree, "#copy ");
-    float[] codeBounds = bounds(tree, "role=code");
-    assertTrue(copyBounds[1] + copyBounds[3] <= codeBounds[1], tree);
+    Bounds copyBounds = bounds(app, find(app, "copy"));
+    Bounds codeBounds = bounds(app, role(app.tree(), "code"));
+    assertTrue(copyBounds.bottom() <= codeBounds.y(), tree);
     steps(app, "press label=\"Copy code\"\nframe");
     assertEquals("SELECT 1;", app.clipboard().read());
     // Hovered it is a ghost button's overlay, and it confirms with a check for a moment.
@@ -763,7 +764,7 @@ class MarkdownTest implements NeedsText {
     assertEquals(1, unwrappedCode.text().lines().size(), initial);
     assertNotNull(unwrappedCode.horizontalBar(), "scrolls sideways while unwrapped");
     float unwrappedHeight = unwrappedCode.height();
-    float[] paraBefore = bounds(initial, "role=paragraph");
+    Bounds paraBefore = bounds(app, role(app.tree(), "paragraph"));
 
     // Toggle wrap on: the line wraps across rows, horizontal scrolling disappears, and the row
     // grows.
@@ -773,12 +774,12 @@ class MarkdownTest implements NeedsText {
     assertTrue(app.state().selection.wraps(0));
     El wrappedCode = role(app.tree(), "code");
     assertTrue(wrappedCode.text().lines().size() > 1, "wrapped into multiple lines");
-    assertEquals(null, wrappedCode.horizontalBar(), "no sideways scrollbar while wrapped");
+    assertNull(wrappedCode.horizontalBar(), "no sideways scrollbar while wrapped");
     assertTrue(wrappedCode.height() > unwrappedHeight, "height grew when wrapped");
-    float[] boxWrapped = bounds(wrapped, "role=group");
-    float[] paraWrapped = bounds(wrapped, "role=paragraph");
-    assertTrue(paraWrapped[1] >= boxWrapped[1] + boxWrapped[3], "no overlap below:\n" + wrapped);
-    assertTrue(paraWrapped[1] > paraBefore[1], "following paragraph shifted down");
+    Bounds boxWrapped = bounds(app, role(app.tree(), "group"));
+    Bounds paraWrapped = bounds(app, role(app.tree(), "paragraph"));
+    assertTrue(paraWrapped.y() >= boxWrapped.bottom(), "no overlap below:\n" + wrapped);
+    assertTrue(paraWrapped.y() > paraBefore.y(), "following paragraph shifted down");
 
     // Toggle wrap off: restores single line, sideways scrolling, and original height.
     String restored = run(app, "size 420 320\npress #wrap\nframe");
@@ -788,7 +789,7 @@ class MarkdownTest implements NeedsText {
     assertEquals(1, restoredCode.text().lines().size(), restored);
     assertNotNull(restoredCode.horizontalBar(), "sideways scrolling restored");
     assertEquals(unwrappedHeight, restoredCode.height(), 0.5f);
-    assertEquals(paraBefore[1], bounds(restored, "role=paragraph")[1], 0.5f);
+    assertEquals(paraBefore.y(), bounds(app, role(app.tree(), "paragraph")).y(), 0.5f);
 
     // A fragment with a State also shows the wrap toggle; without a State it does not.
     MarkdownDocument doc = Markdown.parse(source);
@@ -819,10 +820,10 @@ class MarkdownTest implements NeedsText {
                     document, Markdown.options().copy(clipboard).state(new Markdown.State()))))
         .provide(Theme.CURRENT, ignored -> Theme.DARK);
     String tree = run(app, "size 200 200\nframe");
-    float[] block = bounds(tree, "role=group");
-    float[] copy = bounds(tree, "#copy ");
-    assertTrue(copy[0] + copy[2] <= block[0] + block[2], tree);
-    assertTrue(bounds(tree, "#wrap ")[0] >= block[0], tree);
+    Bounds block = bounds(app, role(app.tree(), "group"));
+    Bounds copy = bounds(app, find(app, "copy"));
+    assertTrue(copy.right() <= block.right(), tree);
+    assertTrue(bounds(app, find(app, "wrap")).x() >= block.x(), tree);
   }
 
   @Test
@@ -946,9 +947,9 @@ class MarkdownTest implements NeedsText {
     assertFalse(tree.contains("#wrap"), "no wrap toggle without a State:\n" + tree);
     assertTrue(tree.contains("text label=\"checkmark\""), tree);
     assertTrue(tree.contains("role=tooltip label=\"Copied\""), tree);
-    float[] copy = bounds(tree, "#copy ");
-    float[] code = bounds(tree, "role=code");
-    assertTrue(copy[1] + copy[3] <= code[1], "copy button sits in the header above code:\n" + tree);
+    Bounds copy = bounds(app, find(app, "copy"));
+    Bounds code = bounds(app, role(app.tree(), "code"));
+    assertTrue(copy.bottom() <= code.y(), "copy button sits in the header above code:\n" + tree);
     tree = run(app, "advance 2\nframe\nadvance 1\nframe");
     assertFalse(tree.contains("label=\"Copied\""), tree);
   }
@@ -1413,11 +1414,15 @@ class MarkdownTest implements NeedsText {
     app.state().images.put("banner.png", picture(2000, 500));
     String tree = run(app, "frame");
     // Linked, emphasized and strong images sit side by side in one row.
-    float[] ci = bounds(tree, "image role=img label=\"CI\"");
-    float[] docs = bounds(tree, "image role=img label=\"Docs\"");
-    float[] license = bounds(tree, "image role=img label=\"License\"");
+    Bounds ci = bounds(app, labeled(app.tree(), "img", "CI"));
+    Bounds docs = bounds(app, labeled(app.tree(), "img", "Docs"));
+    Bounds license = bounds(app, labeled(app.tree(), "img", "License"));
     assertTrue(
-        ci[1] == docs[1] && docs[1] == license[1] && ci[0] < docs[0] && docs[0] < license[0], tree);
+        ci.y() == docs.y()
+            && docs.y() == license.y()
+            && ci.x() < docs.x()
+            && docs.x() < license.x(),
+        tree);
     // Among text, a linked image breaks the paragraph; inside emphasis or a link too, and the
     // link's text stays a link to the same destination.
     assertTrue(tree.contains("role=paragraph \"Before\""), tree);
@@ -1443,11 +1448,11 @@ class MarkdownTest implements NeedsText {
     // Narrower, the row of three badges wraps the third onto a line of its own.
     Script.run("size 220 480 scale 2\nframe", app, out);
     String narrow = app.tree().dump();
-    ci = bounds(narrow, "image role=img label=\"CI\"");
-    docs = bounds(narrow, "image role=img label=\"Docs\"");
-    license = bounds(narrow, "image role=img label=\"License\"");
-    assertEquals(ci[1], docs[1], 0.5f, narrow);
-    assertTrue(license[1] > ci[1] + ci[3], narrow);
+    ci = bounds(app, labeled(app.tree(), "img", "CI"));
+    docs = bounds(app, labeled(app.tree(), "img", "Docs"));
+    license = bounds(app, labeled(app.tree(), "img", "License"));
+    assertEquals(ci.y(), docs.y(), 0.5f, narrow);
+    assertTrue(license.y() > ci.bottom(), narrow);
   }
 
   @Test
@@ -1482,9 +1487,9 @@ class MarkdownTest implements NeedsText {
     // Narrow, the image in a cell scales down with its column and stays inside its cell.
     Script.run("size 150 480 scale 2\nframe", app, out);
     String cells = app.tree().dump();
-    float[] badge = bounds(cells, "image role=img label=\"Badge\"");
-    float[] cell = bounds(cells, "role=cell");
-    assertTrue(badge[0] >= cell[0] && badge[0] + badge[2] <= cell[0] + cell[2], cells);
+    Bounds badge = bounds(app, labeled(app.tree(), "img", "Badge"));
+    Bounds cell = bounds(app, role(app.tree(), "cell"));
+    assertTrue(badge.x() >= cell.x() && badge.right() <= cell.right(), cells);
     Script.run("size 800 600 scale 2\nframe", app, out);
 
     // A linked image's title is its tooltip, over the link's; without one, the link's title is.
@@ -1903,7 +1908,7 @@ class MarkdownTest implements NeedsText {
     assertTrue(first.contains("#find role=search"), first);
     assertFalse(first.contains("#toggle-replace"), "scope find bar has no replace toggle");
     assertFalse(first.contains("#in-selection"), "scope find bar has no find-in-selection switch");
-    assertTrue(countLine(first).contains("\"1 of 4\""), countLine(first));
+    FindBar.assertCount(app, "1 of 4");
 
     // Control+G does nothing in a scope (no go-to-line).
     Script.run("""
@@ -1916,7 +1921,7 @@ class MarkdownTest implements NeedsText {
         key Enter
         frame""", app, out);
     String second = app.tree().dump();
-    assertTrue(countLine(second).contains("\"2 of 4\""), countLine(second));
+    FindBar.assertCount(app, "2 of 4");
     assertTrue(
         second.contains("\"Review every order in the queue.\"")
             && second.contains("underline 13-18"),
@@ -1928,8 +1933,7 @@ class MarkdownTest implements NeedsText {
         frame
         key Enter shift
         frame""", app, out);
-    String fourth = app.tree().dump();
-    assertTrue(countLine(fourth).contains("\"4 of 4\""), countLine(fourth));
+    FindBar.assertCount(app, "4 of 4");
     Script.run("key Escape\nframe\nclipboard \"stale\"\nkey C control\nframe", app, out);
     assertEquals("order", app.clipboard().read());
 
@@ -1941,21 +1945,6 @@ class MarkdownTest implements NeedsText {
         key C control
         frame""", app, out);
     assertEquals("Order", app.clipboard().read());
-  }
-
-  /** {x, y, width, height} of the first line of a tree dump that contains {@code part}. */
-  private static float[] bounds(String tree, String part) {
-    String line = tree.lines().filter(l -> l.contains(part)).findFirst().orElseThrow();
-    java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-            " (-?[\\d.]+),(-?[\\d.]+) ([\\d.]+)x([\\d.]+)")
-        .matcher(line.substring(line.indexOf(part) + part.length()));
-    assertTrue(m.find(), line);
-    return new float[] {
-      Float.parseFloat(m.group(1)),
-      Float.parseFloat(m.group(2)),
-      Float.parseFloat(m.group(3)),
-      Float.parseFloat(m.group(4))
-    };
   }
 
   @Test
@@ -1980,7 +1969,7 @@ class MarkdownTest implements NeedsText {
         type "needle"
         frame""", app, out);
     String m1 = app.tree().dump();
-    assertTrue(countLine(m1).contains("\"1 of 3\""), countLine(m1));
+    FindBar.assertCount(app, "1 of 3");
     assertFalse(m1.contains("Paragraph 150 contains needle here."), "row 150 is not built yet");
 
     // Enter jumps to match 2 in row 150, scrolling it into view and building it.
@@ -1988,7 +1977,7 @@ class MarkdownTest implements NeedsText {
         key Enter
         frame""", app, out);
     String m2 = app.tree().dump();
-    assertTrue(countLine(m2).contains("\"2 of 3\""), countLine(m2));
+    FindBar.assertCount(app, "2 of 3");
     El p150 = findParagraph(app.tree(), "Paragraph 150 contains needle here.");
     assertNotNull(p150, "row 150 is built");
     assertFalse(p150.text().selection().isEmpty(), "row 150 shows the match selection");
@@ -2000,10 +1989,8 @@ class MarkdownTest implements NeedsText {
         frame
         key Enter shift
         frame""", app, out);
-    String back = app.tree().dump();
-    float[] bar = bounds(back, "#find role=search");
-    float[] match = bounds(back, "\"Paragraph 150 contains needle here.\"");
-    assertTrue(match[1] >= bar[1] + bar[3], back);
+    El match = findParagraph(app.tree(), "Paragraph 150 contains needle here.");
+    FindBar.assertBelowBar(app, bounds(app, match).y());
 
     // Escape closes the bar while row 0 is scrolled out; Ctrl+C still copies the match in row 150.
     Script.run("""
@@ -2019,66 +2006,6 @@ class MarkdownTest implements NeedsText {
     assertNotNull(findParagraph(app.tree(), "Paragraph 195 contains needle here."));
     Script.run("key F3\nframe", app, out);
     assertNotNull(findParagraph(app.tree(), "Paragraph 2 contains needle here."));
-  }
-
-  @Test
-  void findScrollsFirstLineOfScopeListBelowBar() throws IOException {
-    Find.State find = new Find.State();
-    List<String> rows = new ArrayList<>();
-    rows.add("Leading words on the first row ending with needle");
-    for (int i = 1; i < 30; i++) {
-      rows.add(i == 20 ? "Later row with needle here" : "Filler row " + i);
-    }
-    App<?>[] ref = new App<?>[1];
-    App<Object> app = new App<>(new Object(), state -> {
-          Theme t = Theme.CURRENT.get();
-          El list = col()
-              .key("list")
-              .wFull()
-              .grow(1)
-              .minSize(0, 0)
-              .padding(t.space().m())
-              .scrollbars(t.scrollbars())
-              .rows(
-                  rows.size(),
-                  24,
-                  i -> col()
-                      .child(El.text(rows.get(i))
-                          .editable(null)
-                          .readOnly()
-                          .font(t.prose().body().font().get())
-                          .fontSize(t.prose().body().size())));
-          El scope = col().wFull().grow(1).minSize(0, 0).selectionScope().child(list);
-          return col()
-              .wFull()
-              .hFull()
-              .fill(t.surface().panel())
-              .child(Find.find(ref[0], scope, find));
-        })
-        .provide(Theme.CURRENT, state -> Theme.DARK);
-    ref[0] = app;
-    app.textRendering(TextRendering.LINUX);
-
-    // Narrow window so the right-aligned bar sits directly over the right end of row 0.
-    Script.run("""
-        size 440 200 scale 2
-        frame
-        press text="Leading words on the first row ending with needle" at left+20
-        frame
-        key F control
-        frame
-        type "needle"
-        frame""", app, out);
-    String first = app.tree().dump();
-    float[] bar = bounds(first, "#find role=search");
-    float[] match = bounds(first, "\"Leading words on the first row ending with needle\"");
-    assertTrue(match[1] >= bar[1] + bar[3], first);
-
-    // Closing the bar removes coveredTop, clamping the list back to 0.
-    Script.run("""
-        key Escape
-        frame""", app, out);
-    assertEquals(0, find(app, "list").scrollY());
   }
 
   @Test
@@ -2131,409 +2058,8 @@ class MarkdownTest implements NeedsText {
         frame
         key Enter shift
         frame""", app, out);
-    String back = app.tree().dump();
-    float[] bar = bounds(back, "#find role=search");
-    float[] match = bounds(back, "\"Paragraph 4 contains needle here.\"");
-    assertTrue(match[1] >= bar[1] + bar[3], back);
-  }
-
-  @Test
-  void findInTinyScrolledScopeKeepsMatchBelowBarAsTheOuterAreaMovesIt() throws IOException {
-    Find.State find = new Find.State();
-    App<?>[] ref = new App<?>[1];
-    App<Object> app = new App<>(new Object(), state -> {
-          Theme t = Theme.CURRENT.get();
-          El list = col()
-              .key("list")
-              .wFull()
-              .h(54)
-              .shrink(0)
-              .scrollbars(t.scrollbars())
-              .selectionScope()
-              .rows(
-                  30,
-                  24,
-                  i -> col()
-                      .child(El.text(
-                              i == 0
-                                  ? "another needle"
-                                  : i == 1 ? "A row on the right ends with needle" : "Filler " + i)
-                          .key("row" + i)
-                          .editable(null)
-                          .readOnly()
-                          .font(t.prose().body().font().get())
-                          .fontSize(t.prose().body().size())));
-          return col()
-              .key("outer")
-              .wFull()
-              .hFull()
-              .scroll()
-              .child(El.el().h(120).shrink(0))
-              .child(Find.find(ref[0], list, find))
-              .child(El.el().h(300).shrink(0));
-        })
-        .provide(Theme.CURRENT, state -> Theme.DARK);
-    ref[0] = app;
-    app.textRendering(TextRendering.LINUX);
-
-    // The 54 px scope sits 24 px above the window; stepping to row 1 moves the outer area, and
-    // with it the bar, which then has to clear the match where it ends up.
-    Script.run("""
-        size 300 220 scale 2
-        frame
-        press #row0 at left+5
-        frame
-        key F control
-        frame
-        type "needle"
-        frame
-        wheel #outer 0 144
-        frame
-        key Enter
-        frame""", app, out);
-    String step = app.tree().dump();
-    float[] bar = bounds(step, "#find role=search");
-    float[] match = bounds(step, "\"A row on the right ends with needle\"");
-    assertTrue(match[1] >= bar[1] + bar[3], step);
-  }
-
-  @Test
-  void findScrollsFirstLineOfScopeListInsideOuterVirtualRowBelowBar() throws IOException {
-    Find.State find = new Find.State();
-    List<String> innerRows = new ArrayList<>();
-    innerRows.add("Leading words on the first row ending with needle");
-    for (int i = 1; i < 30; i++) {
-      innerRows.add(i == 20 ? "Later row with needle here" : "Filler row " + i);
-    }
-    App<?>[] ref = new App<?>[1];
-    App<Object> app = new App<>(new Object(), state -> {
-          Theme t = Theme.CURRENT.get();
-          El outer = col()
-              .key("outer")
-              .wFull()
-              .hFull()
-              .scrollbars(t.scrollbars())
-              .rows(5, 180, outerRow -> {
-                if (outerRow != 0) {
-                  return col().h(180).child(El.text("Outer row " + outerRow));
-                }
-                El inner = col()
-                    .key("inner")
-                    .wFull()
-                    .grow(1)
-                    .minSize(0, 0)
-                    .padding(t.space().m())
-                    .scrollbars(t.scrollbars())
-                    .rows(
-                        innerRows.size(),
-                        24,
-                        i -> col()
-                            .child(El.text(innerRows.get(i))
-                                .editable(null)
-                                .readOnly()
-                                .font(t.prose().body().font().get())
-                                .fontSize(t.prose().body().size())));
-                El scope = col().wFull().grow(1).minSize(0, 0).selectionScope().child(inner);
-                return col().wFull().h(180).child(Find.find(ref[0], scope, find));
-              });
-          return col().wFull().hFull().fill(t.surface().panel()).child(outer);
-        })
-        .provide(Theme.CURRENT, state -> Theme.DARK);
-    ref[0] = app;
-    app.textRendering(TextRendering.LINUX);
-
-    // Narrow window so the right-aligned bar sits directly over the right end of inner row 0.
-    Script.run("""
-        size 440 200 scale 2
-        frame
-        press text="Leading words on the first row ending with needle" at left+20
-        frame
-        key F control
-        frame
-        type "needle"
-        frame""", app, out);
-    String first = app.tree().dump();
-    float[] bar = bounds(first, "#find role=search");
-    float[] match = bounds(first, "\"Leading words on the first row ending with needle\"");
-    assertTrue(match[1] >= bar[1] + bar[3], first);
-
-    // Closing the bar removes coveredTop, clamping the inner list back to 0.
-    Script.run("""
-        key Escape
-        frame""", app, out);
-    assertEquals(0, find(app, "inner").scrollY());
-  }
-
-  @Test
-  void findInShortMultilineFieldInScrolledScopeKeepsMatchBelowBar() throws IOException {
-    Find.State find = new Find.State();
-    StringBuilder lines = new StringBuilder();
-    lines.append("another needle\n");
-    for (int i = 1; i < 15; i++) {
-      lines.append("Filler line ").append(i).append('\n');
-    }
-    lines.append("A line on the right ends with needle\n");
-    for (int i = 16; i < 25; i++) {
-      lines.append("Filler line ").append(i).append('\n');
-    }
-    String text = lines.toString();
-    App<?>[] ref = new App<?>[1];
-    App<Object> app = new App<>(new Object(), state -> {
-          Theme t = Theme.CURRENT.get();
-          // 60 px scope with a 60 px read-only multi-line field (50 px content inside 4 px
-          // padding and 1 px border): enough room below the bar for a line once the field scrolls.
-          El field = El.text(text)
-              .key("field")
-              .editable(null)
-              .readOnly()
-              .multiline()
-              .wFull()
-              .grow(1)
-              .minSize(0, 0)
-              .padding(4, 8, 4, 8)
-              .border(1, t.border().control())
-              .scrollbars(t.scrollbars())
-              .font(t.prose().body().font().get())
-              .fontSize(t.prose().body().size());
-          El scope = col().key("scope").wFull().h(60).shrink(0).selectionScope().child(field);
-          return col()
-              .key("outer")
-              .wFull()
-              .hFull()
-              .scroll()
-              .child(El.el().h(120).shrink(0))
-              .child(Find.find(ref[0], scope, find))
-              .child(El.el().h(300).shrink(0));
-        })
-        .provide(Theme.CURRENT, state -> Theme.DARK);
-    ref[0] = app;
-    app.textRendering(TextRendering.LINUX);
-
-    // Scope sits 24 px above the window; stepping to the match on line 15 scrolls both the field
-    // and the outer area so the match lands below the bar.
-    Script.run("""
-        size 300 220 scale 2
-        frame
-        press #field at left+10,top+10
-        frame
-        key F control
-        frame
-        type "needle"
-        frame
-        wheel #outer 0 144
-        frame
-        key Enter
-        frame""", app, out);
-    String step = app.tree().dump();
-    float[] bar = bounds(step, "#find role=search");
-    float[] fieldBox = bounds(step, "#field ");
-    El field = find(app, "field");
-    assertFalse(field.text().selection().isEmpty(), step);
-    Text.Box sel = field.text().selection().getFirst();
-    float matchY = fieldBox[1]
-        + field.border(Side.TOP)
-        + field.padding(Side.TOP)
-        + sel.y() / field.text().scale();
-    assertTrue(
-        matchY >= bar[1] + bar[3], "matchY=" + matchY + " bar=" + (bar[1] + bar[3]) + "\n" + step);
-
-    // Stepping back up to the first line keeps that match below the bar too.
-    Script.run("""
-        wheel #outer 0 144
-        frame
-        key Enter shift
-        frame""", app, out);
-    String back = app.tree().dump();
-    bar = bounds(back, "#find role=search");
-    fieldBox = bounds(back, "#field ");
-    field = find(app, "field");
-    assertFalse(field.text().selection().isEmpty(), back);
-    sel = field.text().selection().getFirst();
-    matchY = fieldBox[1]
-        + field.border(Side.TOP)
-        + field.padding(Side.TOP)
-        + sel.y() / field.text().scale();
-    assertTrue(
-        matchY >= bar[1] + bar[3], "matchY=" + matchY + " bar=" + (bar[1] + bar[3]) + "\n" + back);
-  }
-
-  @Test
-  void findScrollsSidewaysIntoOutOfViewSpansColumns() throws IOException {
-    int cols = 10;
-    float colWidth = 100;
-    float rowHeight = 24;
-    Find.State find = new Find.State();
-    App<?>[] ref = new App<?>[1];
-    App<Object> app = new App<>(new Object(), state -> {
-          Theme t = Theme.CURRENT.get();
-          El area = El.row()
-              .key("area")
-              .scrollBoth()
-              .selectionScope()
-              .w(360)
-              .h(160)
-              .child(col()
-                  .w(cols * colWidth)
-                  .h(160)
-                  .child(col()
-                      .key("list")
-                      .grow(1)
-                      .minSize(0, 0)
-                      .rows(30, rowHeight, (i, from, to) -> {
-                        El r = El.row().key("row-" + i);
-                        int first = cols;
-                        int last = -1;
-                        for (int c = 0; c < cols; c++) {
-                          float left = c * colWidth;
-                          if (left + colWidth > from && left < to) {
-                            first = Math.min(first, c);
-                            last = c;
-                          }
-                        }
-                        if (first < cols) {
-                          r.padding(0, 0, 0, first * colWidth);
-                          for (int c = first; c <= last; c++) {
-                            String label = (i == 1 && c == 0) || (i == 20 && c == 8)
-                                ? "R" + i + "C" + c + " needle"
-                                : "R" + i + "C" + c + " filler";
-                            r.child(El.text(label)
-                                .editable(null)
-                                .readOnly()
-                                .multiline()
-                                .fitLines()
-                                .key("cell-" + i + "-" + c)
-                                .font(t.prose().body().font().get())
-                                .fontSize(t.prose().body().size())
-                                .w(colWidth)
-                                .h(rowHeight));
-                          }
-                        }
-                        return r;
-                      })));
-          return col()
-              .wFull()
-              .hFull()
-              .fill(t.surface().panel())
-              .child(Find.find(ref[0], area, find));
-        })
-        .provide(Theme.CURRENT, state -> Theme.DARK);
-    ref[0] = app;
-    app.textRendering(TextRendering.LINUX);
-
-    // Match 1 is in view at row 1 col 0; match 2 is out of view vertically and sideways at row 20
-    // col 8. Both must be counted during the view build before layout, even on the first open.
-    Script.run("""
-        size 480 200 scale 2
-        frame
-        press #cell-1-0 at left+5
-        frame
-        key F control
-        frame
-        type "needle"
-        frame""", app, out);
-    String first = app.tree().dump();
-    assertTrue(countLine(first).contains("\"1 of 2\""), first);
-    assertNull(find(app, "cell-20-8"), "row 20 col 8 is not built yet");
-
-    // Enter scrolls both vertically and sideways, builds row 20 col 8 and shows its selection.
-    Script.run("""
-        key Enter
-        frame""", app, out);
-    String second = app.tree().dump();
-    assertTrue(countLine(second).contains("\"2 of 2\""), second);
-    El area = find(app, "area");
-    assertTrue(area.scrollX() > 0, "scrolled sideways: scrollX=" + area.scrollX());
-    El target = find(app, "cell-20-8");
-    assertNotNull(target, "row 20 col 8 is built");
-    assertFalse(target.text().selection().isEmpty(), "cell-20-8 shows its selection");
-    assertTrue(second.contains("underline 6-12"), second);
-    float[] areaBounds = bounds(second, "#area");
-    float[] cellBounds = bounds(second, "\"R20C8 needle\"");
-    assertTrue(
-        cellBounds[0] >= areaBounds[0]
-            && cellBounds[0] + cellBounds[2] <= areaBounds[0] + areaBounds[2],
-        second);
-
-    // Escape + Ctrl+C copies the match, and F3 wraps back left to the now-unbuilt row 1 col 0.
-    Script.run("""
-        key Escape
-        frame
-        clipboard "stale"
-        key C control
-        frame""", app, out);
-    assertEquals("needle", app.clipboard().read());
-    assertNull(find(app, "cell-1-0"), "row 1 col 0 left the built span");
-    Script.run("""
-        key F3
-        frame
-        clipboard "stale"
-        key C control
-        frame""", app, out);
-    El back = find(app, "cell-1-0");
-    assertNotNull(back, "row 1 col 0 was scrolled back into view and built");
-    assertFalse(back.text().selection().isEmpty(), "cell-1-0 shows its selection");
-    assertEquals("needle", app.clipboard().read());
-    assertEquals(0, find(app, "area").scrollX(), 0.5);
-  }
-
-  @Test
-  void findInScopeDoesNotSkipMatchAfterSelectedFieldEmpties() throws IOException {
-    List<String> fields = new ArrayList<>(List.of("needle", "needle", "needle"));
-    Find.State find = new Find.State();
-    App<?>[] ref = new App<?>[1];
-    App<Object> app = new App<>(new Object(), state -> {
-          Theme t = Theme.CURRENT.get();
-          El scope = col().key("scope").wFull().grow(1).minSize(0, 0).gap(4).selectionScope();
-          for (int i = 0; i < fields.size(); i++) {
-            scope.child(El.text(fields.get(i))
-                .key("f" + i)
-                .editable(null)
-                .readOnly()
-                .font(t.prose().body().font().get())
-                .fontSize(t.prose().body().size()));
-          }
-          return col()
-              .wFull()
-              .hFull()
-              .fill(t.surface().panel())
-              .child(Find.find(ref[0], scope, find));
-        })
-        .provide(Theme.CURRENT, state -> Theme.DARK);
-    ref[0] = app;
-    app.textRendering(TextRendering.LINUX);
-
-    // Select the first of three identical fields, then press into the query field to clear the
-    // scope's selection.
-    Script.run("""
-        size 480 200 scale 2
-        frame
-        press #f0 at left+5
-        frame
-        key F control
-        frame
-        type "needle"
-        frame
-        advance 1
-        frame
-        press #find-field at left+20
-        frame""", app, out);
-    String first = app.tree().dump();
-    assertTrue(countLine(first).contains("\"1 of 3\""), first);
-    assertTrue(find(app, "f0").text().selection().isEmpty());
-
-    // Empty the first field: the kept position collapses before the second field (which now starts
-    // at 0), so Enter selects the second field (1 of 2) instead of skipping to the third.
-    fields.set(0, "");
-    app.invalidate();
-    Script.run("frame", app, out);
-    String emptied = app.tree().dump();
-    assertTrue(countLine(emptied).contains("\"2 results\""), emptied);
-
-    Script.run("key Enter\nframe", app, out);
-    String next = app.tree().dump();
-    assertTrue(countLine(next).contains("\"1 of 2\""), next);
-    assertFalse(find(app, "f1").text().selection().isEmpty(), next);
-    assertTrue(find(app, "f2").text().selection().isEmpty(), next);
+    El match = findParagraph(app.tree(), "Paragraph 4 contains needle here.");
+    FindBar.assertBelowBar(app, bounds(app, match).y());
   }
 
   @Test
@@ -2747,10 +2273,6 @@ class MarkdownTest implements NeedsText {
     for (El child : el.children()) {
       collectTableCells(child, into);
     }
-  }
-
-  private static String countLine(String tree) {
-    return tree.lines().filter(l -> l.contains("#count ")).findFirst().orElse("");
   }
 
   private static El findParagraph(El el, String value) {
