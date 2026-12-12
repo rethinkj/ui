@@ -91,19 +91,16 @@ class CodeEditorBaseTextTest {
   }
 
   private static void assertRevert(String baseText, String currentText) {
-    String oldDisp = CodeEditor.displayed(baseText);
-    String newDisp = CodeEditor.displayed(currentText);
-    String[] oldLines = Diff.splitLines(oldDisp);
-    String[] newLines = Diff.splitLines(newDisp);
-    int[] newStarts = Diff.lineStarts(newLines);
-    Diff diff = Diff.diffLines(oldLines, newLines);
+    DiffText before = new DiffText(baseText);
+    DiffText after = new DiffText(currentText);
+    Diff diff = Diff.diffLines(before, after);
     assertEquals(
         1, diff.hunks().size(), () -> "expected 1 hunk for " + baseText + " -> " + currentText);
-    LineEdits.Edit edit = CodeEditor.revertEdit(
-        oldLines, newLines, newStarts, newDisp, diff.hunks().getFirst());
-    String reverted =
-        newDisp.substring(0, edit.from()) + edit.text() + newDisp.substring(edit.to());
-    assertEquals(oldDisp, reverted, () -> "reverting " + currentText + " -> " + baseText);
+    LineEdits.Edit edit = LineEdits.revert(before, after, diff.hunks().getFirst());
+    String reverted = after.displayed.substring(0, edit.from())
+        + edit.text()
+        + after.displayed.substring(edit.to());
+    assertEquals(before.displayed, reverted, () -> "reverting " + currentText + " -> " + baseText);
   }
 
   @Test

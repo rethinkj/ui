@@ -569,16 +569,10 @@ public final class CodeEditor {
     private Layer usagesShown; // the usages layer HIGHLIGHT_USAGES set, not one of the app's
     // Live diff against a base text and the hunk popover open on a gutter change bar.
     private String baseText;
-    private String baseDisplayed;
-    private String[] baseLines = new String[0];
-    private Highlighter baseHighlighter;
-    private Object[] baseHighlightStates;
-    private String diffedBase;
-    private String diffedText;
+    private DiffText base;
+    private DiffText modified = DiffText.EMPTY;
     private Diff baseDiff = new Diff(0, 0, List.of());
     private List<Change> baseChanges = List.of();
-    private String[] baseNewLines = new String[0];
-    private int[] baseNewStarts = {0};
     private final Popover.State changePopover = new Popover.State();
     private int changeHunk = -1;
     private int changeLine = -1;
@@ -961,16 +955,10 @@ public final class CodeEditor {
     }
 
     private void clearBaseDiff() {
-      baseDisplayed = null;
-      baseLines = new String[0];
-      baseHighlighter = null;
-      baseHighlightStates = null;
-      diffedBase = null;
-      diffedText = null;
+      base = null;
+      modified = DiffText.EMPTY;
       baseDiff = new Diff(0, 0, List.of());
       baseChanges = List.of();
-      baseNewLines = new String[0];
-      baseNewStarts = new int[] {0};
       closeChangePopover();
     }
 
@@ -994,29 +982,21 @@ public final class CodeEditor {
       if (baseText == null) {
         return;
       }
-      String text = builtText == null ? "" : builtText;
-      boolean baseChanged = !baseText.equals(diffedBase);
-      boolean textChanged = !text.equals(diffedText);
+      boolean baseChanged = base == null || !base.matches(baseText);
+      boolean textChanged = !modified.matches(builtText);
       if (baseChanged || textChanged) {
         if (baseChanged) {
-          baseDisplayed = displayed(baseText);
-          baseLines = Diff.splitLines(baseDisplayed);
-          baseHighlighter = null;
-          baseHighlightStates = null;
+          base = new DiffText(baseText);
         }
-        String[] newLines = Diff.splitLines(text);
-        int[] newStarts = Diff.lineStarts(newLines);
-        Diff nextDiff = Diff.diffLines(baseLines, newLines);
-        List<Change> nextChanges = nextDiff.changes(text, newStarts);
-        if (changePopover.isOpen() && (baseChanged || !nextDiff.equals(baseDiff))) {
+        if (textChanged) {
+          modified = new DiffText(builtText);
+        }
+        Diff next = Diff.diffLines(base, modified);
+        if (changePopover.isOpen() && (baseChanged || !next.equals(baseDiff))) {
           closeChangePopover();
         }
-        diffedBase = baseText;
-        diffedText = text;
-        baseDiff = nextDiff;
-        baseChanges = nextChanges;
-        baseNewLines = newLines;
-        baseNewStarts = newStarts;
+        baseDiff = next;
+        baseChanges = next.changesFor(modified);
       }
       if (!changePopover.isOpen()) {
         changeHunk = -1;
@@ -1024,24 +1004,6 @@ public final class CodeEditor {
       } else if (changeHunk < 0 || changeHunk >= baseDiff.hunks().size()) {
         closeChangePopover();
       }
-    }
-
-    private Object[] baseStartStates(Highlighter highlighter) {
-      if (highlighter == null || baseLines.length == 0) {
-        return new Object[0];
-      }
-      if (Objects.equals(baseHighlighter, highlighter) && baseHighlightStates != null) {
-        return baseHighlightStates;
-      }
-      Object[] states = new Object[baseLines.length];
-      Object cur = null;
-      for (int i = 0; i < baseLines.length; i++) {
-        states[i] = cur;
-        cur = highlighter.line(baseLines[i], cur, new Spans(baseLines[i].length()));
-      }
-      baseHighlighter = highlighter;
-      baseHighlightStates = states;
-      return states;
     }
 
     /**
@@ -2864,7 +2826,7 @@ public final class CodeEditor {
                 small)
             .key("change-next"));
     if (hasOld && app != null) {
-      String original = joinLines(state.baseLines, hunk.oldStart(), hunk.oldEnd());
+      String original = state.base.slice(hunk.oldStart(), hunk.oldEnd());
       toolbar.child(Button.icon(
               Button.Variant.GHOST,
               Symbol.COPY,
@@ -2903,9 +2865,8 @@ public final class CodeEditor {
         .scrollbars(theme.scrollbars());
     preview.style().maxWidth = Len.px(theme.size().palette());
     preview.style().maxHeight = Len.px(theme.size().field());
-    Object[] startStates = state.baseStartStates(highlighter);
-    for (int i = hunk.oldStart(); i < hunk.oldEnd() && i < state.baseLines.length; i++) {
-      String raw = state.baseLines[i];
+    for (int i = hunk.oldStart(); i < hunk.oldEnd() && i < state.base.count(); i++) {
+      String raw = state.base.line(i);
       String shown = raw.isEmpty() ? " " : TabStops.expand(raw, tabSize);
       El lineEl = El.text(shown)
           .font(mono.font().get())
@@ -2913,7 +2874,7 @@ public final class CodeEditor {
           .color(theme.text().primary())
           .wrapText(false);
       if (highlighter != null && !raw.isEmpty()) {
-        Object startState = i < startStates.length ? startStates[i] : null;
+        Object startState = state.base.startState(highlighter, i);
         lineEl.highlight(new BaseHighlightKey(highlighter, startState), (lineText, st, out) -> {
           highlighter.line(lineText, startState, out);
           return null;
@@ -2932,10 +2893,10 @@ public final class CodeEditor {
     if (targetIndex < 0 || targetIndex >= hunks.size()) {
       return;
     }
-    int anchorLine = hunkAnchorLine(hunks.get(targetIndex), state.baseNewLines.length);
+    int anchorLine = hunkAnchorLine(hunks.get(targetIndex), state.modified.count());
     state.changeHunk = targetIndex;
     state.changeLine = anchorLine;
-    goTo(app, state, editor, state.baseNewStarts[anchorLine]);
+    goTo(app, state, editor, state.modified.start(anchorLine));
   }
 
   private static int hunkAnchorLine(Diff.Hunk hunk, int newLineCount) {
@@ -2952,75 +2913,14 @@ public final class CodeEditor {
     if (!editable(editor)) {
       return;
     }
-    String revision = state.builtText == null ? "" : state.builtText;
-    LineEdits.Edit edit =
-        revertEdit(state.baseLines, state.baseNewLines, state.baseNewStarts, revision, hunk);
+    String revision = state.modified.displayed;
+    LineEdits.Edit edit = LineEdits.revert(state.base, state.modified, hunk);
     state.closeChangePopover();
     if (app != null) {
       app.edit(editor, edit.from(), edit.to(), edit.text(), edit.caret(), edit.anchor(), revision);
     } else {
       state.replace(edit.from(), edit.to(), edit.text(), 0);
     }
-  }
-
-  /**
-   * Computes the single edit in {@code newDisplayed} that reverts {@code hunk} back to {@code
-   * oldLines}.
-   */
-  static LineEdits.Edit revertEdit(
-      String[] oldLines, String[] newLines, int[] newStarts, String newDisplayed, Diff.Hunk hunk) {
-    int oldCount = hunk.oldEnd() - hunk.oldStart();
-    int newCount = hunk.newEnd() - hunk.newStart();
-    int n = newLines.length;
-    if (oldCount > 0 && newCount > 0) {
-      int from = newStarts[hunk.newStart()];
-      int last = hunk.newEnd() - 1;
-      int to = newStarts[last] + newLines[last].length();
-      String replacement = joinLines(oldLines, hunk.oldStart(), hunk.oldEnd());
-      return new LineEdits.Edit(from, to, replacement, from, from);
-    }
-    if (oldCount == 0) {
-      int from;
-      int to;
-      if (hunk.newStart() == 0 && hunk.newEnd() == n) {
-        from = 0;
-        to = newDisplayed.length();
-      } else if (hunk.newEnd() < n) {
-        from = newStarts[hunk.newStart()];
-        to = newStarts[hunk.newEnd()];
-      } else {
-        from = newStarts[hunk.newStart()] - 1;
-        to = newDisplayed.length();
-      }
-      return new LineEdits.Edit(from, to, "", from, from);
-    }
-    String original = joinLines(oldLines, hunk.oldStart(), hunk.oldEnd());
-    if (n == 0) {
-      return new LineEdits.Edit(0, 0, original, 0, 0);
-    }
-    if (hunk.newStart() < n) {
-      int from = newStarts[hunk.newStart()];
-      return new LineEdits.Edit(from, from, original + "\n", from, from);
-    }
-    int from = newDisplayed.length();
-    return new LineEdits.Edit(from, from, "\n" + original, from, from);
-  }
-
-  private static String joinLines(String[] lines, int from, int to) {
-    if (to <= from) {
-      return "";
-    }
-    if (to - from == 1) {
-      return lines[from];
-    }
-    StringBuilder sb = new StringBuilder();
-    for (int i = from; i < to; i++) {
-      if (i > from) {
-        sb.append('\n');
-      }
-      sb.append(lines[i]);
-    }
-    return sb.toString();
   }
 
   /**

@@ -13,6 +13,24 @@ final class LineEdits {
   /** {@code from} to {@code to} of the text replaced by {@code text}; then the selection. */
   record Edit(int from, int to, String text, int caret, int anchor) {}
 
+  /** Reverts one hunk in a single undo step, including the separator of inserted or removed lines. */
+  static Edit revert(DiffText before, DiffText after, Diff.Hunk hunk) {
+    String original = before.slice(hunk.oldStart(), hunk.oldEnd());
+    int from = after.start(hunk.newStart());
+    int to = from;
+    if (hunk.kind() == Diff.Kind.MODIFIED) {
+      to = after.end(hunk.newEnd() - 1);
+    } else if (hunk.kind() == Diff.Kind.ADDED) {
+      to = after.start(hunk.newEnd());
+      if (hunk.newEnd() == after.count() && from > 0) {
+        from--; // consume the preceding line feed at the end of the file
+      }
+    } else if (after.count() != 0) {
+      original = hunk.newStart() < after.count() ? original + "\n" : "\n" + original;
+    }
+    return new Edit(from, to, original, from, from);
+  }
+
   /** The start of the line that holds {@code at}. */
   static int lineStart(String text, int at) {
     return text.lastIndexOf('\n', at - 1) + 1;

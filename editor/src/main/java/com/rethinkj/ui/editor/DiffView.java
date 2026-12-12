@@ -1,7 +1,5 @@
 package com.rethinkj.ui.editor;
 
-import static com.rethinkj.ui.editor.CodeEditor.lineOf;
-
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.Cursor;
@@ -13,7 +11,6 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Scrollbars;
-import com.rethinkj.ui.Spans;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.kit.Icon;
@@ -136,22 +133,11 @@ public final class DiffView {
     private App<?> app;
 
     // Cached diff and normalized line slices for the last pair of texts.
-    private String lastOld;
-    private String lastNew;
-    private String oldDisplayed = "";
-    private String newDisplayed = "";
-    private String[] oldLines = new String[0];
-    private String[] newLines = new String[0];
-    private int[] oldStarts = {0};
-    private int[] newStarts = {0};
+    private DiffText before = DiffText.EMPTY;
+    private DiffText after = DiffText.EMPTY;
     private Diff diff = new Diff(0, 0, List.of());
     private List<Region> regions = List.of();
     private boolean regionsDirty = true;
-
-    // Cached highlighter start states per old line, for unified deleted-line blocks.
-    private Highlighter cachedHighlighter;
-    private String cachedHighlighterOld;
-    private Object[] oldHighlightStates;
 
     // The widest old line of each split removed run, by its first old line, for unified blocks.
     private final Map<Integer, String> widestRemoved = new HashMap<>();
@@ -285,57 +271,34 @@ public final class DiffView {
     }
 
     private void sync(String oldText, String newText) {
-      if (oldText.equals(lastOld) && newText.equals(lastNew)) {
+      boolean oldChanged = !before.matches(oldText);
+      boolean newChanged = !after.matches(newText);
+      if (!oldChanged && !newChanged) {
         return;
       }
-      lastOld = oldText;
-      lastNew = newText;
-      oldDisplayed = CodeEditor.displayed(oldText);
-      newDisplayed = CodeEditor.displayed(newText);
-      oldLines = Diff.splitLines(oldDisplayed);
-      newLines = Diff.splitLines(newDisplayed);
-      oldStarts = Diff.lineStarts(oldLines);
-      newStarts = Diff.lineStarts(newLines);
-      diff = Diff.diffLines(oldLines, newLines);
+      if (oldChanged) {
+        before = new DiffText(oldText);
+      }
+      if (newChanged) {
+        after = new DiffText(newText);
+      }
+      diff = Diff.diffLines(before, after);
       regionsDirty = true;
       expanded.clear();
       widestRemoved.clear();
       oldDragLines = null;
       oldDragAnchor = -1;
       currentChange = -1;
-      cachedHighlighterOld = null;
-      oldHighlightStates = null;
     }
 
     private void ensureRegions(List<CodeEditor.Mark> oldMarks, List<CodeEditor.Mark> newMarks) {
       if (!regionsDirty) {
         return;
       }
-      Set<Integer> oldMarked = markedLines(oldMarks, oldDisplayed, oldStarts);
-      Set<Integer> newMarked = markedLines(newMarks, newDisplayed, newStarts);
+      Set<Integer> oldMarked = markedLines(oldMarks, before);
+      Set<Integer> newMarked = markedLines(newMarks, after);
       regions = collapsibleRegions(diff, oldMarked, newMarked);
       regionsDirty = false;
-    }
-
-    private Object[] oldStartStates(Highlighter highlighter) {
-      if (highlighter == null || oldLines.length == 0) {
-        return new Object[0];
-      }
-      if (Objects.equals(cachedHighlighter, highlighter)
-          && Objects.equals(cachedHighlighterOld, oldDisplayed)
-          && oldHighlightStates != null) {
-        return oldHighlightStates;
-      }
-      Object[] states = new Object[oldLines.length];
-      Object cur = null;
-      for (int i = 0; i < oldLines.length; i++) {
-        states[i] = cur;
-        cur = highlighter.line(oldLines[i], cur, new Spans(oldLines[i].length()));
-      }
-      cachedHighlighter = highlighter;
-      cachedHighlighterOld = oldDisplayed;
-      oldHighlightStates = states;
-      return states;
     }
 
     private void stepChange(App<?> app, boolean back) {
@@ -354,10 +317,10 @@ public final class DiffView {
       int newCount = hunk.newEnd() - hunk.newStart();
       // The caret goes to the change's first line on each side that has lines of it.
       if (newCount > 0) {
-        selectEditor(app, newEditor, lineStart(newStarts, hunk.newStart()));
+        selectEditor(app, newEditor, after.start(hunk.newStart()));
       }
       if (sideBySide && oldCount > 0) {
-        selectEditor(app, oldEditor, lineStart(oldStarts, hunk.oldStart()));
+        selectEditor(app, oldEditor, before.start(hunk.oldStart()));
       }
       // The change's first row goes to the top, a line or, in unified, the removed lines' block,
       // which lies after line newStart - 1 and before line newStart; the partner side follows.
@@ -421,8 +384,8 @@ public final class DiffView {
     state.newEditor.minMarkerSlots(0);
     state.oldDragLines = null;
 
-    List<CodeEditor.Mark> oldMarks = state.oldEditor.layerMarks(state.oldDisplayed, DIFF_LAYER);
-    List<CodeEditor.Mark> newMarks = state.newEditor.layerMarks(state.newDisplayed, DIFF_LAYER);
+    List<CodeEditor.Mark> oldMarks = state.oldEditor.layerMarks(state.before.displayed, DIFF_LAYER);
+    List<CodeEditor.Mark> newMarks = state.newEditor.layerMarks(state.after.displayed, DIFF_LAYER);
     state.ensureRegions(oldMarks, newMarks);
 
     Diff diff = state.diff;
@@ -441,35 +404,23 @@ public final class DiffView {
       switch (h.kind()) {
         case ADDED -> {
           addChangeRange(
-              newChanges, state.newStarts, h.newStart(), h.newEnd(), CodeEditor.Change.Kind.ADDED);
+              newChanges, state.after, h.newStart(), h.newEnd(), CodeEditor.Change.Kind.ADDED);
           for (int l = h.newStart(); l < h.newEnd(); l++) {
             newLineTints.put(l, diffColors.added());
           }
         }
         case DELETED -> {
           addChangeRange(
-              oldChanges,
-              state.oldStarts,
-              h.oldStart(),
-              h.oldEnd(),
-              CodeEditor.Change.Kind.DELETED);
+              oldChanges, state.before, h.oldStart(), h.oldEnd(), CodeEditor.Change.Kind.DELETED);
           for (int l = h.oldStart(); l < h.oldEnd(); l++) {
             oldLineTints.put(l, diffColors.removed());
           }
         }
         case MODIFIED -> {
           addChangeRange(
-              oldChanges,
-              state.oldStarts,
-              h.oldStart(),
-              h.oldEnd(),
-              CodeEditor.Change.Kind.MODIFIED);
+              oldChanges, state.before, h.oldStart(), h.oldEnd(), CodeEditor.Change.Kind.MODIFIED);
           addChangeRange(
-              newChanges,
-              state.newStarts,
-              h.newStart(),
-              h.newEnd(),
-              CodeEditor.Change.Kind.MODIFIED);
+              newChanges, state.after, h.newStart(), h.newEnd(), CodeEditor.Change.Kind.MODIFIED);
           for (int l = h.oldStart(); l < h.oldEnd(); l++) {
             oldLineTints.put(l, diffColors.modified());
           }
@@ -487,8 +438,8 @@ public final class DiffView {
         }
       }
     }
-    setDiffMarkup(state.oldEditor, state.oldDisplayed, oldChanges);
-    setDiffMarkup(state.newEditor, state.newDisplayed, newChanges);
+    setDiffMarkup(state.oldEditor, state.before.displayed, oldChanges);
+    setDiffMarkup(state.newEditor, state.after.displayed, newChanges);
 
     // Assemble collapsed regions, filler blocks and paired spacers for review blocks on each side.
     List<El.Block> oldBlocks = new ArrayList<>();
@@ -505,10 +456,8 @@ public final class DiffView {
       newCollapsedMap.put(nb, r);
     }
 
-    Map<Integer, Integer> oldBlockCounts =
-        blockCounts(oldMarks, state.oldDisplayed, state.oldStarts);
-    Map<Integer, Integer> newBlockCounts =
-        blockCounts(newMarks, state.newDisplayed, state.newStarts);
+    Map<Integer, Integer> oldBlockCounts = blockCounts(oldMarks, state.before);
+    Map<Integer, Integer> newBlockCounts = blockCounts(newMarks, state.after);
     Map<BlockSlot, PairKey> oldPairs = new HashMap<>();
     Map<BlockSlot, PairKey> newPairs = new HashMap<>();
 
@@ -733,8 +682,8 @@ public final class DiffView {
     state.app = app;
     state.oldScroll.scrollWith(null, List.of());
 
-    List<CodeEditor.Mark> oldMarks = state.oldEditor.layerMarks(state.oldDisplayed, DIFF_LAYER);
-    List<CodeEditor.Mark> newMarks = state.newEditor.layerMarks(state.newDisplayed, DIFF_LAYER);
+    List<CodeEditor.Mark> oldMarks = state.oldEditor.layerMarks(state.before.displayed, DIFF_LAYER);
+    List<CodeEditor.Mark> newMarks = state.newEditor.layerMarks(state.after.displayed, DIFF_LAYER);
     state.ensureRegions(oldMarks, newMarks);
 
     Diff diff = state.diff;
@@ -776,11 +725,7 @@ public final class DiffView {
       switch (h.kind()) {
         case ADDED -> {
           addChangeRange(
-              newDiffMarks,
-              state.newStarts,
-              h.newStart(),
-              h.newEnd(),
-              CodeEditor.Change.Kind.ADDED);
+              newDiffMarks, state.after, h.newStart(), h.newEnd(), CodeEditor.Change.Kind.ADDED);
           for (int l = h.newStart(); l < h.newEnd(); l++) {
             newLineTints.put(l, diffColors.added());
           }
@@ -795,8 +740,8 @@ public final class DiffView {
               h.oldEnd(),
               h.newStart(),
               diff.newLineCount() == 0);
-          int at = lineStart(
-              state.newStarts, Math.clamp(h.newStart(), 0, Math.max(0, diff.newLineCount() - 1)));
+          int at =
+              state.after.start(Math.clamp(h.newStart(), 0, Math.max(0, diff.newLineCount() - 1)));
           deletedScrollMarks.add(new Scrollbars.Mark(at, at, theme.status().danger()));
         }
         case MODIFIED -> {
@@ -810,11 +755,7 @@ public final class DiffView {
               h.newStart(),
               false);
           addChangeRange(
-              newDiffMarks,
-              state.newStarts,
-              h.newStart(),
-              h.newEnd(),
-              CodeEditor.Change.Kind.ADDED);
+              newDiffMarks, state.after, h.newStart(), h.newEnd(), CodeEditor.Change.Kind.ADDED);
           for (int l = h.newStart(); l < h.newEnd(); l++) {
             newLineTints.put(l, diffColors.added());
           }
@@ -829,7 +770,7 @@ public final class DiffView {
         }
       }
     }
-    setDiffMarkup(state.newEditor, state.newDisplayed, newDiffMarks);
+    setDiffMarkup(state.newEditor, state.after.displayed, newDiffMarks);
     state.firstRemoved.clear();
     deletedMap.forEach((block, chunk) -> {
       if (chunk.from() == chunk.runFrom()) {
@@ -837,11 +778,9 @@ public final class DiffView {
       }
     });
 
-    int markerSlots = unifiedMarkerSlots(state.newDisplayed, newMarks, newDiffMarks, unifiedOld);
+    int markerSlots = unifiedMarkerSlots(state.after.displayed, newMarks, newDiffMarks, unifiedOld);
     state.newEditor.minMarkerSlots(markerSlots);
 
-    Object[] oldStartStates =
-        deletedMap.isEmpty() ? new Object[0] : state.oldStartStates(highlighter);
     float oldColW = CodeEditor.numberWidth(theme, maxOldLine);
     float newColW = CodeEditor.numberWidth(theme, maxNewLine);
 
@@ -859,7 +798,6 @@ public final class DiffView {
                 state,
                 chunk,
                 highlighter,
-                oldStartStates,
                 oldWordSpans,
                 unifiedOld.notes(),
                 unifiedOld.occurrences());
@@ -930,22 +868,15 @@ public final class DiffView {
 
   private static void addChangeRange(
       List<? super CodeEditor.Change> out,
-      int[] starts,
+      DiffText text,
       int lineStart,
       int lineEndExclusive,
       CodeEditor.Change.Kind kind) {
     if (lineEndExclusive <= lineStart) {
       return;
     }
-    // To the next line's start, after the line feed, so even empty changed lines have to > from.
-    int from = lineStart(starts, lineStart);
-    out.add(new CodeEditor.Change(from, lineStart(starts, lineEndExclusive), kind));
-  }
-
-  /** Where {@code line} starts, or the text's end for a line past the last. */
-  private static int lineStart(int[] starts, int line) {
-    int end = Math.max(0, starts[starts.length - 1] - 1);
-    return Math.min(starts[Math.clamp(line, 0, starts.length - 1)], end);
+    int from = text.start(lineStart);
+    out.add(new CodeEditor.Change(from, text.start(lineEndExclusive), kind));
   }
 
   /**
@@ -1054,58 +985,54 @@ public final class DiffView {
   }
 
   /** 0-based line indices touched by any mark in {@code marks}. */
-  private static Set<Integer> markedLines(
-      List<CodeEditor.Mark> marks, String displayed, int[] starts) {
-    if (marks.isEmpty() || starts.length <= 1) {
+  private static Set<Integer> markedLines(List<CodeEditor.Mark> marks, DiffText text) {
+    if (marks.isEmpty() || text.count() == 0) {
       return Set.of();
     }
-    int len = displayed.length();
     Set<Integer> lines = new HashSet<>();
     for (CodeEditor.Mark mark : marks) {
       switch (mark) {
-        case CodeEditor.Diagnostic d -> addRangeLines(lines, starts, len, d.from(), d.to());
-        case CodeEditor.Highlight h -> addRangeLines(lines, starts, len, h.from(), h.to());
-        case CodeEditor.Change c -> addRangeLines(lines, starts, len, c.from(), c.to());
-        case CodeEditor.Marker m -> addPointLine(lines, starts, len, m.at());
-        case CodeEditor.InlayHint h -> addPointLine(lines, starts, len, h.at());
-        case CodeEditor.Block b -> addPointLine(lines, starts, len, b.at());
+        case CodeEditor.Diagnostic d -> addRangeLines(lines, text, d.from(), d.to());
+        case CodeEditor.Highlight h -> addRangeLines(lines, text, h.from(), h.to());
+        case CodeEditor.Change c -> addRangeLines(lines, text, c.from(), c.to());
+        case CodeEditor.Marker m -> addPointLine(lines, text, m.at());
+        case CodeEditor.InlayHint h -> addPointLine(lines, text, h.at());
+        case CodeEditor.Block b -> addPointLine(lines, text, b.at());
       }
     }
     return lines;
   }
 
-  private static void addPointLine(Set<Integer> lines, int[] starts, int len, int at) {
-    if (at >= 0 && at <= len) {
-      lines.add(lineOf(starts, at));
+  private static void addPointLine(Set<Integer> lines, DiffText text, int at) {
+    if (at >= 0 && at <= text.displayed.length()) {
+      lines.add(text.lineAt(at));
     }
   }
 
-  private static void addRangeLines(Set<Integer> lines, int[] starts, int len, int from, int to) {
+  private static void addRangeLines(Set<Integer> lines, DiffText text, int from, int to) {
     if (from == to) {
-      addPointLine(lines, starts, len, from);
+      addPointLine(lines, text, from);
       return;
     }
-    if (from > to || from > len || to <= 0) {
+    if (from > to || from > text.displayed.length() || to <= 0) {
       return;
     }
-    int first = lineOf(starts, Math.max(0, from));
-    int last = lineOf(starts, Math.min(len, to - 1));
+    int first = text.lineAt(Math.max(0, from));
+    int last = text.lineAt(Math.min(text.displayed.length(), to - 1));
     for (int line = first; line <= last; line++) {
       lines.add(line);
     }
   }
 
   /** Number of {@link CodeEditor.Block} marks at each 1-based insert line ({@code line + 1}). */
-  private static Map<Integer, Integer> blockCounts(
-      List<CodeEditor.Mark> marks, String displayed, int[] starts) {
+  private static Map<Integer, Integer> blockCounts(List<CodeEditor.Mark> marks, DiffText text) {
     if (marks.isEmpty()) {
       return Map.of();
     }
-    int len = displayed.length();
     Map<Integer, Integer> counts = null;
     for (CodeEditor.Mark mark : marks) {
-      if (mark instanceof CodeEditor.Block b && b.at() <= len) {
-        int insertLine = lineOf(starts, b.at()) + 1;
+      if (mark instanceof CodeEditor.Block b && b.at() <= text.displayed.length()) {
+        int insertLine = text.lineAt(b.at()) + 1;
         if (counts == null) {
           counts = new HashMap<>();
         }
@@ -1380,8 +1307,8 @@ public final class DiffView {
   }
 
   private static int translateOffset(State state, int oldLine, int newLine, int oldOffset) {
-    int col = oldOffset - state.oldStarts[oldLine];
-    return Math.clamp((long) state.newStarts[newLine] + col, 0, state.newDisplayed.length());
+    int col = oldOffset - state.before.start(oldLine);
+    return Math.clamp((long) state.after.start(newLine) + col, 0, state.after.displayed.length());
   }
 
   /**
@@ -1390,10 +1317,10 @@ public final class DiffView {
    */
   private static void translatePoint(
       State state, int[] oldToNew, int at, IntConsumer onUnchanged, IntConsumer onRemoved) {
-    if (at < 0 || at > state.oldDisplayed.length() || oldToNew.length == 0) {
+    if (at < 0 || at > state.before.displayed.length() || oldToNew.length == 0) {
       return; // an empty old text has no line to show a mark on
     }
-    int oldLine = lineOf(state.oldStarts, at);
+    int oldLine = state.before.lineAt(at);
     int newLine = oldToNew[oldLine];
     if (newLine >= 0) {
       onUnchanged.accept(translateOffset(state, oldLine, newLine, at));
@@ -1414,15 +1341,15 @@ public final class DiffView {
       RangeConsumer onUnchanged,
       IntConsumer onRemoved) {
     from = Math.max(0, from);
-    to = Math.min(state.oldDisplayed.length(), to);
+    to = Math.min(state.before.displayed.length(), to);
     if (to <= from) {
       translatePoint(state, oldToNew, from, at -> onUnchanged.accept(at, at), onRemoved);
       return;
     }
     int runFrom = -1;
     int runTo = -1;
-    int last = lineOf(state.oldStarts, to - 1);
-    for (int line = lineOf(state.oldStarts, from); line <= last; line++) {
+    int last = state.before.lineAt(to - 1);
+    for (int line = state.before.lineAt(from); line <= last; line++) {
       int newLine = oldToNew[line];
       if (newLine < 0) {
         if (onRemoved != null) {
@@ -1430,14 +1357,15 @@ public final class DiffView {
         }
         continue;
       }
-      int lineFrom = translateOffset(state, line, newLine, Math.max(from, state.oldStarts[line]));
+      int lineFrom =
+          translateOffset(state, line, newLine, Math.max(from, state.before.start(line)));
       if (lineFrom != runTo) { // lines that follow each other in the new text make one range
         if (runFrom >= 0) {
           onUnchanged.accept(runFrom, runTo);
         }
         runFrom = lineFrom;
       }
-      runTo = translateOffset(state, line, newLine, Math.min(to, state.oldStarts[line + 1]));
+      runTo = translateOffset(state, line, newLine, Math.min(to, state.before.start(line + 1)));
     }
     if (runFrom >= 0) {
       onUnchanged.accept(runFrom, runTo);
@@ -1446,8 +1374,8 @@ public final class DiffView {
 
   private static void addOccurrenceSpan(
       State state, int oldLine, int rawFrom, int rawTo, Map<Integer, List<Diff.Span>> out) {
-    int start = state.oldStarts[oldLine];
-    int lineLen = state.oldLines[oldLine].length();
+    int start = state.before.start(oldLine);
+    int lineLen = state.before.line(oldLine).length();
     int from = Math.max(0, rawFrom - start);
     int to = Math.min(lineLen, rawTo - start);
     if (to > from) {
@@ -1659,7 +1587,6 @@ public final class DiffView {
       State state,
       DeletedChunk chunk,
       Highlighter highlighter,
-      Object[] oldStartStates,
       Map<Integer, List<Diff.Span>> oldWordSpans,
       Set<Integer> removedNotes,
       Map<Integer, List<Diff.Span>> removedOccurrences) {
@@ -1668,10 +1595,9 @@ public final class DiffView {
     El container =
         El.col().key("deleted-" + chunk.from()).wFull().hFull().fill(diffColors.removed());
     for (int lineIdx = chunk.from(); lineIdx < chunk.to(); lineIdx++) {
-      String raw = lineIdx < state.oldLines.length ? state.oldLines[lineIdx] : "";
+      String raw = lineIdx < state.before.count() ? state.before.line(lineIdx) : "";
       List<Diff.Span> spans = oldWordSpans.get(lineIdx);
       List<Diff.Span> occSpans = removedOccurrences.get(lineIdx);
-      Object startState = lineIdx < oldStartStates.length ? oldStartStates[lineIdx] : null;
       // From basis 0, so blank rows are as tall as the others and as their gutter rows.
       El row = El.row().wFull().basis(0).grow(1).align(Style.Align.CENTER);
       boolean noted = removedNotes.contains(lineIdx)
@@ -1691,6 +1617,7 @@ public final class DiffView {
         if (highlighter != null
             || (spans != null && !spans.isEmpty())
             || (occSpans != null && !occSpans.isEmpty())) {
+          Object startState = state.before.startState(highlighter, lineIdx);
           Object key = new DeletedHighlightKey(
               highlighter,
               startState,
@@ -1742,9 +1669,9 @@ public final class DiffView {
       String found = "";
       int foundColumns = -1;
       for (int lineIdx = from;
-          lineIdx < chunk.runTo() && lineIdx < state.oldLines.length;
+          lineIdx < chunk.runTo() && lineIdx < state.before.count();
           lineIdx++) {
-        String raw = state.oldLines[lineIdx];
+        String raw = state.before.line(lineIdx);
         int columns = TabStops.columns(raw, 0, raw.length(), TAB_SIZE);
         if (columns > foundColumns) {
           found = raw;

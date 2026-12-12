@@ -116,9 +116,7 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
   public static Diff lines(String oldText, String newText) {
     Objects.requireNonNull(oldText, "oldText");
     Objects.requireNonNull(newText, "newText");
-    String[] oldLines = splitLines(CodeEditor.displayed(oldText));
-    String[] newLines = splitLines(CodeEditor.displayed(newText));
-    return diffLines(oldLines, newLines);
+    return diffLines(new DiffText(oldText), new DiffText(newText));
   }
 
   /**
@@ -129,14 +127,8 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
   public static List<CodeEditor.Change> changes(String oldText, String newText) {
     Objects.requireNonNull(oldText, "oldText");
     Objects.requireNonNull(newText, "newText");
-    String displayed = CodeEditor.displayed(newText);
-    String[] oldLines = splitLines(CodeEditor.displayed(oldText));
-    String[] newLines = splitLines(displayed);
-    Diff diff = diffLines(oldLines, newLines);
-    if (diff.hunks.isEmpty()) {
-      return List.of();
-    }
-    return diff.changes(displayed, lineStarts(newLines));
+    DiffText after = new DiffText(newText);
+    return diffLines(new DiffText(oldText), after).changesFor(after);
   }
 
   /**
@@ -144,76 +136,50 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
    * newText} (normalized to {@code \n} line feeds as {@link CodeEditor} displays it).
    *
    * <p>Added and modified hunks span from their first line's start to the start of the line after
-   * their last (or the text's end), so empty changed lines keep {@code to > from}. Deleted hunks
-   * emit a point mark ({@code from == to}) at {@code newStart}, or at the text's end when lines
-   * were removed after the last line.
+   * their last (or the text's end). A change to just the final empty line gives a point at the
+   * end. A deletion gives a point at {@code newStart}, or at the end for removed trailing lines.
+   * Check the mark's kind to distinguish these cases.
    */
   public List<CodeEditor.Change> changes(String newText) {
     Objects.requireNonNull(newText, "newText");
     if (hunks.isEmpty()) {
       return List.of();
     }
-    String displayed = CodeEditor.displayed(newText);
-    return changes(displayed, lineStarts(splitLines(displayed)));
+    return changesFor(new DiffText(newText));
   }
 
-  List<CodeEditor.Change> changes(String displayed, int[] starts) {
+  List<CodeEditor.Change> changesFor(DiffText text) {
     if (hunks.isEmpty()) {
       return List.of();
     }
-    int len = displayed.length();
     List<CodeEditor.Change> out = new ArrayList<>(hunks.size());
     for (Hunk h : hunks) {
-      int from = lineOffset(starts, len, h.newStart());
-      switch (h.kind()) {
-        case ADDED ->
-          out.add(new CodeEditor.Change(
-              from, lineOffset(starts, len, h.newEnd()), CodeEditor.Change.Kind.ADDED));
-        case MODIFIED ->
-          out.add(new CodeEditor.Change(
-              from, lineOffset(starts, len, h.newEnd()), CodeEditor.Change.Kind.MODIFIED));
-        case DELETED -> out.add(new CodeEditor.Change(from, from, CodeEditor.Change.Kind.DELETED));
-      }
+      int from = text.start(h.newStart());
+      int to = h.kind() == Kind.DELETED ? from : text.start(h.newEnd());
+      CodeEditor.Change.Kind kind = switch (h.kind()) {
+        case ADDED -> CodeEditor.Change.Kind.ADDED;
+        case MODIFIED -> CodeEditor.Change.Kind.MODIFIED;
+        case DELETED -> CodeEditor.Change.Kind.DELETED;
+      };
+      out.add(new CodeEditor.Change(from, to, kind));
     }
     return List.copyOf(out);
   }
 
-  static String[] splitLines(String displayed) {
-    return displayed.isEmpty() ? new String[0] : displayed.split("\n", -1);
-  }
-
-  /** Where each line starts in its normalized text, and one past the end after the last line. */
-  static int[] lineStarts(String[] lines) {
-    int[] starts = new int[lines.length + 1];
-    for (int i = 0; i < lines.length; i++) {
-      starts[i + 1] = starts[i] + lines[i].length() + 1;
-    }
-    return starts;
-  }
-
-  /** UTF-16 offset of {@code line} in a normalized text of {@code length}, clamped to the text. */
-  static int lineOffset(int[] starts, int length, int line) {
-    if (line <= 0) {
-      return 0;
-    }
-    if (line >= starts.length - 1) {
-      return length;
-    }
-    return Math.min(starts[line], length);
-  }
-
-  static Diff diffLines(String[] oldLines, String[] newLines) {
-    int oldLen = oldLines.length;
-    int newLen = newLines.length;
+  static Diff diffLines(DiffText oldLines, DiffText newLines) {
+    int oldLen = oldLines.count();
+    int newLen = newLines.count();
     int prefix = 0;
-    while (prefix < oldLen && prefix < newLen && oldLines[prefix].equals(newLines[prefix])) {
+    while (prefix < oldLen
+        && prefix < newLen
+        && oldLines.line(prefix).equals(newLines.line(prefix))) {
       prefix++;
     }
     int oldEnd = oldLen;
     int newEnd = newLen;
     while (oldEnd > prefix
         && newEnd > prefix
-        && oldLines[oldEnd - 1].equals(newLines[newEnd - 1])) {
+        && oldLines.line(oldEnd - 1).equals(newLines.line(newEnd - 1))) {
       oldEnd--;
       newEnd--;
     }
@@ -235,11 +201,11 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     Map<String, Integer> ids = HashMap.newHashMap(n + m);
     int[] oldIds = new int[n];
     for (int i = 0; i < n; i++) {
-      oldIds[i] = ids.computeIfAbsent(oldLines[prefix + i], k -> ids.size());
+      oldIds[i] = ids.computeIfAbsent(oldLines.line(prefix + i), k -> ids.size());
     }
     int[] newIds = new int[m];
     for (int i = 0; i < m; i++) {
-      newIds[i] = ids.computeIfAbsent(newLines[prefix + i], k -> ids.size());
+      newIds[i] = ids.computeIfAbsent(newLines.line(prefix + i), k -> ids.size());
     }
     var edits = Myers.diff(oldIds, newIds, MAX_DISTANCE);
     if (edits.isEmpty()) { // Both middles have lines, but they are too far apart to pair.
@@ -260,7 +226,7 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
   }
 
   private static Hunk hunk(
-      String[] oldLines, String[] newLines, int oldStart, int oldEnd, int newStart, int newEnd) {
+      DiffText oldLines, DiffText newLines, int oldStart, int oldEnd, int newStart, int newEnd) {
     if (oldStart == oldEnd) {
       return new Hunk(Kind.ADDED, oldStart, oldEnd, newStart, newEnd, List.of());
     }
@@ -271,7 +237,8 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     int newCount = newEnd - newStart;
     List<LineChange> changes = new ArrayList<>();
     if (oldCount == 1 && newCount == 1) {
-      LineChange lc = intraline(oldStart, newStart, oldLines[oldStart], newLines[newStart]);
+      LineChange lc =
+          intraline(oldStart, newStart, oldLines.line(oldStart), newLines.line(newStart));
       if (lc != null) {
         changes.add(lc);
       }
@@ -280,8 +247,8 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     } else {
       int pairs = Math.min(oldCount, newCount);
       for (int i = 0; i < pairs; i++) {
-        LineChange lc =
-            intraline(oldStart + i, newStart + i, oldLines[oldStart + i], newLines[newStart + i]);
+        LineChange lc = intraline(
+            oldStart + i, newStart + i, oldLines.line(oldStart + i), newLines.line(newStart + i));
         if (lc != null) {
           changes.add(lc);
         }
@@ -298,8 +265,8 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
    * similarity so an inserted or deleted line beside a modified line does not misalign pairs.
    */
   private static void pairLines(
-      String[] oldLines,
-      String[] newLines,
+      DiffText oldLines,
+      DiffText newLines,
       int oldStart,
       int oldCount,
       int newStart,
@@ -309,11 +276,11 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     double[][] score = new double[oldCount][newCount];
     for (int i = 0; i < oldCount; i++) {
       for (int j = 0; j < newCount; j++) {
-        LineChange lc =
-            intraline(oldStart + i, newStart + j, oldLines[oldStart + i], newLines[newStart + j]);
+        LineChange lc = intraline(
+            oldStart + i, newStart + j, oldLines.line(oldStart + i), newLines.line(newStart + j));
         if (lc != null) {
           grid[i][j] = lc;
-          score[i][j] = similarity(oldLines[oldStart + i], newLines[newStart + j], lc);
+          score[i][j] = similarity(oldLines.line(oldStart + i), newLines.line(newStart + j), lc);
         }
       }
     }
