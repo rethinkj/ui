@@ -40,7 +40,7 @@ Javadoc: [`DataGrid`](/api/com/rethinkj/ui/kit/DataGrid.html), [`DataGrid.Column
 
 For rows stored as Java records or POJOs, use `DataGrid.table(rows)` (see [Rows of records](/docs/components/data-grid/typed)).
 
-Line breaks and tabs inside cells display as `⏎` and `⇥`. Overflowing text, a `NULL` cell's `nullShown` too, truncates with `…` and shows in a tooltip on hover. The grid shows, fits and finds by at most the first 1,024 characters of a cell's text, and its tooltip shows no more, so a value of several megabytes stays fast; copying writes the whole text.
+Line breaks and tabs appear as `⏎` and `⇥`. The grid displays, measures, and searches up to 1,024 UTF-16 code units per value, stopping before a split surrogate pair. Hover over shortened text to see that prefix with its original line breaks. Copying keeps the full value.
 
 <Shot src="kit/grid-icons-{theme}-2x-top" alt="A grid with types in the headers, a key, links, checks, NULL markers and status marks" />
 
@@ -80,7 +80,7 @@ With a selection, `stickyGroup` reserves a strip above the rows for the group of
 
 ## Details
 
-`column.detail(row -> text)` adds short muted metadata beside a cell's value (such as units, counts, or byte sizes). Left-aligned columns show the detail after the value; right-aligned columns show it before the value so numbers stay aligned. Copying and editing use only the main value.
+`column.detail(row -> text)` adds muted text such as a unit or count. The detail follows a left-aligned value and precedes a right-aligned one. If there is too little room for the detail and the start of the value, the detail moves to the tooltip. Copying and editing use only the main value.
 
 ```java snippet="grid-fit"
 ```
@@ -97,11 +97,11 @@ With a selection, `stickyGroup` reserves a strip above the rows for the group of
 ```java snippet="grid-tooltip"
 ```
 
-A cell combines all applicable parts into one tooltip, one line each, in this order: a failed cell's error, the icon's tooltip, the column's tooltip, and the text when the cell is truncated, at most its first 1,024 characters.
+A cell lists the error message, icon tooltip, and column tooltip on separate lines, in that order. If the value or detail was shortened or the detail was hidden, the tooltip adds both, each subject to the same length limit as the displayed text. An icon shown alone falls back to the cell value when there is no other tooltip.
 
 ## Custom cell views
 
-`column.view(row -> el)` shows any element in place of a loaded row's text and icon — such as a [Badge](/docs/components/badge), a [Progress](/docs/components/progress) bar beside a value, or a [Checkbox](/docs/components/checkbox). Returning `null` falls back to the cell's text as usual. The column's `cell` function still supplies the text, so copying, sorting, filtering, editing, column fitting, and tree dumps behave as for a text cell. A view that may be cut short says its whole value with `.cellTooltip(...)`. With the pointer on a control in the view that has a tooltip of its own, only the control's tooltip shows, not the cell's.
+`column.view(row -> el)` replaces the text, icon, and detail of a loaded cell with an element such as a [Badge](/docs/components/badge), [Progress](/docs/components/progress) bar, or [Checkbox](/docs/components/checkbox). Return `null` to keep the usual cell. The `cell` function still supplies the value for copying, find, editing, column fitting, and the label in a tree dump. Use `cellTooltip` to describe a view that may be clipped. A control inside the view can supply its own tooltip, which takes precedence.
 
 Views align left or right with the column. To center a control such as a checkbox, wrap it in `row().grow(1).center()`.
 
@@ -123,7 +123,7 @@ Enable features with `DataGrid.options()` (all features are off by default):
 | Option | Description |
 | --- | --- |
 | `select(Selection)` | Enables cursor and selection (required by most other features). See [Selection](/docs/components/data-grid/selection) |
-| `onSelect(Runnable)` | Called whenever the selection changes |
+| `onSelect(Runnable)` | Runs when the grid changes the selection, including when it follows rows by key |
 | `onActivate(row -> …)` | Opens a row on Enter or double-click. See [Opening a row](#opening-a-row) |
 | `rowKey(row -> …)` | Gives each row a stable, unique `long` key so the selection and open editor follow moved rows and the viewport stays anchored. See [Selection](/docs/components/data-grid/selection#selection-api) |
 | `rowNumbers()` | Adds a row-number gutter column that selects whole rows |
@@ -141,7 +141,7 @@ Enable features with `DataGrid.options()` (all features are off by default):
 | `onResize((column, width) -> …)` | Drag column edges to resize; double-click to auto-fit |
 | `fitColumns(Fit)` | Auto-fits all column widths once per result. See [Fitting columns](/docs/components/data-grid/sorting-and-columns#fitting-columns) |
 | `columns(Layout)`, `onFreeze(count -> …)` | Reorder, hide, show, and freeze columns |
-| `loading(loaded, onRows)` | Shows `…` for unloaded rows and notifies you when visible rows need loading |
+| `loading(loaded, onRows)` | Shows `…` for unloaded rows and reports the range the grid has built |
 | `onRowsInView((first, last) -> …)` | Notifies you when the first or last row fully in view changes. See [Selection API](/docs/components/data-grid/selection#selection-api) |
 | `filters(filters, onFilter)`, `filterable(columns)` | Per-column filter popovers. See [Filters](/docs/components/data-grid/filters) |
 | `tree(rows, onToggle)` | Expandable hierarchy with indentation, guides, and chevrons in the first column. See [Tree rows](/docs/components/data-grid/tree-rows) |
@@ -190,11 +190,13 @@ Store a `DataGrid.Find` in your app state. Inspect its state with `isOpen()`, `q
 ```java snippet="grid-find"
 ```
 
-Find searches the display text each shown column's `cell` function supplies, its first 1,024 characters, in time-budgeted slices on the app's thread so million-row grids stay responsive (counting up to `Find.LIMIT`, `10000+`). Rows that are not yet loaded (`loading(loaded, onRows)`) are skipped and are never requested by find; the count then ends in `+` until they arrive, when find scans them without starting over or losing a step to the next match. Edits through `changes(GridChanges)` search again; after changing cells another way, call `find.refresh()` to search again.
+Find searches the displayed prefix of each unhidden column's `cell` text in short steps on the app thread. It counts up to `Find.LIMIT` (`10000+`). Find skips unloaded rows without requesting them. The count ends in `+` until they arrive. Find then scans them without restarting or losing a pending step to the next match. Edits through `changes(GridChanges)` trigger a new search. After other changes to the data, call `find.refresh()`.
 
 ## Lazy-loaded rows
 
-For paginated or remote datasets, pass `loading(loaded, onRows)`. Unloaded rows display `…` without calling cell functions, and `onRows` reports the currently visible row range so you can fetch them in the background ([Work off the app's thread](/docs/concepts/background-work)).
+For paginated or remote data, pass `loading(loaded, onRows)`. The grid shows `…` for unloaded rows and skips their value, view, icon, detail, action, and cell tooltip callbacks. Status and error callbacks can still run.
+
+Use the `onRows` callback to [fetch data in the background](/docs/concepts/background-work). It receives the first and last built row indices, inclusive. The range can extend beyond the viewport. For a status line showing only complete rows on screen, use `onRowsInView`.
 
 ## Keyboard
 

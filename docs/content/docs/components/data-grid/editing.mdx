@@ -60,7 +60,7 @@ For typed records or POJOs, use `options().onCommit(table, (row, value) -> error
 | `onCommit((row, column, value) -> error)` | Accepts an edit (`return null`) or rejects it with an error message |
 | `onPaste(cells)` | Receives one batch of `CellValue(row, column, value)` entries for a paste, clear or Set NULL command |
 | `onInsertRow(after)`, `onDeleteRows(ranges)`, `appendRow()` | Row insertion/deletion (`appendRow()` adds a trailing `*` row for quick entry) |
-| `status(rows, cells)` | Row/cell status badges (`UNCHANGED`, `CHANGED`, `NEW`, `DELETED`, `ERROR`) |
+| `status(rows, cells)` | Marks modified rows and tints new and deleted rows, changed cells, and errors. A new row shows only cell errors. Deleted rows have struck-through text and skip cell status. |
 | `errors((row, column) -> message)` | Error tooltip message for cells with `Status.ERROR` |
 | `history(undo, redo)` | Custom Ctrl+Z / Ctrl+Y handlers |
 | `onEdit((row, column) -> …)` | Handle cell editing completely yourself |
@@ -110,7 +110,7 @@ Without keys, the editor stays at its row index. Call `commitEdit()` or `cancelE
 
 ## Showing database errors
 
-When a backend commit fails, mark the rejected cells with `changes.error(change, column, message)` (or `changes.error(row, column, message)`) and keep pending changes so the user can fix them. Error cells show a danger border, error tooltip, and `invalid` in tree dumps, and clear automatically when edited or undone.
+If a write fails, call `changes.error(change, column, message)` or `changes.error(row, column, message)` and keep the pending changes. The cell shows the message on hover and appears as `invalid` in tree dumps. The cursor or current find match takes precedence over the error outline. Changing the cell value clears the error, including through undo or redo.
 
 ```text file="examples/src/test/resources/golden/docs/grid-commit/refused-write.tree.txt" start="el #cell-2-1" count="1"
 ```

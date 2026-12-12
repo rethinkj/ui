@@ -302,7 +302,7 @@ class GridViewsTest implements NeedsText {
     run(app, "frame");
     assertEquals(1f, require(find(app, "cell-1-0"), "actions").opacity());
     assertEquals(
-        DataGrid.HIDDEN_ACTIONS, require(find(app, "cell-2-0"), "actions").opacity());
+        GridRow.HIDDEN_ACTIONS, require(find(app, "cell-2-0"), "actions").opacity());
 
     run(app, "move #cell-2-0\nframe");
     assertEquals(1f, require(find(app, "cell-2-0"), "actions").opacity());
@@ -314,7 +314,7 @@ class GridViewsTest implements NeedsText {
 
     run(app, "move 0,0\nframe");
     assertEquals(
-        DataGrid.HIDDEN_ACTIONS, require(find(app, "cell-2-0"), "actions").opacity());
+        GridRow.HIDDEN_ACTIONS, require(find(app, "cell-2-0"), "actions").opacity());
     run(app, "focus #check-2\nframe");
     assertEquals(1f, require(find(app, "cell-2-0"), "actions").opacity());
   }

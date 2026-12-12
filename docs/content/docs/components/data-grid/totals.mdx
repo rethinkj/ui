@@ -25,7 +25,7 @@ Pass `options().footer(column -> …)` to enable the footer row:
 
 - The callback receives each column's index among all columns given to `dataGrid` (mapped automatically when a `Layout` hides or reorders columns) and returns a `DataGrid.Total` or `null` for an empty cell.
 - `new DataGrid.Total(function, value)` shows an optional muted uppercase `Aggregate` label (`COUNT`, `SUM`, `AVERAGE`, `MINIMUM`, `MAXIMUM`, read from `Texts`) before `value`.
-- `value` uses the column's alignment and font (`mono`) and truncates with an ellipsis when narrow, showing the text in a tooltip on hover, at most its first 1,024 characters, while the function label keeps its width.
+- `value` follows the column's alignment and font. The function label keeps its width. If the value is shortened, hover to see the label and up to 1,024 UTF-16 code units of the value.
 
 ## Selection summary
 
