@@ -347,44 +347,45 @@ el 0,0 640x260
             text "11" 69,309 14x16
           el 87,305 1x23
 overlay bottom end gap 2 on #columns-button role=button label="Columns" 532,8 100x28
-  el #chooser role=dialog label="Columns" 442,16 190x244
-    el 455,29 164x218
-      text role=heading "Columns" 455,29 164x16 level=3
-      el #columns role=list label="Columns" 455,49 164x146
-        el #show-0 role=checkbox label="id" 455,49 43x20 checked focused
-          el 459,51 16x16
-            text "✓" 461,51 12x16
-          text "id" 483,51 11x16
-        el #show-1 role=checkbox label="customer" 455,67 89x20 checked
-          el 459,69 16x16
-            text "✓" 461,69 12x16
-          text "customer" 483,69 57x16
-        el #show-2 role=checkbox label="qty" 455,85 52x20 checked=false
-          el 459,87 16x16
-          text "qty" 483,87 20x16
-        el #show-3 role=checkbox label="amount" 455,103 78x20 checked
-          el 459,105 16x16
-            text "✓" 461,105 12x16
-          text "amount" 483,105 46x16
-        el #show-4 role=checkbox label="paid" 455,121 58x20 checked
-          el 459,123 16x16
-            text "✓" 461,123 12x16
-          text "paid" 483,123 26x16
-        el #show-5 role=checkbox label="status" 455,139 69x20 checked
-          el 459,141 16x16
-            text "✓" 461,141 12x16
-          text "status" 483,141 37x16
-        el #show-6 role=checkbox label="due" 455,157 55x20 checked
-          el 459,159 16x16
-            text "✓" 461,159 12x16
-          text "due" 483,159 23x16
-        el #show-7 role=checkbox label="note" 455,175 59x20 checked
-          el 459,177 16x16
-            text "✓" 461,177 12x16
-          text "note" 483,177 27x16
-      text "Alt+↑ and Alt+↓ move one" 455,199 164x16
-      el 455,219 164x28
-        el role=button label="Show all" 477,219 78x28
-          text "Show all" 490,225 52x16
-        el role=button label="Reset" 559,219 60x28
-          text "Reset" 572,225 34x16
+  el #chooser role=dialog label="Columns" 406,2 226x258
+    el 419,15 200x232
+      text role=heading "Columns" 419,15 200x16 level=3
+      el role=group label="Columns" 419,35 200x160
+        el #columns role=list 419,35 200x160
+          el #show-0 role=checkbox label="id" 419,35 190x20 checked pos=1/8 focused
+            el 423,37 16x16
+              text "✓" 425,37 12x16
+            text "id" 447,37 11x16
+          el #show-1 role=checkbox label="customer" 419,55 190x20 checked pos=2/8
+            el 423,57 16x16
+              text "✓" 425,57 12x16
+            text "customer" 447,57 57x16
+          el #show-2 role=checkbox label="qty" 419,75 190x20 checked=false pos=3/8
+            el 423,77 16x16
+            text "qty" 447,77 20x16
+          el #show-3 role=checkbox label="amount" 419,95 190x20 checked pos=4/8
+            el 423,97 16x16
+              text "✓" 425,97 12x16
+            text "amount" 447,97 46x16
+          el #show-4 role=checkbox label="paid" 419,115 190x20 checked pos=5/8
+            el 423,117 16x16
+              text "✓" 425,117 12x16
+            text "paid" 447,117 26x16
+          el #show-5 role=checkbox label="status" 419,135 190x20 checked pos=6/8
+            el 423,137 16x16
+              text "✓" 425,137 12x16
+            text "status" 447,137 37x16
+          el #show-6 role=checkbox label="due" 419,155 190x20 checked pos=7/8
+            el 423,157 16x16
+              text "✓" 425,157 12x16
+            text "due" 447,157 23x16
+          el #show-7 role=checkbox label="note" 419,175 190x20 checked pos=8/8
+            el 423,177 16x16
+              text "✓" 425,177 12x16
+            text "note" 447,177 27x16
+      text "Alt+↑ and Alt+↓ move one" 419,199 200x16
+      el 419,219 200x28
+        el role=button label="Show all" 477,219 77x28
+          text "Show all" 490,225 51x16
+        el role=button label="Reset" 558,219 61x28
+          text "Reset" 571,225 35x16

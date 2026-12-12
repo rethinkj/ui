@@ -44,6 +44,7 @@
     "button",
     "toggle",
     "checkbox",
+    "check-list",
     "text-field",
     "kbd",
     "select",

@@ -158,6 +158,11 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String selectMatches() {
+    return "Alle Treffer";
+  }
+
+  @Override
   public String error() {
     return "Fehler";
   }

@@ -3,13 +3,15 @@ title: Filters
 description: Per-column filter popovers and a removable filter badge bar for DataGrid.
 ---
 
-`options().filters(filters, onFilter)` adds a filter icon to each column header that opens a popover matched to the column type (text contains/starts with/equals/regex, numeric/date ranges — with a [DatePicker](/docs/components/date-picker) calendar button on `DATE` and `DATE_TIME` fields — boolean/choice checkboxes, searchable and scrolling when there are more than eight choices, and `IS NULL` / `NOT NULL`).
+`options().filters(filters, onFilter)` adds a filter icon to each column header that opens a popover matched to the column type (text contains/starts with/equals/regex, numeric/date ranges — with a [DatePicker](/docs/components/date-picker) calendar button on `DATE` and `DATE_TIME` fields — a [CheckList](/docs/components/check-list) for boolean and choice columns, and `IS NULL` / `NOT NULL`).
+
+For **One of**, check the values to keep. With more than eight choices, search narrows the list. **Select matches** checks or clears all matching values and leaves the other values alone. The count includes all checked values. **Apply** commits the filter.
 
 `DataGrid` does not filter data itself: it passes updated `DataGrid.Filter` records to `onFilter` so your app can filter in SQL or in memory with `filter.matches(...)`.
 
 Javadoc: [`DataGrid.Filter`](/api/com/rethinkj/ui/kit/DataGrid.Filter.html).
 
-<Shot src="kit/filter-{theme}-popover" alt="The filter popover of a text column, open below its header" />
+<Shot src="kit/filter-{theme}-popover" alt="The status filter with three of four values checked" />
 
 ## Example
 

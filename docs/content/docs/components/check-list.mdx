@@ -1,0 +1,47 @@
+---
+title: CheckList
+description: A scrollable list of checkboxes with optional search, a selection count, and a three-state Select all checkbox.
+---
+
+Use `CheckList.checkList` to show checked and unchecked choices together. For a compact field with removable badges, use [MultiSelect](/docs/components/multi-select).
+
+<Shot src="examples/docs/check-list/view-{theme}" alt="Export columns with a search field, three of five columns checked, a mixed Select all checkbox, and a required Order ID" />
+
+Javadoc: [`CheckList`](/api/com/rethinkj/ui/kit/CheckList.html), [`CheckList.Options`](/api/com/rethinkj/ui/kit/CheckList.Options.html).
+
+## Example
+
+Keep the checked values and one `CheckList.State` per list. The handler receives a new unmodifiable set on each change. Passing `null` disables the list.
+
+```java snippet="check-list-state"
+```
+
+```java snippet="check-list"
+```
+
+The list keeps the first occurrence of each distinct value. Long lists scroll and build only the rows near the viewport. The count includes all checked choices, even those hidden by search.
+
+## Options
+
+Omit the last argument for the defaults.
+
+| Option | Effect |
+| --- | --- |
+| `search(placeholder)` | Adds a search field. Matches any part of the text, ignoring case and spaces around the query. |
+| `text(value -> text)` | Supplies the displayed and searched text. Defaults to the value's string representation. |
+| `key(value -> key)` | Sets a unique key per checkbox. Defaults to `item-<index>` in the filtered list. |
+| `disabled(value -> boolean)` | Prevents changes to these choices, including through **Select all**. |
+| `selectAll(false)` | Hides the top checkbox and count. |
+
+**Select all** checks every enabled choice, or clears them if all are checked. While searching, **Select matches** affects only matching choices, including those outside the viewport. The top checkbox shows a dash for a partial selection. Read the query with `state.text()` and clear it with `state.clear()`.
+
+## Keyboard
+
+**Tab** and **Shift+Tab** reach the controls. Among choices, **Up/Down**, **Home/End**, and **Page Up/Down** move focus, skipping disabled choices. **Space** or **Enter** toggles the focused checkbox. **Escape** clears a filled search field.
+
+## In a tree dump
+
+The group contains a `role=list` of checkboxes. The top checkbox can also show `checked=mixed`.
+
+```text file="examples/src/test/resources/golden/docs/check-list/view.tree.txt" start="role=group" count="11"
+```

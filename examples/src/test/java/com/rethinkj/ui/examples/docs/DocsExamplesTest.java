@@ -97,6 +97,7 @@ class DocsExamplesTest {
       Map.entry("tile-grid", List.of("view")),
       Map.entry("date-picker", List.of("open", "datetime")),
       Map.entry("file-field", List.of("view")),
+      Map.entry("check-list", List.of("view")),
       Map.entry("multi-select", List.of("open")),
       Map.entry("condition-builder", List.of("view")),
       Map.entry("combo-entries", List.of("open")),
@@ -209,6 +210,7 @@ class DocsExamplesTest {
     controls(all, "swatches", Controls::swatches, 460, 140);
     controls(all, "hue-button", Controls::huePickerButton, 460, 140);
     controls(all, "combos", Controls::combos, 360, 240);
+    controls(all, "check-list", Controls::checkList, 298, 272);
     controls(all, "multi-select", Controls::multiSelect, 268, 168);
     controls(all, "condition-builder", Controls::conditionBuilder, 640, 276);
     controls(all, "combo-entries", Controls::comboEntries, 460, 240);

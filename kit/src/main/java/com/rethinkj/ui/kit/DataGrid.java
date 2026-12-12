@@ -28,6 +28,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -1155,7 +1156,7 @@ public final class DataGrid {
     private final BitSet hidden = new BitSet();
     final Popover.State chooser = new Popover.State();
     int from = -1; // where the chooser hangs: -1 on the app's button, else on that header cell
-    String search = "";
+    final CheckList.State choices = new CheckList.State();
 
     /** All the app's columns, by their titles, shown in their order. */
     public Layout(List<String> titles) {
@@ -1225,6 +1226,14 @@ public final class DataGrid {
       hidden.clear(column);
     }
 
+    /** Applies the chooser's selection, keeping the column order. */
+    void showOnly(Set<Integer> shown) {
+      if (!shown.isEmpty()) {
+        hidden.set(0, order.length);
+        shown.forEach(hidden::clear);
+      }
+    }
+
     /** Shows every column, in the order they have. */
     public void showAll() {
       hidden.clear();
@@ -1280,7 +1289,7 @@ public final class DataGrid {
         chooser.close();
       } else {
         from = -1;
-        search = "";
+        choices.clear();
         chooser.open();
       }
     }

@@ -428,31 +428,39 @@ el 0,0 640x260
             text "13" 69,325 14x16
           el 87,321 1x23
 overlay bottom start gap 4 on #filter-5 role=button label="Filter status" 533,12 16x16
-  el #filter role=dialog label="Filter status" 323,32 226x184
-    el 336,45 200x158
+  el #filter role=dialog label="Filter status" 323,32 226x223
+    el 336,45 200x197
       text role=heading "Filter status" 336,45 200x16 level=3
-      el 336,69 200x134
+      el 336,69 200x173
         el #kind role=combobox label="One of" 336,69 200x28 expanded=false focused
           text "One of" 345,75 162x16
           text label="chevron_down" "\u{F2A2}" 511,75 16x16
-        el #values 336,101 200x70
-          el #value-paid role=checkbox label="paid" 332,99 58x20 checked
-            el 336,101 16x16
-              text "✓" 338,101 12x16
-            text "paid" 360,101 26x16
-          el #value-pending role=checkbox label="pending" 332,117 82x20 checked
-            el 336,119 16x16
-              text "✓" 338,119 12x16
-            text "pending" 360,119 50x16
-          el #value-shipped role=checkbox label="shipped" 332,135 81x20 checked
-            el 336,137 16x16
-              text "✓" 338,137 12x16
-            text "shipped" 360,137 49x16
-          el #value-refunded role=checkbox label="refunded" 332,153 88x20 checked=false
-            el 336,155 16x16
-            text "refunded" 360,155 56x16
-        el 336,175 200x28
-          el role=button label="Clear" 411,175 59x28 disabled
-            text "Clear" 424,181 33x16
-          el role=button label="Apply" 474,175 62x28
-            text "Apply" 487,181 36x16
+        el role=group 336,101 200x109
+          el 336,101 200x20
+            el #all role=checkbox label="Select all" 336,101 87x20 checked=mixed
+              el 340,103 16x16
+                el 344,110 8x2
+              text "Select all" 364,103 55x16
+            text #count "3 of 4" 498,104 34x15
+          el role=separator 336,125 200x1
+          el #values role=list 336,130 200x80
+            el #value-paid role=checkbox label="paid" 336,130 190x20 checked pos=1/4
+              el 340,132 16x16
+                text "✓" 342,132 12x16
+              text "paid" 364,132 26x16
+            el #value-pending role=checkbox label="pending" 336,150 190x20 checked pos=2/4
+              el 340,152 16x16
+                text "✓" 342,152 12x16
+              text "pending" 364,152 50x16
+            el #value-shipped role=checkbox label="shipped" 336,170 190x20 checked pos=3/4
+              el 340,172 16x16
+                text "✓" 342,172 12x16
+              text "shipped" 364,172 49x16
+            el #value-refunded role=checkbox label="refunded" 336,190 190x20 checked=false pos=4/4
+              el 340,192 16x16
+              text "refunded" 364,192 56x16
+        el 336,214 200x28
+          el role=button label="Clear" 411,214 59x28 disabled
+            text "Clear" 424,220 33x16
+          el role=button label="Apply" 474,214 62x28
+            text "Apply" 487,220 36x16
