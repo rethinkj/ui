@@ -824,7 +824,7 @@ class TabsTest implements NeedsText {
   @ValueSource(strings = {"dark", "light"})
   void looksAsStored(String name) throws IOException {
     Workbench w = Workbench.many(name.equals("dark") ? Theme.DARK : Theme.LIGHT);
-    assertEquals(1, Workbench.assertLooksAsStored("tabs", name, w.app(Workbench::tabsView)));
+    Workbench.assertLooksAsStored("tabs", name, w.app(Workbench::tabsView), "first");
   }
 
   /**

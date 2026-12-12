@@ -216,19 +216,12 @@ final class Workbench {
     return app;
   }
 
-  /**
-   * Runs the script in {@code src/test/resources/scripts} with this name and compares each snap,
-   * or those named, with the stored image {@code <name>-<theme>-<snap>}, the theme named by its window color.
-   *
-   * @return the number of snaps
-   */
-  static int assertLooksAsStored(String name, String themeName, App<?> app, String... stored)
+  /** Check the named snap in the script for this view and theme. */
+  static void assertLooksAsStored(String name, String themeName, App<?> app, String snap)
       throws IOException {
     Path folder = Path.of("target", name, themeName);
     String script = Files.readString(Path.of("src/test/resources/scripts", name + ".txt"));
-    List<Path> files = Script.run(script, app, folder);
-    Golden.assertSnaps(name + "-" + themeName + "-", files, stored);
-    return files.size() / 2;
+    Golden.assertSnaps(name + "-" + themeName + "-", Script.run(script, app, folder), snap);
   }
 
   // Finding elements

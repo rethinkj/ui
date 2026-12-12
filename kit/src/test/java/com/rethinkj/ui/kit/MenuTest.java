@@ -75,12 +75,10 @@ class MenuTest implements NeedsText {
     assertEquals("tables", app.focused().key(), "the focus went back to the list");
   }
 
-  @ParameterizedTest(name = "{0} at {1}x")
-  @CsvSource({"dark, 2"})
-  void aMenuInTheCornerFlipsAboveAndToTheLeftOfItsButtonAndIsDrawnWhole(String theme, int scale)
-      throws IOException {
-    Bench.assertScript("corner", theme, scale, out);
-    String open = Bench.tree(out, "corner", theme, scale, "open");
+  @Test
+  void aMenuInTheCornerFlipsAboveAndToTheLeftOfItsButtonAndIsDrawnWhole() throws IOException {
+    Bench.assertScript("corner", "dark", 2, out);
+    String open = Bench.tree(out, "corner", "dark", 2, "open");
     String[] lines = open.split("\n");
     int at = 0;
     while (!lines[at].startsWith("overlay ")) {

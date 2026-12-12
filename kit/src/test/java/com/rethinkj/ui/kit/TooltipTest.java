@@ -110,16 +110,14 @@ class TooltipTest implements NeedsText {
     assertTrue(shown.contains(" role=tooltip label=\"Keyboard shortcuts\" "), shown);
   }
 
-  @ParameterizedTest(name = "{0} at {1}x")
-  @CsvSource({"dark, 2"})
-  void showsWhenTheKeyboardFocusedItsAnchorAndGoesWithAKey(String theme, int scale)
-      throws IOException {
-    App<Bench> app = Bench.assertScript("keytip", theme, scale, out);
-    String shown = Bench.tree(out, "keytip", theme, scale, "shown");
+  @Test
+  void showsWhenTheKeyboardFocusedItsAnchorAndGoesWithAKey() throws IOException {
+    App<Bench> app = Bench.assertScript("keytip", "dark", 2, out);
+    String shown = Bench.tree(out, "keytip", "dark", 2, "shown");
     assertTrue(
         shown.contains("\noverlay bottom center gap 4 on #help role=button label=\"?\""), shown);
     assertTrue(shown.contains(" label=\"?\" ") && shown.contains(" focused\n"), shown);
-    String size = "size 360 240 scale " + scale + "\n";
+    String size = "size 360 240 scale 2\n";
     Script.run(size + "key A\nframe\nadvance 0.25\nframe\n", app, out); // it fades out
     assertFalse(app.tree().dump().contains("role=tooltip"), "a key hid it");
     Script.run(

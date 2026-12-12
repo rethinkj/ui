@@ -85,12 +85,10 @@ class MenuBarTest implements NeedsText {
     assertEquals(1, app.state().bar.open());
   }
 
-  @ParameterizedTest(name = "{0} at {1}x")
-  @CsvSource({"dark, 2"})
-  void submenusGoThreeDeepAndOnToTheLeftAtTheWindowsEdge(String theme, int scale)
-      throws IOException {
-    App<Studio> app = Studio.assertScript("nested", theme, scale, 480, 280, out);
-    String deep = Studio.tree(out, "nested", theme, scale, "deep");
+  @Test
+  void submenusGoThreeDeepAndOnToTheLeftAtTheWindowsEdge() throws IOException {
+    App<Studio> app = Studio.assertScript("nested", "dark", 2, 480, 280, out);
+    String deep = Studio.tree(out, "nested", "dark", 2, "deep");
     assertEquals(4, deep.split("\noverlay ", -1).length - 1, "the menu and three submenus");
     assertTrue(line(deep, "item-4").endsWith(" expanded"), deep);
     Menu.State menu = app.state().bar.menu();

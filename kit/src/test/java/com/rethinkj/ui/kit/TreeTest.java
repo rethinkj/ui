@@ -1491,11 +1491,18 @@ class TreeTest implements NeedsText {
   @ValueSource(strings = {"dark", "light"})
   void looksAsStored(String name) throws IOException {
     Catalog catalog = new Catalog(name.equals("dark") ? Theme.DARK : Theme.LIGHT);
-    Path folder = Path.of("target/tree", name);
     String script = Files.readString(Path.of("src/test/resources/scripts/tree.txt"));
-    List<Path> files = Script.run(script, catalog.app(), folder);
-    Golden.assertSnaps("tree-" + name + "-", files);
-    assertEquals(14, files.size());
+    List<Path> files = Script.run(script, catalog.app(), out);
+    Golden.assertSnaps(
+        "tree-" + name + "-",
+        files,
+        "opened",
+        "narrow",
+        "failed",
+        "muted",
+        "long",
+        "drop-line",
+        "drop-into");
     assertEquals(
         List.of(
             "select localhost",

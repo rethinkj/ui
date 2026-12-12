@@ -68,9 +68,9 @@ class DialogScrollTest implements NeedsText {
     return m.find() ? Float.parseFloat(m.group(2)) : 0;
   }
 
-  @ParameterizedTest(name = "{0} high")
-  @CsvSource({"300"})
-  void theHeadAndTheButtonsStayInViewWhileTheContentScrolls(int height) throws IOException {
+  @Test
+  void theHeadAndTheButtonsStayInViewWhileTheContentScrolls() throws IOException {
+    int height = 300;
     Theme t = Theme.DARK;
     Saving s = new Saving();
     App<Saving> app = new App<>(s, v -> tall(v));

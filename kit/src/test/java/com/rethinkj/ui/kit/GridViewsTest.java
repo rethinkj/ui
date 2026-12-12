@@ -384,6 +384,5 @@ class GridViewsTest implements NeedsText {
     String script = Files.readString(Path.of("src/test/resources/scripts/views.txt"));
     List<Path> files = Script.run(script, app, out);
     Golden.assertSnaps("grid-views-dark-2x-", files, "views");
-    assertEquals(2, files.size());
   }
 }

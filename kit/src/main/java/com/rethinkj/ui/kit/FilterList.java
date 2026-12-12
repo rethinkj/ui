@@ -471,25 +471,26 @@ public final class FilterList {
     int current = -1; // the entry highlighted in place of the best while nothing is typed, or -1
     boolean picked; // the highlight is a key's, the pointer's or the app's, not the best entry
     // What was filtered: of which list, in which order, for which text, the entries matched.
-    List<Entry> source;
-    boolean inOrder;
-    String defaultGroup;
-    String filtered;
-    int[] matched; // the indexes of the entries the text matched, ascending
-    String[] lowered; // the source's texts, as a query without capitals is compared with them
-    int[] groupOf; // the source's group of each entry, from 1, or 0 for none
-    boolean grouped;
+    private List<Entry> source;
+    private boolean inOrder;
+    private String defaultGroup;
+    private String filtered;
+    private int[] matched; // the indexes of the entries the text matched, ascending
+    private String[]
+        lowered; // the source's texts, as a query without capitals is compared with them
+    private int[] groupOf; // the source's group of each entry, from 1, or 0 for none
+    private boolean grouped;
     Shown shown;
     // Of the app's work: which source, the text asked for, the answer and any failure.
-    App<?> app;
-    String workName;
-    Work work;
-    String asked;
-    String answered;
-    List<Entry> answer = List.of();
-    String failure;
+    private App<?> app;
+    private String workName;
+    private Work work;
+    private String asked;
+    private String answered;
+    private List<Entry> answer = List.of();
+    private String failure;
     // Sub-states of a Joined list, one per part.
-    List<State> parts;
+    private List<State> parts;
 
     Consumer<Entry> onHighlight; // told of an entry the keys or the pointer highlight
 

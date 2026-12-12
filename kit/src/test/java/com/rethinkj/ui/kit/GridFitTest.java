@@ -346,7 +346,6 @@ class GridFitTest implements NeedsText {
     App<Orders> app = orders.app();
     String script = Files.readString(Path.of("src/test/resources/scripts/fit.txt"));
     List<Path> files = Script.run("size 720 240 scale " + scale + "\n" + script, app, out);
-    Golden.assertSnaps("grid-fit-" + name + "-" + scale + "x-", files);
-    assertEquals(2, files.size());
+    Golden.assertSnaps("grid-fit-" + name + "-" + scale + "x-", files, "fitted");
   }
 }

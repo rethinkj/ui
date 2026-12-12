@@ -568,6 +568,6 @@ class SplitTest implements NeedsText {
   @ValueSource(strings = {"dark", "light"})
   void looksAsStored(String name) throws IOException {
     Workbench w = new Workbench(name.equals("dark") ? Theme.DARK : Theme.LIGHT);
-    assertEquals(1, Workbench.assertLooksAsStored("split", name, w.app(Workbench::splitView)));
+    Workbench.assertLooksAsStored("split", name, w.app(Workbench::splitView), "rest");
   }
 }

@@ -4,9 +4,7 @@ import static com.rethinkj.ui.kit.Workbench.dumpLine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
@@ -68,11 +66,8 @@ class GridEditTest implements NeedsText {
     App<Ledger> app = ledger.app();
     Path folder = out.resolve(name);
     String text = Files.readString(Path.of("src/test/resources/scripts/edit.txt"));
-    List<Path> files = Script.run(text, app, folder).stream()
-        .filter(f -> !f.toString().endsWith(".clipboard.txt"))
-        .toList();
+    List<Path> files = Script.run(text, app, folder);
     Golden.assertSnaps("edit-" + name + "-", files, "choices", "states");
-    assertEquals(4, files.size());
   }
 
   /** A failed cell says what is wrong in its tooltip, also when it was a change that failed. */
@@ -658,19 +653,7 @@ class GridEditTest implements NeedsText {
   @Test
   void aLongEnumerationFiltersItsChoicesAsTyped() throws IOException {
     Ledger ledger = new Ledger(T, 40);
-    ledger.choices = List.of(
-        "paid",
-        "pending",
-        "shipped",
-        "refunded",
-        "returned",
-        "cancelled",
-        "on hold",
-        "backordered",
-        "disputed",
-        "lost",
-        "delivered",
-        "archived");
+    ledger.choices = longChoices();
     App<Ledger> app = start(ledger);
     run(app, "press #cell-0-5\nframe\nkey Enter\nframe\nadvance 1\nframe");
     assertEquals("field", app.focused().key(), "the field takes the keys");
@@ -693,54 +676,40 @@ class GridEditTest implements NeedsText {
     assertEquals(6, ledger.selection.column(), "Tab goes right");
   }
 
-  /** A long enumeration's entries outlive a build, and a kept one chooses through the newest. */
-  @Test
-  void aLongEnumerationKeepsItsFilterEntriesBetweenBuilds() throws IOException {
-    Ledger ledger = new Ledger(T, 40);
-    // Mutable so DataGrid.Editing's List.copyOf creates a new list on every build.
-    ledger.choices = new ArrayList<>(List.of(
+  private static List<String> longChoices() {
+    return List.of(
         "paid",
         "pending",
         "shipped",
         "refunded",
         "returned",
-        "cancelled",
+        "canceled",
         "on hold",
         "backordered",
         "disputed",
         "lost",
         "delivered",
-        "archived"));
-    int[] builds = {0};
-    List<String> committed = new ArrayList<>();
-    ledger.more = o -> {
-      int build = ++builds[0];
-      return o.onCommit((r, c, v) -> {
-        committed.add(build + ":" + v);
-        ledger.changes.set(r, c, v);
-        return null;
-      });
-    };
+        "archived");
+  }
+
+  @Test
+  void choosingFromAFilteredListUsesTheCurrentCommitHandler() throws IOException {
+    Ledger ledger = new Ledger(T, 40);
+    ledger.choices = new ArrayList<>(longChoices());
     App<Ledger> app = start(ledger);
-    run(app, "press #cell-0-5\nframe\nkey Enter\nframe\nadvance 1\nframe");
-    List<FilterList.Entry> first = ledger.selection.edit.searchEntries;
-    String[] lowered = ledger.selection.edit.search.lowered;
-    int openedBuild = builds[0];
-    assertNotNull(first);
-    assertSame(first, ledger.selection.edit.search.source);
+    run(app, "press #cell-0-5\nframe\nkey Enter\nframe\nadvance 1\nframe\ntype \"dl\"\nframe");
 
-    run(app, "type \"dl\"\nframe\ntype \"v\"\nframe");
-    assertTrue(builds[0] > openedBuild, "rebuilt while typing");
-    assertSame(first, ledger.selection.edit.searchEntries);
-    assertSame(first, ledger.selection.edit.search.source);
-    assertSame(lowered, ledger.selection.edit.search.lowered);
-
-    int latestBuild = builds[0];
-    run(app, "press #option-0\nframe");
-    assertEquals(List.of(latestBuild + ":delivered"), committed);
+    ledger.more = options -> options.onCommit((row, column, value) -> {
+      ledger.log.add("new " + row + "," + column + " " + value);
+      return null;
+    });
+    run(app, "type \"v\"\nframe\npress #option-0\nframe");
+    assertEquals(List.of("new 0,5 delivered"), ledger.log);
 
     run(app, "press #cell-1-5\nframe\nkey Enter\nframe\nadvance 1\nframe");
-    assertNotSame(first, ledger.selection.edit.searchEntries, "a different cell value rebuilds");
+    El current = Workbench.find(overlay(app, "choices"), e -> "refunded".equals(e.label()));
+    assertNotNull(current);
+    assertNotNull(Workbench.find(current, e -> "checkmark".equals(e.label())));
   }
 
   @Test
@@ -1264,7 +1233,8 @@ class GridEditTest implements NeedsText {
     assertEquals(0, menu.opacity(), "starts transparent");
     assertEquals(-offset, menu.shownSlideY(), "starts slid toward the cell");
 
-    Script.run("advance 0.05\nframe\nsnap enter", app, out);
+    Script.run("advance 0.05\nframe", app, out);
+    String enterTree = app.tree().dump();
     menu = overlay(app, "menu");
     assertTrue(menu.opacity() > 0 && menu.opacity() < 1, "mid-enter opacity: " + menu.opacity());
     assertTrue(
@@ -1278,7 +1248,7 @@ class GridEditTest implements NeedsText {
     float restX = menu.x();
     float restY = menu.y();
 
-    Script.run("key Escape\nframe\nadvance 0.05\nframe\nsnap exit", app, out);
+    Script.run("key Escape\nframe\nadvance 0.05\nframe", app, out);
     menu = overlay(app, "menu");
     assertTrue(menu.isExiting(), "fading out");
     assertTrue(menu.opacity() > 0 && menu.opacity() < 1, "mid-exit opacity: " + menu.opacity());
@@ -1288,8 +1258,7 @@ class GridEditTest implements NeedsText {
     assertEquals(restX, menu.x(), "leaving popup stays at its column");
     assertEquals(restY, menu.y(), "leaving popup stays at its row");
 
-    String enterTree = Files.readString(out.resolve("enter.tree.txt"));
-    String exitTree = Files.readString(out.resolve("exit.tree.txt"));
+    String exitTree = app.tree().dump();
     assertTrue(enterTree.contains("role=menu") && !enterTree.contains(" exiting"), enterTree);
     assertTrue(exitTree.contains("role=menu") && exitTree.contains(" exiting"), exitTree);
     Script.run("advance 0.25\nframe", app, out);

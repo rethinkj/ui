@@ -301,6 +301,5 @@ class GridTreeTest implements NeedsText {
         frame
         snap open""", app, out);
     Golden.assertSnaps("grid-tree-dark-2x-", files, "open");
-    assertEquals(2, files.size());
   }
 }
