@@ -1,0 +1,1 @@
+- DataGrid follows edits across sorts with any `long` row key, closes the editor safely when keys are removed, and copies and summarizes fragmented selections faster. CodeEditor places inline blocks faster, and search and code lookups recover when a tab moves between windows. Long edits use less font cache memory, and failed thread starts no longer stall queued work.

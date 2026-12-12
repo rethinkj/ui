@@ -94,7 +94,11 @@ Enable your Commit/Save button while an editor is open as well:
 | `editingRow()`, `editingColumn()` | Active editor cell coordinates (`-1` if none) |
 | `draft()` | Current text in the open editor |
 
-An open editor, and the message of a boolean switch the app refused, move with their column when a layout hides or moves columns, and go when it is hidden. With `GridChanges`, they also track their row by key across sorts and filters. Without `GridChanges`, call `commitEdit()` or `cancelEdit()` before reordering or replacing rows.
+An open editor and the message of a rejected boolean change follow their column when it moves and disappear when it is hidden.
+
+With `rowKey` or `GridChanges`, they also follow their row across sorts and filters. `onCommit` receives the row's current index. If the row disappears or you turn off row keys, the grid discards the draft without calling `onCommit`.
+
+Without keys, the editor stays at its row index. Call `commitEdit()` or `cancelEdit()` before reordering or replacing rows.
 
 ## Showing database errors
 

@@ -124,6 +124,70 @@ class GridEditTest {
   }
 
   @Test
+  void rowKeyFollowsAnEditWithoutSearchingUnchangedRowsAndTurningItOffDropsTheDraft()
+      throws IOException {
+    class Rows {
+      long[] keys = java.util.stream.LongStream.range(0, 1000).toArray();
+      boolean keyed = true;
+      final List<Integer> reads = new ArrayList<>();
+      final List<String> commits = new ArrayList<>();
+
+      long key(int row) {
+        reads.add(row);
+        return keys[row];
+      }
+    }
+    Rows rows = new Rows();
+    rows.keys[999] = Long.MIN_VALUE;
+    DataGrid.Selection selection = new DataGrid.Selection(DataGrid.Mode.CELLS);
+    selection.select(999, 0);
+    App<Rows> app = new App<>(
+        rows,
+        state -> DataGrid.dataGrid(
+                List.of(
+                    new DataGrid.Column("name", 160, DataGrid.DataType.TEXT, r -> "").editable()),
+                state.keys.length,
+                DataGrid.options()
+                    .select(selection)
+                    .rowKey(state.keyed ? state::key : null)
+                    .appendRow()
+                    .onInsertRow(after -> {
+                      throw new AssertionError("editing an existing row");
+                    })
+                    .onCommit((row, column, value) -> {
+                      state.commits.add(row + " " + value);
+                      return null;
+                    }))
+            .key("grid")
+            .wFull()
+            .hFull());
+    run(app, "frame\nfocus #grid\nframe\nkey F2\nframe");
+    rows.reads.clear();
+    run(app, "type \"draft\"\nframe");
+    assertFalse(rows.reads.contains(500), "typing at the end scanned the middle of the grid");
+    rows.keys[999] = rows.keys[997];
+    rows.keys[997] = Long.MIN_VALUE;
+    app.invalidate();
+    run(app, "frame");
+    assertEquals(997, selection.row());
+    assertEquals(997, selection.editingRow());
+    // A handler shortens the list and saves before the next build knows the new count.
+    rows.keys = java.util.Arrays.copyOfRange(rows.keys, 3, rows.keys.length);
+    assertTrue(selection.commitEdit());
+    assertEquals(List.of("994 draft"), rows.commits);
+
+    app.invalidate();
+    run(app, "frame\nfocus #grid\ntype \"discard\"\nframe");
+    assertEquals("discard", selection.draft());
+    rows.keyed = false;
+    app.invalidate();
+    run(app, "frame");
+    assertFalse(selection.isEditing());
+    assertNull(selection.draft());
+    assertEquals(List.of("994 draft"), rows.commits);
+  }
+
+  @Test
   void anOpenEditorFollowsItsRowWhenTheRowsMoveAndClosesWhenItsRowGoes() throws IOException {
     Ledger ledger = new Ledger(T, 2);
     ledger.changes.rows(keyed(10, 20));

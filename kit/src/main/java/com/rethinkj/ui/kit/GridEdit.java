@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
+import static com.rethinkj.ui.kit.DataGrid.SpecialRow.APPEND;
 
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
@@ -16,6 +17,7 @@ import com.rethinkj.ui.kit.DataGrid.CellValue;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.DataType;
 import com.rethinkj.ui.kit.DataGrid.Range;
+import com.rethinkj.ui.kit.DataGrid.RowKey;
 import com.rethinkj.ui.kit.DataGrid.Selection;
 import com.rethinkj.ui.kit.DataGrid.Status;
 import java.util.ArrayList;
@@ -43,10 +45,7 @@ final class GridEdit {
   static final class State {
     int row = -1;
     int column = -1;
-    // With rows told apart by keys (Options.changes): the key of the edited row, which the
-    // editor follows wherever the rows move, or Selection.APPEND for the row to append.
-    boolean keyed;
-    long key;
+    RowKey key; // the edited row's key, null where the editor stays at its index
     String draft; // null for NULL
     String original; // the value the editing began with
     boolean blank; // the cell had no value (GridChanges.hasValue): NULL and "" are a change
@@ -71,8 +70,8 @@ final class GridEdit {
     String refused;
     int refusedRow = -1;
     int refusedColumn = -1;
-    boolean refusedKeyed; // where the rows have keys: refusedKey is the row's, which it follows
-    long refusedKey; // Selection.APPEND for the row to append, also without keys
+    RowKey refusedKey;
+    boolean refusedAppend; // the row to append, also without keys
     // Where the edit popup anchor last stood, kept while closed so a leaving popup does not jump.
     float anchorX;
     float anchorY;
@@ -83,7 +82,7 @@ final class GridEdit {
     /** Closes the editor without handing on what it holds. */
     void cancel() {
       row = column = -1;
-      keyed = false;
+      key = null;
       draft = original = error = null;
       blank = noValue = false;
       mode = null;
@@ -105,7 +104,7 @@ final class GridEdit {
     void clearRefused() {
       refused = null;
       refusedRow = refusedColumn = -1;
-      refusedKeyed = false;
+      refusedKey = null;
     }
 
     /**
@@ -234,7 +233,7 @@ final class GridEdit {
     Selection sel = b.sel;
     sel.edit.row = row;
     sel.edit.column = column;
-    keep(b, row);
+    sel.edit.key = b.o.rowKey == null ? null : b.o.keyAt(b.rowCount, row);
     sel.edit.original = value;
     sel.edit.blank = DataGrid.noValue(b, row, column);
     sel.edit.noValue = sel.edit.blank && draft == null;
@@ -249,25 +248,14 @@ final class GridEdit {
     return sel;
   }
 
-  /** Remembers the key of the edited row, where the rows have keys. */
-  private static void keep(Build b, int row) {
-    Selection sel = b.sel;
-    sel.edit.keyed = b.o.rowKey != null;
-    if (sel.edit.keyed) {
-      sel.edit.key = row >= b.rowCount ? Selection.APPEND : b.o.rowKey.applyAsLong(row);
-    }
-  }
-
   /**
    * Puts the editor on the row with its key, where the rows have keys and have moved since it
    * opened; closes it without handing anything on when the row is gone. Whether it is open.
    */
   static boolean follow(Build b) {
     Selection sel = b.sel;
-    if (sel.isEditing() && sel.edit.keyed) {
-      int place = sel.edit.key == Selection.APPEND
-          ? b.o.rowsNow.getAsInt()
-          : b.o.rowPlace.applyAsInt(sel.edit.key);
+    if (sel.isEditing() && sel.edit.key != null) {
+      int place = b.o.place(sel.edit.key, sel.edit.row);
       if (place < 0) {
         sel.cancelEdit();
       } else {
@@ -317,7 +305,7 @@ final class GridEdit {
     String error = same ? null : mode.check(c, value);
     boolean appended = false;
     // The row to append; by its key where the rows have keys, as b may be older than the rows.
-    boolean append = sel.edit.keyed ? sel.edit.key == Selection.APPEND : row >= b.rowCount;
+    boolean append = sel.edit.key != null ? sel.edit.key == APPEND : row >= b.rowCount;
     if (error == null && !same) {
       if (append) { // after the last row there is now, which follow found
         b.o.onInsertRow.accept(row - 1);
@@ -332,8 +320,8 @@ final class GridEdit {
       if (appended) {
         sel.edit.original = null; // the row is the app's now, and empty
         sel.edit.blank = DataGrid.noValue(b, row, column); // a new row of GridChanges
-        if (sel.edit.keyed) {
-          sel.edit.key = b.o.rowKey.applyAsLong(row); // no longer the row to append
+        if (sel.edit.key != null) {
+          sel.edit.key = new DataGrid.DataKey(b.o.rowKey.applyAsLong(row)); // now a data row
         }
       }
       return;
@@ -389,16 +377,10 @@ final class GridEdit {
     if (edit.refused == null) {
       return;
     }
-    if (edit.refusedKeyed && b.o.rowKey != null) {
-      long key = edit.refusedKey;
-      int row = edit.refusedRow;
-      if (key == Selection.APPEND) {
-        edit.refusedRow = b.o.rowsNow.getAsInt();
-      } else if (row >= b.rowCount || b.o.rowKey.applyAsLong(row) != key) {
-        edit.refusedRow = b.o.rowPlace.applyAsInt(key); // moved: only then search its key
-      }
+    if (edit.refusedKey != null) {
+      edit.refusedRow = b.o.place(edit.refusedKey, edit.refusedRow);
     }
-    int rows = edit.refusedKey == Selection.APPEND ? b.rows : b.rowCount;
+    int rows = edit.refusedAppend ? b.rows : b.rowCount;
     if (edit.refusedRow < 0
         || edit.refusedRow >= rows
         || edit.refusedColumn >= b.columns.size()
@@ -427,7 +409,7 @@ final class GridEdit {
         : c.editing().nullable() ? null : "false";
     boolean append = row >= b.rowCount;
     // The row's key before the app's handler, which may move the rows.
-    long key = append ? Selection.APPEND : b.o.rowKey != null ? b.o.rowKey.applyAsLong(row) : 0;
+    RowKey key = b.o.rowKey == null ? null : b.o.keyAt(b.rowCount, row);
     boolean appended = false;
     String error = check(c, next);
     if (error == null) {
@@ -446,8 +428,8 @@ final class GridEdit {
     sel.edit.refusedRow = row;
     sel.edit.refusedColumn = column;
     // A row the handler appended has no key yet that b knows of: its message keeps its place.
-    sel.edit.refusedKeyed = b.o.rowKey != null && !appended;
-    sel.edit.refusedKey = appended ? 0 : key;
+    sel.edit.refusedKey = appended ? null : key;
+    sel.edit.refusedAppend = append && !appended;
   }
 
   /** The message of a refused value, below the editor or the switched cell. */
@@ -678,17 +660,15 @@ final class GridEdit {
       }
       return cells;
     }
-    List<int[]> spans = DataGrid.rowSpans(ranges);
-    BitSet shown = DataGrid.shownColumns(ranges, n);
     if (DataGrid.cellCount(ranges, n) > b.o.copyLimit) {
       return cells;
     }
-    for (int[] span : spans) {
-      for (int r = span[0]; r <= Math.min(span[1], b.rowCount - 1); r++) {
-        for (int c = shown.nextSetBit(0); c >= 0; c = shown.nextSetBit(c + 1)) {
-          if (sel.contains(r, c) && editable(b, r, c)) {
-            cells.add(new int[] {r, c});
-          }
+    BitSet shown = DataGrid.shownColumns(ranges, n);
+    GridRanges selected = new GridRanges(ranges, shown.length());
+    for (int r = selected.nextRow(); r >= 0 && r < b.rowCount; r = selected.nextRow()) {
+      for (int c = shown.nextSetBit(0); c >= 0; c = shown.nextSetBit(c + 1)) {
+        if (selected.contains(c) && editable(b, r, c)) {
+          cells.add(new int[] {r, c});
         }
       }
     }

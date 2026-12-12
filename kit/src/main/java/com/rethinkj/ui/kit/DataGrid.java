@@ -3,6 +3,8 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
+import static com.rethinkj.ui.kit.DataGrid.SpecialRow.APPEND;
+import static com.rethinkj.ui.kit.DataGrid.SpecialRow.PENDING;
 import static com.rethinkj.ui.kit.Theme.over;
 
 import com.rethinkj.ui.App;
@@ -1454,7 +1456,7 @@ public final class DataGrid {
    *
    * @param ranges the selection
    * @param headers whether the titles come first
-   * @param cells the number of cells, the columns between the selected ones included
+   * @param cells the number of fields to copy, including empty fields between selected cells
    */
   public record Copy(List<Range> ranges, boolean headers, long cells) {}
 
@@ -1483,6 +1485,16 @@ public final class DataGrid {
    */
   public record Summary(
       long count, BigDecimal sum, BigDecimal average, BigDecimal minimum, BigDecimal maximum) {}
+
+  // The app can use every long as a key, including in a tree or a grid with an append row.
+  sealed interface RowKey {}
+
+  record DataKey(long value) implements RowKey {}
+
+  enum SpecialRow implements RowKey {
+    APPEND,
+    PENDING
+  }
 
   /**
    * What is selected in a grid, which the app keeps in its state and the grid changes in its
@@ -1528,8 +1540,6 @@ public final class DataGrid {
     int moves;
     int edgeColumn = -1;
     boolean start; // the keys put the cursor on a frozen column: the rest scrolls to its start
-    static final long APPEND = Long.MIN_VALUE; // the key of the row to append
-    static final long PENDING = Long.MIN_VALUE + 1; // a loading or failed tree row, never followed
     final GridEdit.State edit = new GridEdit.State();
     final GridFilter.State filter = new GridFilter.State();
     final Popover.State headerInfo = new Popover.State();
@@ -1537,7 +1547,7 @@ public final class DataGrid {
     // The cell a context menu opened on by a press, and its row's key; -1 for the cursor's.
     int menuRow = -1;
     int menuColumn = -1;
-    long menuKey;
+    RowKey menuKey;
     int menuAfterCopy; // index after the cell-specific section on the last build
     boolean pressedCell; // the last press on the rows was on a cell or a row number: drags select
     // With rows told apart by keys (Options.rowKey, Options.changes): the rows the selection was
@@ -1547,7 +1557,7 @@ public final class DataGrid {
     // and SAMPLES rows between, which only tell that the rows moved. -1 for no row.
     private List<Object> keptAt; // the selection they were taken of, null to take them anew
     private int[] keptRows = {};
-    private long[] keptKeys = {};
+    private RowKey[] keptKeys = {};
     private int[] keptFrom = {};
     private boolean keptAll;
     // Set when follow moved the selection and cleared when onSelect runs (or the selection is
@@ -1557,7 +1567,7 @@ public final class DataGrid {
     // Keys of rows built (plus the first row in view at keep) that are still on them, and the row
     // count they hold for, so follow anchors the scroll offset and finds the next surviving row,
     // also after a build that laid out no rows.
-    private final java.util.TreeMap<Integer, Long> builtKeys = new java.util.TreeMap<>();
+    private final java.util.TreeMap<Integer, RowKey> builtKeys = new java.util.TreeMap<>();
     private int builtRows;
 
     /**
@@ -1692,9 +1702,8 @@ public final class DataGrid {
     }
 
     /**
-     * Closes the editor without handing on what it holds, as Escape does: also what an app calls
-     * when it reorders or replaces the rows of a grid that edits through {@link
-     * Options#onCommit(Commit)} while an editor is open, as its row would then be another.
+     * Closes the editor without handing on what it holds, as Escape does. In a grid without row
+     * keys, call this or {@link #commitEdit} before reordering or replacing rows.
      */
     public void cancelEdit() {
       edit.cancel();
@@ -1958,27 +1967,22 @@ public final class DataGrid {
      * @return whether the cursor's row is gone, so that the cursor is on another row even where it
      *     kept its place
      */
-    boolean follow(
-        IntToLongFunction key,
-        java.util.function.LongToIntFunction place,
-        int count,
-        int rows,
-        float rowHeight,
-        MissingRow missing) {
-      if (key == null) {
+    boolean follow(Options o, int count, int rows, float rowHeight) {
+      if (o.rowKey == null) {
         keptAt = null;
         builtKeys.clear();
         builtRows = 0;
         return false;
       }
-      anchorScroll(key, count, rows, rowHeight);
-      if (keptAt == null || !keptAt.equals(snapshot()) || !moved(key, count, rows)) {
+      anchorScroll(o, count, rows, rowHeight);
+      if (keptAt == null || !keptAt.equals(snapshot()) || !moved(o, count, rows)) {
         return false;
       }
       keptAt = null; // taken anew in keep
       int before = row;
       int n = keptRows.length;
-      int[] to = places(key, place, count, rows);
+      int[] to = places(o, count, rows);
+      MissingRow missing = o.missingRow;
       boolean whole = !ranges.isEmpty() && ranges.getLast().wholeRows();
       boolean selected = !ranges.isEmpty();
       if (rows == 0) {
@@ -1991,9 +1995,9 @@ public final class DataGrid {
         pressedCell = false;
       } else if (gone && missing != MissingRow.NEAREST) {
         int step = missing == MissingRow.NEXT ? 1 : -1;
-        int target = neighbor(to, step, key, place, count, rows);
+        int target = neighbor(to, step, o, count, rows);
         if (target < 0) {
-          target = neighbor(to, -step, key, place, count, rows);
+          target = neighbor(to, -step, o, count, rows);
         }
         to[0] = target >= 0 ? target : Math.clamp((long) row + Math.min(step, 0), 0, rows - 1);
       } else if (gone) { // to the nearest of the rows kept that is left
@@ -2009,7 +2013,7 @@ public final class DataGrid {
             nearest = to[i];
           }
         }
-        to[0] = nearest >= 0 ? nearest : nextAfter(row, key, place, count, rows);
+        to[0] = nearest >= 0 ? nearest : nextAfter(row, o, count, rows);
       }
       row = row < 0 ? -1 : to[0];
       if (anchorRow >= 0 && to[1] < 0) {
@@ -2054,7 +2058,7 @@ public final class DataGrid {
      * view stays on its key, where rows came or went but those built kept their order, unlike
      * after a sort.
      */
-    private void anchorScroll(IntToLongFunction key, int count, int rows, float rowHeight) {
+    private void anchorScroll(Options o, int count, int rows, float rowHeight) {
       // At the top the rows stay at the top, so that rows the app adds there show.
       if (scrollRow >= 0
           || builtKeys.isEmpty()
@@ -2066,20 +2070,16 @@ public final class DataGrid {
       int top = (int) Math.ceil(rowsScroll.y() / rowHeight); // the first row wholly in view
       int nearest = java.util.Collections.min(
           builtKeys.keySet(), java.util.Comparator.comparingInt(r -> Math.abs(r - top)));
-      if (keyAt(key, count, nearest) == builtKeys.get(nearest)) {
+      if (o.keyAt(count, nearest).equals(builtKeys.get(nearest))) {
         return; // the rows at the top did not move
       }
-      java.util.Map<Long, Integer> now = new java.util.HashMap<>(); // where each is now, -1 gone
-      builtKeys.values().forEach(k -> now.put(k, -1));
-      now.remove(APPEND);
-      now.remove(PENDING);
-      for (int r = 0, left = now.size(); r < count && left > 0; r++) { // one pass over the rows
-        Integer was = now.get(key.applyAsLong(r));
-        if (was != null && was < 0) {
-          now.put(key.applyAsLong(r), r);
-          left--;
+      java.util.Map<DataKey, Integer> now = new java.util.HashMap<>();
+      for (RowKey k : builtKeys.values()) {
+        if (k instanceof DataKey data) {
+          now.put(data, -1);
         }
       }
+      scan(now, o, count);
       int last = -1;
       int oldPlace = -1;
       int newPlace = -1;
@@ -2107,7 +2107,7 @@ public final class DataGrid {
     }
 
     /** Remembers a row's key as layout builds it, bounding the cache to rows near the viewport. */
-    void recordKey(int row, long key) {
+    void recordKey(int row, RowKey key) {
       if (key == PENDING) {
         return;
       }
@@ -2118,10 +2118,10 @@ public final class DataGrid {
     }
 
     /** Whether a row kept is no longer where it was. */
-    private boolean moved(IntToLongFunction key, int count, int rows) {
+    private boolean moved(Options o, int count, int rows) {
       for (int i = 0; i < keptRows.length; i++) {
         int p = keptRows[i];
-        if (p >= 0 && (p >= rows || keyAt(key, count, p) != keptKeys[i])) {
+        if (p >= 0 && (p >= rows || !o.keyAt(count, p).equals(keptKeys[i]))) {
           return true;
         }
       }
@@ -2129,18 +2129,17 @@ public final class DataGrid {
     }
 
     /** Where each row kept is now, -1 where it is gone. */
-    private int[] places(
-        IntToLongFunction key, java.util.function.LongToIntFunction place, int count, int rows) {
+    private int[] places(Options o, int count, int rows) {
       int n = keptRows.length;
       int[] to = new int[n];
-      java.util.Map<Long, Integer> found = new java.util.HashMap<>();
+      java.util.Map<DataKey, Integer> found = new java.util.HashMap<>();
       for (int i = 0; i < n; i++) {
         to[i] = -1;
-        if (keptRows[i] >= 0 && keptKeys[i] != APPEND && keptKeys[i] != PENDING) {
-          found.put(keptKeys[i], -1);
+        if (keptKeys[i] instanceof DataKey data) {
+          found.put(data, -1);
         }
       }
-      locate(found, key, place, count);
+      locate(found, o, count);
       for (int i = 0; i < n; i++) {
         if (keptRows[i] < 0) {
           continue;
@@ -2153,13 +2152,7 @@ public final class DataGrid {
     }
 
     /** The closest known survivor in one direction, including rows built around the cursor. */
-    private int neighbor(
-        int[] to,
-        int step,
-        IntToLongFunction key,
-        java.util.function.LongToIntFunction place,
-        int count,
-        int rows) {
+    private int neighbor(int[] to, int step, Options o, int count, int rows) {
       int best = -1;
       int distance = Integer.MAX_VALUE;
       for (int i = 1; i < to.length; i++) {
@@ -2175,17 +2168,17 @@ public final class DataGrid {
       var nearby = step > 0
           ? builtKeys.tailMap(row, false)
           : builtKeys.headMap(row, false).descendingMap();
-      java.util.Map<Long, Integer> found = new java.util.HashMap<>();
+      java.util.Map<DataKey, Integer> found = new java.util.HashMap<>();
       for (var entry : nearby.entrySet()) {
         if (Math.abs(entry.getKey() - row) >= distance) {
           break;
         }
-        if (entry.getValue() != APPEND) {
-          found.put(entry.getValue(), -1);
+        if (entry.getValue() instanceof DataKey data) {
+          found.put(data, -1);
         }
       }
-      locate(found, key, place, count);
-      for (long k : nearby.values()) {
+      locate(found, o, count);
+      for (RowKey k : nearby.values()) {
         int at = found.getOrDefault(k, -1);
         if (at >= 0 && at < rows) {
           return at;
@@ -2200,13 +2193,8 @@ public final class DataGrid {
      * Stops at any gap because unbuilt rows are unknown; if the run reaches the old end with none
      * left, lands on the last row, otherwise keeps the old index clamped to {@code rows - 1}.
      */
-    private int nextAfter(
-        int row,
-        IntToLongFunction key,
-        java.util.function.LongToIntFunction place,
-        int count,
-        int rows) {
-      List<Long> after = new ArrayList<>();
+    private int nextAfter(int row, Options o, int count, int rows) {
+      List<RowKey> after = new ArrayList<>();
       int expected = row + 1;
       for (var entry : builtKeys.tailMap(row, false).entrySet()) {
         if (entry.getKey() != expected) {
@@ -2216,14 +2204,14 @@ public final class DataGrid {
         expected++;
       }
       if (!after.isEmpty()) {
-        java.util.Map<Long, Integer> found = new java.util.HashMap<>();
-        for (long k : after) {
-          if (k != APPEND && k != PENDING) {
-            found.put(k, -1);
+        java.util.Map<DataKey, Integer> found = new java.util.HashMap<>();
+        for (RowKey k : after) {
+          if (k instanceof DataKey data) {
+            found.put(data, -1);
           }
         }
-        locate(found, key, place, count);
-        for (long k : after) {
+        locate(found, o, count);
+        for (RowKey k : after) {
           int p = k == APPEND ? count : k == PENDING ? -1 : found.get(k);
           if (p >= 0 && p < rows) {
             return p;
@@ -2234,24 +2222,21 @@ public final class DataGrid {
     }
 
     /** Fills {@code found} (initialized to -1) with each key's current row, in at most one pass. */
-    private static void locate(
-        java.util.Map<Long, Integer> found,
-        IntToLongFunction key,
-        java.util.function.LongToIntFunction place,
-        int count) {
-      if (found.isEmpty()) {
-        return;
+    private static void locate(java.util.Map<DataKey, Integer> found, Options o, int count) {
+      if (o.rowPlace != null && found.size() <= 8) { // ask the app for a few rows
+        found.replaceAll((k, v) -> o.rowPlace.applyAsInt(k.value()));
+      } else {
+        scan(found, o, count);
       }
-      if (found.size() <= 8) { // the app's place may take a while: a few rows by it
-        found.replaceAll((k, v) -> place.applyAsInt(k));
-      } else { // one pass over the rows rather than a place for each of many
-        for (int r = 0, left = found.size(); r < count && left > 0; r++) {
-          long k = key.applyAsLong(r);
-          Integer was = found.get(k);
-          if (was != null && was < 0) {
-            found.put(k, r);
-            left--;
-          }
+    }
+
+    /** Finds many keys in one pass over the rows. */
+    private static void scan(java.util.Map<DataKey, Integer> found, Options o, int count) {
+      for (int r = 0, left = found.size(); r < count && left > 0; r++) {
+        RowKey key = o.keyAt(count, r);
+        if (key instanceof DataKey data && found.getOrDefault(data, 0) < 0) {
+          found.put(data, r);
+          left--;
         }
       }
     }
@@ -2259,11 +2244,7 @@ public final class DataGrid {
     void menuAt(Build b, int row, int column) {
       menuRow = row;
       menuColumn = column;
-      menuKey = b.o.rowKey == null || row < 0 ? 0 : keyAt(b.o.rowKey, b.rowCount, row);
-    }
-
-    static long keyAt(IntToLongFunction key, int count, int place) {
-      return place < count ? key.applyAsLong(place) : APPEND;
+      menuKey = b.o.rowKey == null || row < 0 ? null : b.o.keyAt(b.rowCount, row);
     }
 
     /**
@@ -2271,19 +2252,19 @@ public final class DataGrid {
      * first row in view and the keys of the rows the selection is on, unless it is as when they
      * were taken.
      */
-    void keep(IntToLongFunction key, int count, int rows, float rowHeight) {
-      if (key == null) {
+    void keep(Options o, int count, int rows, float rowHeight) {
+      if (o.rowKey == null) {
         return;
       }
       builtKeys
           .entrySet()
-          .removeIf(e -> e.getKey() >= rows || keyAt(key, count, e.getKey()) != e.getValue());
+          .removeIf(e -> e.getKey() >= rows || !o.keyAt(count, e.getKey()).equals(e.getValue()));
       builtRows = rows;
       if (rows > 0 && rowHeight > 0) {
         int top = scrollRow >= 0
             ? Math.min(scrollRow, rows - 1)
             : (int) Math.clamp((long) Math.floor(rowsScroll.y() / rowHeight), 0, rows - 1);
-        long topKey = keyAt(key, count, top);
+        RowKey topKey = o.keyAt(count, top);
         if (topKey != PENDING) {
           builtKeys.put(top, topKey);
         }
@@ -2317,11 +2298,11 @@ public final class DataGrid {
       }
       keptFrom[ranges.size()] = at.size();
       keptRows = new int[at.size()];
-      keptKeys = new long[at.size()];
+      keptKeys = new RowKey[at.size()];
       for (int i = 0; i < keptRows.length; i++) {
         int p = at.get(i);
         keptRows[i] = p >= 0 && p < rows ? p : -1;
-        keptKeys[i] = keptRows[i] < 0 ? 0 : keyAt(key, count, p);
+        keptKeys[i] = keptRows[i] < 0 ? null : o.keyAt(count, p);
       }
     }
 
@@ -2567,6 +2548,51 @@ public final class DataGrid {
 
     private Options() {}
 
+    RowKey keyAt(int count, int row) {
+      if (row >= count) {
+        return APPEND;
+      }
+      return tree != null && tree.pending(row) != null
+          ? PENDING
+          : new DataKey(rowKey.applyAsLong(row));
+    }
+
+    /** Where the editor's row is now. Search only if the key at its index changed. */
+    int place(RowKey key, int row) {
+      if (rowKey == null) {
+        return -1;
+      }
+      int count = rowsNow.getAsInt();
+      if (key == APPEND) {
+        return appendRow ? count : -1;
+      }
+      if (row < count && key.equals(keyOrEnd(count, row))) {
+        return row;
+      }
+      if (rowPlace != null && key instanceof DataKey data) {
+        return rowPlace.applyAsInt(data.value());
+      }
+      for (int r = 0; r < count; r++) {
+        RowKey current = keyOrEnd(count, r);
+        if (current == null) {
+          break;
+        }
+        if (key.equals(current)) {
+          return r;
+        }
+      }
+      return -1;
+    }
+
+    /** A handler may shorten the list and call commitEdit before the grid has the new count. */
+    private RowKey keyOrEnd(int count, int row) {
+      try {
+        return keyAt(count, row);
+      } catch (IndexOutOfBoundsException _) {
+        return null;
+      }
+    }
+
     /**
      * Lets the user select: the grid takes the focus and its keys and changes {@code selection},
      * which the app keeps. Without it the grid shows the rows only.
@@ -2637,11 +2663,15 @@ public final class DataGrid {
     }
 
     /**
-     * Gives each row a stable key, for a grid that does not edit through {@link #changes}: the
-     * selection follows its rows by key when the app inserts, removes, sorts or filters rows
-     * between builds (up to {@link Selection#FOLLOWED_ROWS} selected rows), without scrolling back
-     * to the cursor, and the rows' scroll position stays anchored to the first row in view when
-     * rows are added or removed above it. Needs {@link #select}; {@code null} turns keying off.
+     * Gives each row a stable, unique key. Any {@code long} is valid. With {@link #select}, the
+     * selection follows its rows when the app inserts, removes, sorts or filters rows between
+     * builds (up to {@link Selection#FOLLOWED_ROWS} selected rows), without scrolling back to the
+     * cursor. The scroll position stays anchored to the first row in view when rows are added or
+     * removed above it.
+     *
+     * <p>An open editor ({@link #onCommit(Commit)}) follows its row too. It closes without
+     * committing if the row disappears or keying is turned off with {@code null}. A grid using
+     * {@link #changes} already gets its keys from {@link GridChanges}.
      */
     public Options rowKey(IntToLongFunction key) {
       this.rowKey = key;
@@ -2923,11 +2953,11 @@ public final class DataGrid {
      * which stores it or refuses it with a message; the cells keep showing what the column's cell
      * function returns. A cell for which {@link #onEdit} asks is edited by the app as before.
      *
-     * <p>The editor stays on the row with its index: the app must not reorder or replace the rows
-     * while it is open, or must close it first ({@link Selection#cancelEdit}) or hand its value
-     * on ({@link Selection#commitEdit}), else the value goes to the row that has the index then.
-     * Through {@link #changes}, the editor follows its row by the row's key instead, and closes
-     * without handing anything on when the row is gone.
+     * <p>With {@link #rowKey} or {@link #changes}, the editor follows its row by key and hands
+     * the handler its current index. If the row disappears or the grid stops supplying keys, the
+     * editor closes without committing. Without keys the editor stays at its index. Call {@link
+     * Selection#commitEdit} or {@link Selection#cancelEdit} before reordering or replacing
+     * unkeyed rows.
      */
     public Options onCommit(Commit handler) {
       this.onCommit = handler;
@@ -3406,22 +3436,6 @@ public final class DataGrid {
       columns = options.layout.shown(columns);
       options.showOnly(options.layout.shownColumns(), all);
     }
-    if (options.tree != null && options.rowKey != null) {
-      Tree.Rows<?> tree = options.tree;
-      IntToLongFunction raw = options.rowKey;
-      options.rowKey = r -> tree.pending(r) != null ? Selection.PENDING : raw.applyAsLong(r);
-    }
-    if (options.rowKey != null && options.rowPlace == null) {
-      IntToLongFunction key = options.rowKey;
-      options.rowPlace = target -> {
-        for (int r = 0; r < rowCount; r++) {
-          if (key.applyAsLong(r) == target) {
-            return r;
-          }
-        }
-        return -1;
-      };
-    }
     if (options.rowKey != null && options.rowsNow == null) {
       options.rowsNow = () -> rowCount;
     }
@@ -3429,8 +3443,7 @@ public final class DataGrid {
       int rows = rowCount + (options.appendRow ? 1 : 0);
       float rowHeight = theme.grid().rowHeight();
       List<Object> before = options.selection.snapshot();
-      boolean gone = options.selection.follow(
-          options.rowKey, options.rowPlace, rowCount, rows, rowHeight, options.missingRow);
+      boolean gone = options.selection.follow(options, rowCount, rows, rowHeight);
       if (gone || !before.equals(options.selection.snapshot())) {
         options.selection.followed = options.onSelect != null;
         options.selection.follows++;
@@ -3438,7 +3451,7 @@ public final class DataGrid {
         options.selection.followed = false;
       }
       options.selection.showing(options.full, all);
-      options.selection.keep(options.rowKey, rowCount, rows, rowHeight);
+      options.selection.keep(options, rowCount, rows, rowHeight);
     }
     Build b = new Build(theme, columns, rowCount, options);
     b.all = allColumns;
@@ -3471,7 +3484,7 @@ public final class DataGrid {
         && (sel.menuRow >= b.rows
             || sel.menuRow >= 0
                 && options.rowKey != null
-                && Selection.keyAt(options.rowKey, rowCount, sel.menuRow) != sel.menuKey)) {
+                && !options.keyAt(rowCount, sel.menuRow).equals(sel.menuKey))) {
       options.menu.close(); // the row it opened on moved or is gone
     }
     if (sel != null && (options.menu == null || !options.menu.isOpen())) {
@@ -4342,7 +4355,7 @@ public final class DataGrid {
     Theme.Grid g = b.g;
     Selection sel = b.sel;
     if (sel != null && b.o.rowKey != null) {
-      sel.recordKey(i, Selection.keyAt(b.o.rowKey, b.rowCount, i));
+      sel.recordKey(i, b.o.keyAt(b.rowCount, i));
     }
     boolean append = i >= b.rowCount; // the empty row after the last, to add one
     boolean pending = b.pending(i);
@@ -4997,7 +5010,7 @@ public final class DataGrid {
         if (b.o.missingRow != MissingRow.NEAREST && b.o.rowKey != null && sel.row >= 0) {
           // The handler may filter the row out before the next build can remember its key.
           int count = b.o.rowsNow.getAsInt();
-          sel.keep(b.o.rowKey, count, count + (b.o.appendRow ? 1 : 0), b.g.rowHeight());
+          sel.keep(b.o, count, count + (b.o.appendRow ? 1 : 0), b.g.rowHeight());
         }
         b.o.onSelect.run();
       }
@@ -5322,33 +5335,30 @@ public final class DataGrid {
       String nullText,
       IntPredicate skip) {
     BitSet shown = shownColumns(ranges, columns.size());
+    GridRanges selected = new GridRanges(ranges, shown.length());
+    int firstColumn = shown.nextSetBit(0);
     StringBuilder out = new StringBuilder();
     if (headers) {
-      for (int c = shown.nextSetBit(0); c >= 0; c = shown.nextSetBit(c + 1)) {
-        field(out, c == shown.nextSetBit(0), columns.get(c).title());
+      for (int c = firstColumn; c >= 0; c = shown.nextSetBit(c + 1)) {
+        field(out, c == firstColumn, columns.get(c).title());
       }
     }
     boolean first = !headers; // an empty first line still ends in a line feed
     int lastLine = out.length();
-    for (int[] span : rowSpans(ranges)) {
-      for (int r = span[0]; r <= span[1]; r++) {
-        if (!first) {
-          out.append('\n');
+    for (int r = selected.nextRow(); r >= 0; r = selected.nextRow()) {
+      if (!first) {
+        out.append('\n');
+      }
+      first = false;
+      lastLine = out.length();
+      boolean skipped = skip != null && skip.test(r);
+      for (int c = firstColumn; c >= 0; c = shown.nextSetBit(c + 1)) {
+        String value = null;
+        if (!skipped && selected.contains(c)) {
+          value = columns.get(c).cell().apply(r);
+          value = value == null ? nullText : value;
         }
-        first = false;
-        lastLine = out.length();
-        for (int c = shown.nextSetBit(0); c >= 0; c = shown.nextSetBit(c + 1)) {
-          String value = null;
-          boolean selected = false;
-          for (Range range : ranges) {
-            selected |= range.contains(r, c);
-          }
-          if (selected && (skip == null || !skip.test(r))) {
-            value = columns.get(c).cell().apply(r);
-            value = value == null ? nullText : value;
-          }
-          field(out, c == shown.nextSetBit(0), value == null ? "" : value);
-        }
+        field(out, c == firstColumn, value == null ? "" : value);
       }
     }
     if (!ranges.isEmpty() && shown.cardinality() == 1 && out.length() == lastLine) {
@@ -5520,39 +5530,31 @@ public final class DataGrid {
     BigDecimal sum = null;
     BigDecimal minimum = null;
     BigDecimal maximum = null;
-    for (int[] span : rowSpans(clamped)) {
-      for (int r = span[0]; r <= span[1]; r++) {
-        if (loaded != null && !loaded.test(r)) {
+    GridRanges selected = new GridRanges(clamped, numeric.length());
+    for (int r = selected.nextRow(); r >= 0; r = selected.nextRow()) {
+      if (loaded != null && !loaded.test(r)) {
+        continue;
+      }
+      for (int c = numeric.nextSetBit(0); c >= 0; c = numeric.nextSetBit(c + 1)) {
+        if (!selected.contains(c)) {
           continue;
         }
-        for (int c = numeric.nextSetBit(0); c >= 0; c = numeric.nextSetBit(c + 1)) {
-          boolean selected = false;
-          for (Range range : clamped) {
-            if (range.contains(r, c)) {
-              selected = true;
-              break;
-            }
-          }
-          if (!selected) {
-            continue;
-          }
-          String raw = columns.get(c).cell().apply(r);
-          if (raw == null) {
-            continue;
-          }
-          Format.Parsed<BigDecimal> parsed = Format.DECIMAL.parse(raw.strip());
-          if (!parsed.valid()) {
-            continue;
-          }
-          BigDecimal value = parsed.value();
-          count++;
-          sum = sum == null ? value : sum.add(value);
-          if (minimum == null || value.compareTo(minimum) < 0) {
-            minimum = value;
-          }
-          if (maximum == null || value.compareTo(maximum) > 0) {
-            maximum = value;
-          }
+        String raw = columns.get(c).cell().apply(r);
+        if (raw == null) {
+          continue;
+        }
+        Format.Parsed<BigDecimal> parsed = Format.DECIMAL.parse(raw.strip());
+        if (!parsed.valid()) {
+          continue;
+        }
+        BigDecimal value = parsed.value();
+        count++;
+        sum = sum == null ? value : sum.add(value);
+        if (minimum == null || value.compareTo(minimum) < 0) {
+          minimum = value;
+        }
+        if (maximum == null || value.compareTo(maximum) > 0) {
+          maximum = value;
         }
       }
     }

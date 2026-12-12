@@ -29,6 +29,24 @@ class GridSummaryTest {
   }
 
   @Test
+  void copyingAndSummingFragmentedRangesKeepHolesAndCountOverlapsOnce() {
+    List<Column> columns = List.of(
+        new Column("a", 80, DataType.INTEGER, r -> Integer.toString(r)),
+        new Column("b", 80, DataType.INTEGER, r -> Integer.toString(10 + r)));
+    List<Range> ranges = List.of(
+        new Range(7, 0, 7, Range.ALL),
+        new Range(1, 0, 2, 1),
+        new Range(0, 1, 1, 1),
+        new Range(2, 1, 3, 1));
+    assertEquals(
+        "a\tb\n\t10\n1\t11\n2\t12\n\t13\n7\t17", DataGrid.copyText(columns, ranges, true, ""));
+    assertNull(DataGrid.summary(columns, ranges, 8, 9), "the limit includes the holes");
+    Summary summary = DataGrid.summary(columns, ranges, 8, 10, row -> row != 2);
+    assertEquals(6, summary.count());
+    assertEquals(BigDecimal.valueOf(59), summary.sum());
+  }
+
+  @Test
   void summaryHandlesMixedOverlappingWholeRowEmptyAndBoundedSelections() {
     List<Column> columns = sampleColumns();
 
