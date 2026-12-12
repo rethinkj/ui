@@ -1,0 +1,25 @@
+---
+title: ThemeChooser
+description: Select a color preset and window decoration with miniature previews.
+---
+
+[`ThemeChooser`](/api/com/rethinkj/ui/kit/ThemeChooser.html) shows six window previews in the current light or dark mode. Each previews the frame, sidebar selection, editor and primary button. The choices wrap to fit the available width.
+
+<Shot dark="examples/settings-2x-appearance" light="examples/settings-light-2x-appearance" alt="Appearance settings with six color presets and three window decorations, Graphite and Orbit selected" />
+
+## Use the selection
+
+Keep the preset in app state and provide its theme to the view. Changing the preset recolors the whole window. The separate decoration chooser works with any of the six presets.
+
+```java snippet="appearance"
+```
+
+- `themeChooser(selected, onSelect)` calls the handler with a [`ThemePreset`](/api/com/rethinkj/ui/kit/ThemePreset.html) when the selection changes. Pass a [`Prop<ThemePreset>`](/docs/concepts/editing) instead to bind a form field.
+- `decorationChooser(selected, onSelect)` chooses an [AppShell](/docs/components/app-shell) decoration.
+- A null handler or a read-only property disables the chooser. The app decides whether to save the settings across launches.
+
+## Keyboard and scripts
+
+Each chooser takes one Tab stop. Arrow keys move through the choices in order and wrap at either end. Home and End choose the first and last. Space selects the first when none is selected.
+
+In a tree dump, each `role=radiogroup` contains one `role=radio` per preview with its localized name and checked state. [Texts](/docs/concepts/languages) provides the names.

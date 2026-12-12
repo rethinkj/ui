@@ -1,0 +1,25 @@
+---
+title: AppShell
+description: A frameless window with an inset workspace and a decorated, draggable title bar.
+---
+
+Use [`AppShell`](/api/com/rethinkj/ui/kit/AppShell.html) as the root of a window opened with `Window.options().frameless()`. It places a [TitleBar](/docs/components/title-bar) above the workspace. Its ornament occupies the space between the controls and shrinks away as the window narrows. Drag the ornament to move the window.
+
+<Shot dark="examples/workbench-dark-2x" light="examples/workbench-light-2x" alt="The Graphite Workbench with Orbit lines between the tabs and window actions, above two inset panels" />
+
+## Build a window
+
+Provide [`ThemePreset.DEFAULT.dark()`](/docs/concepts/themes) for Graphite. `AppShell.appShell(icon, title, content)` uses Orbit. Pass `null` for no icon. The longer overload takes controls after the title, actions before the window buttons, and the decoration chosen by the user.
+
+```java snippet="appearance"
+```
+
+## Arrange the workspace
+
+Place a [Card](/docs/components/card), a row of cards, or a [Split](/docs/components/split) in the shell. Use `AppShell.sidebar(decoration, parts...)` for the navigation pane. Give it a width or let the split size it.
+
+- **Orbit** draws two crossing ribbons, tints the frame and rounds the sidebar.
+- **Wave** draws a single ribbon and keeps the sidebar flush with the frame.
+- **Plain** leaves the frame and title bar undecorated.
+
+The [Workbench](/docs/examples/workbench) puts a single group's [tabs](/docs/components/tab-groups) in the title bar. Splitting the workspace returns each bar to its group.

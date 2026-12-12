@@ -10,17 +10,16 @@ import static com.rethinkj.ui.kit.Button.Variant.SECONDARY;
 import static com.rethinkj.ui.kit.Button.button;
 import static com.rethinkj.ui.kit.DataGrid.dataGrid;
 import static com.rethinkj.ui.kit.TextField.textField;
-import static com.rethinkj.ui.kit.TitleBar.titleBar;
 import static com.rethinkj.ui.kit.Tree.tree;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
-import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Work;
 import com.rethinkj.ui.editor.CodeEditor;
 import com.rethinkj.ui.kit.AppIcon;
+import com.rethinkj.ui.kit.AppShell;
 import com.rethinkj.ui.kit.Badge;
 import com.rethinkj.ui.kit.Button;
 import com.rethinkj.ui.kit.Card;
@@ -44,7 +43,7 @@ import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Menu;
 import com.rethinkj.ui.kit.MenuBar;
 import com.rethinkj.ui.kit.Progress;
-import com.rethinkj.ui.kit.Rail;
+import com.rethinkj.ui.kit.Segmented;
 import com.rethinkj.ui.kit.Split;
 import com.rethinkj.ui.kit.Split.Direction;
 import com.rethinkj.ui.kit.Split.Part;
@@ -54,6 +53,8 @@ import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.TabGroups;
 import com.rethinkj.ui.kit.Tabs.Tab;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.kit.ThemeChooser;
+import com.rethinkj.ui.kit.ThemePreset;
 import com.rethinkj.ui.kit.TitleBar;
 import com.rethinkj.ui.kit.Tree;
 import com.rethinkj.ui.render.GpuPresenter;
@@ -254,8 +255,8 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
   private static final String[] STATUS = {"paid", "pending", "shipped", "refunded"};
   private static final LocalDateTime START = LocalDateTime.of(2026, 1, 5, 8, 0);
   private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-  static final Position SIDEBAR = Position.first(260);
-  static final int MARK = Identity.TEAL; // the app's color, in its icon
+  static final Position SIDEBAR = Position.first(228);
+  static final int MARK = Identity.SLATE; // the app's color, in its icon
   static final float TAB_WIDTH = 760; // a tab's window
   static final float TAB_HEIGHT = 480;
   static final double MESSAGE_SECONDS = 5; // how long a message stays in the status line
@@ -285,7 +286,9 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
       .onCloseTabs(this::closeTabs);
   // docs:end workbench-groups
   Position sidebar = SIDEBAR;
-  final Rail.State rail = new Rail.State();
+  ThemePreset preset = ThemePreset.DEFAULT;
+  AppShell.Decoration decoration = AppShell.Decoration.ORBIT;
+  boolean choosingTheme;
   boolean dark = true;
   String message; // in the status line for a while, or null
   int messages; // told so far
@@ -393,7 +396,7 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
   }
 
   Theme theme() {
-    return dark ? Theme.COMPACT_DARK : Theme.COMPACT_LIGHT;
+    return dark ? preset.compactDark() : preset.compactLight();
   }
 
   // Tree.Model
@@ -539,11 +542,6 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
   /** Collapses the sidebar, or restores it at its last width. */
   void toggleSidebar() {
     sidebar = sidebar.isCollapsed() ? sidebar.restore() : sidebar.collapse(Part.FIRST);
-  }
-
-  /** Opens the catalog sidebar from the rail, or collapses it for {@code -1}. */
-  void rail(int index) {
-    sidebar = index < 0 ? sidebar.collapse(Part.FIRST) : sidebar.restore();
   }
 
   void sidebar(Position position) {
@@ -1226,7 +1224,6 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
   /** The first window's view: the catalog beside the tabs of the main group. */
   static El view(Workbench state) {
     Theme theme = Theme.CURRENT.get();
-    El right = state.tabs(state.groups.main());
     // docs:start workbench-tree
     El tree = tree(
             state,
@@ -1237,7 +1234,13 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
         .key("catalog")
         .label("Catalog");
     // docs:end workbench-tree
-    El catalog = Card.flush(
+    El catalog = AppShell.sidebar(
+        state.decoration,
+        TitleBar.search(
+                "Find a table",
+                "Ctrl+P",
+                () -> state.palette(state.groups.main()).open("@"))
+            .margin(theme.space().m(), theme.space().m(), 0, theme.space().m()),
         Card.toolbar(
             "Connections",
             null,
@@ -1248,49 +1251,47 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
                 () -> state.tell("Adding a connection is not part of this example"))),
         Card.inset(Menu.contextMenu(tree, state.menu, state.menuItems())));
     List<Menu.Item> menus = state.menus(state.groups.main());
-    // docs:start workbench-rail
-    El titleBar = titleBar(
-            AppIcon.appIcon(16, MARK, Symbol.DATABASE),
-            "Workbench",
-            List.of(MenuBar.menuBar(state.bar, menus)),
-            TitleBar.search(
-                "Search commands", "Ctrl+Shift+P", state.palette(state.groups.main())::open),
-            List.of(Button.icon(GHOST, Symbol.WEATHER_MOON, "Dark theme", state::toggleTheme)
-                .checked(state.dark)))
-        .background(TitleBar.glow(MARK));
-    El rail = Rail.rail(
-        state.rail,
-        "Tool windows",
-        Side.LEFT,
-        List.of(Rail.item(Symbol.DATABASE, "Connections").shortcut(Key.CONTROL, "B")),
-        state.sidebar.isCollapsed() ? -1 : 0,
-        state::rail);
+    // docs:start workbench-shell
+    List<El> start = new ArrayList<>();
+    start.add(MenuBar.button(state.bar, menus));
+    start.add(Button.icon(GHOST, Symbol.PANEL_LEFT, "Connections", state::toggleSidebar)
+        .checked(!state.sidebar.isCollapsed()));
+    El right = state.tabs(state.groups.main(), start);
     El content = Split.cards(
-            Direction.ROW,
-            state.sidebar,
-            SIDEBAR.collapse(Part.FIRST),
-            state::sidebar,
-            catalog,
-            160,
-            right.key("tabs"),
-            320)
-        .grow(1)
-        .margin(0, theme.space().m(), theme.space().m(), theme.space().m());
-    // docs:end workbench-rail
-    El root = col()
-        .wFull()
-        .hFull()
-        .fill(theme.surface().window())
-        // The menus' keys, then the tabs' keys also while the tree has the focus.
-        .onKey(or(
+        Direction.ROW,
+        state.sidebar,
+        SIDEBAR.collapse(Part.FIRST),
+        state::sidebar,
+        catalog,
+        160,
+        right.key("tabs"),
+        320);
+    El root = AppShell.appShell(
+        Identity.layers(),
+        "Workbench",
+        start,
+        List.of(
+            Button.icon(
+                GHOST, Symbol.SEARCH, "Search commands", state.palette(state.groups.main())::open),
+            Button.icon(GHOST, Symbol.SETTINGS, "Appearance", () -> state.choosingTheme = true),
+            Button.icon(
+                    GHOST,
+                    state.dark ? Symbol.WEATHER_SUNNY : Symbol.WEATHER_MOON,
+                    "Dark theme",
+                    state::toggleTheme)
+                .checked(state.dark)),
+        state.decoration,
+        col().children(content.grow(1).minSize(0, 0), state.statusBar()));
+    // docs:end workbench-shell
+    root.onKey(or(
             MenuBar.keys(state.bar, menus)
                 .or(CommandPalette.keys(state.palette(state.groups.main()))),
             right.onKey()))
         .onKeyUp(MenuBar.keysUp(state.bar, menus))
-        .overlay(state.commandPalette(state.groups.main()))
-        .child(titleBar)
-        .child(row().grow(1).minSize(0, 0).children(rail, content))
-        .child(state.statusBar());
+        .overlay(state.commandPalette(state.groups.main()));
+    if (state.choosingTheme) {
+      root.overlay(state.appearance());
+    }
     if (state.dropping != null) {
       String name = state.dropping.name;
       El drop = button(
@@ -1322,6 +1323,23 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
     }
     return root.overlay(state.question(state.groups.main()))
         .overlay(state.preview(state.groups.main()));
+  }
+
+  private El appearance() {
+    Runnable close = () -> choosingTheme = false;
+    return Dialog.dialog(
+        "Appearance",
+        col()
+            .w(572)
+            .gap(16)
+            .children(
+                ThemeChooser.themeChooser(preset, value -> preset = value),
+                ThemeChooser.decorationChooser(decoration, value -> decoration = value)),
+        List.of(button(PRIMARY, "Done", close)),
+        close,
+        Dialog.options()
+            .trailing(Segmented.segmented(
+                List.of("Light", "Dark"), dark ? 1 : 0, index -> dark = index == 1)));
   }
 
   /** The dialog that asks about changes not committed, in its window, or null. */
@@ -1429,44 +1447,34 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
                 this::nextChanged)
             .key("changes");
     return StatusBar.statusBar(
-        List.of(StatusBar.group("Servers", servers.toArray(El[]::new))),
-        java.util.Arrays.asList(
-            changes,
-            StatusBar.text(
-                    running == 0
-                        ? "Idle"
-                        : running == 1 ? "1 question running" : running + " questions running")
-                .key("running")));
+            List.of(StatusBar.group("Servers", servers.toArray(El[]::new))),
+            java.util.Arrays.asList(
+                changes,
+                StatusBar.text(
+                        running == 0
+                            ? "Idle"
+                            : running == 1 ? "1 question running" : running + " questions running")
+                    .key("running")))
+        .fill(0)
+        .border(0, 0)
+        .margin(Theme.CURRENT.get().space().s(), 0, 0, 0);
   }
 
   /**
-   * The view of a tab's window, the workbench in small: the title bar with the active tab's
-   * title over the frame's tabs, without the catalog, the theme's switch and the menu bar,
+   * The view of a tab's window, the workbench in small: its tabs in the title bar,
+   * without the catalog, the theme switch and the menu button,
    * whose key combinations work here too, for this window's tabs.
    */
   El windowView(TabGroups.Frame<Opened> frame) {
-    Theme theme = Theme.CURRENT.get();
-    El tabs = tabs(frame);
-    Opened active = frame.active().activeTab();
-    return col()
-        .wFull()
-        .hFull()
-        .fill(theme.surface().window())
+    List<El> start = new ArrayList<>();
+    El tabs = tabs(frame, start);
+    return AppShell.appShell(
+            Identity.layers(), "Workbench", start, List.of(), decoration, tabs.key("tabs"))
         .onKey(
             or(Menu.shortcuts(menus(frame)).or(CommandPalette.keys(palette(frame))), tabs.onKey()))
         .overlay(commandPalette(frame))
         .overlay(question(frame))
-        .overlay(preview(frame))
-        .child(titleBar(
-                AppIcon.appIcon(16, MARK, Symbol.DATABASE),
-                active == null ? "Workbench" : active.title())
-            .background(TitleBar.glow(MARK)))
-        // No minimum height from the tabs, whose grid would otherwise make it as high as its rows.
-        .child(col()
-            .grow(1)
-            .minSize(0, 0)
-            .padding(0, theme.space().m(), theme.space().m(), theme.space().m())
-            .child(tabs.key("tabs").grow(1)));
+        .overlay(preview(frame));
   }
 
   /** The menus' keys, then the tabs' keys, which an empty group has none of. */
@@ -1475,7 +1483,7 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
   }
 
   /** The tabs of a window, each the tab's content over a footer with its status. */
-  private El tabs(TabGroups.Frame<Opened> frame) {
+  private El tabs(TabGroups.Frame<Opened> frame, List<El> start) {
     boolean main = frame == groups.main();
     return groups.tabs(
         frame,
@@ -1498,7 +1506,8 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
                       : new El[] {
                         Label.label(Label.Variant.MUTED, position(shown)).key("position")
                       }));
-        });
+        },
+        start::add);
   }
 
   /** The menus of the title bar, for the tabs of a window. */
@@ -1533,6 +1542,8 @@ public final class Workbench implements Tree.Model<Workbench.Node> {
                 Menu.item("Toggle sidebar", frame == groups.main() ? this::toggleSidebar : null)
                     .shortcut(Key.CONTROL, "B"),
                 Menu.separator(),
+                Menu.item(
+                    "Appearance…", frame == groups.main() ? () -> choosingTheme = true : null),
                 Menu.item("Dark theme", () -> dark = true).checked(dark),
                 Menu.item("Light theme", () -> dark = false).checked(!dark))),
         Menu.submenu(

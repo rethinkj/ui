@@ -1317,4 +1317,37 @@ public class GermanTexts implements Texts {
     return value + " (" + Ticks.plain(Math.round(share * 1000) / 10.0).replace('.', ',')
         + "\u00a0%)";
   }
+
+  // Window themes
+
+  @Override
+  public String colorPreset() {
+    return "Farbschema";
+  }
+
+  @Override
+  public String windowDecoration() {
+    return "Fensterdekor";
+  }
+
+  @Override
+  public String themePreset(ThemePreset value) {
+    return switch (value) {
+      case GRAPHITE -> "Graphit";
+      case COBALT -> "Kobalt";
+      case MIDNIGHT_GOLD -> "Nachtgold";
+      case IRIS -> "Iris";
+      case COPPER -> "Kupfer";
+      case CHERRY -> "Kirschrot";
+    };
+  }
+
+  @Override
+  public String decoration(AppShell.Decoration value) {
+    return switch (value) {
+      case PLAIN -> "Pur";
+      case WAVE -> "Welle";
+      case ORBIT -> "Orbit";
+    };
+  }
 }

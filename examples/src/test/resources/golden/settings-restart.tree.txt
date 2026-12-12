@@ -1,109 +1,322 @@
 el 0,0 880x600
-  el window=drag 0,0 880x32
-    el 0,0 718x32
-      el 8,8 16x16
-        el 8,8 16x16
-          el 9,9 14x14
-            text "\u{F6A8}" 11,11 10x10
-      text "Settings" 32,8 51x16
-    el 718,16 24x0
-    el role=button label="Minimize" window=minimize 742,0 46x32
-      text label="subtract" "\u{EBCE}" 759,10 12x12
-    el role=button label="Maximize" window=maximize 788,0 46x32
-      text label="maximize" "\u{F533}" 805,10 12x12
-    el role=button label="Close" window=close 834,0 46x32
-      text label="dismiss" "\u{F367}" 851,10 12x12
-  el 0,32 880x568
-    el 8,32 176x560
-      el #pages role=listbox label="Settings" 12,40 168x544
-        el #item-0 role=option label="General" 12,40 168x32 pos=1/7
-          el 12,42 168x28
-            el 14,49 2x14
-            text label="settings" "\u{F6A8}" 24,48 16x16
-            text "General" 48,48 124x16
-        el #item-1 role=option label="Appearance" 12,72 168x32 selected pos=2/7
-          el 12,74 168x28
-            el 14,81 2x14
-            text label="window" "\u{EE5D}" 24,80 16x16
-            text "Appearance" 48,80 124x16
-        el #item-2 role=option label="Editor" 12,104 168x32 pos=3/7
-          el 12,106 168x28
-            el 14,113 2x14
-            text label="code" "\u{F339}" 24,112 16x16
-            text "Editor" 48,112 124x16
-        el #item-3 role=option label="Connections" 12,136 168x32 pos=4/7
-          el 12,138 168x28
-            el 14,145 2x14
-            text label="database" "\u{F0D7}" 24,144 16x16
-            text "Connections" 48,144 124x16
-        el #item-4 role=option label="Keymap" 12,168 168x32 pos=5/7
-          el 12,170 168x28
-            el 14,177 2x14
-            text label="key_multiple" "\u{F0274}" 24,176 16x16
-            text "Keymap" 48,176 124x16
-        el #item-5 12,200 168x32
-          text "Help" 20,215 26x15
-        el #item-6 role=option label="About" 12,232 168x32 pos=7/7
-          el 12,234 168x28
-            el 14,241 2x14
-            text label="info" "\u{F4A2}" 24,240 16x16
-            text "About" 48,240 124x16
-    el 192,32 680x560
-      el 193,33 678x558
-        text role=heading "Appearance" 217,57 630x28 level=1
-        el 217,105 630x133
-          el 217,105 630x18
-            text role=heading "Colors" 217,105 630x18 level=2
-          el 201,131 662x107
-            el 203,133 658x49
-              el 217,141 424x33
-                text "Theme" 217,141 424x16
-                text "System follows the dark theme in this example" 217,159 424x15
-              el role=radiogroup label="Theme" 653,142 194x32
-                el #thumb 716,147 53x22
-                el #choice-0 role=radio label="Light" 658,147 54x22 checked=false
-                  text "Light" 670,150 30x16
-                el #choice-1 role=radio label="Dark" 716,147 53x22 checked
-                  text "Dark" 728,150 29x16
-                el #choice-2 role=radio label="System" 773,147 69x22 checked=false
-                  text "System" 785,150 45x16
-            el 217,184 630x1
-            el 203,187 658x49
-              el 217,195 458x33
-                text "Accent color" 217,195 458x16
-                text "Buttons, switches and selections" 217,213 458x15
-              el role=combobox label="Blue" 687,198 160x28 expanded=false
-                text "Blue" 696,204 122x16
-                text label="chevron_down" "\u{F2A2}" 822,204 16x16
-        el 217,262 630x201
-          el 217,262 630x18
-            text role=heading "Text and spacing" 217,262 630x18 level=2
-          el 201,288 662x107
-            el 203,290 658x49
-              el 217,298 458x33
-                text "Interface font size" 217,298 458x16
-                text "16 pixels" 217,316 458x15
-              el role=slider label="Interface font size" 687,301 160x28 value="16" focused
-                el 695,313 144x4
-                  el 695,313 144x4
-                  el 831,307 16x16
-            el 217,341 630x1
-            el 203,344 658x49
-              el 217,352 424x33
-                text "Density" 217,352 424x16
-                text "Space between the rows of lists, trees and grids" 217,370 424x15
-              el role=radiogroup label="Density" 653,353 194x32
-                el #thumb 658,358 80x22
-                el #choice-0 role=radio label="Compact" 658,358 80x22 checked
-                  text "Compact" 670,361 56x16
-                el #choice-1 role=radio label="Comfortable" 742,358 100x22 checked=false
-                  text "Comfortable" 754,361 76x16
-          el role=note label="Restart to apply" 217,403 630x60
-            text label="warning" "\u{F868}" 234,416 16x16
-            el 262,416 568x34
-              el 262,416 501x34
-                text "Restart to apply" 262,416 501x16
-                text "The interface font size changes the next time the workbench starts." 262,434 501x16
-              el 771,419 59x28
-                el role=button label="Undo" 771,419 59x28
-                  text "Undo" 784,425 33x16
+  el window=drag 0,0 880x52
+    el 0,0 718x52
+      el 8,14 109x24
+        el 16,14 24x24
+          vector role=img 16,14 24x24
+        text "Settings" 50,17 59x18
+      el 117,0 601x52
+        vector role=img 117,0 601x52
+    el 718,26 24x0
+    el role=button label="Minimize" window=minimize 742,0 46x52
+      text label="subtract" "\u{EBCE}" 759,20 12x12
+    el role=button label="Maximize" window=maximize 788,0 46x52
+      text label="maximize" "\u{F533}" 805,20 12x12
+    el role=button label="Close" window=close 834,0 46x52
+      text label="dismiss" "\u{F367}" 851,20 12x12
+  el 0,52 880x548
+    el 10,52 860x538
+      el 10,52 176x538
+        el #pages role=listbox label="Settings" 15,61 166x520
+          el #item-0 role=option label="General" 15,61 166x32 pos=1/7
+            el 15,63 166x28
+              el 17,70 2x14
+              text label="settings" "\u{F6A8}" 27,69 16x16
+              text "General" 51,69 122x16
+          el #item-1 role=option label="Appearance" 15,93 166x32 selected pos=2/7
+            el 15,95 166x28
+              el 17,102 2x14
+              text label="window" "\u{EE5D}" 27,101 16x16
+              text "Appearance" 51,101 122x16
+          el #item-2 role=option label="Editor" 15,125 166x32 pos=3/7
+            el 15,127 166x28
+              el 17,134 2x14
+              text label="code" "\u{F339}" 27,133 16x16
+              text "Editor" 51,133 122x16
+          el #item-3 role=option label="Connections" 15,157 166x32 pos=4/7
+            el 15,159 166x28
+              el 17,166 2x14
+              text label="database" "\u{F0D7}" 27,165 16x16
+              text "Connections" 51,165 122x16
+          el #item-4 role=option label="Keymap" 15,189 166x32 pos=5/7
+            el 15,191 166x28
+              el 17,198 2x14
+              text label="key_multiple" "\u{F0274}" 27,197 16x16
+              text "Keymap" 51,197 122x16
+          el #item-5 15,221 166x32
+            text "Help" 23,236 26x15
+          el #item-6 role=option label="About" 15,253 166x32 pos=7/7
+            el 15,255 166x28
+              el 17,262 2x14
+              text label="info" "\u{F4A2}" 27,261 16x16
+              text "About" 51,261 122x16
+      el 194,52 676x538
+        el 195,53 674x536 scroll 0,336 thumb-y 861,259.99 6x327.01
+          text role=heading "Appearance" 219,-259 626x28 level=1
+          el role=radiogroup 219,-211 194x32
+            el #thumb 282,-206 53x22
+            el #choice-0 role=radio label="Light" 224,-206 54x22 checked=false
+              text "Light" 236,-203 30x16
+            el #choice-1 role=radio label="Dark" 282,-206 53x22 checked
+              text "Dark" 294,-203 29x16
+            el #choice-2 role=radio label="System" 339,-206 69x22 checked=false
+              text "System" 351,-203 45x16
+          el 219,-155 626x246
+            el 219,-155 626x18
+              text role=heading "Color preset" 219,-155 626x18 level=2
+            el role=radiogroup label="Color preset" 219,-129 626x220
+              el role=radio label="Graphite" 219,-129 201x104 checked
+                el 221,-127 197x68
+                  el 229,-127 181x20
+                    el 229,-121 8x8
+                    el 241,-119 24x4
+                    el 269,-117 117x0
+                    el 390,-119 4x4
+                    el 398,-119 4x4
+                    el 406,-119 4x4
+                  el 229,-107 181x40
+                    el 229,-107 40x40
+                      el 229,-103 32x4
+                      el 229,-95 40x12
+                        el 233,-91 32x4
+                      el 229,-79 24x4
+                    el 277,-107 133x40
+                      el 285,-99 117x12
+                        el 285,-95 24x4
+                        el 313,-95 16x4
+                        el 333,-93 41x0
+                        el 378,-99 24x12
+                      el 285,-83 64x2
+                      el 285,-77 40x2
+                el 221,-59 197x32
+                  text "Graphite" 233,-51 153x16
+                  el 390,-51 16x16
+                    text label="checkmark" "\u{F293}" 392,-49 12x12
+              el role=radio label="Cobalt" 432,-129 200x104 checked=false
+                el 434,-127 196x68
+                  el 442,-127 180x20
+                    el 442,-121 8x8
+                    el 454,-119 24x4
+                    el 482,-117 116x0
+                    el 602,-119 4x4
+                    el 610,-119 4x4
+                    el 618,-119 4x4
+                  el 442,-107 180x40
+                    el 442,-107 40x40
+                      el 442,-103 32x4
+                      el 442,-95 40x12
+                        el 446,-91 32x4
+                      el 442,-79 24x4
+                    el 490,-107 132x40
+                      el 498,-99 116x12
+                        el 498,-95 24x4
+                        el 526,-95 16x4
+                        el 546,-93 40x0
+                        el 590,-99 24x12
+                      el 498,-83 64x2
+                      el 498,-77 40x2
+                el 434,-59 196x32
+                  text "Cobalt" 446,-51 172x16
+              el role=radio label="Midnight Gold" 644,-129 201x104 checked=false
+                el 646,-127 197x68
+                  el 654,-127 181x20
+                    el 654,-121 8x8
+                    el 666,-119 24x4
+                    el 694,-117 117x0
+                    el 815,-119 4x4
+                    el 823,-119 4x4
+                    el 831,-119 4x4
+                  el 654,-107 181x40
+                    el 654,-107 40x40
+                      el 654,-103 32x4
+                      el 654,-95 40x12
+                        el 658,-91 32x4
+                      el 654,-79 24x4
+                    el 702,-107 133x40
+                      el 710,-99 117x12
+                        el 710,-95 24x4
+                        el 738,-95 16x4
+                        el 758,-93 41x0
+                        el 803,-99 24x12
+                      el 710,-83 64x2
+                      el 710,-77 40x2
+                el 646,-59 197x32
+                  text "Midnight Gold" 658,-51 173x16
+              el role=radio label="Iris" 219,-13 201x104 checked=false
+                el 221,-11 197x68
+                  el 229,-11 181x20
+                    el 229,-5 8x8
+                    el 241,-3 24x4
+                    el 269,-1 117x0
+                    el 390,-3 4x4
+                    el 398,-3 4x4
+                    el 406,-3 4x4
+                  el 229,9 181x40
+                    el 229,9 40x40
+                      el 229,13 32x4
+                      el 229,21 40x12
+                        el 233,25 32x4
+                      el 229,37 24x4
+                    el 277,9 133x40
+                      el 285,17 117x12
+                        el 285,21 24x4
+                        el 313,21 16x4
+                        el 333,23 41x0
+                        el 378,17 24x12
+                      el 285,33 64x2
+                      el 285,39 40x2
+                el 221,57 197x32
+                  text "Iris" 233,65 173x16
+              el role=radio label="Copper" 432,-13 200x104 checked=false
+                el 434,-11 196x68
+                  el 442,-11 180x20
+                    el 442,-5 8x8
+                    el 454,-3 24x4
+                    el 482,-1 116x0
+                    el 602,-3 4x4
+                    el 610,-3 4x4
+                    el 618,-3 4x4
+                  el 442,9 180x40
+                    el 442,9 40x40
+                      el 442,13 32x4
+                      el 442,21 40x12
+                        el 446,25 32x4
+                      el 442,37 24x4
+                    el 490,9 132x40
+                      el 498,17 116x12
+                        el 498,21 24x4
+                        el 526,21 16x4
+                        el 546,23 40x0
+                        el 590,17 24x12
+                      el 498,33 64x2
+                      el 498,39 40x2
+                el 434,57 196x32
+                  text "Copper" 446,65 172x16
+              el role=radio label="Cherry" 644,-13 201x104 checked=false
+                el 646,-11 197x68
+                  el 654,-11 181x20
+                    el 654,-5 8x8
+                    el 666,-3 24x4
+                    el 694,-1 117x0
+                    el 815,-3 4x4
+                    el 823,-3 4x4
+                    el 831,-3 4x4
+                  el 654,9 181x40
+                    el 654,9 40x40
+                      el 654,13 32x4
+                      el 654,21 40x12
+                        el 658,25 32x4
+                      el 654,37 24x4
+                    el 702,9 133x40
+                      el 710,17 117x12
+                        el 710,21 24x4
+                        el 738,21 16x4
+                        el 758,23 41x0
+                        el 803,17 24x12
+                      el 710,33 64x2
+                      el 710,39 40x2
+                el 646,57 197x32
+                  text "Cherry" 658,65 173x16
+          el 219,115 626x122
+            el 219,115 626x18
+              text role=heading "Window decoration" 219,115 626x18 level=2
+            el role=radiogroup label="Window decoration" 219,141 626x96
+              el role=radio label="Plain" 219,141 201x96 checked=false
+                el 221,143 197x60
+                  el 229,143 181x28
+                    el 229,153 8x8
+                    el 241,155 24x4
+                    el 269,143 117x28
+                    el 390,155 4x4
+                    el 398,155 4x4
+                    el 406,155 4x4
+                  el 229,171 181x32
+                    el 229,171 48x32
+                      el 237,179 32x4
+                      el 237,187 24x4
+                    el 285,171 125x32
+                      el 293,179 56x4
+                      el 293,187 40x4
+                el 221,203 197x32
+                  text "Plain" 233,211 173x16
+              el role=radio label="Wave" 432,141 200x96 checked=false
+                el 434,143 196x60
+                  el 442,143 180x28
+                    el 442,153 8x8
+                    el 454,155 24x4
+                    vector role=img 482,143 116x28
+                    el 602,155 4x4
+                    el 610,155 4x4
+                    el 618,155 4x4
+                  el 442,171 180x32
+                    el 442,171 48x32
+                      el 450,179 32x4
+                      el 450,187 24x4
+                    el 498,171 124x32
+                      el 506,179 56x4
+                      el 506,187 40x4
+                el 434,203 196x32
+                  text "Wave" 446,211 172x16
+              el role=radio label="Orbit" 644,141 201x96 checked
+                el 646,143 197x60
+                  el 654,143 181x28
+                    el 654,153 8x8
+                    el 666,155 24x4
+                    vector role=img 694,143 117x28
+                    el 815,155 4x4
+                    el 823,155 4x4
+                    el 831,155 4x4
+                  el 654,171 181x32
+                    el 654,171 50x32
+                      el 663,180 32x4
+                      el 663,188 24x4
+                    el 712,171 123x32
+                      el 720,179 56x4
+                      el 720,187 40x4
+                el 646,203 197x32
+                  text "Orbit" 658,211 153x16
+                  el 815,211 16x16
+                    text label="checkmark" "\u{F293}" 817,213 12x12
+          el 219,261 626x79
+            el 219,261 626x18
+              text role=heading "Controls" 219,261 626x18 level=2
+            el 203,287 658x53
+              el 205,289 654x49
+                el 219,297 454x33
+                  text "Accent color" 219,297 454x16
+                  text "Buttons, switches and selections" 219,315 454x15
+                el role=combobox label="Use preset" 685,300 160x28 expanded=false
+                  text "Use preset" 694,306 122x16
+                  text label="chevron_down" "\u{F2A2}" 820,306 16x16
+          el 219,364 626x201
+            el 219,364 626x18
+              text role=heading "Text and spacing" 219,364 626x18 level=2
+            el 203,390 658x107
+              el 205,392 654x49
+                el 219,400 454x33
+                  text "Interface font size" 219,400 454x16
+                  text "16 pixels" 219,418 454x15
+                el role=slider label="Interface font size" 685,403 160x28 value="16" focused
+                  el 693,415 144x4
+                    el 693,415 144x4
+                    el 829,409 16x16
+              el 219,443 626x1
+              el 205,446 654x49
+                el 219,454 420x33
+                  text "Density" 219,454 420x16
+                  text "Space between the rows of lists, trees and grids" 219,472 420x15
+                el role=radiogroup label="Density" 651,455 194x32
+                  el #thumb 656,460 80x22
+                  el #choice-0 role=radio label="Compact" 656,460 80x22 checked
+                    text "Compact" 668,463 56x16
+                  el #choice-1 role=radio label="Comfortable" 740,460 100x22 checked=false
+                    text "Comfortable" 752,463 76x16
+            el role=note label="Restart to apply" 219,505 626x60
+              text label="warning" "\u{F868}" 236,518 16x16
+              el 264,518 564x34
+                el 264,518 497x34
+                  text "Restart to apply" 264,518 497x16
+                  text "The interface font size changes the next time the workbench starts." 264,536 497x16
+                el 769,521 59x28
+                  el role=button label="Undo" 769,521 59x28
+                    text "Undo" 782,527 33x16

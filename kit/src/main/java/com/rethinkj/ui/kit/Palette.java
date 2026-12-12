@@ -1,5 +1,7 @@
 package com.rethinkj.ui.kit;
 
+import com.rethinkj.ui.Colors;
+
 /**
  * The colors the default themes are made of, named for what they are: a hue and a step, as {@code
  * BLUE_496}. The step is the color's CIELAB lightness L* times ten ({@link
@@ -207,4 +209,187 @@ public final class Palette {
   // Cyan
   public static final int CYAN_363 = 0xFF0A5D75;
   public static final int CYAN_843 = 0xFF9ADCF5;
+
+  // Coordinated colors of the window presets, in dark and light pairs.
+  record Scheme(
+      int window,
+      int panel,
+      int band,
+      int text,
+      int muted,
+      int line,
+      int input,
+      int button,
+      int edge,
+      int selection,
+      int raised,
+      int keyword) {}
+
+  static final Scheme GRAPHITE_DARK = new Scheme(
+      0xFF151619,
+      0xFF202125,
+      0xFF28292E,
+      0xFFF3F3F4,
+      0xFFB0B2BD,
+      0xFF35363D,
+      0xFF191A1E,
+      0xFFE1E3EB,
+      0xFFC8CDDC,
+      0xFF383B45,
+      0xFF23252A,
+      0xFFB8C8EB);
+
+  static final Scheme GRAPHITE_LIGHT = new Scheme(
+      0xFFE8E9ED,
+      Colors.WHITE,
+      0xFFF3F4F7,
+      0xFF1C1D22,
+      0xFF585D6D,
+      0xFFDFE1E8,
+      0xFFF9F9FB,
+      0xFF30323B,
+      0xFF44495D,
+      0xFFD0D4DF,
+      0xFFF6F7FA,
+      0xFF394F7D);
+
+  static final Scheme COBALT_DARK = new Scheme(
+      0xFF101B30,
+      0xFF191F2B,
+      0xFF1F2838,
+      0xFFEBF1FC,
+      0xFFA8B8D3,
+      0xFF2C374B,
+      0xFF131927,
+      0xFF3264D9,
+      0xFF77AAFF,
+      0xFF203F73,
+      0xFF1C2A43,
+      0xFF8BB9FF);
+
+  static final Scheme COBALT_LIGHT = new Scheme(
+      0xFFE2EBFA,
+      Colors.WHITE,
+      0xFFEEF3FB,
+      0xFF14213D,
+      0xFF4C5F80,
+      0xFFD8E1F2,
+      0xFFF7F9FE,
+      0xFF2358CE,
+      0xFF245BD6,
+      0xFFC4D7FA,
+      0xFFF6FAFF,
+      0xFF2451B6);
+
+  static final Scheme MIDNIGHT_GOLD_DARK = new Scheme(
+      0xFF101219,
+      0xFF1A1D25,
+      0xFF242832,
+      0xFFF8F5EC,
+      0xFFB1B4C1,
+      0xFF303440,
+      0xFF13161D,
+      0xFFF5C35B,
+      0xFFFFCE70,
+      0xFF483A23,
+      0xFF20242D,
+      0xFFF5CB82);
+
+  static final Scheme MIDNIGHT_GOLD_LIGHT = new Scheme(
+      0xFFEDEBE6,
+      Colors.WHITE,
+      0xFFF7F6F2,
+      0xFF252535,
+      0xFF626370,
+      0xFFE3E1DD,
+      0xFFFAF9F6,
+      0xFF825205,
+      0xFF855400,
+      0xFFF7DFA9,
+      0xFFFFFDF9,
+      0xFF85520A);
+
+  static final Scheme IRIS_DARK = new Scheme(
+      0xFF211D35,
+      0xFF221F2C,
+      0xFF2B283A,
+      0xFFF0EDFE,
+      0xFFBDB5D6,
+      0xFF393449,
+      0xFF191724,
+      0xFF7350D0,
+      0xFFB6A0FF,
+      0xFF433763,
+      0xFF302A49,
+      0xFFC3ABFF);
+
+  static final Scheme IRIS_LIGHT = new Scheme(
+      0xFFECE7FA,
+      Colors.WHITE,
+      0xFFF4F1FC,
+      0xFF29203B,
+      0xFF645B78,
+      0xFFE3DEF0,
+      0xFFFAF9FE,
+      0xFF6944C2,
+      0xFF653BBE,
+      0xFFD9CBF5,
+      0xFFF9F7FF,
+      0xFF6442B3);
+
+  static final Scheme COPPER_DARK = new Scheme(
+      0xFF291F1B,
+      0xFF232120,
+      0xFF2F2A28,
+      0xFFF6EFE8,
+      0xFFC3B4AC,
+      0xFF3B3431,
+      0xFF1D1A19,
+      0xFFB54A21,
+      0xFFF79F65,
+      0xFF513326,
+      0xFF3A2C25,
+      0xFFF5B686);
+
+  static final Scheme COPPER_LIGHT = new Scheme(
+      0xFFF1E6D8,
+      0xFFFFFDF9,
+      0xFFF8F1E8,
+      0xFF38291F,
+      0xFF705E53,
+      0xFFE8DCD1,
+      0xFFFCF8F3,
+      0xFFA8431E,
+      0xFFA74620,
+      0xFFEBD0BB,
+      0xFFFDF8F2,
+      0xFF983B15);
+
+  static final Scheme CHERRY_DARK = new Scheme(
+      0xFF301827,
+      0xFF241E26,
+      0xFF30242F,
+      0xFFFBEFF6,
+      0xFFC7AFBD,
+      0xFF40303E,
+      0xFF1D171F,
+      0xFFBD355A,
+      0xFFFF8FA9,
+      0xFF5E2A40,
+      0xFF452335,
+      0xFFFFA4B7);
+
+  static final Scheme CHERRY_LIGHT = new Scheme(
+      0xFFF6E4EA,
+      Colors.WHITE,
+      0xFFFCF1F4,
+      0xFF351C29,
+      0xFF79566A,
+      0xFFEED9E3,
+      0xFFFFF9FA,
+      0xFFAE214A,
+      0xFFB22550,
+      0xFFF5C7D6,
+      0xFFFFF7FA,
+      0xFFA1224C);
 }

@@ -597,6 +597,17 @@ public final class TabGroups<T> {
    *     group, whose bar still takes tabs; it may return null for no content
    */
   public El tabs(Frame<T> frame, Function<T, Tabs.Tab> tab, Function<T, El> content) {
+    return tabs(frame, tab, content, null);
+  }
+
+  /**
+   * As {@link #tabs(Frame, Function, Function)}, but when the frame has a single group, pass
+   * its bar to {@code titleBar} for the caller to put in the window's title bar. The result
+   * holds the panel and the same key handler as usual. Split groups keep their own bars.
+   * The consumer runs during the build and must place the bar in the same window.
+   */
+  public El tabs(
+      Frame<T> frame, Function<T, Tabs.Tab> tab, Function<T, El> content, Consumer<El> titleBar) {
     Objects.requireNonNull(frame, "frame");
     Windows current = Windows.CURRENT.get();
     if (current != Windows.NONE) {
@@ -607,7 +618,7 @@ public final class TabGroups<T> {
     }
     Theme theme = Theme.CURRENT.get();
     if (frame.root instanceof Leaf<T> leaf) {
-      El built = groupTabs(leaf.group, tab, content, false, theme);
+      El built = groupTabs(leaf.group, tab, content, false, theme, titleBar);
       return built.onKey() != null ? built : built.onKey(k -> false);
     }
     // Keys go to the frame's active group, also while the focus is in another one.
@@ -673,7 +684,7 @@ public final class TabGroups<T> {
       Map<Group<T>, Predicate<Key>> keys) {
     if (node instanceof Leaf<T> leaf) {
       Group<T> group = leaf.group;
-      El built = groupTabs(group, tab, content, true, theme);
+      El built = groupTabs(group, tab, content, true, theme, null);
       keys.put(group, built.onKey());
       return built
           .onKey(null)
@@ -722,7 +733,8 @@ public final class TabGroups<T> {
       Function<T, Tabs.Tab> tab,
       Function<T, El> content,
       boolean split,
-      Theme theme) {
+      Theme theme,
+      Consumer<El> titleBar) {
     group.focused = false;
     boolean alone = alone(group);
     List<Tabs.Tab> uiTabs = group.tabs.stream().map(tab).toList();
@@ -756,6 +768,7 @@ public final class TabGroups<T> {
         .hueIndicator(hueIndicator)
         .hideEmptyBar(hideEmptyBar)
         .onTablist(list -> group.tablist = list)
+        .titleBar(titleBar)
         .onAdd(
             onAdd == null
                 ? null

@@ -20,6 +20,15 @@ Read the active theme in your view with `Theme.CURRENT.get()` (defaults to `Them
 - **Scoped override:** Wrap part of a view in `Theme.CURRENT.with(theme, () -> part)` to mix two themes on screen.
 - **Custom contexts:** `Theme.CURRENT` is a core [`Context`](/api/com/rethinkj/ui/Context.html); create your own with `new Context<>(fallback)` to pass any shared value down the view tree.
 
+## Window presets
+
+[ThemePreset](/api/com/rethinkj/ui/kit/ThemePreset.html) coordinates the window, cards, buttons, text, syntax highlighting and selection. Graphite (`ThemePreset.DEFAULT`), Cobalt, Midnight Gold, Iris, Copper and Cherry each provide `dark()`, `light()`, `compactDark()` and `compactLight()`. The [ThemeChooser](/docs/components/theme-chooser) previews all six.
+
+Keep the preset separate from the light or dark setting. The [Settings example](/docs/examples/settings) also supports the system setting and a separate accent override.
+
+```java snippet="settings-theme"
+```
+
 ## Switching themes
 
 Store the user's selected mode (Dark, Light, or System) and accent color in your state, and derive the `Theme` from it:

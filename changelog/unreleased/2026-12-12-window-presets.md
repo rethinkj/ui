@@ -1,0 +1,1 @@
+- Build a frameless workspace with `AppShell` and offer six dark and light color presets and three window decorations with `ThemeChooser`. Workbench and Settings start in Graphite with Orbit, and a single tab group can now put its bar in the window title bar.

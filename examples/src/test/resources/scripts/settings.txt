@@ -75,6 +75,10 @@ press role=option label="Appearance"
 frame
 advance 1
 frame
+wheel 510,388 0 1000                    # down to the text and spacing controls
+frame
+advance 1
+frame
 focus role=slider
 key End                                        # 16 pixels: restart to apply
 frame
@@ -82,7 +86,15 @@ advance 1
 frame
 advance 1
 frame
+wheel 510,388 0 1000                    # the newly inserted callout below the slider
+frame
+advance 1
+frame
 snap settings-restart
+wheel 510,388 0 -1000                   # back to the appearance choices
+frame
+advance 1
+frame
 
 press role=radio label="Light"
 frame
