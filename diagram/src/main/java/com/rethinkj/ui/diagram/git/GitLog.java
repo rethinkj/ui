@@ -1,14 +1,10 @@
 package com.rethinkj.ui.diagram.git;
 
-import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
-import static com.rethinkj.ui.El.row;
 
-import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.FieldState;
 import com.rethinkj.ui.Key;
-import com.rethinkj.ui.Len;
 import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.diagram.DiagramTexts;
@@ -18,12 +14,10 @@ import com.rethinkj.ui.kit.Card;
 import com.rethinkj.ui.kit.CommandPalette;
 import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Menu;
-import com.rethinkj.ui.kit.Progress;
 import com.rethinkj.ui.kit.Split;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.kit.Toolbar;
-import com.rethinkj.ui.kit.Tooltip;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,7 +31,6 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.IntPredicate;
 
 /**
  * A commit history with a branch graph, framed in a {@link Card#flush flush card}: a header with
@@ -78,24 +71,19 @@ import java.util.function.IntPredicate;
  * while the focus is within the log.
  *
  * <p>In a tree dump the filter field is labeled by its placeholder ({@link
- * DiagramTexts#filterCommits}), the virtual list is {@code role=grid} with key {@code rows}, the
+ * DiagramTexts#filterCommits}). The list has key {@code rows} and, while showing commits or
+ * loading, {@code role=grid}. The
  * column header is {@code role=row} with key {@code header} and {@code role=columnheader} cells,
  * and each commit row is {@code role=row} with key {@code row-<index>}, a label such as {@code
  * commit a41f9c2, Show query duration, Mara Lindqvist, 38 min ago, HEAD → main}, {@code selected}
  * and {@code current} states, and its graph cell labeled with {@link CommitGraph#text(int)}. While
  * {@link Options#onMore} is set, a non-selectable row with key {@code loading} follows the last
- * loaded commit.
+ * loaded commit. With no commits yet, the list shows just the loading row.
  */
 public final class GitLog {
 
-  /** Maximum number of ref pills shown per commit before collapsing into {@code +n}. */
-  private static final int MAX_REF_PILLS = 3;
-
   /** Length of the short commit hash shown in each row and its label. */
   private static final int SHORT_HASH = 7;
-
-  /** Blend share of the selection color for rows strictly between range endpoints. */
-  private static final double RANGE_MIX = 0.55;
 
   /** So dominant a share of the shrinking that the ref pills keep their width, as in a footer. */
   static final float SUBJECT_SHRINK = 1e9f;
@@ -127,7 +115,8 @@ public final class GitLog {
     boolean filterBelow;
     float filterFitWidth;
     String jumped = ""; // the filter the last jump was for
-    El list; // the commit list of the last build, null while it is empty
+    private El list; // the commit list of the last build, null while it is empty
+    private float rowHeight;
     private int askedAt = -1;
     private Runnable onMore; // of the last build, which a queued onRowsBuilt may outlive
     private int loaded;
@@ -271,6 +260,55 @@ public final class GitLog {
       }
       if (hoveredRow >= count) {
         hoveredRow = -1;
+      }
+    }
+
+    /** Moves to a match, a ref or a keyboard target, even if the cursor is already there. */
+    void jumpTo(int row, boolean extendRange) {
+      if (row < 0) {
+        return;
+      }
+      int previous = cursor;
+      if (extendRange) {
+        extend(row);
+      } else {
+        select(row);
+      }
+      // revealRow only follows changes. A user may have scrolled the current row out of view.
+      if (row == previous && list != null) {
+        double top = row * (double) rowHeight;
+        double y = Math.clamp(list.scrollY(), Math.min(top, top + rowHeight - list.height()), top);
+        scroll.scrollTo(list.scrollX(), y);
+      }
+    }
+
+    private boolean selected(int row) {
+      return cursor >= 0 && row >= rangeStart() && row <= rangeEnd();
+    }
+
+    private void hoverList(boolean inside) {
+      if (!inside) {
+        hoveredRow = -1;
+      }
+    }
+
+    private void hoverRow(int index, boolean inside) {
+      if (inside) {
+        hoveredRow = index;
+      } else if (hoveredRow == index) {
+        hoveredRow = -1;
+      }
+    }
+
+    private void rowsBuilt(int first, int last) {
+      // A row scrolled away, as by dragging the scrollbar, gets no leave of its own.
+      if (hoveredRow < first || hoveredRow > last) {
+        hoveredRow = -1;
+      }
+      // El.rows overscans by El.OVERSCAN rows, so reaching loaded - 1 already gives lookahead.
+      if (onMore != null && last >= loaded - 1 && loaded > askedAt) {
+        askedAt = loaded;
+        onMore.run();
       }
     }
 
@@ -447,8 +485,9 @@ public final class GitLog {
     }
 
     /**
-     * Told when the list scrolls near its last loaded row so the app can load older commits, once
-     * until the commit list grows; null (the default) means the history is complete.
+     * Requests older commits when the list builds the last loaded row or the initial loading row.
+     * A short page can trigger the request without scrolling. The list asks once per page while
+     * the history grows. Pass {@code null} (the default) when the history is complete.
      */
     public Options onMore(Runnable onMore) {
       this.onMore = onMore;
@@ -467,8 +506,8 @@ public final class GitLog {
 
     /**
      * Context menu items for a single commit, opened on a secondary press on a commit row or with
-     * Shift+F10 / the Menu key; null for none. When {@link #refMenu} is also set, each ref on the
-     * commit is appended as a submenu after a separator.
+     * Shift+F10 / the Menu key. Pass {@code null} for none. Submenus from {@link #refMenu} follow
+     * these items.
      */
     public Options commitMenu(Function<Commit, List<Menu.Item>> items) {
       this.commitMenu = items;
@@ -486,8 +525,9 @@ public final class GitLog {
     }
 
     /**
-     * Context menu items for a ref, opened on a secondary press on its pill and appended as a
-     * submenu per ref in the commit menu; null for none.
+     * Menu items for a ref, opened on a secondary press on its pill. Each nonempty menu also
+     * appears as a submenu in the commit menu. When {@code HEAD} names a local branch on the same
+     * commit, both use the branch's menu. Pass {@code null} for none.
      */
     public Options refMenu(Function<Ref, List<Menu.Item>> items) {
       this.refMenu = items;
@@ -556,7 +596,7 @@ public final class GitLog {
     DiagramTexts texts = DiagramTexts.CURRENT.get();
     GraphStyle style = GraphStyle.CURRENT.get();
 
-    CommitGraph graph = state.syncGraph(commits);
+    state.syncGraph(commits);
     int count = commits.size();
     state.clamp(count);
 
@@ -574,34 +614,20 @@ public final class GitLog {
     }
     localBranches.remove(RefPills.DETACHED); // a detached HEAD names no branch
 
-    float graphCellWidth =
-        graph.width() > 0 ? 2 * style.inset() + (graph.width() - 1) * style.laneWidth() : 0;
-    float graphColWidth =
-        Math.max(graphCellWidth, 2 * theme.size().control() + theme.space().xl());
-    float authorColWidth = theme.size().field() - theme.space().xxl();
-    float dateColWidth = theme.size().field() / 2;
-    float commitColWidth = 3 * theme.size().control() + theme.space().xl();
-    float minMessageWidth = authorColWidth;
-    float minTableWidth =
-        graphColWidth + minMessageWidth + authorColWidth + dateColWidth + commitColWidth;
-
     String needle = GitLogFind.normalize(state.filter());
     int matchCount = needle.isEmpty() ? count : GitLogFind.countMatches(commits, needle);
-    float rowHeight = style.rowHeight();
-    state.list = null;
+    state.rowHeight = style.rowHeight();
 
-    boolean hasMore = options.onMore != null;
     state.onMore = options.onMore;
     state.loaded = count;
-    if (!hasMore) {
+    if (options.onMore == null) {
       state.askedAt = -1;
     }
 
     El countBadge = Badge.badge(
             countText(texts, count, options.total), Badge.options().toolbar())
         .radius(theme.badge().toolbar() / 2);
-    El filterControl =
-        GitLogFind.filterControl(state, commits, needle, matchCount, rowHeight, theme, texts);
+    El filterControl = GitLogFind.filterControl(state, commits, needle, matchCount, theme, texts);
     El filterBox = filterControl.children().getFirst();
     float minFilterWidth = theme.size().minTabGroup();
     El tools = viewTools(state, localBranches, options, texts);
@@ -640,107 +666,9 @@ public final class GitLog {
       });
     }
 
-    El columns =
-        columnHeader(theme, texts, graphColWidth, authorColWidth, dateColWidth, commitColWidth);
-
-    El body;
-    if (count == 0 && !hasMore) {
-      state.closeMenu();
-      body = col()
-          .key("rows")
-          .grow(1)
-          .minSize(0, 0)
-          .center()
-          .padding(theme.space().xl())
-          .child(Label.label(Label.Variant.MUTED, texts.noCommits()));
-    } else {
-      boolean[] focused = {false};
-      int hoveredChain =
-          state.hoveredRow >= 0 && state.hoveredRow < count ? graph.color(state.hoveredRow) : -1;
-      IntPredicate faded = hoveredChain >= 0 ? chain -> chain != hoveredChain : null;
-      int rangeStart = state.rangeStart();
-      int rangeEnd = state.rangeEnd();
-      boolean hasRange = state.hasRange();
-
-      El list = col()
-          .key("rows")
-          .role("grid")
-          .label(texts.history())
-          .grow(1)
-          .minSize(0, 0)
-          .focusable()
-          .focusRing(theme.accent().edge())
-          .scrollbars(theme.scrollbars())
-          .scrollState(state.scroll)
-          .revealRow(state.cursor)
-          .whenFocused(e -> focused[0] = true)
-          .onHover(inside -> {
-            if (!inside && state.hoveredRow >= 0) {
-              state.hoveredRow = -1;
-            }
-          })
-          .onRowsBuilt((first, last) -> {
-            // a row scrolled away, as by dragging the scrollbar, gets no leave of its own
-            if (state.hoveredRow < first || state.hoveredRow > last) {
-              state.hoveredRow = -1;
-            }
-            maybeAskMore(state, last);
-          });
-
-      state.list = list;
-      list.onKey(key -> handleKey(key, state, commits, options.onOpen, list, rowHeight));
-      attachMenus(list, state, commits, refsByCommit, options);
-      list.rows(
-          count + (hasMore ? 1 : 0),
-          rowHeight,
-          index -> index == count
-              ? loadingRow(theme, texts, rowHeight)
-              : commitRow(
-                  index,
-                  commits,
-                  commits.get(index),
-                  refsByCommit.getOrDefault(commits.get(index).id(), List.of()),
-                  graph,
-                  state,
-                  options,
-                  focused[0],
-                  rangeStart,
-                  rangeEnd,
-                  hasRange,
-                  faded,
-                  needle,
-                  style.fading(),
-                  theme,
-                  texts,
-                  rowHeight,
-                  graphColWidth,
-                  authorColWidth,
-                  dateColWidth,
-                  commitColWidth));
-      body = list;
-    }
-
-    El content = col().key("content").w(minTableWidth).child(columns);
-    content.style().minWidth = Len.percent(1);
-    El table = row()
-        .key("table")
-        .grow(1)
-        .minSize(0, 0)
-        .scrollBoth()
-        .scrollbars(theme.scrollbars())
-        .scrollState(state.tableScroll)
-        .child(content);
-    if (count == 0 && !hasMore) {
-      Style s = body.fixedX().style();
-      s.position = Style.Position.ABSOLUTE;
-      s.left = Len.px(0);
-      s.right = Len.px(0);
-      s.top = Len.px(theme.size().paletteRow());
-      s.bottom = Len.px(0);
-      table.child(body);
-    } else {
-      content.child(body);
-    }
+    GitLogTable layout = new GitLogTable(state, theme, texts, style, needle, state.hoveredRow);
+    state.list = rows(state, commits, refsByCommit, options, layout);
+    El table = layout.build(state.list, state.tableScroll);
 
     El statusEl = options.status != null && !options.status.isEmpty()
         ? Label.label(Label.Variant.SMALL, options.status).color(theme.text().primary())
@@ -751,7 +679,7 @@ public final class GitLog {
     El footer = Card.footer(statusEl, countsEl);
 
     El card = Card.flush(header, filters, table, footer)
-        .onKey(key -> GitLogFind.handleCardKey(key, state, commits, refs, needle, rowHeight, texts))
+        .onKey(key -> GitLogFind.handleCardKey(key, state, commits, refs, needle, texts))
         .overlay(CommandPalette.palette(state.palette, List.of(), List.of()));
     if (options.details == null) {
       return card;
@@ -777,286 +705,59 @@ public final class GitLog {
     state.filterFocus = 0;
   }
 
-  private static El columnHeader(
-      Theme theme,
-      DiagramTexts texts,
-      float graphColWidth,
-      float authorColWidth,
-      float dateColWidth,
-      float commitColWidth) {
-    float stroke = theme.size().stroke();
-    return row()
-        .key("header")
-        .role("row")
-        .h(theme.size().paletteRow())
-        .shrink(0)
-        .align(Style.Align.CENTER)
-        .fill(theme.grid().header())
-        .border(stroke, 0, stroke, 0, theme.border().divider())
-        .child(headerCell(theme, texts.graphColumn())
-            .w(graphColWidth)
-            .shrink(0)
-            .padding(0, theme.space().m(), 0, theme.space().xl()))
-        .child(headerCell(theme, texts.messageColumn())
-            .grow(1)
-            .minSize(0, 0)
-            .padding(0, theme.space().m()))
-        .child(headerCell(theme, texts.authorColumn())
-            .w(authorColWidth)
-            .shrink(0)
-            .padding(0, theme.space().m()))
-        .child(headerCell(theme, texts.dateColumn())
-            .w(dateColWidth)
-            .shrink(0)
-            .padding(0, theme.space().m()))
-        .child(headerCell(theme, texts.commitColumn())
-            .w(commitColWidth)
-            .shrink(0)
-            .padding(0, theme.space().xl(), 0, theme.space().m()));
-  }
-
-  private static El headerCell(Theme theme, String title) {
-    Theme.TextStyle type = theme.badge().text();
-    return row()
-        .role("columnheader")
-        .label(title)
-        .align(Style.Align.CENTER)
-        .child(El.text(title)
-            .font(type.font().get())
-            .fontSize(type.size())
-            .color(theme.text().muted())
-            .ellipsis()
-            .minSize(0, 0));
-  }
-
-  private static El commitRow(
-      int index,
-      List<Commit> commits,
-      Commit commit,
-      List<Ref> rowRefs,
-      CommitGraph graph,
+  private static El rows(
       State state,
+      List<Commit> commits,
+      Map<String, List<Ref>> refsByCommit,
       Options options,
-      boolean focused,
-      int rangeStart,
-      int rangeEnd,
-      boolean hasRange,
-      IntPredicate faded,
-      String needle,
-      float fading,
-      Theme theme,
-      DiagramTexts texts,
-      float rowHeight,
-      float graphColWidth,
-      float authorColWidth,
-      float dateColWidth,
-      float commitColWidth) {
-    boolean isCurrent = index == state.cursor;
-    boolean isSelected = rangeStart >= 0 && index >= rangeStart && index <= rangeEnd;
-    boolean isEndpoint = isCurrent || (hasRange && (index == rangeStart || index == rangeEnd));
-    boolean isInRange = isSelected && !isEndpoint;
-    boolean isHovered = index == state.hoveredRow;
-    boolean isMerge = commit.parents().size() >= 2;
-    boolean filtering = !needle.isEmpty();
-    boolean matched = !filtering || GitLogFind.matches(commit, needle);
-    boolean dimmed = filtering && !matched;
-
-    int panel = theme.surface().panel();
-    int selFill = focused ? theme.grid().selected() : theme.grid().selectedInactive();
-    int rowBg;
-    if (isEndpoint) {
-      rowBg = selFill;
-    } else if (isInRange) {
-      rowBg = Colors.mix(panel, selFill, RANGE_MIX);
-    } else if (isHovered) {
-      rowBg = Colors.over(panel, theme.surface().hover());
-    } else {
-      rowBg = panel;
+      GitLogTable layout) {
+    int count = commits.size();
+    boolean hasMore = options.onMore != null;
+    if (count == 0 && !hasMore) {
+      state.closeMenu();
+      return null;
     }
-
-    boolean isHead = false;
-    for (Ref ref : rowRefs) {
-      if (ref.kind() == Ref.Kind.HEAD) {
-        isHead = true;
-        break;
+    El list = layout.list(state).onHover(state::hoverList).onRowsBuilt(state::rowsBuilt);
+    list.onKey(key -> handleKey(key, state, commits, options.onOpen, list));
+    attachMenus(list, state, commits, refsByCommit, options);
+    return list.rows(count + (hasMore ? 1 : 0), state.rowHeight, index -> {
+      if (index == count) {
+        return layout.loadingRow();
       }
-    }
-
-    List<Integer> palette = theme.lanes().colors();
-    int laneColor = palette.get(Math.floorMod(graph.color(index), palette.size()));
-    String shortHash = shortHash(commit.id());
-    String relativeDate = texts.relativeDate(commit.time(), state.clock);
-    String fullDate = texts.fullDate(commit.time().atZone(state.clock.getZone()));
-    String rowLabel =
-        rowLabel(shortHash, commit.subject(), commit.author(), relativeDate, rowRefs, texts);
-    int matchBg = isCurrent ? theme.code().current() : theme.code().match();
-
-    El graphBox = row()
-        .w(graphColWidth)
-        .h(rowHeight)
-        .shrink(0)
-        .align(Style.Align.CENTER)
-        .child(
-            GraphCell.cell(graph, index, isHead, isCurrent, rowBg, faded).label(graph.text(index)));
-
-    El messageCell = row()
-        .grow(1)
-        .minSize(0, 0)
-        .h(rowHeight)
-        .align(Style.Align.CENTER)
-        .gap(theme.space().s())
-        .padding(0, theme.space().m())
-        .clip();
-    if (!rowRefs.isEmpty()) {
-      RefPills.RefPress refPress = options.refMenu != null
-          ? (ref, x, y) -> state.openRefMenu(commit.id(), branchOf(ref, rowRefs), x, y)
+      Commit commit = commits.get(index);
+      List<Ref> refs = refsByCommit.getOrDefault(commit.id(), List.of());
+      RefPills.RefPress refPress = options.refMenu != null && !refs.isEmpty()
+          ? (ref, x, y) -> state.openRefMenu(commit.id(), branchOf(ref, refs), x, y)
           : null;
-      messageCell.child(RefPills.pills(
-              rowRefs,
-              laneColor,
-              rowBg,
-              theme.size().minTabGroup() + theme.space().xxl(),
-              MAX_REF_PILLS,
-              dimmed ? fading : 0,
-              refPress)
-          .shrink(1) // pills give way so the subject keeps its share of a narrow column
-          .minSize(0, 0)
-          .clip());
-    }
-    Theme.TextStyle bodyType = theme.type().body();
-    int subjectColor = isMerge ? theme.text().muted() : theme.text().primary();
-    El subject = El.text(commit.subject())
-        .font(bodyType.font().get())
-        .fontSize(bodyType.size())
-        .color(dimmed ? theme.text().disabled() : subjectColor)
-        .grow(1)
-        .shrink(SUBJECT_SHRINK)
-        .ellipsis();
-    if (filtering && matched) {
-      GitLogFind.highlightSubstrings(subject, commit.subject(), needle, matchBg);
-    }
-    // The subject gives way first, down to the date column's width, then the pills, then the rest.
-    subject.style().minWidth = Len.px(dateColWidth);
-    subject.style().minYields = true;
-    messageCell.child(subject);
+      El row = layout.commitRow(
+          index, commit, refs, refPress, index == state.cursor, index == state.hoveredRow);
+      return bindRow(row, index, state, commits, options);
+    });
+  }
 
-    El avatar = Avatar.avatar(commit.author(), null, theme.size().controlSmall());
-    if (dimmed) {
-      GitLogFind.dimAvatar(avatar, rowBg, fading);
-    }
-    int authorColor = dimmed ? theme.text().disabled() : theme.text().primary();
-    El authorText = El.text(commit.author())
-        .font(bodyType.font().get())
-        .fontSize(bodyType.size())
-        .color(authorColor)
-        .grow(1)
-        .ellipsis()
-        .minSize(0, 0);
-    if (filtering && matched) {
-      GitLogFind.highlightSubstrings(authorText, commit.author(), needle, matchBg);
-    }
-    El authorCell = row()
-        .w(authorColWidth)
-        .h(rowHeight)
-        .shrink(0)
-        .align(Style.Align.CENTER)
-        .gap(theme.space().m())
-        .padding(0, theme.space().m())
-        .clip()
-        .child(avatar)
-        .child(authorText);
-
-    Theme.TextStyle smallType = theme.type().small();
-    int mutedColor = dimmed ? theme.text().disabled() : theme.text().muted();
-    El dateCell = Tooltip.tooltip(
-        row()
-            .w(dateColWidth)
-            .h(rowHeight)
-            .shrink(0)
-            .align(Style.Align.CENTER)
-            .padding(0, theme.space().m())
-            .clip()
-            .child(El.text(relativeDate)
-                .font(smallType.font().get())
-                .fontSize(smallType.size())
-                .color(mutedColor)
-                .ellipsis()
-                .minSize(0, 0)),
-        fullDate);
-
-    Theme.TextStyle monoType = theme.type().mono();
-    El hashText =
-        El.text(shortHash).font(monoType.font().get()).fontSize(monoType.size()).color(mutedColor);
-    if (filtering && matched) {
-      GitLogFind.highlightPrefix(hashText, shortHash, commit.id(), needle, matchBg);
-    }
-    El commitCell = row()
-        .w(commitColWidth)
-        .h(rowHeight)
-        .shrink(0)
-        .align(Style.Align.CENTER)
-        .padding(0, theme.space().xl(), 0, theme.space().m())
-        .clip()
-        .child(hashText);
-
-    El r = row()
-        .key("row-" + index)
-        .role("row")
-        .label(rowLabel)
-        .selected(isSelected)
-        .current(isCurrent)
-        .align(Style.Align.CENTER)
-        .fill(rowBg)
-        .child(graphBox)
-        .child(messageCell)
-        .child(authorCell)
-        .child(dateCell)
-        .child(commitCell)
-        .onPointerDown((clicks, modifiers) -> {
+  private static El bindRow(El row, int index, State state, List<Commit> commits, Options options) {
+    row.onPointerDown((clicks, modifiers) -> {
           if ((modifiers & Key.SHIFT) != 0) {
             state.extend(index);
           } else {
             state.select(index);
           }
         })
-        .onHover(inside -> {
-          if (inside) {
-            state.hoveredRow = index;
-          } else if (state.hoveredRow == index) {
-            state.hoveredRow = -1;
-          }
-        });
+        .onHover(inside -> state.hoverRow(index, inside));
 
     if (options.hasMenu()) {
-      r.onSecondaryPress((x, y) -> {
-        boolean inSelection =
-            state.rangeStart() >= 0 && index >= state.rangeStart() && index <= state.rangeEnd();
-        if (!inSelection) {
+      row.onSecondaryPress((x, y) -> {
+        if (!state.selected(index)) {
           state.select(index);
         }
         openRowMenu(state, commits, options, index, x, y);
       });
     }
-
-    if (isEndpoint) {
-      float barWidth = theme.size().indicator() + 1;
-      float inset = theme.space().s();
-      r.child(el().inert()
-          .absolute(0, inset)
-          .size(barWidth, Math.max(0, rowHeight - 2 * inset))
-          .radius(0, barWidth / 2, barWidth / 2, 0)
-          .fill(theme.accent().edge()));
-    }
-    return r;
+    return row;
   }
 
   private static boolean handleKey(
-      Key key,
-      State state,
-      List<Commit> commits,
-      Consumer<Commit> onOpen,
-      El list,
-      float rowHeight) {
+      Key key, State state, List<Commit> commits, Consumer<Commit> onOpen, El list) {
     int count = commits.size();
     if (count == 0 || (key.modifiers() & ~Key.SHIFT) != 0) {
       return false;
@@ -1069,7 +770,7 @@ public final class GitLog {
       }
       return false;
     }
-    int page = Math.max(1, (int) (list.height() / rowHeight));
+    int page = Math.max(1, (int) (list.height() / state.rowHeight));
     int from = state.cursor;
     int next = switch (key.name()) {
       case "ArrowUp" -> from < 0 ? count - 1 : Math.max(0, from - 1);
@@ -1083,16 +784,7 @@ public final class GitLog {
     if (next < 0) {
       return false;
     }
-    if (shift) {
-      state.extend(next);
-    } else {
-      state.select(next);
-    }
-    if (next == from) { // revealRow shows only another row; bring this one back if scrolled away
-      double top = next * (double) rowHeight;
-      double y = Math.clamp(list.scrollY(), Math.min(top, top + rowHeight - list.height()), top);
-      state.scroll.scrollTo(list.scrollX(), y);
-    }
+    state.jumpTo(next, shift);
     return true;
   }
 
@@ -1107,50 +799,6 @@ public final class GitLog {
 
   private static String countText(DiagramTexts texts, int count, int total) {
     return total >= 0 && count < total ? texts.commitsOf(count, total) : texts.commits(count);
-  }
-
-  private static void maybeAskMore(State state, int last) {
-    // El.rows overscans by El.OVERSCAN rows, so reaching count - 1 already gives lookahead.
-    int count = state.loaded;
-    if (state.onMore != null && last >= count - 1 && count > state.askedAt) {
-      state.askedAt = count;
-      state.onMore.run();
-    }
-  }
-
-  private static El loadingRow(Theme theme, DiagramTexts texts, float rowHeight) {
-    String text = texts.loadingCommits();
-    return row()
-        .key("loading")
-        .role("row")
-        .label(text)
-        .h(rowHeight)
-        .center()
-        .gap(theme.space().m())
-        .padding(0, theme.space().xl())
-        .fill(theme.surface().panel())
-        .child(Progress.spinner())
-        .child(Label.label(Label.Variant.MUTED, text));
-  }
-
-  private static String rowLabel(
-      String shortHash,
-      String subject,
-      String author,
-      String relativeDate,
-      List<Ref> rowRefs,
-      DiagramTexts texts) {
-    StringBuilder out = new StringBuilder(texts.commitLabel(shortHash))
-        .append(", ")
-        .append(subject)
-        .append(", ")
-        .append(author)
-        .append(", ")
-        .append(relativeDate);
-    for (String refLabel : RefPills.labels(rowRefs, texts)) {
-      out.append(", ").append(refLabel);
-    }
-    return out.toString();
   }
 
   private static El viewTools(
@@ -1232,10 +880,7 @@ public final class GitLog {
 
   private static void openRowMenu(
       State state, List<Commit> commits, Options options, int row, float x, float y) {
-    if (state.hasRange()
-        && row >= state.rangeStart()
-        && row <= state.rangeEnd()
-        && options.rangeMenu != null) {
+    if (state.hasRange() && state.selected(row) && options.rangeMenu != null) {
       state.openRangeMenu(
           commits.get(state.rangeStart()).id(), commits.get(state.rangeEnd()).id(), x, y);
     } else {
