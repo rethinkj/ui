@@ -23,7 +23,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -88,11 +87,6 @@ class ConditionBuilderTest {
   @TempDir
   Path out;
 
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
-
   static final class View {
     final Theme theme;
     final ConditionBuilder.State state = new ConditionBuilder.State();
@@ -116,6 +110,7 @@ class ConditionBuilderTest {
     }
 
     App<View> app() {
+      TextLibraries.assumeLoaded();
       App<View> app = new App<>(this, View::view)
           .provide(Theme.CURRENT, v -> v.theme)
           .provide(DatePicker.CLOCK, v -> FIXED_CLOCK);
@@ -134,13 +129,10 @@ class ConditionBuilderTest {
   }
 
   @Test
-  void addsRemovesSwitchesOffChangesJoinAndField() throws IOException {
+  void changingFieldsKeepsCompatibleOperatorsAndValuesAndValidatesInput() throws IOException {
     View view = new View(Theme.DARK, new Clause(Join.AND, List.of(), true));
     App<View> app = view.app();
-    String prefix = "size 640 360 scale 2\nframe\n";
-
-    // Empty root shows muted "No conditions" with + Condition and + Group.
-    Script.run(prefix, app, out);
+    Script.run("size 640 360 scale 2\nframe", app, out);
     String dump = app.tree().dump();
     assertTrue(dump.contains("\"No conditions\""), dump);
     assertTrue(dump.contains("#add-condition"), dump);
@@ -215,10 +207,21 @@ class ConditionBuilderTest {
         new Comparison("age", "between", List.of("18", "6"), false),
         view.root.conditions().getFirst());
 
-    // Switch to Created on (DATE, offers "between"): picks dates with the calendar, detects a
-    // reversed range, keeps half-typed invalid text, and keeps only one popover open at a time.
     Script.run("press #enabled-0\nframe", app, out);
     assertTrue(view.root.conditions().getFirst().enabled());
+  }
+
+  private App<View> withRange() throws IOException {
+    Comparison range = new Comparison("age", "between", List.of("18", "65"), true);
+    App<View> app = new View(Theme.DARK, new Clause(Join.AND, List.of(range), true)).app();
+    Script.run("size 640 360 scale 2\nframe", app, out);
+    return app;
+  }
+
+  @Test
+  void dateRangesUseTheCalendarAndReportReversedAndIncompleteDates() throws IOException {
+    App<View> app = withRange();
+    View view = app.state();
     Script.run(
         "press #field-0\nframe\nadvance 1\nframe\npress label=\"Created on\"\nframe", app, out);
     assertEquals(
@@ -292,8 +295,12 @@ class ConditionBuilderTest {
         view.root.conditions().getFirst());
     Script.run("press #field-0\nframe\nadvance 1\nframe\npress label=\"Run at\"\nframe", app, out);
     assertFalse(app.tree().dump().contains("label=\"Choose date\""), app.tree().dump());
+  }
 
-    // Add a nested group: focuses the new group's first row's field; change join on root and group.
+  @Test
+  void addingAndRemovingGroupsMovesFocusAndKeepsJoinsIndependent() throws IOException {
+    App<View> app = withRange();
+    View view = app.state();
     Script.run("press #add-group\nframe", app, out);
     assertEquals(2, view.root.conditions().size());
     assertEquals("field-1-0", app.focused().key(), app.tree().dump());
@@ -315,14 +322,15 @@ class ConditionBuilderTest {
     Script.run("press #remove-0\nframe", app, out);
     assertTrue(view.root.conditions().isEmpty());
     assertEquals("add-condition", app.focused().key(), app.tree().dump());
+  }
 
-    // Disabled builder (null onChange) disables controls (including date picker buttons) and
-    // ignores presses.
-    view.root = exampleTree();
+  @Test
+  void disabledBuilderIgnoresPressesAndDisablesDatePickers() throws IOException {
+    View view = new View(Theme.DARK, exampleTree());
     view.disabled = true;
-    app.invalidate();
-    Script.run("frame\npress #add-condition\nframe", app, out);
-    assertEquals(4, view.root.conditions().size());
+    App<View> app = view.app();
+    Script.run("size 640 360 scale 2\nframe\npress #add-condition\nframe", app, out);
+    assertEquals(exampleTree(), view.root);
     assertTrue(line(app, "add-condition").contains("disabled"), line(app, "add-condition"));
     assertTrue(line(app, "field-0").contains("disabled"), line(app, "field-0"));
     assertTrue(

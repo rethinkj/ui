@@ -878,27 +878,26 @@ class DataGridTest {
   @ParameterizedTest
   @ValueSource(strings = {"dark", "light"})
   void looksAsStored(String name) throws IOException {
-    Orders orders = new Orders(name.equals("dark") ? Theme.DARK : Theme.LIGHT, 1_000_000);
-    assertEquals(2, snaps("grid", name, orders));
+    snaps("grid", name, new Orders(theme(name), 1_000_000), "top");
   }
 
   /** cells.txt: a range and two sort keys. */
   @ParameterizedTest
   @ValueSource(strings = {"dark", "light"})
   void cellsLookAsStored(String name) throws IOException {
-    assertEquals(4, snaps("cells", name, Orders.cells(theme(name))));
+    snaps("cells", name, Orders.cells(theme(name)), "range", "sorted");
   }
 
   /** rows.txt: rows selected with Shift and Control. */
   @Test
   void rowsLookAsStored() throws IOException {
-    assertEquals(2, snaps("rows", "dark", new Orders(T, 1_000_000)));
+    snaps("rows", "dark", new Orders(T, 1_000_000), "rows");
   }
 
   /** numbers.txt: at scale 2, where a digit is wider than at 1, scrolled to the last row. */
   @Test
   void rowNumbersLookAsStoredAtScaleTwo() throws IOException {
-    assertEquals(2, snaps("numbers", "dark", Orders.typed(T, 8)));
+    snaps("numbers", "dark", Orders.typed(T, 8), "end");
   }
 
   /** footer.txt: a footer row with a frozen column, scrolled sideways and down at scale 2. */
@@ -916,7 +915,7 @@ class DataGridTest {
           case 5 -> new DataGrid.Total(DataGrid.Aggregate.SUM, "1249825.50");
           default -> null;
         });
-    assertEquals(2, snaps("footer", "dark", orders));
+    snaps("footer", "dark", orders, "scrolled");
   }
 
   @Test
@@ -950,20 +949,11 @@ class DataGridTest {
     return name.equals("dark") ? Theme.DARK : Theme.LIGHT;
   }
 
-  /**
-   * Runs {@code <script>.txt} against the orders and compares each snap with the stored image
-   * {@code <script>-<theme>-<snap>}, as far as the snaps are named for grid.txt: grid-dark-top.
-   *
-   * @return the number of files the script wrote
-   */
-  private static int snaps(String script, String theme, Orders orders) throws IOException {
-    Path folder = Path.of("target/" + script, theme);
-    String text = Files.readString(Path.of("src/test/resources/scripts/" + script + ".txt"));
-    List<Path> files = Script.run(text, orders.app(), folder).stream()
-        .filter(f -> !f.toString().endsWith(".clipboard.txt"))
-        .toList();
-    Golden.assertSnaps(script + "-" + theme + "-", files);
-    return files.size();
+  private static void snaps(String script, String theme, Orders orders, String... names)
+      throws IOException {
+    Path folder = Path.of("target", script, theme);
+    String text = Files.readString(Path.of("src/test/resources/scripts", script + ".txt"));
+    Golden.assertSnaps(script + "-" + theme + "-", Script.run(text, orders.app(), folder), names);
   }
 
   private static float x(App<?> app, El el) {

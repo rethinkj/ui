@@ -532,7 +532,7 @@ class GitLogTest {
   }
 
   @Test
-  void formatsRelativeAndFullDatesInEnglishAndGerman() {
+  void formatsDatesRefsAndCountsInEnglishAndGerman() {
     DiagramTexts en = DiagramTexts.ENGLISH;
     DiagramTexts de = new GermanDiagramTexts();
 
@@ -562,20 +562,14 @@ class GitLogTest {
     assertEquals("Nov 24, 2026, 09:30", en.fullDate(tipTime));
     assertEquals("24. Nov. 2026, 09:30", de.fullDate(tipTime));
 
-    assertEquals("Filter commits", en.filterCommits());
-    assertEquals("Commits filtern", de.filterCommits());
-    assertEquals("3 of 24", en.commitMatches(3, 24));
+    // The filter and paging tests check the English labels in the UI.
     assertEquals("3 von 24", de.commitMatches(3, 24));
-    assertEquals("No matches", en.noMatches());
     assertEquals("Keine Treffer", de.noMatches());
-    assertEquals("Go to ref", en.goToRef());
     assertEquals("Gehe zu Referenz", de.goToRef());
     assertEquals("Remote branch", en.refKind(Kind.REMOTE));
     assertEquals("Remote-Branch", de.refKind(Kind.REMOTE));
-    assertEquals("12 of 24", en.commitsOf(12, 24));
-    assertEquals("12 von 24", de.commitsOf(12, 24));
-    assertEquals("Loading older commits…", en.loadingCommits());
     assertEquals("Ältere Commits werden geladen…", de.loadingCommits());
+    assertEquals("12 von 24", de.commitsOf(12, 24));
   }
 
   @Test

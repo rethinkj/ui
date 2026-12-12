@@ -407,20 +407,25 @@ class PartsTest {
         "a press selects in the value");
   }
 
+  private static void pressPopoverPadding(App<?> app) {
+    El popover = app.tree().shownOverlays().stream()
+        .filter(el -> "popover".equals(el.key()))
+        .findFirst()
+        .orElseThrow();
+    float x = popover.x() + 4;
+    float y = popover.y() + 4;
+    app.pointerDown(x, y);
+    app.pointerUp(x, y);
+    app.frame();
+  }
+
   @Test
   void thePopoverTakesTheFocusAndGivesItBack() throws IOException {
     App<Parts> app = run(720, "focus #filter\nkey Enter\nframe\nadvance 0.25\nframe");
     String dump = app.tree().dump();
     assertTrue(dump.contains("role=dialog label=\"Filter rows\""), dump);
     assertEquals("column", app.focused().key(), "the first field has the focus");
-    String[] at = StructureTest.line(dump, "role=dialog")
-        .replaceAll(".* (\\d+),(\\d+) .*", "$1 $2")
-        .split(" ");
-    more(
-        app,
-        out,
-        720,
-        "press " + (Integer.parseInt(at[0]) + 4) + "," + (Integer.parseInt(at[1]) + 4) + "\nframe");
+    pressPopoverPadding(app);
     assertEquals("popover", app.focused().key(), "a press on its padding keeps the focus in it");
     more(app, out, 720, "key Escape\nframe\nadvance 0.25\nframe");
     assertTrue(!app.state().filter.isOpen());
@@ -455,8 +460,10 @@ class PartsTest {
     assertEquals("L", Avatar.initials("localhost"));
     assertEquals("R2", Avatar.initials("replica 2"));
     assertEquals("", Avatar.initials("--"));
-    var palette = Theme.DARK.badge().avatars();
-    assertEquals(Avatar.color(palette, "staging"), Avatar.color(palette, "staging"));
+    assertEquals(
+        Avatar.avatar("staging").fill(),
+        Theme.CURRENT.with(Theme.LIGHT, () -> Avatar.avatar("staging").fill()),
+        "the same name keeps its color across themes");
     App<Parts> app = new Parts(Theme.DARK).app(Parts::badges);
     Script.run("size 560 400\nframe", app, out);
     String dump = app.tree().dump();
@@ -616,14 +623,7 @@ class PartsTest {
     Script.run(
         "size 400 200\nframe\nfocus #details\nkey Enter\nframe\nadvance 0.25\nframe\n", app, out);
     assertEquals("owner", app.focused().key(), "opening focuses the read-only field");
-    String[] at = StructureTest.line(app.tree().dump(), "role=dialog")
-        .replaceAll(".* (\\d+),(\\d+) .*", "$1 $2")
-        .split(" ");
-    Script.run(
-        "press " + (Integer.parseInt(at[0]) + 4) + "," + (Integer.parseInt(at[1]) + 4)
-            + "\nframe\n",
-        app,
-        out);
+    pressPopoverPadding(app);
     assertEquals("popover", app.focused().key(), "a press on its padding keeps the focus in it");
     Script.run("key Escape\nframe\nadvance 1\nframe\n", app, out);
     assertFalse(state.isOpen(), "Escape closes it");

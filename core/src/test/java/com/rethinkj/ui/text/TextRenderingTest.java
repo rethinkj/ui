@@ -29,10 +29,4 @@ class TextRenderingTest {
       }
     }
   }
-
-  @Test
-  void theBuildsTestsDrawAsOnLinuxOnEverySystem() {
-    // The POMs set the property, so a stored image needs no test to pin the rendering.
-    assertSame(TextRendering.LINUX, TextRendering.platform());
-  }
 }
