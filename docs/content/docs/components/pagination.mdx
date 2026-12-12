@@ -5,7 +5,7 @@ description: Move between pages of a table or result list and jump to a page by 
 
 Use `Pagination.pagination` below a [DataGrid](/docs/components/data-grid) or result list. Click an arrow to move one page. Click the current page to scroll through the page numbers or type a number and press **Enter**. The picker builds only the rows in view, so a long result set takes no extra space in the bar.
 
-<Shot src="examples/docs/pagination/view-{theme}" alt="Orders 25 through 28 with previous and next arrows around a Page 7 of 24 button" />
+<Shot src="examples/docs/pagination/view-{theme}" alt="Orders 25 through 28 with the previous and next arrows grouped around Page 7 of 24" />
 
 ## Example
 
@@ -22,6 +22,15 @@ Pass the page count as the second argument. Page numbers start at **1** in both 
 The example already has the orders. For server-side paging, request the new page in the handler and update the rows, page number, and count together when the response arrives. Pass a `null` handler to disable navigation while loading. Typing alone never requests a page.
 
 With zero pages the bar shows “No results”. With zero or one page it takes no input. If the count shrinks, the bar shows the nearest valid page without calling the handler. Your app decides when to reload.
+
+## Page progress
+
+The arrows and page picker share a frame. The default [`Pagination.Variant.PLAIN`](/api/com/rethinkj/ui/kit/Pagination.Variant.html) shows the page number and count. Pass `Pagination.Variant.PROGRESS` to add a line along the bottom of the center button. It fills in proportion to the current page and disappears when navigation is disabled.
+
+<Shot src="examples/docs/pagination-progress/view-{theme}" alt="Page 7 of 24 with a line filling just under a third of the center button's lower edge" />
+
+```java snippet="pagination-progress"
+```
 
 ## Keyboard
 

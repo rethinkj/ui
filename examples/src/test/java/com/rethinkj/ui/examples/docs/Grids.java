@@ -158,6 +158,14 @@ final class Grids {
     return Frame.of(Card.flush(orders).wFull().grow(1), footer);
   }
 
+  static El pageProgress(Grids state) {
+    // docs:start pagination-progress
+    El navigation = Pagination.pagination(
+        state.page, 24, state.pages, state::showPage, Pagination.Variant.PROGRESS);
+    // docs:end pagination-progress
+    return Frame.of(navigation);
+  }
+
   static El basic(Grids state) {
     // docs:start grid
     List<Column> columns = List.of(
