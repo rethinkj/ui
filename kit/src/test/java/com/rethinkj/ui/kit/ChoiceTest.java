@@ -166,6 +166,11 @@ class ChoiceTest implements NeedsText {
     assertEquals(0, value[0]);
   }
 
+  private static float[] sliderRail(App<?> app) {
+    // The first six-pixel-high element is the rail, in window coordinates including any slots.
+    return StructureTest.rect(StructureTest.line(app.tree().dump(), "x6"));
+  }
+
   @Test
   void aSliderWithOptionsSnapsToDetentsShowsItsReadoutAndKeepsSlotPressesApart()
       throws IOException {
@@ -205,12 +210,12 @@ class ChoiceTest implements NeedsText {
     assertEquals(200, value[0]);
     run(app, "press role=button label=\"Reset\"");
     assertEquals(1, leadingPresses[0], "the leading slot takes its own press");
-    assertEquals(200, value[0], "pressing a slot does not move the knob");
+    assertEquals(200, value[0], "pressing a slot does not move the handle");
     run(app, "focus role=button label=\"Reset\"\nkey Home");
     assertEquals(200, value[0], "a key for a focused slot is not the slider's");
-    // The rail is the 4px-tall track inside the slider; pressing 4px past 133 snaps magnetically.
-    float[] rail = StructureTest.rect(StructureTest.line(app.tree().dump(), "x4"));
-    float xNear133 = rail[0] + rail[2] * (133 - 50) / 150f + 4;
+    // Press near the edge of the eight-pixel snap radius, well outside the handle.
+    float[] rail = sliderRail(app);
+    float xNear133 = rail[0] + rail[2] * (133 - 50) / 150f + 7;
     run(app, "press " + xNear133 + "," + (rail[1] + rail[3] / 2));
     assertEquals(133, value[0], "pointer press near a detent snaps magnetically to it");
 
@@ -241,17 +246,17 @@ class ChoiceTest implements NeedsText {
                         .readout(v -> v == 0 ? "Mute" : v == 100 ? "Max" : v + " decibels"))
                 .w(240)));
     run(app, "");
-    float[] startRail = StructureTest.rect(StructureTest.line(app.tree().dump(), "x4"));
+    float[] startRail = sliderRail(app);
     float y = startRail[1] + startRail[3] / 2;
     // Start dragging from min ("Mute") into the middle so the readout widens and narrows the rail.
     run(
         app,
         "down " + startRail[0] + "," + y + "\nmove " + (startRail[0] + startRail[2] / 2) + "," + y);
-    float[] narrowRail = StructureTest.rect(StructureTest.line(app.tree().dump(), "x4"));
+    float[] narrowRail = sliderRail(app);
     assertTrue(
         narrowRail[2] < startRail[2],
         "readout widening mid-drag narrows the rail: " + narrowRail[2] + " vs " + startRail[2]);
-    // Drag onto the visible 85 detent tick on the narrowed rail and release.
+    // Drag onto the visible 85 detent dot on the narrowed rail and release.
     float detentX = narrowRail[0] + narrowRail[2] * 85 / 100f;
     run(app, "move " + detentX + "," + y + "\nup " + detentX + "," + y);
     assertEquals(
@@ -275,19 +280,19 @@ class ChoiceTest implements NeedsText {
                         .readout(v -> v == 0 ? "Mute" : v == 100 ? "Max" : v + " decibels"))
                 .w(240)));
     run(app, "");
-    float[] rail = StructureTest.rect(StructureTest.line(app.tree().dump(), "x4"));
+    float[] rail = sliderRail(app);
     float y = rail[1] + rail[3] / 2;
-    float tickX = rail[0] + rail[2] * 85 / 100f;
+    float detentX = rail[0] + rail[2] * 85 / 100f;
     // Queue the whole drag in one frame: the first move selects 85 and narrows the track,
     // which has not been drawn yet, so the next move must still map against the drawn rail.
     run(
         app,
         String.join(
             "\n",
-            "down " + (tickX - 16) + "," + y,
-            "move " + (tickX - 4) + "," + y,
-            "move " + tickX + "," + y,
-            "up " + tickX + "," + y));
+            "down " + (detentX - 16) + "," + y,
+            "move " + (detentX - 4) + "," + y,
+            "move " + detentX + "," + y,
+            "up " + detentX + "," + y));
     assertEquals(
         85, value[0], "queued moves in one frame keep mapping against the drawn track width");
   }

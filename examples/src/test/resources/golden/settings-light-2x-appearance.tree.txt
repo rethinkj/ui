@@ -301,9 +301,11 @@ el 0,0 880x600
                   text "Interface font size" 219,735 454x16
                   text "16 pixels" 219,753 454x14
                 el role=slider label="Interface font size" 685,737 160x28 value="16"
-                  el 693,749 144x4
-                    el 693,749 144x4
-                    el 829,743 16x16
+                  el 693,748 144x6
+                    el 693,748 144x6
+                      el 687,748 144x6
+                      el 843,748 144x6
+                    el 835,741 4x20
               el 219,777 626x1
               el 205,780 654x48
                 el 219,788 420x32

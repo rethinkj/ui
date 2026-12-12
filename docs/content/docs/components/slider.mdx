@@ -3,7 +3,7 @@ title: Slider
 description: Draggable range slider for adjusting an integer value between min and max.
 ---
 
-`Slider.slider` displays a horizontal track and draggable knob for picking an integer value in a range (such as font size or zoom). For exact numeric entry, use [NumberField](/docs/components/number-field).
+`Slider.slider` picks an integer value in a range, such as font size or zoom. A slim handle sits in a gap between the rounded ends of the track. For exact numeric entry, use [NumberField](/docs/components/number-field).
 
 Javadoc: [`Slider`](/api/com/rethinkj/ui/kit/Slider.html), [`Slider.Options`](/api/com/rethinkj/ui/kit/Slider.Options.html).
 
@@ -14,16 +14,18 @@ Javadoc: [`Slider`](/api/com/rethinkj/ui/kit/Slider.html), [`Slider.Options`](/a
 ```java snippet="slider"
 ```
 
-Call `Slider.slider(value, min, max, step, onChange)`. Users can drag the knob or click anywhere on the track. Passing a `null` handler disables it. Values snap to `min + k * step` within `[min, max]`.
+Call `Slider.slider(value, min, max, step, onChange)`. Users can drag the handle or click anywhere on the track. The handle grows taller while pressed. Passing a `null` handler disables it. Values snap to `min + k * step` within `[min, max]`.
 
 ## Options
 
 ```java snippet="slider-options"
 ```
 
-<Shot src="examples/docs/slider-options/view-{theme}" alt="A zoom slider with a leading search icon, detent tick marks at 100, 125, 150 and 200, and a 125% readout" />
+<Shot src="examples/docs/slider-options/view-{theme}" alt="A zoom slider with a leading search icon, a handle at 125%, dots at 100, 150 and 200, and a 125% readout" />
 
-Pass `Slider.options()` to add snap `detents(...)` (drawn as subtle tick marks on the track with magnetic snapping when dragging or clicking near one), a formatted `readout(...)` beside the track in tabular figures, or `leading(...)` and `trailing(...)` slots such as icons or reset toggles. Detents outside `[min, max]` are ignored and need not fall on the `step` grid. The track keeps its default width and the slots and readout add to it, unless the view sets a width; keys go to the slider only while it has the focus itself, not a button in a slot.
+Pass `Slider.options()` to add `detents(...)`. Each detent appears as a dot until the handle covers it. Clicking or dragging within 8 pixels of a detent in the default theme snaps to it. Detents can fall between steps. Values outside `[min, max]` are ignored.
+
+Use `readout(...)` for a formatted value in tabular figures and `leading(...)` or `trailing(...)` for icons or reset buttons. The slots and readout add to the default track width unless you set a width on the slider. A focused button in a slot gets its own keystrokes.
 
 ## Keyboard
 

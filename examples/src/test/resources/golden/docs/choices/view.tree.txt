@@ -24,6 +24,8 @@ el 0,0 320x260
       el role=button label="Increase" 90,132 20x20
         text label="add" "\u{F108}" 92,134 16x16
   el role=slider label="Font size" 12,164 200x28 value="13"
-    el 20,176 184x4
-      el 20,176 74x4
-      el 86,170 16x16
+    el 20,175 184x6
+      el 20,175 184x6
+        el -96,175 184x6
+        el 100,175 184x6
+      el 92,168 4x20
