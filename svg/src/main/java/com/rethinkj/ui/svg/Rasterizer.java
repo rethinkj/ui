@@ -148,8 +148,7 @@ final class Rasterizer {
           shape.lineCap(),
           shape.lineJoin(),
           shape.miterLimit(),
-          shape.dashArray(),
-          shape.dashOffset(),
+          shape.dashes(),
           full);
       double[] cov = rasterizeCoverage(strokeSubs, FillRule.NONZERO, clip);
       blendPaint(

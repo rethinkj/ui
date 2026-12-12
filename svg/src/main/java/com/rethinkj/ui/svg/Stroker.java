@@ -33,8 +33,7 @@ final class Stroker {
       Cap cap,
       Join join,
       double miterLimit,
-      double[] dashArray,
-      double dashOffset,
+      DashPattern dashes,
       Transform transform) {
     if (!(strokeWidth > 0) || subpaths.isEmpty()) {
       return List.of();
@@ -43,11 +42,8 @@ final class Stroker {
     double scale = Math.max(1e-3, transform.maxScale());
     // Arc chord tolerance for round caps and joins, in user units.
     double arcTolerance = 0.15 / scale;
-    List<Path.Subpath> input = dashArray != null && dashArray.length > 0
-        ? dash(subpaths, dashArray, dashOffset)
-        : subpaths;
     List<Path.Subpath> outlines = new ArrayList<>();
-    for (Path.Subpath sub : input) {
+    for (Path.Subpath sub : dashes.apply(subpaths)) {
       expandSubpath(sub, half, cap, join, miterLimit, arcTolerance, transform, outlines);
     }
     return outlines;
@@ -370,99 +366,6 @@ final class Stroker {
       out[i * 2] = pts[j * 2];
       out[i * 2 + 1] = pts[j * 2 + 1];
     }
-    return out;
-  }
-
-  private static List<Path.Subpath> dash(
-      List<Path.Subpath> subpaths, double[] rawPattern, double rawOffset) {
-    double[] pattern = rawPattern.length % 2 == 0 ? rawPattern : doublePattern(rawPattern);
-    double period = 0;
-    for (double d : pattern) {
-      period += d;
-    }
-    if (!(period > 0)) {
-      return subpaths;
-    }
-    List<Path.Subpath> result = new ArrayList<>();
-    for (Path.Subpath sub : subpaths) {
-      double[] pts = sub.points();
-      int count = pts.length / 2;
-      if (count < 2) {
-        continue;
-      }
-      double offset = ((rawOffset % period) + period) % period;
-      int dashIdx = 0;
-      // Tolerance: an offset of a whole period, e.g. from percentages, may round into the gap.
-      while (offset >= pattern[dashIdx] - 1e-9) {
-        offset -= pattern[dashIdx];
-        dashIdx = (dashIdx + 1) % pattern.length;
-      }
-      double remaining = pattern[dashIdx] - offset;
-      boolean drawing = (dashIdx % 2) == 0;
-      boolean startedDrawing = drawing;
-      int firstDashIndex = result.size();
-      Path.DoubleList cur = drawing ? new Path.DoubleList() : null;
-      if (cur != null) {
-        cur.add(pts[0], pts[1]);
-      }
-      int segCount = sub.closed() ? count : count - 1;
-      for (int i = 0; i < segCount; i++) {
-        double x0 = pts[i * 2];
-        double y0 = pts[i * 2 + 1];
-        int j = (i + 1) % count;
-        double x1 = pts[j * 2];
-        double y1 = pts[j * 2 + 1];
-        double segLen = Math.hypot(x1 - x0, y1 - y0);
-        if (segLen <= 1e-9) {
-          continue;
-        }
-        double walked = 0;
-        while (walked + remaining < segLen - 1e-9) {
-          walked += remaining;
-          double t = walked / segLen;
-          double px = x0 + (x1 - x0) * t;
-          double py = y0 + (y1 - y0) * t;
-          if (drawing) {
-            cur.add(px, py);
-            result.add(new Path.Subpath(cur.toArray(), false));
-            cur = null;
-          } else {
-            cur = new Path.DoubleList();
-            cur.add(px, py);
-          }
-          dashIdx = (dashIdx + 1) % pattern.length;
-          drawing = (dashIdx % 2) == 0;
-          remaining = pattern[dashIdx];
-        }
-        remaining -= (segLen - walked);
-        if (drawing && cur != null) {
-          cur.add(x1, y1);
-        }
-      }
-      if (cur != null && cur.size() >= 2) {
-        if (sub.closed() && startedDrawing) {
-          if (result.size() == firstDashIndex) {
-            result.add(sub);
-          } else {
-            double[] last = cur.toArray();
-            double[] first = result.get(firstDashIndex).points();
-            double[] merged = new double[last.length + first.length - 2];
-            System.arraycopy(last, 0, merged, 0, last.length);
-            System.arraycopy(first, 2, merged, last.length, first.length - 2);
-            result.set(firstDashIndex, new Path.Subpath(merged, false));
-          }
-        } else {
-          result.add(new Path.Subpath(cur.toArray(), false));
-        }
-      }
-    }
-    return result;
-  }
-
-  private static double[] doublePattern(double[] p) {
-    double[] out = new double[p.length * 2];
-    System.arraycopy(p, 0, out, 0, p.length);
-    System.arraycopy(p, 0, out, p.length, p.length);
     return out;
   }
 }

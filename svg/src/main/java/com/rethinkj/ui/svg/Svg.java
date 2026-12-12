@@ -40,7 +40,6 @@ public final class Svg implements Vector {
   record Group(Transform transform, double opacity, List<ClipItem> clipPaths, List<Node> children)
       implements Node {}
 
-  @SuppressWarnings("java:S6218") // never compared or hashed
   record Shape(
       Path path,
       Transform transform,
@@ -53,8 +52,7 @@ public final class Svg implements Vector {
       Stroker.Cap lineCap,
       Stroker.Join lineJoin,
       double miterLimit,
-      double[] dashArray,
-      double dashOffset,
+      DashPattern dashes,
       double opacity,
       List<ClipItem> clipPaths)
       implements Node {}
@@ -589,8 +587,8 @@ public final class Svg implements Vector {
           style.lineCap(),
           style.lineJoin(),
           style.miterLimit(),
-          parseDashArray(style.dashArray(), diag),
-          length(style.dashOffset(), diag, 0.0),
+          DashPattern.of(
+              parseDashArray(style.dashArray(), diag), length(style.dashOffset(), diag, 0.0)),
           opacity,
           resolveClipPath(clipAttr, path));
     }
