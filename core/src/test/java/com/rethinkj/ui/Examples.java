@@ -23,12 +23,7 @@ public final class Examples {
 
   private Examples() {}
 
-  /**
-   * The switch as a program: {@code --script <file> --out <folder>} runs a script against it, and
-   * with {@code list}, {@code rows}, {@code bars}, {@code field}, {@code field-rows} or {@code
-   * overlay} before that against the list, the million rows, the million rows with scrollbars, the
-   * text field, the fields in rows or the menus and the dialog.
-   */
+  /** Runs a script against the light switch by default. A view name may precede the options. */
   public static void main(String[] args) throws IOException {
     String view = args.length > 0 && !args[0].startsWith("--") ? args[0] : "";
     App<?> app = switch (view) {

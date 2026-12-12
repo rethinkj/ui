@@ -10,20 +10,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.rethinkj.ui.render.Png;
+import com.rethinkj.ui.testing.Elements;
 import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.TextLibraries;
 import com.rethinkj.ui.text.TextRendering;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Inline inlay hints in a multi-line field ({@link El#hints}): width reservation, caret stops on
@@ -42,9 +38,6 @@ class HintTest {
 
   private static final int SHIFT = Key.SHIFT;
   private static final int CONTROL = Key.CONTROL;
-
-  @TempDir
-  Path out;
 
   @BeforeEach
   void needsText() {
@@ -78,33 +71,18 @@ class HintTest {
   }
 
   @Test
-  void caretStopsOnBothSidesCopyIgnoresHintsAndImageDrawsParameterHints() throws IOException {
+  void caretStopsOnBothSidesCopyIgnoresHintsAndImageDrawsParameterHints() {
     App<Doc> app = start();
+    app.resize(540, 80, 2);
+    app.frame();
+    focus(app);
 
-    Script.run("""
-        size 540 80 scale 2
-        frame
-        focus #code
-        frame
-        snap hints
-        """, app, out);
-
-    Path png = out.resolve("hints.png");
-    String tree = Files.readString(out.resolve("hints.tree.txt"));
-    Golden.assertMatches("hints", Png.decode(Files.readAllBytes(png)), tree);
-    for (int at : new int[] {FILES_END, ROOT_AT, TRUE_AT, COUNT_END}) {
-      assertTrue(tree.contains("#hint-" + at), tree);
-    }
+    Headless.Frame frame = app.render();
+    Golden.assertMatches("hints", frame.pixels(), frame.tree());
 
     El codeEl = field(app);
-    El end0 = codeEl.children().stream()
-        .filter(c -> "end-0".equals(c.key()))
-        .findFirst()
-        .orElseThrow();
-    El hintTrue = codeEl.children().stream()
-        .filter(c -> ("hint-" + TRUE_AT).equals(c.key()))
-        .findFirst()
-        .orElseThrow();
+    El end0 = Elements.require(codeEl, "end-0");
+    El hintTrue = Elements.require(codeEl, "hint-" + TRUE_AT);
     assertTrue(
         end0.x() > hintTrue.x() + hintTrue.width(), "line-end element sits after hinted line end");
 
@@ -240,10 +218,7 @@ class HintTest {
         "selection starting at AFTER hint begins at its right edge");
 
     // textPositionAt returns -1 over a hint and the character offset over adjacent text.
-    El hintRoot = field(app).children().stream()
-        .filter(c -> ("hint-" + ROOT_AT).equals(c.key()))
-        .findFirst()
-        .orElseThrow();
+    El hintRoot = Elements.require(field(app), "hint-" + ROOT_AT);
     assertEquals(
         -1,
         field(app)
@@ -273,10 +248,7 @@ class HintTest {
 
     // Pressing on an interactive hint runs its own press handler without moving caret or focus.
     int caretBeforeClick = field(app).editor().caret();
-    El interactive = field(app).children().stream()
-        .filter(c -> ("hint-" + TRUE_AT).equals(c.key()))
-        .findFirst()
-        .orElseThrow();
+    El interactive = Elements.require(field(app), "hint-" + TRUE_AT);
     app.pointerDown(
         12 + interactive.x() + interactive.width() / 2f,
         12 + interactive.y() + interactive.height() / 2f);
@@ -367,10 +339,7 @@ class HintTest {
     wrapApp.invalidate();
     wrapApp.frame();
     assertEquals(2, field(wrapApp).text().lines().size(), "wraps onto 2 rows with hint");
-    El wrappedHint = field(wrapApp).children().stream()
-        .filter(c -> "hint-6".equals(c.key()))
-        .findFirst()
-        .orElseThrow();
+    El wrappedHint = Elements.require(field(wrapApp), "hint-6");
     assertTrue(
         wrappedHint.y() >= field(wrapApp).text().lineHeight() - 1f, "AFTER hint moved to row 2");
 
@@ -621,20 +590,14 @@ class HintTest {
     app.frame();
 
     El f = field(app);
-    El hint = f.children().stream()
-        .filter(c -> "arg-hint".equals(c.key()))
-        .findFirst()
-        .orElseThrow();
+    El hint = Elements.require(f, "arg-hint");
     float betaBefore = f.text().x(betaAt) + f.text().afterGap(betaAt);
     assertEquals(30, hint.width(), 0.01);
 
     app.pointerMove(f.x() + hint.x() + 5, f.y() + hint.y() + 5);
     app.frame();
     f = field(app);
-    El widened = f.children().stream()
-        .filter(c -> "arg-hint".equals(c.key()))
-        .findFirst()
-        .orElseThrow();
+    El widened = Elements.require(f, "arg-hint");
     float betaAfter = f.text().x(betaAt) + f.text().afterGap(betaAt);
     assertEquals(90, widened.width(), 0.01, "hover look widened hint");
     assertEquals(betaBefore + 60, betaAfter, 1.0, "text after hint shifted by width delta");
