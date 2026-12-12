@@ -186,8 +186,9 @@ class EdgesTest implements NeedsText {
         new Node("a", "a", 20, 40, 80, 60),
         new Node("b", "b", 140, 40, 80, 60),
         new Node("c", "c", 280, 40, 80, 60),
-        // With the key the box over the marker at its end would have: the box takes another.
-        new Node("second/to-hover", "d", 960, 140, 80, 60));
+        // Reserve both the marker's preferred key and its first fallback, even offscreen.
+        new Node("second/to-hover", "d", 960, 140, 80, 60),
+        new Node("second/to-hover/", "e", 1120, 140, 80, 60));
     List<Edge> edges = List.of(
         new Edge("first", "first_fk", new Port("a", 30), new Port("b", 30), Marker.ONE, Marker.ONE),
         new Edge(
@@ -229,7 +230,7 @@ class EdgesTest implements NeedsText {
     String afterPan = app.tree().dump();
     assertFalse(afterPan.contains("#first "), afterPan);
     assertTrue(afterPan.contains("role=tooltip label=\"second_fk\""), afterPan);
-    assertTrue(afterPan.contains("#second/to-hover/ "), afterPan);
+    assertTrue(afterPan.contains("#second/to-hover// "), afterPan);
   }
 
   @ParameterizedTest
