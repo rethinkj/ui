@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,7 +35,7 @@ class CodeEditorQuickFixTest {
 
   @Test
   void quickFixAppliesWithAltEnterUndoesAndSkipsStaleRevision() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String original = "SELECT id\nFROM ordrs\nWHERE status = 'paid';";
     String fixed = "SELECT id\nFROM orders\nWHERE status = 'paid';";
     Doc doc = new Doc(original);
@@ -124,7 +125,7 @@ class CodeEditorQuickFixTest {
 
   @Test
   void quickFixSkipsWhenFieldChangesInSameEvent() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String original = "SELECT id\nFROM ordrs\nWHERE status = 'paid';";
     String shifted = "-- note\n" + original;
     Doc doc = new Doc(original);

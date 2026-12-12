@@ -13,11 +13,11 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,15 +28,10 @@ import org.junit.jupiter.params.provider.CsvSource;
  * menu of the tables, the menu of a button in a scrolled panel in the window's corner, and the
  * select of encodings; with the keys, the pointer and stored images in both themes.
  */
-class MenuTest {
+class MenuTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /** Runs these steps of a script in the workbench's window of 360 by 240. */
   private void run(App<?> app, String steps) throws IOException {

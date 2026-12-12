@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
@@ -42,7 +43,7 @@ class TextsTest {
 
   @Test
   void messagesOfHandlersAreInTheViewsTexts() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Ledger ledger = new Ledger(Theme.DARK, 40);
     App<Ledger> grid = ledger.app().provide(Texts.CURRENT, l -> GERMAN);
     Script.run("""

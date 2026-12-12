@@ -14,12 +14,12 @@ import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,7 +32,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * marker, a pair of brackets, an error with a squiggly underline that stays across an edit
  * elsewhere, and the editor scrolled to its end; and embedded in a card.
  */
-class CodeEditorTest {
+class CodeEditorTest implements NeedsText {
 
   static final String QUERY = """
       -- Orders of the north region
@@ -54,11 +54,6 @@ class CodeEditorTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Query {
     String sql = QUERY;

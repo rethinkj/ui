@@ -4,7 +4,6 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
@@ -16,7 +15,7 @@ import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
-import com.rethinkj.ui.text.Font;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -40,14 +39,6 @@ class CommitDetailsTest {
 
   @TempDir
   Path out;
-
-  private static void assumeText() {
-    try {
-      Font.sans();
-    } catch (UnsatisfiedLinkError e) {
-      assumeTrue(false, "Skipped: FreeType and HarfBuzz cannot be loaded. " + e.getMessage());
-    }
-  }
 
   private static Commit commit(
       String id, List<String> parents, String author, long minutesAgo, String subject) {
@@ -196,7 +187,7 @@ class CommitDetailsTest {
 
   @Test
   void rendersCommitAndRangeAsStored() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     Harness commitHarness = new Harness();
     commitHarness.log.select(2); // merge commit 7be3d10 with two parents and two refs
     List<Path> commitFiles = Script.run("""
@@ -224,7 +215,7 @@ class CommitDetailsTest {
 
   @Test
   void pressingParentChipSelectsParentRowInLog() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     Harness harness = new Harness();
     harness.withLog = true;
     harness.log.select(2); // 7be3d10 -> parents e5c1a77 (row 7), 2f9b8d4 (row 4)

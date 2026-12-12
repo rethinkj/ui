@@ -18,12 +18,12 @@ import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,18 +34,13 @@ import org.junit.jupiter.params.provider.ValueSource;
  * with a jog, two to one port in lanes of their own, a self-reference, every marker, each emphasis
  * and a tooltip, in the dark theme, and the same without the tooltip in the light one.
  */
-class EdgesTest {
+class EdgesTest implements NeedsText {
 
   private static final float HEADER = 28;
   private static final float ROW = 20;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Board {
     final Canvas.Viewport viewport = new Canvas.Viewport();

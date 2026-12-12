@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * the caret on a middle line, a selection over three lines with its line feeds, both bars after
  * scrolling down and sideways, lines indented with Tab, and wrapped notes.
  */
-class TextAreaTest {
+class TextAreaTest implements NeedsText {
 
   static final String QUERY = """
       SELECT o.id,
@@ -41,11 +41,6 @@ class TextAreaTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Notes {
     String query = QUERY;

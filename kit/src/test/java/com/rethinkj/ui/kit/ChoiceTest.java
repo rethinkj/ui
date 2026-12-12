@@ -6,21 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Radio groups, segmented controls, number fields and sliders, by keys and the pointer. */
-class ChoiceTest {
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
+class ChoiceTest implements NeedsText {
 
   private static void run(App<?> app, String steps) throws IOException {
     Script.run("size 400 560\nframe\n" + steps + "\nframe", app, Path.of("target/choice-test"));

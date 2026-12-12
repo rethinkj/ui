@@ -9,6 +9,7 @@ import com.rethinkj.ui.FileDialog;
 import com.rethinkj.ui.MessageBox;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,7 +52,7 @@ class DocumentsTest {
   /** A file too large, one the dialog could not show, and text dropped beside the editor. */
   @Test
   void whatCannotBeOpenedIsSaidInAToast(@TempDir Path folder) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     Path big = folder.resolve("big.txt");
     Files.write(big, new byte[(int) Documents.LIMIT + 1]);
     Documents s = new Documents();
@@ -90,7 +91,7 @@ class DocumentsTest {
    */
   @Test
   void theFirstWindowStaysOpenWithEveryTabClosed(@TempDir Path folder) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     Documents s = new Documents();
     s.app =
         new App<>(s, d -> d.view(d.groups.main(), d.app)).provide(Theme.CURRENT, Documents::theme);
@@ -122,7 +123,7 @@ class DocumentsTest {
   /** Files dropped together open in the order they came, whichever is read first. */
   @Test
   void droppedFilesOpenInTheirOrder(@TempDir Path folder) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     Path large = Files.writeString(folder.resolve("eins.txt"), "x".repeat(900_000));
     Path small = Files.writeString(folder.resolve("zwei.sql"), "SELECT 2;");
     Path tiny = Files.writeString(folder.resolve("drei.md"), "# 3");
@@ -153,7 +154,7 @@ class DocumentsTest {
   /** Each document keeps its caret and history across the tabs; they were one editor's. */
   @Test
   void eachDocumentKeepsItsCaretAndHistory(@TempDir Path folder) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     Documents s = new Documents();
     s.app =
         new App<>(s, d -> d.view(d.groups.main(), d.app)).provide(Theme.CURRENT, Documents::theme);

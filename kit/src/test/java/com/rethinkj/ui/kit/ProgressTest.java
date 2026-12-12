@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class ProgressTest {
 
   @Test
   void aDumpSaysRoleValueAndStateAndNothingTakesTheFocus() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Object> app = new App<>(
         new Object(),
         s -> col()
@@ -67,7 +68,7 @@ class ProgressTest {
 
   @Test
   void aBusyButtonKeepsItsPlaceForTabButTakesNoPress() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Shown s = new Shown();
     App<Shown> app = new App<>(
         s,
@@ -108,7 +109,7 @@ class ProgressTest {
 
   @Test
   void theIconOfADoneDownloadShowsWithoutTheRingOverIt() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Shown s = new Shown();
     s.fraction = 0.6;
     App<Shown> app = new App<>(
@@ -132,7 +133,7 @@ class ProgressTest {
 
   @Test
   void enterOnABusyButtonDoesNotPressADialogsDefaultButton() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     int[] saved = {0};
     App<Object> app = new App<>(new Object(), x -> {
       El refresh = Button.button(

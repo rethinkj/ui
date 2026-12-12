@@ -15,6 +15,7 @@ import com.rethinkj.ui.FileDialog;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,7 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,17 +31,12 @@ import org.junit.jupiter.api.io.TempDir;
  * {@link FileField}: typing, clear button, {@link FileDialog} browse/cancel/error/starting folder,
  * {@link Form} invalid state, {@link Prop} binding.
  */
-class FileFieldTest {
+class FileFieldTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private static El find(El root, String role, String label) {
     if (role.equals(root.role()) && label.equals(root.label())) {

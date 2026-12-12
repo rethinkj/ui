@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ class ValueDiffTest {
 
   @Test
   void nullIsAValueAndShortenedChangesHaveAWholeDescription(@TempDir Path out) throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String longValue = "An order with a new shipping address";
     var app = new App<>(
             longValue,

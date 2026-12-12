@@ -11,12 +11,12 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
  * by Backspace and by each badge's cross, keyboard navigation, disabled and {@link Prop} states,
  * and a stored image of the open list with chosen badges.
  */
-class MultiSelectTest {
+class MultiSelectTest implements NeedsText {
 
   static final List<String> SCHEMAS = List.of(
       "accounting",
@@ -41,11 +41,6 @@ class MultiSelectTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class View {
     final Theme t;

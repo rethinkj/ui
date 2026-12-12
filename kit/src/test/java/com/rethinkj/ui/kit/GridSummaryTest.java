@@ -9,6 +9,7 @@ import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.DataType;
 import com.rethinkj.ui.kit.DataGrid.Range;
 import com.rethinkj.ui.kit.DataGrid.Summary;
+import com.rethinkj.ui.testing.NeedsText;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.List;
@@ -122,7 +123,7 @@ class GridSummaryTest {
 
   @Test
   void summaryGroupsFormatStatusBarPartsInCurrentTexts() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     assertTrue(DataGrid.summaryGroups(null).isEmpty());
     assertTrue(DataGrid.summaryGroups(new Summary(0, null, null, null, null)).isEmpty());
 

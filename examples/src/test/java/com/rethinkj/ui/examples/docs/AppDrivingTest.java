@@ -1,12 +1,11 @@
 package com.rethinkj.ui.examples.docs;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Clipboard;
 import com.rethinkj.ui.Key;
-import com.rethinkj.ui.text.Font;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import org.junit.jupiter.api.Test;
 
@@ -15,11 +14,7 @@ class AppDrivingTest {
 
   @Test
   void tabAndSpaceSwitchTheLampOn() {
-    try {
-      Font.sans();
-    } catch (UnsatisfiedLinkError error) {
-      assumeTrue(false, "Skipped: FreeType and HarfBuzz cannot be loaded. " + error.getMessage());
-    }
+    NeedsText.assumeLoaded();
     // docs:start app-from-java
     App<Lights> app = new App<>(new Lights(), Lights::view);
     app.textRendering(TextRendering.LINUX); // the same layout on every platform

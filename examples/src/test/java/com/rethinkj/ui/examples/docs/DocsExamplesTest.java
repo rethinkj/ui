@@ -1,7 +1,6 @@
 package com.rethinkj.ui.examples.docs;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
@@ -12,7 +11,7 @@ import com.rethinkj.ui.kit.DatePicker;
 import com.rethinkj.ui.kit.Texts;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
-import com.rethinkj.ui.text.Font;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -666,7 +665,7 @@ class DocsExamplesTest {
     assertTrue(examples().keySet().containsAll(IMAGES.keySet()), "an image of no example");
     return examples().entrySet().stream()
         .map(e -> DynamicTest.dynamicTest(e.getKey(), () -> {
-          assumeText();
+          NeedsText.assumeLoaded();
           Example example = e.getValue();
           Path out = Path.of("target/docs", e.getKey());
           Path file = SCRIPTS.resolve(e.getKey() + ".txt");
@@ -704,14 +703,6 @@ class DocsExamplesTest {
           files.filter(p -> p.toString().endsWith(".tree.txt")).sorted().toList()) {
         Golden.assertFile(written, stored.resolve(written.getFileName()));
       }
-    }
-  }
-
-  private static void assumeText() {
-    try {
-      Font.sans();
-    } catch (UnsatisfiedLinkError error) {
-      assumeTrue(false, "Skipped: FreeType and HarfBuzz cannot be loaded. " + error.getMessage());
     }
   }
 }

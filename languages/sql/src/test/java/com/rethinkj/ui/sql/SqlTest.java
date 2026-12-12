@@ -11,6 +11,7 @@ import com.rethinkj.ui.FieldState;
 import com.rethinkj.ui.Highlighter;
 import com.rethinkj.ui.Spans;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -168,7 +169,7 @@ class SqlTest {
 
   @Test
   void bracketsMatchAcrossNestingOutsideStringsAndComments() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String text = "f(a, (b), [c])";
     assertArrayEquals(new int[] {1, 13}, matching(SQL, text, 2), "after the caret's left");
     assertArrayEquals(new int[] {13, 1}, matching(SQL, text, 14), "before the caret");

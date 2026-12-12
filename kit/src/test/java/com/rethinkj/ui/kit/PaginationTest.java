@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -32,7 +33,7 @@ class PaginationTest {
 
   @BeforeEach
   void setup() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     app = new App<>(
         this,
         state -> col()

@@ -6,15 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The lines a search in the selection keeps to ({@link Find}) as the text area is edited. */
-class FindInSelectionTest {
+class FindInSelectionTest implements NeedsText {
 
   /** Finds "b" in the first two lines, then puts the caret at the start of the text area. */
   private static final String FIND_IN_THE_FIRST_TWO_LINES = """
@@ -34,11 +34,6 @@ class FindInSelectionTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text = "a\nb\nc";

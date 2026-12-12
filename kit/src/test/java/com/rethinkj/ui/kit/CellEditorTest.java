@@ -16,12 +16,12 @@ import com.rethinkj.ui.kit.DataGrid.Align;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.Mode;
 import com.rethinkj.ui.kit.DataGrid.Selection;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,17 +34,12 @@ import org.junit.jupiter.api.io.TempDir;
  * cancels with Escape, and when it goes the focus goes back to the grid, the first focusable
  * element around it.
  */
-class CellEditorTest {
+class CellEditorTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /** Customers with an id and a name, a filter field above them, and the editor's state. */
   static final class Sheet {

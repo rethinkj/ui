@@ -15,6 +15,7 @@ import com.rethinkj.ui.kit.DataGrid.Filter;
 import com.rethinkj.ui.kit.DataGrid.Mode;
 import com.rethinkj.ui.kit.DataGrid.Selection;
 import com.rethinkj.ui.kit.DataGrid.SortKey;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -22,23 +23,17 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The empty view of a data grid ({@link DataGrid.Options#empty}). */
-class GridEmptyTest {
+class GridEmptyTest implements NeedsText {
 
   private static final Filter NOBODY =
       new Filter(1, new Filter.TextMatch(Filter.Kind.CONTAINS, "nobody"));
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /** A filterable grid whose columns are wider than its window. */
   private static final class State {

@@ -14,12 +14,12 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,15 +29,10 @@ import org.junit.jupiter.params.provider.CsvSource;
  * The toast of the studio ({@link Studio}) after Edit's Clear: at the bottom of the window, without
  * the focus, with Undo, gone after the theme's time on the app's clock; stored images.
  */
-class ToastTest {
+class ToastTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private void run(App<?> app, String steps) throws IOException {
     Script.run("size 360 240\n" + steps, app, out);

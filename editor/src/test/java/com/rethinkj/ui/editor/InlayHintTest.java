@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Inline inlay hints in {@link CodeEditor}: showing parameter and inferred-type hints, and moving {@link El.Hint.Affinity#BEFORE} and {@link El.Hint.Affinity#AFTER} hints across edits in
  * a markup layer.
  */
-class InlayHintTest {
+class InlayHintTest implements NeedsText {
 
   private static final String SAMPLE = """
       var files = scan(root, true);
@@ -30,11 +30,6 @@ class InlayHintTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text;

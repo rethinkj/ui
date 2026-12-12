@@ -11,12 +11,12 @@ import com.rethinkj.ui.editor.CodeEditor;
 import com.rethinkj.ui.editor.Language;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * {@link CodeEditor} highlighting {@link TypeScript} (stored in both dark and light themes at 2x
  * for the docs page) and {@link JavaScript} (stored in dark theme at 2x).
  */
-class CodeEditorTest {
+class CodeEditorTest implements NeedsText {
 
   private static final String TYPESCRIPT_SAMPLE = """
       /**
@@ -62,11 +62,6 @@ class CodeEditorTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   private static final class Doc {
     String code;

@@ -2,7 +2,6 @@ package com.rethinkj.ui.diagram.git;
 
 import static com.rethinkj.ui.El.col;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Colors;
@@ -11,13 +10,12 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.diagram.git.Ref.Kind;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
-import com.rethinkj.ui.text.Font;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@link RefPills}: every ref kind, branches in sync with their remote and not, detached HEAD, a
  * cut name with its full name in the tooltip, and {@code +n}.
  */
-class RefPillsTest {
+class RefPillsTest implements NeedsText {
 
   private static final int BLUE = Colors.rgb(0x3D6FE6);
   private static final int GREEN = Colors.rgb(0x2E8B57);
@@ -35,15 +33,6 @@ class RefPillsTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    try {
-      Font.sans();
-    } catch (UnsatisfiedLinkError e) {
-      assumeTrue(false, "Skipped: FreeType and HarfBuzz cannot be loaded. " + e.getMessage());
-    }
-  }
 
   private static El showcase() {
     Theme theme = Theme.CURRENT.get();

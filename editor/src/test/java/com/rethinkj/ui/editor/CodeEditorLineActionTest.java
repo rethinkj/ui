@@ -19,6 +19,7 @@ import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,7 +27,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,7 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Gutter line action in {@link CodeEditor}: hover button, single-line and multi-line selection
  * press, line-range drag in either direction with preview and Escape cancel, and context menu item.
  */
-class CodeEditorLineActionTest {
+class CodeEditorLineActionTest implements NeedsText {
 
   private static final String SAMPLE = """
       SELECT id, total
@@ -45,11 +45,6 @@ class CodeEditorLineActionTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text;

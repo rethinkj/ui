@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.render.Pixels;
+import com.rethinkj.ui.testing.NeedsText;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ class ImageTest {
 
   @Test
   void showsTheImageWithTheThemesRadiusAndThePlaceholderWithoutOne() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     for (Theme t : List.of(Theme.DARK, Theme.LIGHT)) {
       com.rethinkj.ui.Image picture =
           com.rethinkj.ui.Image.of(new Pixels(80, 40, new byte[80 * 40 * 4]), 2);

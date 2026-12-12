@@ -12,6 +12,7 @@ import com.rethinkj.ui.kit.DataGrid.Filter.Kind;
 import com.rethinkj.ui.kit.DataGrid.Filter.NullCheck;
 import com.rethinkj.ui.kit.DataGrid.Filter.TextMatch;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,7 +32,7 @@ class DataBrowserTest {
   /** Commit takes the value of an open editor first; a refused one stays there and stops it. */
   @Test
   void commitTakesTheValueBeingEditedFirst(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     DataBrowser browser = new DataBrowser();
     App<DataBrowser> app =
         new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);
@@ -72,7 +73,7 @@ class DataBrowserTest {
 
   @Test
   void aCopyBeyondTheGridsLimitSaysSoInAToast(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     DataBrowser browser = new DataBrowser();
     App<DataBrowser> app =
         new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);
@@ -93,7 +94,7 @@ class DataBrowserTest {
 
   @Test
   void inspectOpensANonModalDrawerForTheSelectedOrder(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     DataBrowser browser = new DataBrowser();
     App<DataBrowser> app =
         new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);
@@ -133,7 +134,7 @@ class DataBrowserTest {
   @Test
   void aCommitThatDeletesTheCursorsOrderSelectsTheOneTheCursorMovesTo(@TempDir Path out)
       throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     DataBrowser browser = new DataBrowser();
     App<DataBrowser> app =
         new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);
@@ -151,7 +152,7 @@ class DataBrowserTest {
   /** A new order, written and then deleted, leaves the rows, and both counts say so. */
   @Test
   void aWrittenNewOrderThatIsDeletedLeavesTheRows(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     DataBrowser browser = new DataBrowser();
     App<DataBrowser> app =
         new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);
@@ -184,7 +185,7 @@ class DataBrowserTest {
   /** At the smallest window, many filters scroll in their bar and leave the grid its rows. */
   @Test
   void manyFiltersLeaveTheGridRowsInASmallWindow(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     DataBrowser browser = new DataBrowser();
     App<DataBrowser> app =
         new App<>(browser, DataBrowser::view).provide(Theme.CURRENT, DataBrowser::theme);

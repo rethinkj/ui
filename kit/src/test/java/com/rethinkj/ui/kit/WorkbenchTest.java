@@ -10,10 +10,10 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Split.Position;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,15 +24,10 @@ import org.junit.jupiter.params.provider.ValueSource;
  * window of 720 by 400: the schema, 200 wide, beside the queries, whose active one is an editor
  * over its results, half and half.
  */
-class WorkbenchTest {
+class WorkbenchTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Workbench> start() throws IOException {
     App<Workbench> app = Workbench.frame(Theme.COMPACT_DARK).app(Workbench::frameView);

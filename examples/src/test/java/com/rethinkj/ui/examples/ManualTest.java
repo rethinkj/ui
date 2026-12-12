@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,7 +37,7 @@ class ManualTest {
   /** A link to a heading scrolls the document there. */
   @Test
   void linksToHeadingsScrollThere(@TempDir Path out) throws IOException {
-    Snaps.assumeText();
+    NeedsText.assumeLoaded();
     Manual manual = new Manual(List.of());
     manual.app = new App<>(manual, Manual::view).provide(Theme.CURRENT, Manual::theme);
     Script.run("size 960 640\nframe\npress role=link label=\"tables\"\nframe", manual.app, out);

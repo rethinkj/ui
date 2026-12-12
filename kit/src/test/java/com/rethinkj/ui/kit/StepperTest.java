@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -25,7 +26,7 @@ class StepperTest {
 
   @Test
   void keysAndPressesOnlyRequestAllowedStepsAndLeaveTheDecisionToTheApp() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<StepperTest> app = new App<>(
         this,
         state -> col()
@@ -72,7 +73,7 @@ class StepperTest {
 
   @Test
   void returningToTheFirstStepLeavesNoTabStopOrShortcutPastValidation() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<StepperTest> app = new App<>(
             this,
             state -> col()

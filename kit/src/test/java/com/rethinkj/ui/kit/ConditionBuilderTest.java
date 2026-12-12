@@ -16,6 +16,7 @@ import com.rethinkj.ui.kit.ConditionBuilder.Join;
 import com.rethinkj.ui.kit.ConditionBuilder.Operator;
 import com.rethinkj.ui.kit.DataGrid.DataType;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -111,7 +112,7 @@ class ConditionBuilderTest {
     }
 
     App<View> app() {
-      TextLibraries.assumeLoaded();
+      NeedsText.assumeLoaded();
       App<View> app = new App<>(this, View::view)
           .provide(Theme.CURRENT, v -> v.theme)
           .provide(DatePicker.CLOCK, v -> FIXED_CLOCK);

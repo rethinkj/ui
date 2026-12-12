@@ -7,6 +7,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Measure;
 import com.rethinkj.ui.Text;
+import com.rethinkj.ui.testing.NeedsText;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -24,7 +25,7 @@ class TextSizingTest {
 
   @Test
   void aBuildMeasuresTextAtTheWindowsScale() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String words = "The quick brown fox jumps over the lazy dog, twice over and once more";
     float[] measured = {0};
     App<Object> app = new App<>(new Object(), state -> {
@@ -41,7 +42,7 @@ class TextSizingTest {
   /** Inter has no Arabic: only a font of the system has it, so this is skipped where none does. */
   @Test
   void aBuildMeasuresWithTheSystemsFontsWhereTheAppFallsBackToThem() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String words = "نص عربي";
     float[] measured = {0, 0};
     App<Object> app = new App<>(new Object(), state -> {

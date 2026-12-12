@@ -20,6 +20,7 @@ import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -61,7 +62,7 @@ class FocusRingTest {
 
   @Test
   void twoThemesOnScreenEachDrawTheirOwnRing() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Object> app = new App<>(
         new Object(), s -> row().wFull().hFull().children(panel(Theme.DARK), panel(Theme.LIGHT)));
     app.textRendering(TextRendering.LINUX);
@@ -90,7 +91,7 @@ class FocusRingTest {
   @ParameterizedTest
   @ValueSource(strings = {"dark", "light"})
   void aClippedPrimaryButtonShowsItsInnerRingClearly(String name) throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Theme t = name.equals("dark") ? Theme.DARK : Theme.LIGHT;
     App<Object> app = new App<>(
             new Object(),

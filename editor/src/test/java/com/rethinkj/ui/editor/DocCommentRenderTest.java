@@ -16,13 +16,13 @@ import com.rethinkj.ui.kit.Icon;
 import com.rethinkj.ui.kit.Markdown;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
  * exclusion, reveal on find/go-to/edit, staying raw while edited, inline comments staying raw,
  * copying across rendered blocks, scrolling, and link clicks.
  */
-class DocCommentRenderTest {
+class DocCommentRenderTest implements NeedsText {
 
   private enum CommentState {
     DOC_BLOCK,
@@ -168,11 +168,6 @@ class DocCommentRenderTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text;

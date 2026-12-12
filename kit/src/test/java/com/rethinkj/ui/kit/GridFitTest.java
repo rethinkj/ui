@@ -15,12 +15,12 @@ import com.rethinkj.ui.kit.DataGrid.Align;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.Fit;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,17 +32,12 @@ import org.junit.jupiter.params.provider.CsvSource;
  * Fit#reset}, around a resize by hand and hidden columns, within the theme's limits, at scale 2,
  * with 300 columns, and a stored image.
  */
-class GridFitTest {
+class GridFitTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /** Every column in view: the grid is 1084 by 224 at 8,8. */
   private void run(App<?> app, String steps) throws IOException {

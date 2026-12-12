@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
@@ -19,7 +18,7 @@ import com.rethinkj.ui.kit.Menu;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
-import com.rethinkj.ui.text.Font;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -47,14 +46,6 @@ class GitLogTest {
 
   @TempDir
   Path out;
-
-  private static void assumeText() {
-    try {
-      Font.sans();
-    } catch (UnsatisfiedLinkError e) {
-      assumeTrue(false, "Skipped: FreeType and HarfBuzz cannot be loaded. " + e.getMessage());
-    }
-  }
 
   private static Commit commit(
       String id, List<String> parents, String author, long minutesAgo, String subject) {
@@ -241,7 +232,7 @@ class GitLogTest {
 
   @Test
   void rendersHistoryAsStoredWithTreeDumpAndDateTooltip() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     Harness harness = new Harness();
     List<Path> files = Script.run("""
         size 960 571 scale 2
@@ -292,7 +283,7 @@ class GitLogTest {
 
   @Test
   void selectionRangeKeysScrollIntoViewAndEnterOpen() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     Harness harness = new Harness();
     // Viewport tall enough for ~6 rows so End / PageDown / Home exercise scrolling into view.
     Script.run("""
@@ -390,7 +381,7 @@ class GitLogTest {
 
   @Test
   void filterJumpsMatchesHashPrefixAndGoToRef() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     Harness harness = new Harness();
     // A ref at an unloaded commit is left out of Go to ref; a subject naming a later hash is passed
     // over by the first jump for that hash.
@@ -574,7 +565,7 @@ class GitLogTest {
 
   @Test
   void appendingTwoPagesMatchesOneBuildAndKeepsSelectionAndScroll() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     List<Commit> all = sampleCommits();
 
     Harness whole = new Harness(all);
@@ -631,7 +622,7 @@ class GitLogTest {
 
   @Test
   void scrollingToEndAsksForMoreOncePerPageAndKeepsLoadingRowUnselectable() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     List<Commit> all = sampleCommits();
     Harness harness = new Harness(all.subList(0, 12));
     harness.total = all.size();
@@ -730,7 +721,7 @@ class GitLogTest {
 
   @Test
   void contextMenusScopeAndFirstParent() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     final class MenuHarness {
       final GitLog.State log = new GitLog.State(CLOCK);
       List<Commit> commits = sampleCommits();
@@ -925,7 +916,7 @@ class GitLogTest {
 
   @Test
   void narrowHeaderMovesFilterAndColumnsScrollSideways() throws IOException {
-    assumeText();
+    NeedsText.assumeLoaded();
     GitLog.State log = new GitLog.State(CLOCK);
     List<Commit> commits = sampleCommits();
     List<Ref> refs = sampleRefs();

@@ -18,6 +18,7 @@ import com.rethinkj.ui.kit.DataGrid.Filter;
 import com.rethinkj.ui.kit.DataGrid.Mode;
 import com.rethinkj.ui.kit.DataGrid.Selection;
 import com.rethinkj.ui.kit.DataGrid.SortKey;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -328,7 +329,7 @@ class GridTableTest {
   // Through the grid, with native libraries
 
   private static App<State> app(State s) {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     return new App<>(s, GridTableTest::view);
   }
 
@@ -362,7 +363,7 @@ class GridTableTest {
 
   @Test
   void aPasteThroughTheGridGoesOnWhenAHandlerTakesARowOut() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     List<Named> rows =
         new ArrayList<>(List.of(new Named(1, "A"), new Named(2, "B"), new Named(3, "C")));
     Selection selection = new Selection(Mode.CELLS);

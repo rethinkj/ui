@@ -24,13 +24,13 @@ import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,15 +39,10 @@ import org.junit.jupiter.api.io.TempDir;
  * with a node dragged over another and pinned, and fitted, also again after a resize; and a node
  * outside it culled; and the whole diagram saved as PNG.
  */
-class CanvasTest {
+class CanvasTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Board {
     final Canvas.Viewport viewport = new Canvas.Viewport();

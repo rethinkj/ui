@@ -3,36 +3,25 @@ package com.rethinkj.ui.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.editor.CodeEditor;
 import com.rethinkj.ui.editor.Language;
-import com.rethinkj.ui.text.Font;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Control+Alt+L in a code editor of {@link Json}, driven by scripts. */
-class JsonEditorTest {
+class JsonEditorTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    try {
-      Font.sans();
-    } catch (UnsatisfiedLinkError e) {
-      assumeTrue(false, "Skipped: FreeType and HarfBuzz cannot be loaded. " + e.getMessage());
-    }
-  }
 
   static final class Doc {
     String text;

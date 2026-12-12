@@ -21,11 +21,11 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.Split.Direction;
 import com.rethinkj.ui.kit.Split.Part;
 import com.rethinkj.ui.kit.Split.Position;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,17 +36,12 @@ import org.junit.jupiter.params.provider.ValueSource;
  * 200: the schema at least 120 wide, the editor 160, the line 1 wide in a strip of 7. What keeps
  * its size, drags, minimums, keys, the reset, and stored images.
  */
-class SplitTest {
+class SplitTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Workbench> start(Position sidebar) throws IOException {
     Workbench w = new Workbench(T);

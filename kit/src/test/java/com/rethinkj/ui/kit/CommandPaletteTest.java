@@ -12,6 +12,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,17 +31,12 @@ import org.junit.jupiter.params.provider.CsvSource;
  * the keys, the pointer, the last commands chosen, a source after a prefix, one that asks on
  * another thread, and the steps that preview a theme and ask for a name; with stored images.
  */
-class CommandPaletteTest {
+class CommandPaletteTest implements NeedsText {
 
   @TempDir
   Path out;
 
   private App<Studio> app;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private String run(String steps) throws IOException {
     if (app == null) {

@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,7 +37,7 @@ class FilterListTest {
 
   @Test
   void aWideLeadingElementLeavesRoomForTheTextShortcutAndCheck() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Theme t = Theme.DARK;
     FilterList.Entries entries = FilterList.Entries.of(List.of(FilterList.entry(
             "A connection with a long descriptive name", () -> {})
@@ -65,7 +66,7 @@ class FilterListTest {
 
   @Test
   void aLongShortcutHidesWholeSoTheNameAndRowActionsStayInsideANarrowList() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Theme t = Theme.DARK;
     boolean[] removed = {false};
     FilterList.Entries entries =
@@ -92,7 +93,7 @@ class FilterListTest {
 
   @Test
   void theDetailGivesWayToTheNameAndShowsWholeOnHover() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String detail = "For complex work and everyday coding";
     String roomy = run(entryApp(detail), "size 220 40");
     String tree = run(entryApp(detail), "size 180 40\nframe\nmove #option-0");
@@ -163,7 +164,7 @@ class FilterListTest {
 
   @Test
   void aNewTextAndClosingTheListCancelTheSearchOnItsWay() throws Exception {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Finder f = new Finder();
     f.app = new App<>(
         f,
@@ -195,7 +196,7 @@ class FilterListTest {
 
   @Test
   void filterListFiltersMovesChoosesKeepsFocusAndFocusesInPopover() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     FilterList.State listState = new FilterList.State();
     String[] chosen = {null};
     int[] enters = {0}; // Enter keys that reach the root, as a dialog's default button hears them
@@ -277,7 +278,7 @@ class FilterListTest {
     assertEquals(
         "File: Exit", FilterList.shown(s, FilterList.Entries.of(files)).entry(0).text());
 
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Sources sources = new Sources();
     sources.list.typed("fi", true);
     sources.app = new App<>(
@@ -368,7 +369,7 @@ class FilterListTest {
   @Test
   void scrollingByKeyKeepsTheHighlightUnderARestingPointerUntilThePointerMoves()
       throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     FilterList.State listState = new FilterList.State();
     String[] chosen = {null};
     List<FilterList.Entry> items = new ArrayList<>();
@@ -404,7 +405,7 @@ class FilterListTest {
 
   @Test
   void theWheelAtARestingPointerAfterAScaleChangeHighlightsTheRowUnderIt() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     List<FilterList.Entry> items = new ArrayList<>();
     for (int i = 0; i < 30; i++) {
       items.add(FilterList.entry("Item " + i, () -> {}));

@@ -11,6 +11,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.FileDialog;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ class FileDropZoneTest {
 
   @BeforeEach
   void setUp() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     FileDialog dialog = FileDialog.open("Attach files").many();
     app = new App<>(
         this,

@@ -14,12 +14,12 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.WindowPart;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,15 +30,10 @@ import org.junit.jupiter.params.provider.CsvSource;
  * the keys from Alt and F10, mnemonics, submenus three deep at the window's edge and the key
  * combinations of the items, with stored images.
  */
-class MenuBarTest {
+class MenuBarTest implements NeedsText {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   /** Runs these steps of a script in the studio's window of 360 by 240. */
   private void run(App<?> app, String steps) throws IOException {

@@ -19,6 +19,7 @@ import com.rethinkj.ui.kit.Markdown;
 import com.rethinkj.ui.kit.MarkdownDocument;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -149,7 +150,7 @@ class CompletionTest {
 
   @Test
   void aLanguagesWordCharactersBelongToItsWords() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     List<String> asked = new ArrayList<>();
     App<Query> app = app(word -> {
       asked.add(word);
@@ -180,7 +181,7 @@ class CompletionTest {
 
   @Test
   void typingOpensFromTheSecondCharacterAndKeysChoose() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Query> app = app();
     String tree = run(app, "frame\npress #query\ntype \"SELECT c\"\nframe");
     assertFalse(tree.contains("role=listbox"), "one character opens nothing");
@@ -205,7 +206,7 @@ class CompletionTest {
 
   @Test
   void aDeletionInsideAWordAsksForThePartBeforeTheCaret() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     List<String> asked = new ArrayList<>();
     App<Query> app = app(word -> {
       asked.add(word);
@@ -240,7 +241,7 @@ class CompletionTest {
 
   @Test
   void anEditOfTheAppThatLeavesTheCaretKeepsTheWordToReplace() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Query> app = app();
     run(
         app,
@@ -258,7 +259,7 @@ class CompletionTest {
 
   @Test
   void anEntryProviderSlicesTheAppsTextAtTheAppsCaret() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     List<Query> self = new ArrayList<>();
     App<Query> app = app(word -> {
       Query q = self.getFirst();
@@ -274,7 +275,7 @@ class CompletionTest {
 
   @Test
   void controlSpaceOpensEscapeClosesAndAPressTakes() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Query> app = app();
     String tree = run(app, "frame\npress #query\ntype \"SELECT \"\nframe\nkey Space control");
     assertTrue(tree.contains("label=\"status\""), "every entry for no word yet");
@@ -298,7 +299,7 @@ class CompletionTest {
 
   @Test
   void withoutAutomaticOnlyControlSpaceOpensAndTypingNarrowsAndCloses() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Query> app = app();
     app.state().completion.automatic(false).openAfter(".");
     String tree = run(app, "frame\npress #query\ntype \"o.\"");
@@ -317,7 +318,7 @@ class CompletionTest {
 
   @Test
   void aListWithoutEntriesClosesAndDoesNotComeBackWhereTheCaretGoes() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Query> app = app();
     String tree = run(app, "frame\npress #query\ntype \"SELECT 2\"\nframe\ntype \"0\"");
     assertFalse(tree.contains("role=listbox"), "a number has no entries");
@@ -330,7 +331,7 @@ class CompletionTest {
 
   @Test
   void aKeyWithControlThatTheListDoesNotTakeClosesIt() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Query> app = app();
     String tree = run(app, "frame\npress #query\ntype \"SELECT c\"\nframe\ntype \"u\"");
     assertTrue(tree.contains("role=listbox"), tree);
@@ -340,7 +341,7 @@ class CompletionTest {
 
   @Test
   void tabTakesTheEntryAndNothingElse() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Query> app = app();
     run(app, "frame\npress #query\ntype \"s\"\nframe\ntype \"e\"\nframe\nkey Tab");
     assertEquals("select", app.state().sql, "Tab took it, and indented nothing");
@@ -349,7 +350,7 @@ class CompletionTest {
   @Test
   void manySuggestionsBuildOnlyRowsInViewAndKeysRevealAndChooseInProviderOrder()
       throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     int count = 10_000;
     BitSet built = new BitSet();
     List<Completion.Entry> entries = new AbstractList<>() {
@@ -405,7 +406,7 @@ class CompletionTest {
 
   @Test
   void aDotOpensTheListAndAnEntryPutsInItsOwnText() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     List<Query> self = new ArrayList<>();
     App<Query> app = app(word -> {
       Query q = self.getFirst(); // the qualifier before the caret, as the app keeps it
@@ -423,7 +424,7 @@ class CompletionTest {
 
   @Test
   void theListIsWideEnoughForItsWidestRowsDetailAndKind() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     // The detail of the longer row, a pixel from being cut; the short row shows it whole.
     List<String> details = widths(
         List.of(entry("id", "parent", "bigint"), entry("customer_id", "parent", "integer")),
@@ -451,7 +452,7 @@ class CompletionTest {
 
   @Test
   void entriesFromTheBackgroundShowLoadingUntilTheyArrive() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     CountDownLatch release = new CountDownLatch(1);
     App<Query> app = app(
         word -> {
@@ -473,7 +474,7 @@ class CompletionTest {
   @Test
   void documentationFromTheBackgroundShowsBesideTheListAndCancelsWhenHighlightMoves()
       throws IOException, InterruptedException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     CountDownLatch customersStarted = new CountDownLatch(1);
     CountDownLatch customersHold = new CountDownLatch(1);
     CountDownLatch customersCancelled = new CountDownLatch(1);
@@ -542,7 +543,7 @@ class CompletionTest {
   @Test
   void refreshDocumentationLooksTheHighlightedEntryUpAgainAndKeepsItsDocumentUntilThen()
       throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String[] columns = {"columns not read"};
     App<Query> app = app();
     app.state().completion.documentation("doc", entry -> Markdown.parse(columns[0]));
@@ -575,7 +576,7 @@ class CompletionTest {
 
   @Test
   void longDocumentationInASmallWindowShrinksOffTheListSoEntriesStayClickable() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     String paragraph = """
         Long documentation paragraph describing the columns, constraints and \
         indexes of the highlighted table in detail.
@@ -635,7 +636,7 @@ class CompletionTest {
 
   @Test
   void entriesTheAppLoadsIntoItsOwnStateShowLoadingUntilTheyArrive() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     CountDownLatch release = new CountDownLatch(1);
     var catalog = new Object() {
       App<Query> app;
@@ -668,7 +669,7 @@ class CompletionTest {
 
   @Test
   void anEditAnsweredInABuildWithoutTheCompletionsEndsTheirWait() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     App<Query> app = app();
     String tree = run(app, "frame\npress #query\ntype \"SELECT s\"\nframe\ntype \"t\"");
     assertTrue(tree.contains("label=\"status\"") && !tree.contains("label=\"select\""), tree);
@@ -706,7 +707,7 @@ class CompletionTest {
 
   /** A field in a list row with the list for "st" open, and Backspace, whose answer leaves the row out. */
   private static Rows backspaceThatLeavesItsRowOut() {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Rows rows = new Rows();
     rows.app = new App<>(rows, r -> {
       El list = El.el()
@@ -784,7 +785,7 @@ class CompletionTest {
 
   @Test
   void contextReportsTriggerAndEntryAppliesRangeAndAdditionalEditAsOneUndo() throws IOException {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     List<Completion.Context> contexts = new ArrayList<>();
     Theme theme = Theme.DARK;
     Query query = new Query();

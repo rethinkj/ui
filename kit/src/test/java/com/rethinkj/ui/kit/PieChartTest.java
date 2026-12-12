@@ -12,17 +12,12 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.kit.PieChart.Slice;
+import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class PieChartTest {
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
+class PieChartTest implements NeedsText {
 
   @Test
   void theRingTakesPressesAndShowsTooltipsOnlyOnTheSliceUnderThePointer() {

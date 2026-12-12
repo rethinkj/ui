@@ -2,6 +2,7 @@ package com.rethinkj.ui.kit;
 
 import com.rethinkj.ui.Headless;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -14,7 +15,7 @@ class GalleryTest {
   @ParameterizedTest
   @CsvSource({"dark, 2", "light, 2"})
   void looksAsStored(String name, int scale) {
-    TextLibraries.assumeLoaded();
+    NeedsText.assumeLoaded();
     Theme theme = name.equals("dark") ? Theme.DARK : Theme.LIGHT;
     String image = "gallery-" + name + "-" + scale + "x";
     Path out = Path.of("target/gallery", image);

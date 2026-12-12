@@ -10,13 +10,13 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.DataGrid.Filter;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,17 +26,12 @@ import org.junit.jupiter.params.provider.ValueSource;
  * The filters of the grid's columns ({@link DataGrid.Options#filters}): the funnel in the header,
  * the popover of each type, the keys, and the bar of badges, by scripts and the dump.
  */
-class GridFilterTest {
+class GridFilterTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Ledger> start(Ledger ledger) throws IOException {
     ledger.filtering = true;

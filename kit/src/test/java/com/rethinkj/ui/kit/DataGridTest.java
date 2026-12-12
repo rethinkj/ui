@@ -18,6 +18,7 @@ import com.rethinkj.ui.Style;
 import com.rethinkj.ui.Text;
 import com.rethinkj.ui.kit.Button.Variant;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +28,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.IntFunction;
 import java.util.stream.IntStream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +37,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * The data grid with a million orders ({@link Orders}): what it builds, selection by pointer and
  * keys, the header under scrolling, resizing and sorting, the cells, and stored images.
  */
-class DataGridTest {
+class DataGridTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
   // The grid of Orders.view: 544 by 224 at 8,8, with a header of 24 and a line of 1 over 199
@@ -48,11 +48,6 @@ class DataGridTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Orders> start(Orders orders) throws IOException {
     App<Orders> app = orders.app();

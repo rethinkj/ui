@@ -14,13 +14,13 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.kit.DataGrid.Status;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,17 +31,12 @@ import org.junit.jupiter.params.provider.ValueSource;
  * GridChanges}: the editor over a cell and its keys, the editors of the types, NULL, rows added
  * and deleted, pasting and clearing, undo, by scripts and the dump.
  */
-class GridEditTest {
+class GridEditTest implements NeedsText {
 
   private static final Theme T = Theme.DARK;
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   private App<Ledger> start(Ledger ledger) throws IOException {
     App<Ledger> app = ledger.app();

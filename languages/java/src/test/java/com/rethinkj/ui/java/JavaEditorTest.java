@@ -8,12 +8,12 @@ import com.rethinkj.ui.Script;
 import com.rethinkj.ui.editor.CodeEditor;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * {@link CodeEditor} with {@link Java}, driven by {@code java.txt}, with stored images in both
  * themes at scale 2 for the documentation site.
  */
-class JavaEditorTest {
+class JavaEditorTest implements NeedsText {
 
   static final String SOURCE = """
       package com.example;
@@ -50,11 +50,6 @@ class JavaEditorTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Document {
     String source = SOURCE;

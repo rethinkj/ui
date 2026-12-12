@@ -13,6 +13,7 @@ import com.rethinkj.ui.Headless;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.testing.Golden;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,7 +21,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,7 +30,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * {@link ComboBox} beside a {@link Select}: a combo box of databases, one of host names with
  * suggestions, driven by scripts, with stored images of the open list in both themes.
  */
-class ComboBoxTest {
+class ComboBoxTest implements NeedsText {
 
   static final List<String> DATABASES = List.of(
       "analytics",
@@ -52,11 +52,6 @@ class ComboBoxTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void textLibraries() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Form {
     final Theme t;

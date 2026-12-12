@@ -22,6 +22,7 @@ import com.rethinkj.ui.kit.GermanTexts;
 import com.rethinkj.ui.kit.Markdown;
 import com.rethinkj.ui.kit.Texts;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -33,7 +34,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,7 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (Ctrl+Shift+F7) and cross-document navigation ({@link CodeEditor.State#onOpen}) in {@link
  * CodeEditor}.
  */
-class CodeNavigationTest {
+class CodeNavigationTest implements NeedsText {
 
   private static final String SAMPLE = """
       WITH paid_orders AS (
@@ -58,11 +58,6 @@ class CodeNavigationTest {
 
   @TempDir
   Path out;
-
-  @BeforeEach
-  void needsText() {
-    TextLibraries.assumeLoaded();
-  }
 
   static final class Doc {
     String text = SAMPLE;
