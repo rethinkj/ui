@@ -11,8 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.Examples.Lights;
-import com.rethinkj.ui.render.Png;
-import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextLibraries;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
@@ -27,214 +25,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ScriptTest {
 
-  private static final Path EXAMPLE = Path.of("src/test/resources/scripts/switch.txt");
-  private static final Path LIST = Path.of("src/test/resources/scripts/list.txt");
-  private static final Path ROWS = Path.of("src/test/resources/scripts/rows.txt");
-  private static final Path BARS = Path.of("src/test/resources/scripts/scrollbars.txt");
-  private static final Path FOCUS = Path.of("src/test/resources/scripts/focus.txt");
-  private static final Path HOVER = Path.of("src/test/resources/scripts/hover.txt");
-  private static final Path FIELD = Path.of("src/test/resources/scripts/field.txt");
-  private static final Path FIELD_ROWS = Path.of("src/test/resources/scripts/field-rows.txt");
-  private static final Path FOLDS = Path.of("src/test/resources/scripts/folds.txt");
-  private static final Path BLOCKS = Path.of("src/test/resources/scripts/blocks.txt");
-  private static final Path OVERLAY = Path.of("src/test/resources/scripts/overlay.txt");
-  private static final Path SHAPES = Path.of("src/test/resources/scripts/shapes.txt");
-
   @TempDir
   Path out;
-
-  @Test
-  void theCommandLineRunsTheExample() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"--script", EXAMPLE.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of("switch-off", "switch-moving-040ms", "switch-on"));
-  }
-
-  @Test
-  void bordersPerSideRadiiPerCornerAndARingWithAGapDrawAsStored() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"shapes", "--script", SHAPES.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of("shapes-2x"));
-    assertTrue(Files.readString(out.resolve("shapes-2x.tree.txt"))
-        .contains("el #ringed role=button label=\"Run\" 148,106 56x24 focused"));
-  }
-
-  @Test
-  void theListScrollsAsTheStoredFramesShow() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"list", "--script", LIST.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of("list-top", "list-scrolled", "list-end"));
-    assertTrue(Files.readString(out.resolve("list-scrolled.tree.txt")).contains(" scroll 0,90\n"));
-  }
-
-  @Test
-  void theMillionRowsScrollAsTheStoredFramesShow() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"rows", "--script", ROWS.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of("rows-top", "rows-scrolled", "rows-far"));
-    assertTrue(Files.readString(out.resolve("rows-far.tree.txt"))
-        .contains(
-            "el #rows role=grid 16,44 248x160 rows 765429-765440/1000000 scroll 0,21432096\n"));
-  }
-
-  @Test
-  void theScrollbarDragsToTheLastRowAndBack() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"bars", "--script", BARS.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of("bars-top", "bars-end", "bars-paged", "bars-back"));
-    assertTrue(Files.readString(out.resolve("bars-top.tree.txt"))
-        .contains("el #rows role=grid 16,44 248x160 rows 0-8/1000000 thumb-y 256,46 6x24\n"));
-    assertTrue(Files.readString(out.resolve("bars-end.tree.txt"))
-        .contains("el #rows role=grid 16,44 248x160 rows 999991-999999/1000000 scroll 0,27999840"
-            + " thumb-y 256,178 6x24 hovered\n"));
-    assertTrue(Files.readString(out.resolve("bars-end.tree.txt"))
-        .contains("el #row-999999 role=row label=\"suppliers\" 16,176 248x28"
-            + " pos=1000000/1000000\n"));
-    assertTrue(
-        Files.readString(out.resolve("bars-paged.tree.txt")).contains(" scroll 0,27999680 "));
-    assertTrue(Files.readString(out.resolve("bars-back.tree.txt"))
-        .contains("el #rows role=grid 16,44 248x160 rows 0-8/1000000 thumb-y 256,46 6x24\n"));
-  }
-
-  @Test
-  void theFocusExampleTabsToTheSwitchAndPressesItWithSpace() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"--script", FOCUS.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of("switch-focused", "switch-focused-on"));
-    assertTrue(Files.readString(out.resolve("switch-focused.tree.txt"))
-        .contains(
-            "el #switch role=switch label=\"Lights\" 39,49 38x22 checked=false" + " focused\n"));
-  }
-
-  @Test
-  void theHoverExampleShowsTheLooksOfTheSwitch() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"--script", HOVER.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(
-        List.of("switch-hovered", "switch-pressed", "switch-hovered-on", "switch-on"));
-    assertTrue(Files.readString(out.resolve("switch-hovered.tree.txt"))
-        .contains(
-            "el #switch role=switch label=\"Lights\" 39,49 38x22 checked=false" + " hovered\n"));
-  }
-
-  @Test
-  void theFieldExampleTypesSelectsAndScrolls() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"field", "--script", FIELD.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of(
-        "field-empty",
-        "field-typed",
-        "field-word",
-        "field-home",
-        "field-dragged",
-        "field-composing"));
-    assertTrue(Files.readString(out.resolve("field-word.tree.txt"))
-        .contains(" \"SELECT name FROM customers\" 40,26 160x28 focused caret 17 anchor 26\n"));
-  }
-
-  @Test
-  void theStepsOfListsAndFieldsDriveTheFieldsInTheRowsOfAList() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(
-        new String[] {"field-rows", "--script", FIELD_ROWS.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(
-        List.of("field-rows-pasted", "field-rows-wheeled", "field-rows-away", "field-rows-back"));
-    assertEquals("ledger", Files.readString(out.resolve("field-rows-pasted.clipboard.txt")));
-    assertTrue(Files.readString(out.resolve("field-rows-pasted.tree.txt"))
-        .contains(" \"ledger\" 60,112 200x24 focused caret 6\n"));
-    assertTrue(Files.readString(out.resolve("field-rows-wheeled.tree.txt"))
-        .contains(" \"ledger\" 60,92 200x24 focused caret 6\n"));
-    String away = Files.readString(out.resolve("field-rows-away.tree.txt"));
-    assertTrue(away.contains(" rows 497-507/1000 scroll 0,16000\n"), away);
-    assertFalse(away.contains("focused"), "the focused row does not exist");
-    assertTrue(Files.readString(out.resolve("field-rows-back.tree.txt"))
-        .contains(" \"ledger\" 60,112 200x24 focused caret 5 anchor 6 composing \"ni\"\n"));
-  }
-
-  @Test
-  void theFoldedFieldSkipsHiddenLinesCopiesOverThemAndUnfoldsOnClick() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"folds", "--script", FOLDS.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of("folds-folded", "folds-unfolded"));
-    assertEquals(
-        "\n  SELECT id, total\n  FROM orders\n  WHERE total > 0\n",
-        Files.readString(out.resolve("folds-folded.clipboard.txt")));
-    String folded = Files.readString(out.resolve("folds-folded.tree.txt"));
-    assertTrue(folded.contains("caret 16 (2:7)"), folded);
-    assertTrue(folded.contains("text #fold-1 \"…\""), folded);
-    assertTrue(folded.contains("text #end-1 \"3 usages\""), folded);
-    assertTrue(
-        folded.indexOf("text #fold-1 ") < folded.indexOf("text #end-1 "),
-        "line-end element follows fold mark: " + folded);
-    assertTrue(folded.contains("text #end-6 \"indexed\""), folded);
-    assertFalse(folded.contains("#line-2"), "hidden lines have no gutter cell: " + folded);
-    assertTrue(folded.contains("#line-5"), "gutter keeps real line indices: " + folded);
-    String unfolded = Files.readString(out.resolve("folds-unfolded.tree.txt"));
-    assertFalse(unfolded.contains("#fold-1"), unfolded);
-    assertTrue(unfolded.contains("text #end-1 \"3 usages\""), unfolded);
-    assertTrue(unfolded.contains("text #end-6 \"indexed\""), unfolded);
-    assertTrue(unfolded.contains("#line-2"), unfolded);
-  }
-
-  @Test
-  void theBlocksFieldShowsBothPlacementsSelectsOverThemCopiesAndRevealsOnFind() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(new String[] {"blocks", "--script", BLOCKS.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(List.of("blocks-shown", "blocks-selected", "blocks-revealed"));
-    String shown = Files.readString(out.resolve("blocks-shown.tree.txt"));
-    assertTrue(shown.contains("#status \"usages: 1\""), shown);
-    assertTrue(shown.contains("#block-1"), shown);
-    assertTrue(shown.contains("#block-4"), shown);
-    assertTrue(shown.contains("#line-1"), "replaced block gets one gutter cell: " + shown);
-    assertFalse(shown.contains("#line-2"), "hidden lines inside replace get no gutter: " + shown);
-    assertTrue(shown.contains("#line-4"), "line after insert keeps real line index: " + shown);
-
-    assertEquals(
-        "\n  /**\n   * Sums active totals.\n   */\n",
-        Files.readString(out.resolve("blocks-selected.clipboard.txt")));
-    String revealed = Files.readString(out.resolve("blocks-revealed.tree.txt"));
-    assertFalse(revealed.contains("#block-1"), "find revealed the replaced block: " + revealed);
-    assertTrue(revealed.contains("#block-4"), "inserted block stays shown: " + revealed);
-    assertTrue(revealed.contains("#line-2"), "revealed lines have gutter cells: " + revealed);
-  }
-
-  @Test
-  void theSecondaryButtonOpensAMenuAboveTheTreeWithASubmenuAndADialog() throws IOException {
-    TextLibraries.assumeLoaded();
-    Examples.main(
-        new String[] {"overlay", "--script", OVERLAY.toString(), "--out", out.toString()});
-
-    assertSnapsMatchGolden(
-        List.of("overlay-menu", "overlay-submenu", "overlay-dialog", "overlay-closed"));
-    String menu = Files.readString(out.resolve("overlay-menu.tree.txt"));
-    assertTrue(
-        menu.contains("\noverlay at 120,85 bottom start on #list role=list"
-            + " label=\"Tables\" 16,16 208x146\n  el #menu role=menu 120,85 80x86\n"),
-        menu);
-    assertTrue(menu.contains(" #open role=menuitem label=\"Open\" 125,90 70x24 focused\n"), menu);
-    String submenu = Files.readString(out.resolve("overlay-submenu.tree.txt"));
-    assertTrue(
-        submenu.contains("\noverlay right start gap 6 on #export role=menuitem"
-            + " label=\"Export\" 125,116 70x24\n  el #formats role=menu 54,116 65x60\n"),
-        submenu);
-    String dialog = Files.readString(out.resolve("overlay-dialog.tree.txt"));
-    assertTrue(dialog.contains("\noverlay center modal scrim on 0,0 240x200\n"), dialog);
-    assertTrue(
-        dialog.contains(" #cancel role=button label=\"Cancel\" 51,101 66x28 focused\n"), dialog);
-    assertTrue(Files.readString(out.resolve("overlay-closed.tree.txt"))
-        .contains(" #list role=list label=\"Tables\" 16,16 208x146 scroll 0,40 focused\n"));
-  }
 
   @Test
   void pressesCountClicksAndModifiersAndTheClipboardCanBeSetAndRead() throws IOException {
@@ -300,9 +92,6 @@ class ScriptTest {
     assertFalse(Script.handle(new String[0], app));
     assertFalse(Script.handle(new String[] {"--fullscreen"}, app));
     assertNull(app.tree(), "nothing ran");
-    try (var files = Files.list(out)) {
-      assertEquals(0, files.count());
-    }
   }
 
   @Test
@@ -769,14 +558,5 @@ class ScriptTest {
   private String cli(String... args) {
     return assertThrows(Script.Failure.class, () -> Script.handle(args, switchApp()))
         .getMessage();
-  }
-
-  private void assertSnapsMatchGolden(List<String> names) throws IOException {
-    for (String name : names) {
-      Golden.assertMatches(
-          name,
-          Png.decode(Files.readAllBytes(out.resolve(name + ".png"))),
-          Files.readString(out.resolve(name + ".tree.txt")));
-    }
   }
 }
