@@ -3,11 +3,9 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.find;
-import static com.rethinkj.ui.testing.Elements.findInOverlays;
 import static com.rethinkj.ui.testing.Elements.require;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -55,20 +53,6 @@ class ScopeFindTest implements NeedsText {
     return col().wFull().hFull().fill(Theme.CURRENT.get().surface().panel()).child(content);
   }
 
-  private void assertCount(String expected) {
-    El count = findInOverlays(app, "count");
-    assertNotNull(count, () -> app.tree().dump());
-    assertEquals(expected, count.text().string());
-  }
-
-  private void assertBelowBar(float matchY) {
-    float bottom = bounds(app, findInOverlays(app, "find")).bottom();
-    assertTrue(
-        matchY >= bottom,
-        () -> "Match at " + matchY + " behind bar ending at " + bottom + "\n"
-            + app.tree().dump());
-  }
-
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   void findRevealsTheFirstRowBelowTheBarEvenInsideAnotherList(boolean nested) throws IOException {
@@ -97,7 +81,7 @@ class ScopeFindTest implements NeedsText {
         frame
         type "needle"
         frame""");
-    assertBelowBar(bounds(app, find(app, "row0")).y());
+    FindBar.assertBelowBar(app, bounds(app, find(app, "row0")).y());
     run("key Escape\nframe");
     assertEquals(
         0, require(app.tree(), "list").scrollY(), "closing Find removes the space above row 0");
@@ -168,7 +152,7 @@ class ScopeFindTest implements NeedsText {
           return col().child(readOnly(text).key("row" + row));
         })));
     stepInScrolledScope("#row0 at left+5");
-    assertBelowBar(bounds(app, find(app, "row1")).y());
+    FindBar.assertBelowBar(app, bounds(app, find(app, "row1")).y());
   }
 
   @Test
@@ -202,8 +186,8 @@ class ScopeFindTest implements NeedsText {
     El field = require(app.tree(), "field");
     assertFalse(field.text().selection().isEmpty(), () -> app.tree().dump());
     float textTop = bounds(app, field).y() + field.border(Side.TOP) + field.padding(Side.TOP);
-    assertBelowBar(
-        textTop + field.text().selection().getFirst().y() / field.text().scale());
+    FindBar.assertBelowBar(
+        app, textTop + field.text().selection().getFirst().y() / field.text().scale());
   }
 
   @Test
@@ -226,11 +210,11 @@ class ScopeFindTest implements NeedsText {
         frame
         type "needle"
         frame""");
-    assertCount("1 of 2");
+    FindBar.assertCount(app, "1 of 2");
     assertNull(find(app, "cell-20-8"), "row 20 column 8 is not built yet");
 
     run("key Enter\nframe");
-    assertCount("2 of 2");
+    FindBar.assertCount(app, "2 of 2");
     El area = require(app.tree(), "area");
     assertTrue(area.scrollX() > 0);
     El target = require(app.tree(), "cell-20-8");
@@ -296,17 +280,17 @@ class ScopeFindTest implements NeedsText {
         frame
         press #find-field at left+20
         frame""");
-    assertCount("1 of 3");
+    FindBar.assertCount(app, "1 of 3");
     assertTrue(require(app.tree(), "f0").text().selection().isEmpty());
 
     fields[0] = "";
     app.invalidate();
     run("frame");
-    assertCount("2 results");
+    FindBar.assertCount(app, "2 results");
 
     // The second field now starts at offset zero. Enter must visit it before the third.
     run("key Enter\nframe");
-    assertCount("1 of 2");
+    FindBar.assertCount(app, "1 of 2");
     assertFalse(require(app.tree(), "f1").text().selection().isEmpty());
     assertTrue(require(app.tree(), "f2").text().selection().isEmpty());
   }

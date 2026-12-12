@@ -916,8 +916,7 @@ class ChatTest implements NeedsText {
         type "needle"
         frame""", app, out);
     String opened = app.tree().dump();
-    assertTrue(
-        opened.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 2\"")), opened);
+    FindBar.assertCount(app, "1 of 2");
     assertFalse(opened.contains("Message 45 filler."), "row 45 is out of view");
 
     // A plain view build with nothing changed builds only the rows in view, not out-of-view rows.
@@ -939,9 +938,7 @@ class ChatTest implements NeedsText {
     builtRows.clear();
     app.invalidate();
     Script.run("frame", app, out);
-    String updated = app.tree().dump();
-    assertTrue(
-        updated.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 3\"")), updated);
+    FindBar.assertCount(app, "1 of 3");
     assertTrue(builtRows.contains(45), "changed out-of-view row was rebuilt");
     assertFalse(builtRows.contains(44), "unchanged out-of-view row stayed cached");
     assertFalse(builtRows.contains(57), "unchanged out-of-view row stayed cached");
@@ -953,10 +950,7 @@ class ChatTest implements NeedsText {
     messages.add(57, new Entry(57, "Replacement message."));
     app.invalidate();
     app.frame();
-    String replaced = app.tree().dump();
-    assertTrue(
-        replaced.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 2\"")),
-        replaced);
+    FindBar.assertCount(app, "1 of 2");
   }
 
   @Test
@@ -975,8 +969,7 @@ class ChatTest implements NeedsText {
         type "needle"
         frame""", app, out);
     String first = app.tree().dump();
-    assertTrue(
-        first.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 2\"")), first);
+    FindBar.assertCount(app, "1 of 2");
     assertTrue(first.contains("\"Message 8 has needle.\""), first);
 
     // Prepend older messages (including one with a match) above the current match: the count
@@ -991,31 +984,24 @@ class ChatTest implements NeedsText {
     messages.set(messages.size() - 1, new Entry(19, Markdown.parse("Message 19 grew longer.")));
     app.invalidate();
     Script.run("frame", app, out);
-    String afterInsert = app.tree().dump();
-    assertTrue(
-        afterInsert.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"2 of 3\"")),
-        afterInsert);
+    FindBar.assertCount(app, "2 of 3");
 
     Script.run("key Enter\nframe", app, out);
     String next = app.tree().dump();
-    assertTrue(next.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"3 of 3\"")), next);
+    FindBar.assertCount(app, "3 of 3");
     assertTrue(next.contains("\"Message 15 has needle.\""), next);
 
     // Shift+Enter steps back through message 8 to the newly inserted message 2.
     Script.run("key Enter shift\nframe\nkey Enter shift\nframe", app, out);
     String earlier = app.tree().dump();
-    assertTrue(
-        earlier.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 3\"")), earlier);
+    FindBar.assertCount(app, "1 of 3");
     assertTrue(earlier.contains("\"Message 2 has needle.\""), earlier);
 
     // Appending a message at the bottom leaves the current match on message 2.
     messages.add(new Entry(20, Markdown.parse("Message 20 has needle.")));
     app.invalidate();
     Script.run("frame", app, out);
-    String afterAppend = app.tree().dump();
-    assertTrue(
-        afterAppend.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 4\"")),
-        afterAppend);
+    FindBar.assertCount(app, "1 of 4");
   }
 
   @Test
@@ -1039,8 +1025,7 @@ class ChatTest implements NeedsText {
         press #find-field at left+20
         frame""", app, out);
     String first = app.tree().dump();
-    assertTrue(
-        first.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 2\"")), first);
+    FindBar.assertCount(app, "1 of 2");
     assertTrue(first.contains("\"Message 8 has needle.\""), first);
 
     // Prepend keyed rows that begin as the text up to the current match does, with a match of
@@ -1053,14 +1038,11 @@ class ChatTest implements NeedsText {
     messages.addAll(0, older);
     app.invalidate();
     Script.run("frame", app, out);
-    String afterInsert = app.tree().dump();
-    assertTrue(
-        afterInsert.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"2 of 3\"")),
-        afterInsert);
+    FindBar.assertCount(app, "2 of 3");
 
     Script.run("key Enter\nframe", app, out);
     String next = app.tree().dump();
-    assertTrue(next.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"3 of 3\"")), next);
+    FindBar.assertCount(app, "3 of 3");
     assertTrue(
         next.lines()
             .anyMatch(l -> l.contains("\"Message 15 has needle.\"") && l.contains("underline")),
@@ -1088,8 +1070,7 @@ class ChatTest implements NeedsText {
         press #find-field at left+20
         frame""", app, out);
     String first = app.tree().dump();
-    assertTrue(
-        first.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 2\"")), first);
+    FindBar.assertCount(app, "1 of 2");
     assertTrue(first.contains("\"Message 8 has needle.\""), first);
 
     // Edit a message above and the last reply below in one build, the one above keeping its
@@ -1098,9 +1079,7 @@ class ChatTest implements NeedsText {
     messages.set(messages.size() - 1, new Entry(19, Markdown.parse("Message 19 streams.")));
     app.invalidate();
     Script.run("frame", app, out);
-    String edited = app.tree().dump();
-    assertTrue(
-        edited.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"1 of 2\"")), edited);
+    FindBar.assertCount(app, "1 of 2");
 
     // In one build, prepend older messages (with a match) above message 8 and grow the last reply
     // below it: the kept position still follows message 8 by row key (2 of 3), and Enter advances
@@ -1114,14 +1093,11 @@ class ChatTest implements NeedsText {
     messages.set(messages.size() - 1, new Entry(19, Markdown.parse("Message 19 grew longer.")));
     app.invalidate();
     Script.run("frame", app, out);
-    String afterChange = app.tree().dump();
-    assertTrue(
-        afterChange.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"2 of 3\"")),
-        afterChange);
+    FindBar.assertCount(app, "2 of 3");
 
     Script.run("key Enter\nframe", app, out);
     String next = app.tree().dump();
-    assertTrue(next.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"3 of 3\"")), next);
+    FindBar.assertCount(app, "3 of 3");
     assertTrue(
         next.lines()
             .anyMatch(l -> l.contains("\"Message 15 has needle.\"") && l.contains("underline")),
@@ -1157,9 +1133,7 @@ class ChatTest implements NeedsText {
     if (pressQuery) {
       Script.run("press #find-field at left+20\nframe", app, out);
     }
-    String first = app.tree().dump();
-    assertTrue(
-        first.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"2 of 3\"")), first);
+    FindBar.assertCount(app, "2 of 3");
 
     // In one build, prepend older messages (with a match) and make message 8 a table: the count
     // stays on its second match (3 of 4), and Enter goes on to message 15 (4 of 4).
@@ -1175,14 +1149,11 @@ class ChatTest implements NeedsText {
                 | A | value |""")));
     app.invalidate();
     Script.run("frame", app, out);
-    String afterReshape = app.tree().dump();
-    assertTrue(
-        afterReshape.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"3 of 4\"")),
-        afterReshape);
+    FindBar.assertCount(app, "3 of 4");
 
     Script.run("key Enter\nframe", app, out);
     String next = app.tree().dump();
-    assertTrue(next.lines().anyMatch(l -> l.contains("#count ") && l.contains("\"4 of 4\"")), next);
+    FindBar.assertCount(app, "4 of 4");
     assertTrue(
         next.lines().anyMatch(l -> l.contains("\"Message 15 has x.\"") && l.contains("underline")),
         next);
@@ -1231,9 +1202,7 @@ class ChatTest implements NeedsText {
     if (how.equals("press query")) {
       Script.run("press #find-field at left+20\nframe", app, out);
     }
-    String first = app.tree().dump();
-    assertTrue(
-        first.lines().anyMatch(l -> l.contains("#count ") && l.contains(initialCount)), first);
+    FindBar.assertCount(app, initialCount);
 
     // Prepend older messages (with a match) and reshape message 8 in one build: the match stays
     // on its text, and Enter goes on to the next match. Posted, the build defers message 8's row
@@ -1256,14 +1225,10 @@ class ChatTest implements NeedsText {
       update.run();
       app.invalidate();
       Script.run("frame", app, out);
-      String afterReshape = app.tree().dump();
-      assertTrue(
-          afterReshape.lines().anyMatch(l -> l.contains("#count ") && l.contains(afterCount)),
-          afterReshape);
+      FindBar.assertCount(app, afterCount);
       Script.run("key Enter\nframe", app, out);
     }
-    String next = app.tree().dump();
-    assertTrue(next.lines().anyMatch(l -> l.contains("#count ") && l.contains(nextCount)), next);
+    FindBar.assertCount(app, nextCount);
   }
 
   private record Entry(int id, MarkdownDocument doc) {}

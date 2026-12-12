@@ -3,7 +3,6 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.testing.Elements.bounds;
 import static com.rethinkj.ui.testing.Elements.find;
-import static com.rethinkj.ui.testing.Elements.findInOverlays;
 import static com.rethinkj.ui.testing.Elements.labeled;
 import static com.rethinkj.ui.testing.Elements.role;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -1909,7 +1908,7 @@ class MarkdownTest implements NeedsText {
     assertTrue(first.contains("#find role=search"), first);
     assertFalse(first.contains("#toggle-replace"), "scope find bar has no replace toggle");
     assertFalse(first.contains("#in-selection"), "scope find bar has no find-in-selection switch");
-    assertTrue(countLine(first).contains("\"1 of 4\""), countLine(first));
+    FindBar.assertCount(app, "1 of 4");
 
     // Control+G does nothing in a scope (no go-to-line).
     Script.run("""
@@ -1922,7 +1921,7 @@ class MarkdownTest implements NeedsText {
         key Enter
         frame""", app, out);
     String second = app.tree().dump();
-    assertTrue(countLine(second).contains("\"2 of 4\""), countLine(second));
+    FindBar.assertCount(app, "2 of 4");
     assertTrue(
         second.contains("\"Review every order in the queue.\"")
             && second.contains("underline 13-18"),
@@ -1934,8 +1933,7 @@ class MarkdownTest implements NeedsText {
         frame
         key Enter shift
         frame""", app, out);
-    String fourth = app.tree().dump();
-    assertTrue(countLine(fourth).contains("\"4 of 4\""), countLine(fourth));
+    FindBar.assertCount(app, "4 of 4");
     Script.run("key Escape\nframe\nclipboard \"stale\"\nkey C control\nframe", app, out);
     assertEquals("order", app.clipboard().read());
 
@@ -1971,7 +1969,7 @@ class MarkdownTest implements NeedsText {
         type "needle"
         frame""", app, out);
     String m1 = app.tree().dump();
-    assertTrue(countLine(m1).contains("\"1 of 3\""), countLine(m1));
+    FindBar.assertCount(app, "1 of 3");
     assertFalse(m1.contains("Paragraph 150 contains needle here."), "row 150 is not built yet");
 
     // Enter jumps to match 2 in row 150, scrolling it into view and building it.
@@ -1979,7 +1977,7 @@ class MarkdownTest implements NeedsText {
         key Enter
         frame""", app, out);
     String m2 = app.tree().dump();
-    assertTrue(countLine(m2).contains("\"2 of 3\""), countLine(m2));
+    FindBar.assertCount(app, "2 of 3");
     El p150 = findParagraph(app.tree(), "Paragraph 150 contains needle here.");
     assertNotNull(p150, "row 150 is built");
     assertFalse(p150.text().selection().isEmpty(), "row 150 shows the match selection");
@@ -1991,10 +1989,8 @@ class MarkdownTest implements NeedsText {
         frame
         key Enter shift
         frame""", app, out);
-    String back = app.tree().dump();
-    Bounds bar = bounds(app, findInOverlays(app, "find"));
-    Bounds match = bounds(app, findParagraph(app.tree(), "Paragraph 150 contains needle here."));
-    assertTrue(match.y() >= bar.bottom(), back);
+    El match = findParagraph(app.tree(), "Paragraph 150 contains needle here.");
+    FindBar.assertBelowBar(app, bounds(app, match).y());
 
     // Escape closes the bar while row 0 is scrolled out; Ctrl+C still copies the match in row 150.
     Script.run("""
@@ -2062,10 +2058,8 @@ class MarkdownTest implements NeedsText {
         frame
         key Enter shift
         frame""", app, out);
-    String back = app.tree().dump();
-    Bounds bar = bounds(app, findInOverlays(app, "find"));
-    Bounds match = bounds(app, findParagraph(app.tree(), "Paragraph 4 contains needle here."));
-    assertTrue(match.y() >= bar.bottom(), back);
+    El match = findParagraph(app.tree(), "Paragraph 4 contains needle here.");
+    FindBar.assertBelowBar(app, bounds(app, match).y());
   }
 
   @Test
@@ -2279,10 +2273,6 @@ class MarkdownTest implements NeedsText {
     for (El child : el.children()) {
       collectTableCells(child, into);
     }
-  }
-
-  private static String countLine(String tree) {
-    return tree.lines().filter(l -> l.contains("#count ")).findFirst().orElse("");
   }
 
   private static El findParagraph(El el, String value) {
