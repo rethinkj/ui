@@ -44,6 +44,7 @@ import java.util.regex.Pattern;
  * wheel #canvas 0 -48 control        # the wheel up with Control held
  * scroll #orders row 5000            # a list made with El.rows: row 5000 at its top
  * key Tab shift                      # Shift+Tab, down and up: the focus moves back
+ * key "#" control                    # quote the key to keep it out of the comment
  * type "hello"                       # text for the focused element
  * focus #name                        # gives #name the focus, as Tab would
  * press #name clicks 2               # a double press, which selects a word in a field
@@ -442,7 +443,7 @@ public final class Script {
       if (args.isEmpty()) {
         throw line.usage(verb);
       }
-      String name = args.getFirst();
+      String name = unquote(args.getFirst());
       if (!Key.isName(name)) {
         throw line.fail(unknownKey(name));
       }
@@ -1594,10 +1595,10 @@ public final class Script {
     }
   }
 
-  /** A window's name without the quotes around it, if it has them. */
+  /** A window or key name, with optional quotes and escapes. */
   private static String unquote(String word) {
     return word.length() > 1 && word.startsWith("\"") && word.endsWith("\"")
-        ? unescape(word.substring(1, word.length() - 1))
+        ? unescape(strip(word))
         : word;
   }
 
