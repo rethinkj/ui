@@ -13,4 +13,11 @@ record SelectionRange(int anchor, int caret) {
   int end(boolean forward) {
     return forward ? to() : from();
   }
+
+  /** Keep the pressed word or line selected when the pointer crosses back over it. */
+  SelectionRange through(SelectionRange target) {
+    return target.from() < from()
+        ? new SelectionRange(to(), target.from())
+        : new SelectionRange(from(), Math.max(to(), target.to()));
+  }
 }

@@ -33,6 +33,10 @@ record ScopeAnchor(
         fieldId);
   }
 
+  SelectionRange offsets() {
+    return new SelectionRange(from.offset(), to.offset());
+  }
+
   /** Anchor the selection at a single position, as a Shift press does. */
   ScopeAnchor at(ScopePosition position) {
     return new ScopeAnchor(scopeId, listId, rowsVersion, position, position, rowKey, fieldId);

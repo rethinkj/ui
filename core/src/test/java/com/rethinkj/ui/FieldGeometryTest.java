@@ -39,9 +39,7 @@ class FieldGeometryTest {
   }
 
   private static void press(App<?> app, float x, int clicks, int modifiers) {
-    app.pointerDown(x, 22, clicks, modifiers);
-    app.pointerUp(x, 22);
-    app.frame();
+    Fields.press(app, x, 22, clicks, modifiers);
   }
 
   // Positions in shaped text
