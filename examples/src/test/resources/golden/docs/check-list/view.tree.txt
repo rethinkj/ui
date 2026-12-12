@@ -1,0 +1,35 @@
+el 0,0 298x272
+  el 12,12 274x246
+    el 29,29 240x19
+      el 29,29 240x19
+        text role=heading "Export columns" 29,29 240x19 level=3
+    el role=group label="Export columns" 29,60 240x181
+      el 29,60 240x28
+        text #search role=textbox label="Search columns" "" 29,60 240x28
+        text label="search" "\u{EA7C}" 35,66 16x16
+      el 29,92 240x20
+        el #all role=checkbox label="Select all" 29,92 87x20 checked=mixed
+          el 33,94 16x16
+            el 37,101 8x2
+          text "Select all" 57,94 55x16
+        text #count "3 of 5" 232,95 33x15
+      el role=separator 29,116 240x1
+      el role=list 29,121 240x120
+        el #item-0 role=checkbox label="Order ID" 29,121 230x24 disabled checked pos=1/5
+          el 33,125 16x16
+            text "✓" 35,125 12x16
+          text "Order ID" 57,125 51x16
+        el #item-1 role=checkbox label="Customer" 29,145 230x24 checked pos=2/5
+          el 33,149 16x16
+            text "✓" 35,149 12x16
+          text "Customer" 57,149 59x16
+        el #item-2 role=checkbox label="Status" 29,169 230x24 checked=false pos=3/5
+          el 33,173 16x16
+          text "Status" 57,173 39x16
+        el #item-3 role=checkbox label="Total" 29,193 230x24 checked pos=4/5
+          el 33,197 16x16
+            text "✓" 35,197 12x16
+          text "Total" 57,197 30x16
+        el #item-4 role=checkbox label="Notes" 29,217 230x24 checked=false pos=5/5
+          el 33,221 16x16
+          text "Notes" 57,221 36x16

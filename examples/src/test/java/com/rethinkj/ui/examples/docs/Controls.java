@@ -20,6 +20,7 @@ import com.rethinkj.ui.kit.Badge;
 import com.rethinkj.ui.kit.Button;
 import com.rethinkj.ui.kit.Calendar;
 import com.rethinkj.ui.kit.Card;
+import com.rethinkj.ui.kit.CheckList;
 import com.rethinkj.ui.kit.Checkbox;
 import com.rethinkj.ui.kit.ComboBox;
 import com.rethinkj.ui.kit.ConditionBuilder;
@@ -56,6 +57,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** The examples of the pages about buttons, choices, fields and small parts. */
 final class Controls {
@@ -578,6 +580,30 @@ final class Controls {
         .label("Database");
     // docs:end combo-items
     return Frame.of(schema, host, product);
+  }
+
+  // docs:start check-list-state
+  final CheckList.State columns = new CheckList.State();
+  Set<String> exported = Set.of("Order ID", "Customer", "Total");
+
+  void exportColumns(Set<String> selected) {
+    exported = selected;
+  }
+  // docs:end check-list-state
+
+  static El checkList(Controls state) {
+    // docs:start check-list
+    List<String> choices = List.of("Order ID", "Customer", "Status", "Total", "Notes");
+    El columns = CheckList.checkList(
+            choices,
+            state.exported,
+            state.columns,
+            state::exportColumns,
+            CheckList.<String>options().search("Search columns").disabled("Order ID"::equals))
+        .label("Export columns")
+        .w(240);
+    // docs:end check-list
+    return Frame.of(Card.card(Card.header("Export columns", null), columns));
   }
 
   void schemas(List<String> value) {

@@ -1,0 +1,1 @@
+- Added `CheckList` with optional search, keyboard navigation, disabled choices, and a selection count. The `DataGrid` column chooser and value filters use it, so you can now check or clear all matching filter values in one step without changing the others.

@@ -263,8 +263,10 @@ class GridFilterTest {
     assertTrue(narrowed.contains("#value-beta-3"), narrowed);
     assertFalse(narrowed.contains("#value-alpha-1"), narrowed);
 
-    run(app, "press #value-beta-2\nframe\npress label=\"Apply\"\nframe");
-    List<String> expected = choices.stream().filter(c -> !c.equals("beta-2")).toList();
+    run(app, "press #all\nframe\npress #value-beta-2\nframe\npress label=\"Apply\"\nframe");
+    List<String> expected = choices.stream()
+        .filter(c -> c.startsWith("alpha-") || c.equals("beta-2"))
+        .toList();
     assertEquals(List.of(new Filter(5, new Filter.OneOf(expected))), ledger.filters);
 
     run(app, "advance 1\nframe\nkey ArrowDown alt\nframe\nadvance 1\nframe");

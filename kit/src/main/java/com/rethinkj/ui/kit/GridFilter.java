@@ -48,8 +48,8 @@ final class GridFilter {
     Kind kind;
     String value = "";
     String to = "";
-    String search = "";
-    final Set<String> values = new LinkedHashSet<>();
+    final CheckList.State choices = new CheckList.State();
+    Set<String> values = Set.of();
     final Menu.State kinds = new Menu.State();
     final DatePicker.State fromCalendar = new DatePicker.State();
     final DatePicker.State toCalendar = new DatePicker.State();
@@ -178,9 +178,9 @@ final class GridFilter {
       case null, default -> "";
     };
     sel.filter.to = spec instanceof Between range ? range.to() : "";
-    sel.filter.search = "";
-    sel.filter.values.clear();
-    sel.filter.values.addAll(spec instanceof OneOf oneOf ? oneOf.values() : values(c));
+    sel.filter.choices.clear();
+    sel.filter.values =
+        new LinkedHashSet<>(spec instanceof OneOf oneOf ? oneOf.values() : values(c));
   }
 
   /** The kind of filter that keeps what {@code spec} does, as the popover offers it. */
@@ -446,28 +446,15 @@ final class GridFilter {
       }
       case ONE_OF -> {
         List<String> choices = values(c);
-        boolean many = choices.size() > GridColumns.SEARCH_THRESHOLD;
-        if (many) {
-          content.child(GridColumns.searchField(
-              theme, sel.filter.search, texts.searchValues(), v -> sel.filter.search = v));
-        }
-        String search = many ? GridColumns.searchQuery(sel.filter.search) : "";
-        El list = col().key("values").gap(theme.space().xs());
-        if (many) {
-          GridColumns.scrollList(theme, list).minSize(0, 0);
-        }
-        for (String value : choices) {
-          if (!GridColumns.matchesSearch(value, search)) {
-            continue;
-          }
-          list.child(Checkbox.checkbox(sel.filter.values.contains(value), value, () -> {
-                if (!sel.filter.values.remove(value)) {
-                  sel.filter.values.add(value);
-                }
-              })
-              .key("value-" + value));
-        }
-        content.child(list);
+        CheckList.Options<String> options = CheckList.<String>popover(
+                "values", choices.size(), texts.searchValues())
+            .key(value -> "value-" + value);
+        content.child(CheckList.checkList(
+            choices,
+            sel.filter.values,
+            sel.filter.choices,
+            values -> sel.filter.values = values,
+            options));
       }
       default -> {}
     }

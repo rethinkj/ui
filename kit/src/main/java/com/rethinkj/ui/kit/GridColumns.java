@@ -6,7 +6,6 @@ import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.Drag;
 import com.rethinkj.ui.El;
-import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.DataGrid.Build;
@@ -16,9 +15,9 @@ import com.rethinkj.ui.kit.DataGrid.Selection;
 import com.rethinkj.ui.kit.DataGrid.SortKey;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.function.Consumer;
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
+import java.util.stream.Collectors;
 
 /**
  * The columns of a data grid as the header changes them: its context menu, the chooser of
@@ -177,7 +176,7 @@ final class GridColumns {
       int full = o.full[c];
       columns.add(Menu.item(texts.chooseColumns(), () -> {
             l.from = full;
-            l.search = "";
+            l.choices.clear();
             l.chooser.open();
           })
           .icon(Symbol.COLUMN_SINGLE));
@@ -238,36 +237,6 @@ final class GridColumns {
             : null);
   }
 
-  /** From more than this many entries, a checklist shows a search field. */
-  static final int SEARCH_THRESHOLD = 8;
-
-  /** The search field above a long checklist of columns or filter values. */
-  static El searchField(Theme theme, String value, String placeholder, Consumer<String> onChange) {
-    El box = TextField.searchField(value, placeholder, onChange).w(theme.size().field());
-    Form.target(box).key("search").autofocus();
-    return box;
-  }
-
-  /** Normalizes a checklist's search text for case-insensitive matching. */
-  static String searchQuery(String text) {
-    return text.toLowerCase(Locale.ROOT).strip();
-  }
-
-  /** Whether {@code text} matches a {@link #searchQuery normalized} search query. */
-  static boolean matchesSearch(String text, String query) {
-    return query.isEmpty() || text.toLowerCase(Locale.ROOT).contains(query);
-  }
-
-  /** Limits a checklist column to the height of ten controls, with room for focus rings and bars. */
-  static El scrollList(Theme theme, El list) {
-    return list.padding(theme.space().xs(), theme.space().s())
-        .scroll()
-        .scrollbars(theme.scrollbars())
-        .maxSize(
-            Float.POSITIVE_INFINITY,
-            10 * (theme.size().control() - theme.space().xs()));
-  }
-
   /**
    * The chooser: a box per column to show or hide it, in the order shown, which Alt+Arrow Up and
    * Down change for the focused one; a field that narrows the list where there are many; Show all
@@ -275,49 +244,23 @@ final class GridColumns {
    */
   static El chooser(Theme theme, Layout l) {
     Texts texts = Texts.CURRENT.get();
-    String search = searchQuery(l.search);
-    El list = scrollList(
-        theme,
-        col()
-            .key("columns")
-            .role("list")
-            .label(texts.columns())
-            .gap(theme.space().xs()));
-    for (int full : l.order()) {
-      String title = l.titles.get(full);
-      if (!matchesSearch(title, search)) {
-        continue;
-      }
-      boolean shown = !l.isHidden(full);
-      list.child(Checkbox.checkbox(
-              shown,
-              title,
-              !shown || l.shownCount() > 1
-                  ? () -> {
-                    if (l.isHidden(full)) {
-                      l.show(full);
-                    } else {
-                      l.hide(full);
-                    }
-                  }
-                  : null)
-          .key("show-" + full)
-          .onKey(k -> {
-            boolean up = k.name().equals("ArrowUp");
-            if (k.modifiers() != Key.ALT || !up && !k.name().equals("ArrowDown")) {
-              return false;
-            }
-            l.step(full, up ? -1 : 1);
-            return true;
-          }));
-    }
+    List<Integer> order = l.order();
+    Set<Integer> shown =
+        order.stream().filter(column -> !l.isHidden(column)).collect(Collectors.toSet());
+    CheckList.Options<Integer> options = CheckList.<Integer>popover(
+            "columns", order.size(), texts.searchColumns())
+        .text(l.titles::get)
+        .key(column -> "show-" + column)
+        .disabled(column -> shown.size() == 1 && shown.contains(column))
+        .selectAll(false); // The chooser has Show all and must keep one column shown.
+    options.move = l::step;
+    El list =
+        CheckList.checkList(order, shown, l.choices, l::showOnly, options).label(texts.columns());
     El content = col()
+        .minSize(0, 0)
         .gap(theme.space().s())
         .child(
             Label.label(Label.Variant.STRONG, texts.columns()).role("heading").level(3));
-    if (l.titles.size() > SEARCH_THRESHOLD) {
-      content.child(searchField(theme, l.search, texts.searchColumns(), v -> l.search = v));
-    }
     content
         .child(list)
         .child(Label.label(

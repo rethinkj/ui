@@ -172,6 +172,10 @@ public interface Texts {
     return "Select all";
   }
 
+  default String selectMatches() {
+    return "Select matches";
+  }
+
   default String error() {
     return "Error";
   }

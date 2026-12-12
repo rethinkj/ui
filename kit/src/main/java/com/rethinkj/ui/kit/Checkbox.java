@@ -37,13 +37,19 @@ public final class Checkbox {
    * @param onToggle runs when the checkbox is pressed; null disables it
    */
   public static El checkbox(boolean checked, String text, Runnable onToggle) {
+    return checkbox(checked, false, text, onToggle);
+  }
+
+  /** The mixed mark of a group of checkboxes with some, but not all, checked. */
+  static El checkbox(boolean checked, boolean mixed, String text, Runnable onToggle) {
     Theme theme = Theme.CURRENT.get();
     boolean enabled = onToggle != null;
+    boolean marked = checked || mixed;
     Theme.Surfaces s = theme.surface();
-    int fill = checked ? (enabled ? theme.accent().color() : theme.border().divider()) : s.raised();
+    int fill = marked ? (enabled ? theme.accent().color() : theme.border().divider()) : s.raised();
     int edge = !enabled
         ? theme.border().divider()
-        : checked ? theme.accent().pressed() : theme.border().strong();
+        : marked ? theme.accent().pressed() : theme.border().strong();
     float side = theme.size().checkbox();
     El box = el().size(side, side)
         .center()
@@ -51,11 +57,15 @@ public final class Checkbox {
         .fill(fill)
         .border(theme.size().stroke(), edge)
         .motion(theme.motion().feedback());
-    if (checked) {
+    if (mixed) {
+      box.child(el().size(side / 2, theme.size().stroke() * 2)
+          .fill(enabled ? theme.text().onAccent() : theme.text().disabled()));
+    } else if (checked) {
       box.child(
           label("✓").color(enabled ? theme.text().onAccent() : theme.text().disabled()));
     }
-    return ControlRow.controlRow(
-        theme, "checkbox", checked, text, onToggle, box, theme.radius().medium(), fill);
+    El row = ControlRow.controlRow(
+        theme, "checkbox", marked, text, onToggle, box, theme.radius().medium(), fill);
+    return mixed ? row.checkedMixed() : row;
   }
 }

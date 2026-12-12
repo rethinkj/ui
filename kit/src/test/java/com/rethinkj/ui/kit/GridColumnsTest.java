@@ -72,6 +72,7 @@ class GridColumnsTest {
     run(app, "press #columns-button\nframe\nadvance 1\nframe");
     assertTrue(
         app.tree().dump().contains("role=dialog label=\"Columns\""), app.tree().dump());
+    assertEquals("show-0", app.focused().key());
     run(app, "press #show-2\nframe"); // qty hidden
     assertEquals(List.of(0, 1, 3, 4, 5, 6, 7), ints(ledger.layout.shownColumns()));
     assertEquals("amount", find(app, "column-2").label(), "the header shows amount there");
@@ -79,6 +80,7 @@ class GridColumnsTest {
         app,
         "focus #show-5\nkey ArrowUp alt\nkey ArrowUp alt\nframe"); // status before paid, amount
     assertEquals(List.of(0, 1, 2, 5, 3, 4, 6, 7), ledger.layout.order());
+    assertEquals("show-5", app.focused().key());
     run(app, "key Escape\nframe\nadvance 1\nframe");
     assertFalse(app.tree().dump().contains("role=dialog label=\"Columns\""), "closed");
 
