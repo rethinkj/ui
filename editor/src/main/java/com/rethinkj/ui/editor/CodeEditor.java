@@ -407,34 +407,6 @@ public final class CodeEditor {
     }
   }
 
-  /** The command of a key, or null. */
-  static Command command(Key k) {
-    int mods = k.modifiers();
-    int controlShift = Key.CONTROL | Key.SHIFT;
-    return switch (k.name()) {
-      case "D" ->
-        mods == Key.CONTROL
-            ? Command.SELECT_NEXT
-            : mods == controlShift ? Command.DUPLICATE_LINES : null;
-      case "K" -> mods == controlShift ? Command.DELETE_LINES : null;
-      case "ArrowUp" -> mods == Key.ALT ? Command.MOVE_LINES_UP : null;
-      case "ArrowDown" -> mods == Key.ALT ? Command.MOVE_LINES_DOWN : null;
-      case "/", "#", "NumpadDivide" -> mods == Key.CONTROL ? Command.TOGGLE_COMMENT : null;
-      case "7" -> mods == controlShift ? Command.TOGGLE_COMMENT : null;
-      case "L" -> mods == (Key.CONTROL | Key.ALT) ? Command.FORMAT : null;
-      case "[" -> mods == controlShift ? Command.FOLD : null;
-      case "]" -> mods == controlShift ? Command.UNFOLD : null;
-      case "Enter" -> mods == Key.ALT ? Command.QUICK_FIXES : null;
-      case "Q" -> mods == Key.CONTROL ? Command.QUICK_DOCUMENTATION : null;
-      case "B" -> mods == Key.CONTROL ? Command.GO_TO_DECLARATION : null;
-      case "F7" ->
-        mods == Key.ALT
-            ? Command.FIND_USAGES
-            : mods == controlShift ? Command.HIGHLIGHT_USAGES : null;
-      default -> null;
-    };
-  }
-
   /**
    * What the app keeps of an editor in its state, as a {@link Menu.State}: where the caret and the
    * selection are, which the editor updates as they change ({@link El#onSelect}), and a marked
@@ -498,7 +470,7 @@ public final class CodeEditor {
     private String value;
     private String lineComment;
     private Function<String, Formatted> formatter;
-    private List<Diagnostic> currentDiagnostics = List.of();
+    private List<Diagnostic> fixableDiagnostics = List.of();
     // FORMAT's problem, shown while the app's string is the one it could not format.
     private Formatted.Problem problem;
     private String problemOf;
@@ -1735,7 +1707,7 @@ public final class CodeEditor {
 
     private record Marks(
         List<Diagnostic> diagnostics,
-        List<Diagnostic> currentDiagnostics,
+        List<Diagnostic> fixableDiagnostics,
         List<Marker> markers,
         List<Highlight> highlights,
         List<Highlight> usageHighlights,
@@ -1866,7 +1838,7 @@ public final class CodeEditor {
             List.of(), List.of(), markers, List.of(), List.of(), List.of(), List.of(), List.of());
       }
       List<Diagnostic> diagnostics = new ArrayList<>();
-      List<Diagnostic> current = new ArrayList<>();
+      List<Diagnostic> fixable = new ArrayList<>();
       List<Marker> allMarkers = new ArrayList<>();
       List<Highlight> highlights = new ArrayList<>();
       List<Highlight> usageHighlights = new ArrayList<>();
@@ -1884,7 +1856,7 @@ public final class CodeEditor {
             case Diagnostic d -> {
               diagnostics.add(d);
               if (fresh && !d.fixes().isEmpty()) {
-                current.add(d);
+                fixable.add(d);
               }
             }
             case Marker m -> allMarkers.add(m);
@@ -1908,7 +1880,7 @@ public final class CodeEditor {
         diagnostics.add(new Diagnostic(problem.from(), problem.to(), Severity.ERROR, message));
       }
       return new Marks(
-          diagnostics, current, allMarkers, highlights, usageHighlights, changes, hints, blocks);
+          diagnostics, fixable, allMarkers, highlights, usageHighlights, changes, hints, blocks);
     }
 
     /** All marks of layers other than {@code skipLayer}, moved to {@code displayedText}. */
@@ -2020,7 +1992,7 @@ public final class CodeEditor {
     editor.folds(state.folds(), state::ask, fold -> foldMark(theme));
     State.Marks marks = state.marksOf(value);
     List<Diagnostic> diagnostics = marks.diagnostics();
-    List<Diagnostic> currentDiagnostics = marks.currentDiagnostics();
+    List<Diagnostic> fixableDiagnostics = marks.fixableDiagnostics();
     List<Marker> markers = marks.markers();
     List<Highlight> highlights = marks.highlights();
     List<Highlight> noteHighlights = highlights.isEmpty()
@@ -2049,7 +2021,7 @@ public final class CodeEditor {
       editor.hints(fieldHints, hint -> inlayHint(theme, hint));
     }
     Fixes fixes =
-        app != null && editable(editor) ? Fixes.at(currentDiagnostics, state.caret) : Fixes.NONE;
+        app != null && editable(editor) ? Fixes.at(fixableDiagnostics, state.caret) : Fixes.NONE;
     // Enter must never choose a fix the user has not seen.
     if (fixes.isEmpty() || (state.fixesShown != null && !fixes.items.equals(state.fixesShown))) {
       state.quickFixes.close();
@@ -2211,7 +2183,7 @@ public final class CodeEditor {
     }
     state.lineComment = highlighter == null ? null : highlighter.lineComment();
     state.formatter = highlighter == null ? null : highlighter.formatter();
-    state.currentDiagnostics = currentDiagnostics;
+    state.fixableDiagnostics = fixableDiagnostics;
     return state.findBar ? Find.find(app, editor, state.find, shortcuts::inFindBar) : editor;
   }
 
@@ -3405,6 +3377,34 @@ public final class CodeEditor {
   private record Shortcuts(
       App<?> app, State state, El editor, List<Diagnostic> diagnostics, El message) {
 
+    /** The command of a key, or null. */
+    private static Command command(Key k) {
+      int mods = k.modifiers();
+      int controlShift = Key.CONTROL | Key.SHIFT;
+      return switch (k.name()) {
+        case "D" ->
+          mods == Key.CONTROL
+              ? Command.SELECT_NEXT
+              : mods == controlShift ? Command.DUPLICATE_LINES : null;
+        case "K" -> mods == controlShift ? Command.DELETE_LINES : null;
+        case "ArrowUp" -> mods == Key.ALT ? Command.MOVE_LINES_UP : null;
+        case "ArrowDown" -> mods == Key.ALT ? Command.MOVE_LINES_DOWN : null;
+        case "/", "#", "NumpadDivide" -> mods == Key.CONTROL ? Command.TOGGLE_COMMENT : null;
+        case "7" -> mods == controlShift ? Command.TOGGLE_COMMENT : null;
+        case "L" -> mods == (Key.CONTROL | Key.ALT) ? Command.FORMAT : null;
+        case "[" -> mods == controlShift ? Command.FOLD : null;
+        case "]" -> mods == controlShift ? Command.UNFOLD : null;
+        case "Enter" -> mods == Key.ALT ? Command.QUICK_FIXES : null;
+        case "Q" -> mods == Key.CONTROL ? Command.QUICK_DOCUMENTATION : null;
+        case "B" -> mods == Key.CONTROL ? Command.GO_TO_DECLARATION : null;
+        case "F7" ->
+          mods == Key.ALT
+              ? Command.FIND_USAGES
+              : mods == controlShift ? Command.HIGHLIGHT_USAGES : null;
+        default -> null;
+      };
+    }
+
     boolean handle(Key key) {
       if (key.name().equals("Escape") && key.modifiers() == 0) {
         return escape();
@@ -3454,7 +3454,7 @@ public final class CodeEditor {
         case null -> false;
         case FORMAT -> !inFindBar && state.formatter != null && editable(editor);
         case QUICK_FIXES ->
-          !inFindBar && editable(editor) && Fixes.available(state.currentDiagnostics, state.caret);
+          !inFindBar && editable(editor) && Fixes.available(state.fixableDiagnostics, state.caret);
         case QUICK_DOCUMENTATION -> state.documentation != null;
         case GO_TO_DECLARATION -> state.declaration != null;
         case FIND_USAGES, HIGHLIGHT_USAGES -> state.usages != null;
@@ -3541,7 +3541,7 @@ public final class CodeEditor {
       case QUICK_FIXES -> {
         if (editable(editor)
             && text.equals(state.builtText)
-            && Fixes.available(state.currentDiagnostics, caret)) {
+            && Fixes.available(state.fixableDiagnostics, caret)) {
           state.quickFixes.openByKey();
         }
       }
@@ -3577,14 +3577,12 @@ public final class CodeEditor {
     }
 
     private static boolean offers(Diagnostic diagnostic, int caret) {
-      return !diagnostic.fixes.isEmpty()
-          && caret >= diagnostic.from
-          && caret <= Math.max(diagnostic.from, diagnostic.to);
+      return caret >= diagnostic.from && caret <= Math.max(diagnostic.from, diagnostic.to);
     }
 
     /** A key only needs to know whether the menu can open. */
-    static boolean available(List<Diagnostic> current, int caret) {
-      for (Diagnostic diagnostic : current) {
+    static boolean available(List<Diagnostic> fixable, int caret) {
+      for (Diagnostic diagnostic : fixable) {
         if (offers(diagnostic, caret)) {
           return true;
         }
@@ -3592,10 +3590,10 @@ public final class CodeEditor {
       return false;
     }
 
-    static Fixes at(List<Diagnostic> current, int caret) {
+    static Fixes at(List<Diagnostic> fixable, int caret) {
       List<Fix> items = List.of();
       boolean error = false;
-      for (Diagnostic diagnostic : current) {
+      for (Diagnostic diagnostic : fixable) {
         if (offers(diagnostic, caret)) {
           if (items.isEmpty()) {
             items = new ArrayList<>();
