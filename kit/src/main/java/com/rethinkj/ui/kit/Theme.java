@@ -1381,7 +1381,7 @@ public record Theme(
 
   /**
    * @param subtle the edges of cards and disabled fields, menu separators and lines between group rows
-   * @param strong the edge of a checkbox and the track of a switch that is off
+   * @param strong the edge of a checkbox or radio button that is off
    * @param control opaque, the edge of controls that their text names, the sides of a secondary
    *     button with different top and bottom colors, and the edge of popovers and dialogs. Also
    *     the fill of a {@link Meter}'s track and of a round {@link Progress} bar's track, on which
@@ -2345,6 +2345,19 @@ public record Theme(
 
   int disabledControl() {
     return mix(surface.panel(), text.muted(), lightness(surface.panel()) < 0.5 ? 0.02 : 0.06);
+  }
+
+  record SwitchColors(int track, int edge, int knob, float opacity) {}
+
+  SwitchColors switchColors(boolean on, boolean enabled) {
+    float opacity = enabled ? 1 : 0.34f;
+    if (on) {
+      return new SwitchColors(accent.color(), Colors.TRANSPARENT, text.onAccent(), opacity);
+    }
+    int panel = surface.panel();
+    int muted = text.muted();
+    int edge = mix(panel, muted, lightness(panel) < 0.5 ? 0.76 : 0.88);
+    return new SwitchColors(mix(panel, muted, 0.05), edge, muted, opacity);
   }
 
   /** An open menu button and the highlighted current choice in a select. */

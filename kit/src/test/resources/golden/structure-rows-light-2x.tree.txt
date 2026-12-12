@@ -16,7 +16,7 @@ el 0,0 520x656
         el 33,141 410x16
           text "Line numbers" 33,141 410x16
         el 455,140 32x18
-          el 457,142 14x14
+          el 459,144 10x10
       el 33,171 454x1
       el 19,174 482x44
         el 33,188 282x16
@@ -77,7 +77,7 @@ el 0,0 520x656
           text "Telemetry" 33,528 410x15
           text "Managed by your organization" 33,545 410x15
         el 455,535 32x18
-          el 457,537 14x14
+          el 459,539 10x10
   el role=separator 16,583 488x1
   el role=separator label="or" 16,596 488x15
     el 16,603 230x1

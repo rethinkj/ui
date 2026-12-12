@@ -1,0 +1,1 @@
+- `Toggle` and `Group.switchRow` now show an outline when off and a check mark in the knob when on, so you can tell the states apart without relying on color.

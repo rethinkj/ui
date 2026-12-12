@@ -18,5 +18,5 @@ el 0,0 360x240
       el #lamp 152,91 56x56
       el role=switch label="Lamp" 139,161 82x22 checked=false
         el 143,163 32x18
-          el 145,165 14x14
+          el 147,167 10x10
         text "Lamp" 183,164 34x16

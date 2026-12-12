@@ -3,7 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.el;
 
 import com.rethinkj.ui.El;
-import java.util.List;
+import com.rethinkj.ui.Segment;
 
 /**
  * An on/off switch, with an optional text beside it. A press on the switch or on its text flips
@@ -37,35 +37,38 @@ public final class Toggle {
    */
   public static El toggle(boolean on, String text, Runnable onToggle) {
     Theme theme = Theme.CURRENT.get();
-    boolean enabled = onToggle != null;
-    float height = theme.size().switchHeight();
-    int fill = fill(theme, on, enabled);
-    El track = track(theme, on, enabled);
-    return ControlRow.controlRow(
-        theme, "switch", on, text, onToggle, track, height / 2 + theme.space().xs(), fill);
+    El track = track(theme, on, onToggle != null);
+    float radius = theme.size().switchHeight() / 2 + theme.space().xs();
+    return ControlRow.controlRow(theme, "switch", on, text, onToggle, track, radius, track.fill());
   }
 
   /** The track with its knob, which takes no input: the element around it does. */
   static El track(Theme theme, boolean on, boolean enabled) {
     float width = theme.size().switchWidth();
     float height = theme.size().switchHeight();
-    float inset = theme.space().xs();
-    float knob = height - 2 * inset;
+    float stroke = theme.size().stroke();
+    float inset = Math.min(on ? theme.space().xs() : theme.space().s(), height / 4);
+    float side = height - 2 * inset;
+    Theme.SwitchColors colors = theme.switchColors(on, enabled);
+    El knob = el().size(side, side)
+        .radius(side / 2)
+        .fill(colors.knob())
+        .absolute((on ? width - inset - side : inset) - stroke, inset - stroke)
+        .motion(theme.motion().move());
+    if (on && side > 0) {
+      // Draw the mark in the knob's own coordinates so a switch needs no icon font.
+      int ink = theme.accent().color();
+      float weight = Math.max(stroke, side / 14);
+      knob.segmentSpace(14, 14)
+          .segments(
+              new Segment(4, 7, 6, 9, weight, ink), new Segment(6, 9, 10.5f, 4.5f, weight, ink));
+    }
     return el().size(width, height)
         .radius(height / 2)
-        .fill(fill(theme, on, enabled))
+        .fill(colors.track())
+        .border(stroke, colors.edge())
+        .opacity(colors.opacity())
         .motion(theme.motion().feedback())
-        .child(el().size(knob, knob)
-            .radius(knob / 2)
-            .shadow(enabled ? theme.elevation().control() : List.of())
-            .fill(enabled ? theme.text().onAccent() : theme.text().disabled())
-            .absolute(on ? width - inset - knob : inset, inset)
-            .motion(theme.motion().move()));
-  }
-
-  private static int fill(Theme theme, boolean on, boolean enabled) {
-    return !enabled
-        ? theme.border().divider()
-        : on ? theme.accent().color() : theme.border().strong();
+        .child(knob);
   }
 }

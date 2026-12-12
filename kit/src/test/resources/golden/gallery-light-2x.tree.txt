@@ -606,31 +606,31 @@ el 0,0 140x56
 el 0,0 140x40
   el #c role=switch label="Autocommit" 9,9 122x22 checked=false
     el 13,11 32x18
-      el 15,13 14x14
+      el 17,15 10x10
     text "Autocommit" 53,12 74x16
 # toggle off, hover
 el 0,0 140x40
   el #c role=switch label="Autocommit" 9,9 122x22 checked=false hovered
     el 13,11 32x18
-      el 15,13 14x14
+      el 17,15 10x10
     text "Autocommit" 53,12 74x16
 # toggle off, pressed
 el 0,0 140x40
   el #c role=switch label="Autocommit" 9,9 122x22 checked=false hovered
     el 13,11 32x18
-      el 15,13 14x14
+      el 17,15 10x10
     text "Autocommit" 53,12 74x16
 # toggle off, focused
 el 0,0 140x40
   el #c role=switch label="Autocommit" 9,9 122x22 checked=false focused
     el 13,11 32x18
-      el 15,13 14x14
+      el 17,15 10x10
     text "Autocommit" 53,12 74x16
 # toggle off, disabled
 el 0,0 140x40
   el #c role=switch label="Autocommit" 9,9 122x22 disabled checked=false
     el 13,11 32x18
-      el 15,13 14x14
+      el 17,15 10x10
     text "Autocommit" 53,12 74x16
 # toggle on, rest
 el 0,0 140x40

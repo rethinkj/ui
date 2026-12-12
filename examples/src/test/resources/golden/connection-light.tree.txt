@@ -81,7 +81,7 @@ el 0,0 440x472
           el 123,328 182x0
           el role=switch label="Dark theme" 301,317 118x22 checked=false
             el 305,319 32x18
-              el 307,321 14x14
+              el 309,323 10x10
             text "Dark theme" 345,320 70x16
         el 25,345 390x57
           text "Connecting to inventory on localhost:5432 as admin with SSL" 25,386 390x16
