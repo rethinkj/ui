@@ -101,46 +101,7 @@ public final class TitleBar {
    */
   public static El titleBar(
       El leading, El icon, String title, List<El> start, El center, List<El> end) {
-    Theme theme = Theme.CURRENT.get();
-    WindowState window = WindowState.CURRENT.get();
-    Theme.Caption caption = theme.caption();
-    float height = center == null ? caption.height() : caption.tall();
-    int glyph = window.active() ? theme.text().primary() : theme.text().muted();
-    El bar = row()
-        .wFull()
-        .h(height)
-        .shrink(0)
-        .align(Style.Align.CENTER)
-        .fill(theme.surface().window())
-        .windowPart(WindowPart.DRAG);
-    float inset = theme.space().m();
-    float gap = theme.space().s();
-    // In a narrow window the middle gives way first, then the title and the start parts shorten
-    // their text, and what still does not fit is cut, then the actions; a gap to drag and the
-    // window's buttons keep their width.
-    El lead =
-        row().grow(1).basis(0).hFull().minSize(0, 0).align(Style.Align.CENTER).clip();
-    if (leading != null) {
-      lead.child(shortening(leading).margin(0, 0, 0, inset));
-    }
-    if (icon != null) {
-      float side = theme.size().icon();
-      lead.child(el().size(side, side).shrink(0).margin(0, 0, 0, inset).child(icon));
-    }
-    if (title != null && !title.isBlank()) {
-      lead.child(label(Label.Variant.STRONG, title)
-          .color(glyph)
-          .ellipsis()
-          .minSize(0, 0)
-          .margin(0, 0, 0, inset));
-    }
-    float before = inset;
-    for (El part : start) {
-      if (part != null) {
-        lead.child(shortening(part).margin(0, 0, 0, before));
-        before = gap;
-      }
-    }
+    El lead = controls(leading, icon, title, start);
     if (center != null) {
       // Basis 0 lets the middle shrink away to nothing before any start part or the title yields.
       lead.child(row()
@@ -153,11 +114,64 @@ public final class TitleBar {
           .clip()
           .child(center));
     }
-    bar.child(lead).child(el().w(theme.space().xxl()).shrink(0));
+    Theme.Caption caption = Theme.CURRENT.get().caption();
+    return bar(lead, center == null ? caption.height() : caption.tall(), end, 0);
+  }
+
+  static El controls(El leading, El icon, String title, List<El> start) {
+    Theme theme = Theme.CURRENT.get();
+    float inset = theme.space().m();
+    float gap = theme.space().s();
+    El lead = row().hFull().minSize(0, 0).align(Style.Align.CENTER).clip();
+    if (leading != null) {
+      lead.child(shortening(leading).margin(0, 0, 0, inset));
+    }
+    if (icon != null) {
+      float side = theme.size().icon();
+      lead.child(el().size(side, side).shrink(0).margin(0, 0, 0, inset).child(icon));
+    }
+    if (title != null && !title.isBlank()) {
+      lead.child(label(Label.Variant.STRONG, title)
+          .color(
+              WindowState.CURRENT.get().active()
+                  ? theme.text().primary()
+                  : theme.text().muted())
+          .ellipsis()
+          .minSize(0, 0)
+          .margin(0, 0, 0, inset));
+    }
+    float before = inset;
+    for (El part : start) {
+      if (part != null) {
+        lead.child(shortening(part).margin(0, 0, 0, before));
+        before = gap;
+      }
+    }
+    return lead;
+  }
+
+  static El bar(El lead, float height, List<El> end, int actionFill) {
+    Theme theme = Theme.CURRENT.get();
+    WindowState window = WindowState.CURRENT.get();
+    int glyph = window.active() ? theme.text().primary() : theme.text().muted();
+    El bar = row()
+        .wFull()
+        .h(height)
+        .shrink(0)
+        .align(Style.Align.CENTER)
+        .fill(theme.surface().window())
+        .windowPart(WindowPart.DRAG);
+    // The lead gives way before the actions. A gap to drag and the window buttons keep their width.
+    El gap = el().w(theme.space().xxl()).shrink(0);
+    if (actionFill != 0) {
+      gap.hFull().fill(actionFill);
+    }
+    bar.child(lead.grow(1).basis(0)).child(gap);
     List<El> actions = end.stream().filter(Objects::nonNull).toList();
     if (!actions.isEmpty()) {
       // The room before the window's buttons is cut with the actions, not kept beside them.
       bar.child(row()
+          .fill(actionFill)
           .hFull()
           .align(Style.Align.CENTER)
           .minSize(0, 0)
