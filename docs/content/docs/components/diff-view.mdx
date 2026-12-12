@@ -3,14 +3,14 @@ title: DiffView
 description: Side-by-side and unified text diff viewer with line and word highlights, collapsed unchanged lines, review marks, and F7 hunk navigation.
 ---
 
-`DiffView` shows how two versions of a text differ, in the code editor's look. The app supplies both strings, such as a file and its version in the app's repository; the framework holds no version control. It lives in `rethinkj-ui-editor`, package `com.rethinkj.ui.editor`, beside [CodeEditor](/docs/components/code-editor).
+`DiffView` compares two strings you supply, such as a saved file and the edited version. It lives alongside [CodeEditor](/docs/components/code-editor) in `rethinkj-ui-editor`, package `com.rethinkj.ui.editor`.
 
 Javadoc: [`DiffView`](/api/com/rethinkj/ui/editor/DiffView.html), [`DiffView.State`](/api/com/rethinkj/ui/editor/DiffView.State.html), [`DiffView.Side`](/api/com/rethinkj/ui/editor/DiffView.Side.html), [`DiffView.Lines`](/api/com/rethinkj/ui/editor/DiffView.Lines.html), [`Diff`](/api/com/rethinkj/ui/editor/Diff.html).
 
-- Added lines are tinted green and removed lines red. Side by side, lines that replace others are tinted blue on both sides; unified, they show as removed lines above added ones. The changed words inside them are stronger. The gutter's change lane and the scrollbar mark each change.
-- Unchanged lines more than three away from a change collapse into a row that expands on a press.
-- **F7** goes to the next change and **Shift+F7** to the one before. `DiffView.State.nextChange()` and `previousChange()` do the same from a button, while `currentChange()` (0-based index, or `-1` before navigating / when unchanged) and `changeCount()` report the current hunk and total hunks.
-- Both sides are read-only. `Diff.lines(oldText, newText)` gives the changes without a view.
+- Added lines are green and removed lines red. Side by side, replacements are blue on both sides. The unified view shows removed lines above their replacements. On similar pairs of lines, a stronger tint highlights changed words. Gutter bars and scrollbar ticks mark each change.
+- The view keeps three lines of context around changes and review marks. Two or more remaining unchanged lines collapse into a row. Press it to expand. Identical texts stay fully visible.
+- **F7** and **Shift+F7** step forward and back through changes, wrapping at either end. Use `nextChange()` and `previousChange()` on `DiffView.State` from your own controls. `changeCount()` gives the number of changes. `currentChange()` gives the zero-based index or `-1` before navigation.
+- Both sides are read-only. For the changes alone, call `Diff.lines(oldText, newText)`. It treats CRLF, CR and the Unicode line and paragraph separators as LF. An empty file has zero lines. A final LF adds an empty line. If comparing the differing lines exceeds `Diff.MAX_DISTANCE`, the middle becomes a single replacement without word highlights.
 
 ## Side by side
 
@@ -43,7 +43,7 @@ In the unified view, `Side.NEW` marks apply directly to the editor, and `Side.OL
 
 <Shot src="examples/docs/diff-view-review-unified/view-{theme}" alt="A unified SQL diff with a hovered plus button on a removed line, a violet noted removed line with its gutter stripe, and a framed review card placed right below that removed line" />
 
-Keep one `DiffView.State` per view in the app's state. It holds which change is current, which unchanged lines are expanded, and the app's markup layers and line action, and it can be passed to either layout.
+Keep one `DiffView.State` per view. Reuse it to switch layouts without losing the current change, expanded lines or review marks. Changing either input text resets navigation and collapses unchanged regions again.
 
 ## In a tree dump
 

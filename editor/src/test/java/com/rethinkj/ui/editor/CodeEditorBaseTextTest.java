@@ -25,6 +25,9 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Live VCS diff tracking via {@link CodeEditor.State#baseText}: gutter bars, scrollbar ticks,
@@ -91,19 +94,16 @@ class CodeEditorBaseTextTest {
   }
 
   private static void assertRevert(String baseText, String currentText) {
-    String oldDisp = CodeEditor.displayed(baseText);
-    String newDisp = CodeEditor.displayed(currentText);
-    String[] oldLines = Diff.splitLines(oldDisp);
-    String[] newLines = Diff.splitLines(newDisp);
-    int[] newStarts = Diff.lineStarts(newLines);
-    Diff diff = Diff.diffLines(oldLines, newLines);
+    DiffText before = new DiffText(baseText);
+    DiffText after = new DiffText(currentText);
+    Diff diff = Diff.diffLines(before, after);
     assertEquals(
         1, diff.hunks().size(), () -> "expected 1 hunk for " + baseText + " -> " + currentText);
-    LineEdits.Edit edit = CodeEditor.revertEdit(
-        oldLines, newLines, newStarts, newDisp, diff.hunks().getFirst());
-    String reverted =
-        newDisp.substring(0, edit.from()) + edit.text() + newDisp.substring(edit.to());
-    assertEquals(oldDisp, reverted, () -> "reverting " + currentText + " -> " + baseText);
+    LineEdits.Edit edit = LineEdits.revert(before, after, diff.hunks().getFirst());
+    String reverted = after.displayed.substring(0, edit.from())
+        + edit.text()
+        + after.displayed.substring(edit.to());
+    assertEquals(before.displayed, reverted, () -> "reverting " + currentText + " -> " + baseText);
   }
 
   @Test
@@ -351,6 +351,25 @@ class CodeEditorBaseTextTest {
     Script.run("size 560 260 scale 2\nframe\nadvance 0.5\nframe", app, out);
     String autoClosed = app.tree().dump();
     assertFalse(autoClosed.contains("role=dialog label=\"Change\""), autoClosed);
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = "line0\nother\nline2")
+  void revertIgnoresAChangeFromAnOutdatedBase(String newBase) throws IOException {
+    NeedsText.assumeLoaded();
+    Doc doc = popoverDoc();
+    Script.run(
+        "size 560 260 scale 2\npress " + change1Center(doc.app) + "\nframe\nadvance 0.5\nframe",
+        doc.app,
+        out);
+
+    // The base can change after the button was built, before the next frame.
+    doc.editor.baseText(newBase);
+    Script.run(
+        "size 560 260 scale 2\npress #change-revert\nframe\nadvance 0.5\nframe", doc.app, out);
+    assertEquals(EDITED, doc.text);
+    assertFalse(doc.app.tree().dump().contains("#change-revert"));
   }
 
   @Test
