@@ -195,7 +195,7 @@ public final class AppShell {
         int from = Math.max(0, (int) Math.floor(y - radius));
         int to = Math.min(height, (int) Math.ceil(y + radius));
         for (int row = from; row < to; row++) {
-          double coverage = Math.min(row + 1, y + radius) - Math.max(row, y - radius);
+          double coverage = Math.min(row + 1.0, y + radius) - Math.max(row, y - radius);
           int offset = (row * width + x) * 4;
           pixels[offset] = (byte) Colors.red(color);
           pixels[offset + 1] = (byte) Colors.green(color);

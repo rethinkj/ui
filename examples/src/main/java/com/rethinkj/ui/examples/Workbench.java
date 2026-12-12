@@ -1,7 +1,6 @@
 package com.rethinkj.ui.examples;
 
 import static com.rethinkj.ui.El.col;
-import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.editor.CodeEditor.codeEditor;
 import static com.rethinkj.ui.kit.Button.Tone.DANGER;
 import static com.rethinkj.ui.kit.Button.Variant.GHOST;
