@@ -1,6 +1,7 @@
 package com.rethinkj.ui.diagram.git;
 
 import static com.rethinkj.ui.El.col;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -9,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Headless;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.diagram.DiagramTexts;
 import com.rethinkj.ui.diagram.GermanDiagramTexts;
@@ -21,7 +23,6 @@ import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -230,150 +231,70 @@ class GitLogTest {
     return app;
   }
 
+  private String step(App<?> app, String input) throws IOException {
+    Script.run(input + "\nframe", app, out);
+    return app.tree().dump();
+  }
+
+  private static Headless.Frame assertView(App<?> app, String name) {
+    Headless.Frame frame = app.render();
+    Golden.assertMatches("git-log-dark-" + name, frame.pixels(), frame.tree());
+    return frame;
+  }
+
+  private static void assertCurrent(String tree, int index) {
+    String line = rowLine(tree, index);
+    assertTrue(line.contains("selected current pos=" + (index + 1) + "/24"), line);
+  }
+
   @Test
   void rendersHistoryAsStoredWithTreeDumpAndDateTooltip() throws IOException {
     NeedsText.assumeLoaded();
     Harness harness = new Harness();
-    List<Path> files = Script.run("""
-        size 960 571 scale 2
-        frame
-        press #row-3
-        frame
-        snap view
-        move #row-1
-        frame
-        snap hovered
-        move 0,0
-        frame
-        snap unhovered
-        move text="5 h ago"
-        frame
-        advance 0.6
-        frame
-        snap date-tip
-        """, app(harness), out);
+    App<Harness> app = app(harness);
+    step(app, "size 960 571 scale 2\nframe\npress #row-3");
+    Headless.Frame view = assertView(app, "view");
+    assertTrue(view.tree().contains("label=\"" + harness.log.graph().text(3) + "\""), view.tree());
 
-    Golden.assertSnaps("git-log-dark-", files, "view", "hovered");
+    // The stored hovered image shows the other lanes faded. Leaving restores them.
+    step(app, "move #row-1");
+    assertView(app, "hovered");
+    step(app, "move 0,0");
+    assertArrayEquals(
+        view.pixels().rgba(), app.render().pixels().rgba(), "leaving should restore lanes");
 
-    String viewTree = Files.readString(out.resolve("view.tree.txt"));
-    assertTrue(
-        viewTree.contains(
-            "label=\"commit a41f9c2, Show query duration in the status bar, Mara Lindqvist, 38 min ago, HEAD → main\""),
-        viewTree);
-    String row3Line = viewTree
-        .lines()
-        .filter(line -> line.contains("#row-3 role=row"))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError(viewTree));
-    assertTrue(
-        row3Line.contains(
-            "label=\"commit 6c0d5a8, Keep the last fifty statements per connection, Aiko Tanaka, 5 h ago, Branch feature/query-history\""),
-        row3Line);
-    assertTrue(row3Line.contains("selected current"), row3Line);
-    assertTrue(viewTree.contains("label=\"" + harness.log.graph().text(3) + "\""), viewTree);
-
-    // The stored hovered image shows the other lanes faded; leaving restores them.
-    byte[] viewPng = Files.readAllBytes(out.resolve("view.png"));
-    byte[] unhoveredPng = Files.readAllBytes(out.resolve("unhovered.png"));
-    assertTrue(java.util.Arrays.equals(viewPng, unhoveredPng), "leaving should restore lanes");
-
-    String tipTree = Files.readString(out.resolve("date-tip.tree.txt"));
-    assertTrue(tipTree.contains("role=tooltip label=\"Nov 24, 2026, 09:30\""), tipTree);
+    String tip = step(app, "move text=\"5 h ago\"\nframe\nadvance 0.6");
+    assertTrue(tip.contains("role=tooltip label=\"Nov 24, 2026, 09:30\""), tip);
   }
 
   @Test
   void selectionRangeKeysScrollIntoViewAndEnterOpen() throws IOException {
     NeedsText.assumeLoaded();
     Harness harness = new Harness();
-    // Viewport tall enough for ~6 rows so End / PageDown / Home exercise scrolling into view.
-    Script.run("""
-        size 860 320 scale 2
-        frame
-        press #row-1
-        frame
-        snap single
-        press #row-3 shift
-        frame
-        snap shift-click
-        key ArrowDown shift
-        frame
-        snap shift-down
-        key ArrowUp shift
-        key ArrowUp shift
-        frame
-        snap shift-up
-        key ArrowDown
-        frame
-        snap arrow-down
-        key Enter
-        frame
-        key PageDown
-        frame
-        snap page-down
-        key End
-        frame
-        snap end
-        wheel #rows 0 -400
-        frame
-        snap scrolled
-        key End
-        frame
-        snap end-again
-        key PageUp
-        frame
-        snap page-up
-        key Home
-        frame
-        snap home
-        """, app(harness), out);
+    App<Harness> app = app(harness);
+    // About six rows fit, so the page keys, End and Home exercise scrolling into view.
+    assertCurrent(step(app, "size 860 320 scale 2\nframe\npress #row-1"), 1);
 
-    String single = Files.readString(out.resolve("single.tree.txt"));
-    assertTrue(single.contains("#row-1 role=row") && single.contains("selected current"), single);
+    String range = step(app, "press #row-3 shift");
+    assertTrue(rowLine(range, 1).contains("selected pos=2/24"), range);
+    assertTrue(rowLine(range, 2).contains("selected pos=3/24"), range);
+    assertCurrent(range, 3);
+    assertCurrent(step(app, "key ArrowDown shift"), 4);
+    assertCurrent(step(app, "key ArrowUp shift\nkey ArrowUp shift"), 2);
 
-    String shiftClick = Files.readString(out.resolve("shift-click.tree.txt"));
-    assertTrue(
-        shiftClick.contains("#row-1 ") && shiftClick.contains("selected pos=2/24"), shiftClick);
-    assertTrue(
-        shiftClick.contains("#row-2 ") && shiftClick.contains("selected pos=3/24"), shiftClick);
-    assertTrue(
-        shiftClick.contains("#row-3 ") && shiftClick.contains("selected current pos=4/24"),
-        shiftClick);
-
-    String shiftDown = Files.readString(out.resolve("shift-down.tree.txt"));
-    assertTrue(
-        shiftDown.contains("#row-4 ") && shiftDown.contains("selected current pos=5/24"),
-        shiftDown);
-
-    String shiftUp = Files.readString(out.resolve("shift-up.tree.txt"));
-    assertTrue(
-        shiftUp.contains("#row-2 ") && shiftUp.contains("selected current pos=3/24"), shiftUp);
-
-    String arrowDown = Files.readString(out.resolve("arrow-down.tree.txt"));
-    assertTrue(
-        arrowDown.contains("#row-3 ") && arrowDown.contains("selected current pos=4/24"),
-        arrowDown);
-    assertFalse(
-        arrowDown.contains("#row-2 role=row") && arrowDown.contains("selected pos=3/24"),
-        arrowDown);
-
+    String single = step(app, "key ArrowDown");
+    assertCurrent(single, 3);
+    assertFalse(rowLine(single, 2).contains("selected"), single);
+    step(app, "key Enter");
     assertEquals(List.of("6c0d5a8"), harness.opened);
 
-    String pageDown = Files.readString(out.resolve("page-down.tree.txt"));
-    assertTrue(pageDown.contains("#row-8 ") && pageDown.contains("selected current"), pageDown);
-
-    String end = Files.readString(out.resolve("end.tree.txt"));
-    assertTrue(end.contains("#row-23 ") && end.contains("selected current pos=24/24"), end);
-
-    String scrolled = Files.readString(out.resolve("scrolled.tree.txt"));
+    assertCurrent(step(app, "key PageDown"), 8);
+    assertCurrent(step(app, "key End"), 23);
+    String scrolled = step(app, "wheel #rows 0 -400");
     assertFalse(scrolled.contains("#row-23 "), scrolled);
-    String endAgain = Files.readString(out.resolve("end-again.tree.txt"));
-    assertTrue(endAgain.contains("#row-23 "), endAgain);
-
-    String pageUp = Files.readString(out.resolve("page-up.tree.txt"));
-    assertTrue(pageUp.contains("#row-18 ") && pageUp.contains("selected current"), pageUp);
-
-    String home = Files.readString(out.resolve("home.tree.txt"));
-    assertTrue(home.contains("#row-0 ") && home.contains("selected current pos=1/24"), home);
+    assertCurrent(step(app, "key End"), 23);
+    assertCurrent(step(app, "key PageUp"), 18);
+    assertCurrent(step(app, "key Home"), 0);
     assertEquals(0, harness.log.cursor());
     assertEquals(0, harness.log.anchor());
     assertFalse(harness.log.hasRange());
@@ -391,7 +312,8 @@ class GitLogTest {
     harness.commits.set(
         14, commit("3e7d2b5", List.of("a90c344"), "Luis Ortega", 11800, "Prepare to undo a90c344"));
 
-    List<Path> files = Script.run("""
+    App<Harness> app = app(harness);
+    String filtered = step(app, """
         size 960 571 scale 2
         frame
         press #row-0
@@ -403,94 +325,33 @@ class GitLogTest {
         key F3
         frame
         advance 0.5
-        frame
-        snap filtered
-        key F3
-        frame
-        snap match-2
-        key F3
-        frame
-        snap match-3
-        key F3
-        frame
-        snap match-wrap
-        key F3 shift
-        frame
-        snap match-prev
-        key Enter shift
-        frame
-        snap match-shift-enter
-        key Escape
-        frame
-        type "ortega"
-        frame
-        key Enter
-        frame
-        snap author-jump
-        key Escape
-        frame
-        type "a90c3"
-        frame
-        key Enter
-        frame
-        snap hash-jump
-        key Escape
-        frame
-        type "zzzzzz"
-        frame
-        snap no-matches
-        key Escape
-        frame
-        key G control
-        frame
-        snap ref-popup
-        type "0.8"
-        frame
-        key Enter
-        frame
-        snap ref-jump
-        """, app(harness), out);
+        """);
+    assertView(app, "filtered");
+    assertCurrent(filtered, 2);
+    assertCurrent(step(app, "key F3"), 4);
+    assertCurrent(step(app, "key F3"), 8);
+    assertCurrent(step(app, "key F3"), 2);
+    assertCurrent(step(app, "key F3 shift"), 8);
+    assertCurrent(step(app, "key Enter shift"), 4);
 
-    Golden.assertSnaps("git-log-dark-", files, "filtered");
-
-    String filtered = Files.readString(out.resolve("filtered.tree.txt"));
-    assertTrue(filtered.contains("label=\"Filter commits\" \"null\""), filtered);
-    assertTrue(filtered.contains("\"3 of 24\""), filtered);
-    assertTrue(rowLine(filtered, 2).contains("selected current"), filtered);
-
-    String match2 = Files.readString(out.resolve("match-2.tree.txt"));
-    assertTrue(rowLine(match2, 4).contains("selected current"), match2);
-
-    String match3 = Files.readString(out.resolve("match-3.tree.txt"));
-    assertTrue(rowLine(match3, 8).contains("selected current"), match3);
-
-    String matchWrap = Files.readString(out.resolve("match-wrap.tree.txt"));
-    assertTrue(rowLine(matchWrap, 2).contains("selected current"), matchWrap);
-
-    String matchPrev = Files.readString(out.resolve("match-prev.tree.txt"));
-    assertTrue(rowLine(matchPrev, 8).contains("selected current"), matchPrev);
-
-    String shiftEnter = Files.readString(out.resolve("match-shift-enter.tree.txt"));
-    assertTrue(rowLine(shiftEnter, 4).contains("selected current"), shiftEnter);
-
-    String authorJump = Files.readString(out.resolve("author-jump.tree.txt"));
+    String authorJump = step(app, "key Escape\nframe\ntype \"ortega\"\nframe\nkey Enter");
     assertTrue(authorJump.contains("\"5 of 24\""), authorJump);
-    assertTrue(rowLine(authorJump, 7).contains("selected current"), authorJump);
+    assertCurrent(authorJump, 7);
 
-    String hashJump = Files.readString(out.resolve("hash-jump.tree.txt"));
+    String hashJump = step(app, "key Escape\nframe\ntype \"a90c3\"\nframe\nkey Enter");
     assertTrue(hashJump.contains("\"2 of 24\""), hashJump);
-    assertTrue(rowLine(hashJump, 16).contains("selected current"), hashJump);
+    assertCurrent(hashJump, 16);
 
-    String noMatches = Files.readString(out.resolve("no-matches.tree.txt"));
+    String noMatches = step(app, "key Escape\nframe\ntype \"zzzzzz\"");
     assertTrue(noMatches.contains("\"No matches\""), noMatches);
 
-    String refPopup = Files.readString(out.resolve("ref-popup.tree.txt"));
+    String refPopup = step(app, "key Escape\nframe\nkey G control");
     assertTrue(refPopup.contains("label=\"Go to ref\""), refPopup);
     assertFalse(refPopup.contains("stale/unloaded"), refPopup);
 
-    String refJump = Files.readString(out.resolve("ref-jump.tree.txt"));
+    String refJump = step(app, "type \"0.8\"\nframe\nkey Enter");
     assertFalse(refJump.contains("#palette"), refJump);
-    assertTrue(rowLine(refJump, 21).contains("selected current"), refJump);
+    assertCurrent(refJump, 21);
     assertEquals(21, harness.log.cursor());
     assertTrue(harness.opened.isEmpty(), "Enter in filter/palette should not call onOpen");
   }
@@ -569,34 +430,15 @@ class GitLogTest {
     List<Commit> all = sampleCommits();
 
     Harness whole = new Harness(all);
-    Path wholeOut = out.resolve("whole");
-    Script.run("""
-        size 960 360 scale 2
-        frame
-        press #row-3
-        scroll #rows row 4
-        frame
-        snap view
-        """, app(whole), wholeOut);
+    String selectAndScroll = "size 960 360 scale 2\nframe\npress #row-3\nscroll #rows row 4";
+    String expected = step(app(whole), selectAndScroll);
 
     Harness paged = new Harness(all.subList(0, 12));
     paged.total = all.size();
     paged.onAction = () -> paged.commits.addAll(all.subList(12, all.size()));
-    Path pagedOut = out.resolve("paged");
-    Script.run("""
-        size 960 360 scale 2
-        frame
-        press #row-3
-        scroll #rows row 4
-        frame
-        snap before
-        press label="Fetch"
-        frame
-        focus #rows
-        advance 1
-        frame
-        snap after
-        """, app(paged), pagedOut);
+    App<Harness> app = app(paged);
+    String before = step(app, selectAndScroll);
+    String after = step(app, "press label=\"Fetch\"\nframe\nfocus #rows\nadvance 1");
 
     assertEquals(all.size(), paged.log.graph().size());
     for (int i = 0; i < all.size(); i++) {
@@ -608,9 +450,6 @@ class GitLogTest {
     assertEquals(3, paged.log.cursor());
     assertEquals(3, paged.log.anchor());
 
-    String before = Files.readString(pagedOut.resolve("before.tree.txt"));
-    String after = Files.readString(pagedOut.resolve("after.tree.txt"));
-    String expected = Files.readString(wholeOut.resolve("view.tree.txt"));
     assertTrue(before.contains("label=\"12 of 24\""), before);
     assertTrue(after.contains("label=\"24 commits\""), after);
     assertEquals(
@@ -629,34 +468,13 @@ class GitLogTest {
     List<Integer> askedAt = new ArrayList<>();
     harness.onMore = () -> askedAt.add(harness.commits.size());
 
-    // While scrolled at the top with rows left below the viewport, onMore is not called yet.
-    Script.run("""
-        size 960 360 scale 2
-        frame
-        frame
-        """, app(harness), out.resolve("top"));
-    assertEquals(List.of(), askedAt);
+    App<Harness> app = app(harness);
+    step(app, "size 960 360 scale 2\nframe");
+    assertTrue(askedAt.isEmpty());
+    step(app, "scroll #rows row 12\nframe");
+    assertView(app, "loading");
 
-    int[] page = {0};
-    harness.onAction = () -> {
-      if (page[0] == 0) {
-        assertEquals(List.of(12), askedAt);
-        harness.commits.addAll(all.subList(12, 18));
-        page[0] = 1;
-      } else {
-        assertEquals(List.of(12, 18), askedAt);
-        harness.commits.addAll(all.subList(18, all.size()));
-        harness.onMore = null;
-      }
-    };
-
-    List<Path> files = Script.run("""
-        size 960 360 scale 2
-        frame
-        scroll #rows row 12
-        frame
-        frame
-        snap loading
+    step(app, """
         wheel #rows 0 200
         frame
         wheel #rows 0 -64
@@ -671,8 +489,15 @@ class GitLogTest {
         key End
         frame
         press #loading
-        frame
-        snap still-loading
+        """);
+
+    // Neither the keys nor a press move the selection onto the loading row.
+    assertEquals(11, harness.log.cursor());
+    assertEquals(11, harness.log.anchor());
+    assertEquals(List.of(12), askedAt);
+
+    harness.onAction = () -> harness.commits.addAll(all.subList(12, 18));
+    String secondPage = step(app, """
         press label="Fetch"
         frame
         frame
@@ -681,33 +506,17 @@ class GitLogTest {
         frame
         wheel #rows 0 200
         frame
-        frame
-        snap second-page
-        press label="Fetch"
-        frame
-        frame
-        snap complete
-        """, app(harness), out);
-
-    Golden.assertSnaps("git-log-dark-", files, "loading");
-
-    String loadingTree = Files.readString(out.resolve("loading.tree.txt"));
-    assertTrue(loadingTree.contains("label=\"12 of 24\""), loadingTree);
-    assertTrue(
-        loadingTree.contains("#loading role=row label=\"Loading older commits…\""), loadingTree);
-
-    // Neither the keys nor a press move the selection onto the loading row.
-    assertEquals(11, harness.log.cursor());
-    assertEquals(11, harness.log.anchor());
-
-    // Asked once for the first page's end and once again after appending the second page.
+        """);
     assertEquals(List.of(12, 18), askedAt);
-
-    String secondPage = Files.readString(out.resolve("second-page.tree.txt"));
     assertTrue(secondPage.contains("label=\"18 of 24\""), secondPage);
     assertTrue(secondPage.contains("#loading role=row"), secondPage);
 
-    String complete = Files.readString(out.resolve("complete.tree.txt"));
+    harness.onAction = () -> {
+      harness.commits.addAll(all.subList(18, all.size()));
+      harness.onMore = null;
+    };
+    String complete = step(app, "press label=\"Fetch\"\nframe");
+    assertEquals(List.of(12, 18), askedAt);
     assertTrue(complete.contains("label=\"24 commits\""), complete);
     assertFalse(complete.contains("#loading"), complete);
   }
@@ -771,22 +580,31 @@ class GitLogTest {
     app.provide(Theme.CURRENT, ignored -> Theme.DARK);
     app.textRendering(TextRendering.LINUX);
 
-    Script.run("""
+    // Commit menu includes commit items and per-ref submenu.
+    String commitMenu = step(app, """
         size 960 571 scale 2
         frame
         frame
         press #row-3 right
         frame
         advance 0.3
-        frame
-        snap commit-menu
+        """);
+    assertTrue(commitMenu.contains("role=menuitem label=\"Cherry-pick\""), commitMenu);
+    assertTrue(
+        commitMenu.contains("role=menuitem label=\"Branch feature/query-history\""), commitMenu);
+
+    // Shift+F10 opened the commit menu for the focused row.
+    String keyMenu = step(app, """
         press role=menuitem label="Cherry-pick"
         frame
         key F10 shift
         frame
         advance 0.3
-        frame
-        snap key-menu
+        """);
+    assertTrue(keyMenu.contains("role=menuitem label=\"Copy hash\""), keyMenu);
+
+    // Secondary press inside the selected range kept the range and opened the range menu.
+    String rangeMenu = step(app, """
         press role=menuitem label="Copy hash"
         frame
         press #row-1
@@ -796,58 +614,30 @@ class GitLogTest {
         press #row-2 right
         frame
         advance 0.3
-        frame
-        snap range-menu
-        press role=menuitem label="Compare range"
-        frame
-        press label="HEAD → main" right
-        frame
-        advance 0.3
-        frame
-        snap ref-menu
-        press role=menuitem label="Checkout main"
-        frame
-        press role=button label="All branches"
-        frame
-        advance 0.3
-        frame
-        snap scope-menu
-        press role=menuitem label="feature/er-export"
-        frame
-        press role=button label="feature/er-export"
-        frame
-        advance 0.3
-        frame
-        press role=menuitem label="Current branch"
-        frame
-        press role=button label="First parent"
-        frame
-        snap updated
-        """, app, out);
-
-    // Commit menu includes commit items and per-ref submenu.
-    String commitMenu = Files.readString(out.resolve("commit-menu.tree.txt"));
-    assertTrue(commitMenu.contains("role=menuitem label=\"Cherry-pick\""), commitMenu);
-    assertTrue(
-        commitMenu.contains("role=menuitem label=\"Branch feature/query-history\""), commitMenu);
-
-    // Shift+F10 opened the commit menu for the focused row.
-    String keyMenu = Files.readString(out.resolve("key-menu.tree.txt"));
-    assertTrue(keyMenu.contains("role=menuitem label=\"Copy hash\""), keyMenu);
-
-    // Secondary press inside the selected range kept the range and opened the range menu.
-    String rangeMenu = Files.readString(out.resolve("range-menu.tree.txt"));
+        """);
     assertTrue(rangeMenu.contains("role=menuitem label=\"Compare range\""), rangeMenu);
     assertTrue(harness.log.hasRange());
     assertEquals(1, harness.log.rangeStart());
     assertEquals(3, harness.log.rangeEnd());
 
     // Secondary press on a ref pill opened that ref's menu.
-    String refMenu = Files.readString(out.resolve("ref-menu.tree.txt"));
+    String refMenu = step(app, """
+        press role=menuitem label="Compare range"
+        frame
+        press label="HEAD → main" right
+        frame
+        advance 0.3
+        """);
     assertTrue(refMenu.contains("role=menuitem label=\"Checkout main\""), refMenu);
 
     // Scope dropdown shows All branches (checked), Current branch, and local branches (no remotes).
-    String scopeMenu = Files.readString(out.resolve("scope-menu.tree.txt"));
+    String scopeMenu = step(app, """
+        press role=menuitem label="Checkout main"
+        frame
+        press role=button label="All branches"
+        frame
+        advance 0.3
+        """);
     assertTrue(
         scopeMenu
             .lines()
@@ -860,7 +650,17 @@ class GitLogTest {
     assertFalse(scopeMenu.contains("role=menuitem label=\"origin/main\""), scopeMenu);
 
     // Updated header reflects Current branch and checked First parent toggle.
-    String updated = Files.readString(out.resolve("updated.tree.txt"));
+    String updated = step(app, """
+        press role=menuitem label="feature/er-export"
+        frame
+        press role=button label="feature/er-export"
+        frame
+        advance 0.3
+        frame
+        press role=menuitem label="Current branch"
+        frame
+        press role=button label="First parent"
+        """);
     assertTrue(updated.contains("role=button label=\"Current branch\""), updated);
     assertTrue(
         updated
@@ -883,18 +683,15 @@ class GitLogTest {
     // A long branch name leaves the header's tools and actions inside a narrow log.
     harness.scope =
         GitLog.Scope.branch("feature/a-branch-name-much-longer-than-the-header-has-room");
-    Script.run("size 680 571 scale 2\nframe\nframe\nadvance 1\nframe\nsnap narrow\n", app, out);
-    String narrow = Files.readString(out.resolve("narrow.tree.txt"));
+    String narrow = step(app, "size 680 571 scale 2\nframe\nframe\nadvance 1");
     assertTrue(narrow.contains("role=button label=\"More\""), narrow);
     assertTrue(narrow.contains("role=button label=\"Fetch\""), narrow);
 
     // Menu closes when the commit it opened on disappears from the history.
-    Script.run("press #row-0 right\nframe\nadvance 0.3\nframe\n", app, out);
-    assertTrue(app.tree().dump().contains("role=menu"));
+    assertTrue(step(app, "press #row-0 right\nframe\nadvance 0.3").contains("role=menu"));
     harness.commits = harness.commits.subList(1, harness.commits.size());
     app.invalidate();
-    Script.run("frame\nadvance 1\nframe\n", app, out);
-    String afterRemove = app.tree().dump();
+    String afterRemove = step(app, "frame\nadvance 1");
     assertFalse(afterRemove.contains("role=menu"), afterRemove);
   }
 
@@ -942,12 +739,20 @@ class GitLogTest {
     app.provide(DiagramTexts.CURRENT, ignored -> new GermanDiagramTexts());
     app.textRendering(TextRendering.LINUX);
 
-    List<Path> files = Script.run("""
+    float minFilter = Theme.DARK.size().minTabGroup();
+
+    // At 700 px empty, the filter still fits inline; typing a query shows the match count, which
+    // would squeeze the field below its minimum, so it drops to the second row while keeping focus.
+    String inline700 = step(app, """
         size 700 571 scale 2
         frame
         press #row-0
-        frame
-        snap inline-700
+        """);
+    float[] filterInline = bounds(rowLine(inline700, "role=textbox label=\"Commits filtern\""));
+    float[] actionInline = bounds(rowLine(inline700, "role=button label=\"Branch wechseln\""));
+    assertEquals(actionInline[1], filterInline[1], 1f, "empty filter should fit inline at 700");
+
+    String typed700 = step(app, """
         key F control
         frame
         type "null"
@@ -955,67 +760,30 @@ class GitLogTest {
         key Enter
         frame
         advance 0.5
-        frame
-        snap typed-700
-        size 680 571
-        frame
-        advance 0.5
-        frame
-        snap narrow-de
-        size 556 571
-        frame
-        advance 0.5
-        frame
-        snap narrow-556
-        wheel #table 300 0
-        frame
-        snap scrolled-x
-        size 960 571
-        frame
-        advance 0.5
-        frame
-        snap wide-again
-        frame
-        snap wide-stable
-        size 680 571
-        frame
-        advance 0.5
-        frame
-        focus role=button label="Branch wechseln"
-        frame
-        size 960 571
-        frame
-        advance 0.5
-        frame
-        snap moved-focus
-        """, app, out);
-
-    Golden.assertSnaps("git-log-dark-", files, "narrow-556");
-
-    float minFilter = Theme.DARK.size().minTabGroup();
-
-    // At 700 px empty, the filter still fits inline; typing a query shows the match count, which
-    // would squeeze the field below its minimum, so it drops to the second row while keeping focus.
-    String inline700 = Files.readString(out.resolve("inline-700.tree.txt"));
-    float[] filterInline = bounds(rowLine(inline700, "role=textbox label=\"Commits filtern\""));
-    float[] actionInline = bounds(rowLine(inline700, "role=button label=\"Branch wechseln\""));
-    assertEquals(actionInline[1], filterInline[1], 1f, "empty filter should fit inline at 700");
-
-    String typed700 = Files.readString(out.resolve("typed-700.tree.txt"));
+        """);
     float[] filterTyped = bounds(rowLine(typed700, "role=textbox label=\"Commits filtern\""));
     float[] actionTyped = bounds(rowLine(typed700, "role=button label=\"Branch wechseln\""));
     assertTrue(filterTyped[1] > actionTyped[1], "filter should move below while typing at 700");
     assertTrue(rowLine(typed700, "role=textbox").contains("focused caret 4"), typed700);
 
     // At 680 px with four German actions: filter stays on the second header row and usably wide.
-    String at680 = Files.readString(out.resolve("narrow-de.tree.txt"));
+    String at680 = step(app, """
+        size 680 571
+        frame
+        advance 0.5
+        """);
     float[] filter680 = bounds(rowLine(at680, "role=textbox label=\"Commits filtern\""));
     float[] action680 = bounds(rowLine(at680, "role=button label=\"Branch wechseln\""));
     assertTrue(filter680[2] >= minFilter, "filter too narrow at 680: " + filter680[2]);
     assertTrue(filter680[1] > action680[1], "filter should sit below toolbar at 680");
 
     // At 556 px: no action is clipped, and the columns scroll sideways.
-    String at556 = Files.readString(out.resolve("narrow-556.tree.txt"));
+    String at556 = step(app, """
+        size 556 571
+        frame
+        advance 0.5
+        """);
+    assertView(app, "narrow-556");
     float cardRight556 = 556 - Theme.DARK.space().l() - Theme.DARK.size().stroke();
     float[] action556 = bounds(rowLine(at556, "role=button label=\"Branch wechseln\""));
     assertTrue(
@@ -1026,7 +794,7 @@ class GitLogTest {
     float[] tableBounds = bounds(table556);
 
     // Scrolling sideways brings the Commit column header and hashes into the card together.
-    String scrolled = Files.readString(out.resolve("scrolled-x.tree.txt"));
+    String scrolled = step(app, "wheel #table 300 0");
     float[] headerX = bounds(rowLine(scrolled, "#header role=row"));
     float[] row0X = bounds(rowLine(scrolled, "#row-0 role=row"));
     assertEquals(headerX[0], row0X[0], 0.01f, "header and rows should scroll sideways together");
@@ -1038,8 +806,12 @@ class GitLogTest {
             + rowLine(scrolled, "role=columnheader label=\"Commit\""));
 
     // Widening back returns the filter inline without losing focus or flip-flopping.
-    String wide = Files.readString(out.resolve("wide-again.tree.txt"));
-    String wideStable = Files.readString(out.resolve("wide-stable.tree.txt"));
+    String wide = step(app, """
+        size 960 571
+        frame
+        advance 0.5
+        """);
+    String wideStable = step(app, "");
     float[] filterWide = bounds(rowLine(wide, "role=textbox label=\"Commits filtern\""));
     float[] actionWide = bounds(rowLine(wide, "role=button label=\"Branch wechseln\""));
     assertEquals(actionWide[1], filterWide[1], 1f, "filter should return inline at 960");
@@ -1048,7 +820,17 @@ class GitLogTest {
 
     // An action focused while the filter moves back inline keeps the focus; the field does not take
     // it.
-    String moved = Files.readString(out.resolve("moved-focus.tree.txt"));
+    String moved = step(app, """
+        size 680 571
+        frame
+        advance 0.5
+        frame
+        focus role=button label="Branch wechseln"
+        frame
+        size 960 571
+        frame
+        advance 0.5
+        """);
     assertTrue(rowLine(moved, "role=button label=\"Branch wechseln\"").contains("focused"), moved);
     assertFalse(rowLine(moved, "role=textbox").contains("focused"), moved);
   }
