@@ -1,6 +1,15 @@
 package com.rethinkj.ui;
 
+import static com.rethinkj.ui.ScopeTraversal.fieldText;
+import static com.rethinkj.ui.ScopeTraversal.isScopeFieldCandidate;
+import static com.rethinkj.ui.ScopeTraversal.numbered;
+import static com.rethinkj.ui.ScopeTraversal.outsidePositionIn;
+import static com.rethinkj.ui.ScopeTraversal.scopeList;
+
 import com.rethinkj.ui.ScopeSelection.Nest;
+import com.rethinkj.ui.ScopeTraversal.FieldCursor;
+import com.rethinkj.ui.ScopeTraversal.NestedRow;
+import com.rethinkj.ui.ScopeTraversal.RowOrdinals;
 import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Scene;
@@ -23,7 +32,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -258,6 +266,7 @@ public final class App<S> {
 
   private boolean untimed; // the tree was built and timeOverlays has not looked at it yet
   private final Animator animator = new Animator();
+  private final ScopeTraversal scopes = new ScopeTraversal(animator);
   private double time;
   private float width;
   private float height;
@@ -323,14 +332,6 @@ public final class App<S> {
   private Editor blinking; // the editor of the focused field
   private ScopeSelection scopeSelection; // active selection across read-only fields in a scope
   private ScopeSelection keptScope; // the scope's last selection once it ended; onSelect follows it
-  private final Map<El, ScopeIndex> scopeIndexes = new IdentityHashMap<>(); // see scopeIndex
-  // Cached field identity -> whole-width ordinal for rows of spans lists, cleared per build/frame.
-  private final Map<El, Map<Integer, Map<Object, Integer>>> rowOrdinalCache =
-      new IdentityHashMap<>();
-  // By list in a row of a scope's list and row: its fields; see fieldsInRow. With a version, the
-  // list's RowHeights keeps them by key.
-  private final Map<El, Map<Integer, Integer>> unbuiltFieldCounts = new WeakHashMap<>();
-  private final Map<RowHeights, Map<Integer, Integer>> buildFieldCounts = new IdentityHashMap<>();
   long builds; // the number of the view's last build, for the fields' FieldState; tests read it
   private El typingSoon; // a field of the last tree that a press not dispatched yet lands in
   private double blinkStart; // when its caret last turned on
@@ -3852,8 +3853,8 @@ public final class App<S> {
     if (!list.hasRow(row)) {
       list.scrollTo(list.scrollX(), list.offsetShowing(row));
     } else {
-      El target = builtScopeRowField(list, row, field);
-      Object[] inner = target != null ? null : unbuiltRowOf(list, row, field);
+      El target = scopes.builtField(list, row, field);
+      NestedRow inner = target != null ? null : scopes.unbuiltRowOf(list, row, field);
       float[] caret =
           target == null || target.editor() == null ? null : target.editor().caretBox();
       if (caret != null) { // where the selection's caret is, below a find bar over the scope
@@ -3873,8 +3874,8 @@ public final class App<S> {
         return reveal(target, 0, 0, target.width(), target.height(), false, null, 0)
             || list.scrollY() != y;
       } else if (inner != null) {
-        El nested = (El) inner[0];
-        int innerRow = (Integer) inner[1];
+        El nested = inner.list();
+        int innerRow = inner.row();
         // A list of a height of its own scrolls to the row first, then the areas around it.
         boolean moved = nested.scrollTo(nested.scrollX(), nested.offsetShowing(innerRow));
         double[] span = nested.rowSpan(innerRow);
@@ -4198,7 +4199,7 @@ public final class App<S> {
     resizeRounds = 0;
     highlightBudget.reset();
     long framed = builds; // a build for bracket lookups alone has the frame's whole budget
-    rowOrdinalCache.clear();
+    scopes.clearOrdinals();
     if (keyPressed != null && keyPressKey == null && time >= keyPressUntil) {
       keyPressed = null; // the look of a key that is up ends; wanted() then differs from shown
     }
@@ -4398,7 +4399,7 @@ public final class App<S> {
         drag.shownHeight = el.height();
       }
     }
-    rowOrdinalCache.clear();
+    scopes.clearOrdinals();
     long input = inputEnd - start - inputBuild;
     timing = new Timing(input, buildNanos, System.nanoTime() - start - input - buildNanos);
     return drawn;
@@ -4483,11 +4484,9 @@ public final class App<S> {
   }
 
   private void buildTree(boolean between, boolean last) {
-    rowOrdinalCache.clear();
-    buildFieldCounts.clear(); // before the view, which may read a scope's text (Find does)
+    scopes.beginBuild();
     List<Object> ids = Animator.identities(pointed());
     long start = System.nanoTime();
-    scopeIndexes.clear(); // the view's rows may say something else now
     El built = Windows.CURRENT.with(
         windows,
         () -> WindowState.CURRENT.with(
@@ -5366,7 +5365,7 @@ public final class App<S> {
     if (scope == null || scope.onSelect() == null) {
       return null;
     }
-    ScopeIndex index = scopeIndex(scope);
+    ScopeIndex index = scopes.index(scope);
     ScopePosition anchor = s.end.compareTo(s.anchorFrom) < 0 ? s.anchorTo : s.anchorFrom;
     int caret = index.offset(s.end);
     int from = index.offset(anchor);
@@ -5463,17 +5462,13 @@ public final class App<S> {
    * row, or else of the row as the row function builds it, as the scope's index read it.
    */
   private Object fieldIdInRow(El list, ScopePosition at) {
-    El field = builtScopeRowField(list, at.row(), at.field());
+    El field = scopes.builtField(list, at.row(), at.field());
     El rowEl;
     if (field != null) {
       rowEl = list.children().get(at.row() - list.firstRow());
     } else {
       rowEl = list.rowElement(at.row()); // a row layout deferred, such as after a rebuild
-      List<El> fields = new ArrayList<>();
-      if (rowEl != null) {
-        collectRowFields(rowEl, true, fields, true);
-      }
-      field = at.field() >= 0 && at.field() < fields.size() ? fields.get(at.field()) : null;
+      field = scopes.fieldInRow(rowEl, at.field());
       if (field == null) {
         return null;
       }
@@ -5759,7 +5754,7 @@ public final class App<S> {
       throw new IllegalArgumentException(
           "scopeText is for an element marked with El.selectionScope().");
     }
-    return scopeIndex(scope).text();
+    return scopes.index(scope).text();
   }
 
   /**
@@ -5814,7 +5809,7 @@ public final class App<S> {
           && (scopeId.equals(s.scopeId()) || inScope(s.id(), scopeId))) {
         capture = IDLE;
       }
-      ScopeIndex index = scopeIndex(now);
+      ScopeIndex index = scopes.index(now);
       if (index.isEmpty()) {
         clearScopeSelection(null);
         keptScope = null;
@@ -5872,7 +5867,7 @@ public final class App<S> {
         }
       }
       El target = caretPos.inRows()
-          ? builtScopeRowField(list, caretPos.row(), caretPos.field())
+          ? scopes.builtField(list, caretPos.row(), caretPos.field())
           : caretField;
       if (target == null
           && list != null
@@ -5882,18 +5877,14 @@ public final class App<S> {
         El shown = list.children().get(caretPos.row() - list.firstRow());
         El whole = list.rowElement(caretPos.row());
         if (whole != null) {
-          List<El> rowFields = new ArrayList<>();
-          collectRowFields(whole, true, rowFields, true);
-          El wholeTarget = caretPos.field() >= 0 && caretPos.field() < rowFields.size()
-              ? rowFields.get(caretPos.field())
-              : null;
+          El wholeTarget = scopes.fieldInRow(whole, caretPos.field());
           if (wholeTarget != null) {
             list.layoutRowElement(whole, scale, systemFonts);
             List<El> rowPath = new ArrayList<>();
             boolean found = pathTo(whole, wholeTarget, rowPath);
             if (!found) { // in a row of a list in the row, built apart: that list comes into view
-              Object[] inner = innerRowOf(whole, new int[] {caretPos.field()});
-              wholeTarget = inner == null ? null : (El) inner[0];
+              NestedRow inner = scopes.innerRowOf(whole, caretPos.field());
+              wholeTarget = inner == null ? null : inner.list();
               found = wholeTarget != null && pathTo(whole, wholeTarget, rowPath);
             }
             if (found) {
@@ -5905,7 +5896,7 @@ public final class App<S> {
                   list, rx, shown.y(), wholeTarget.width(), shown.height(), false, null, 0)) {
                 scrolled = true;
                 fillRows();
-                target = builtScopeRowField(list, caretPos.row(), caretPos.field());
+                target = scopes.builtField(list, caretPos.row(), caretPos.field());
               }
             }
           }
@@ -5916,14 +5907,14 @@ public final class App<S> {
       boolean nested = false;
       for (int pass = 0; target == null && list != null && caretPos.inRows() && pass < 8; pass++) {
         if (list.hasRow(caretPos.row())
-            && unbuiltRowOf(list, caretPos.row(), caretPos.field()) == null) {
+            && scopes.unbuiltRowOf(list, caretPos.row(), caretPos.field()) == null) {
           break;
         }
         nested = true;
         revealField(list, caretPos.row(), caretPos.field());
         scrolled = true;
         fillRows();
-        target = builtScopeRowField(list, caretPos.row(), caretPos.field());
+        target = scopes.builtField(list, caretPos.row(), caretPos.field());
       }
       nested |= target != null
           && list != null
@@ -6103,23 +6094,9 @@ public final class App<S> {
         editor.fromShown(el.text().hit(at[0], at[1])));
   }
 
-  /** Whether {@code el} is a read-only, unmasked text field that can join a selection scope. */
-  private static boolean isScopeFieldCandidate(El el) {
-    return el.isEditable() && el.isReadOnly() && el.text() != null && !el.text().masked();
-  }
-
   /** Whether {@code el} is a built read-only, unmasked text field with an attached editor. */
   private static boolean scopeField(El el) {
     return isScopeFieldCandidate(el) && el.editor() != null;
-  }
-
-  /** The normalized text of a read-only field, matching what its {@link Editor} holds. */
-  private static String fieldText(El field) {
-    if (field.editor() != null) {
-      return field.editor().text();
-    }
-    Text t = field.text();
-    return t.multiline() ? Editor.multiLine(t.value()) : t.value();
   }
 
   /** The outermost {@link El#selectionScope} on {@code path} inside its overlay layer, or null. */
@@ -6137,27 +6114,6 @@ public final class App<S> {
     List<El> layer = fromOverlay(path);
     int index = layer.indexOf(target);
     return index < 0 ? null : Animator.identities(layer.subList(0, index + 1)).getLast();
-  }
-
-  /** The first virtual list in {@code scope} (or {@code scope} itself), or null if none. */
-  private static El scopeList(El el) {
-    if (el == null
-        || el.isExiting()
-        || el.opacity() == 0
-        || el.style().display == Style.Display.NONE
-        || el.isInert()) {
-      return null;
-    }
-    if (el.isVirtualList()) {
-      return el;
-    }
-    for (El child : el.children()) {
-      El found = scopeList(child);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
   }
 
   /** The vertical scroll area inside {@code scope} for edge auto-scroll, or null if none. */
@@ -6227,10 +6183,9 @@ public final class App<S> {
     El el = fieldId instanceof FieldState state
         ? withState(scope, state)
         : Animator.find(scope, scopeId, fieldId);
-    int[] pos = el != null && isScopeFieldCandidate(el)
-        ? outsidePositionIn(scope, el, scopeList(scope))
+    return el != null && isScopeFieldCandidate(el)
+        ? outsidePositionIn(scope, el, at.offset())
         : null;
-    return pos == null ? null : new ScopePosition(pos[0], pos[1], at.offset());
   }
 
   /**
@@ -6372,41 +6327,14 @@ public final class App<S> {
       return null;
     }
     El rowEl = list.rowElement(at.row());
-    Object[] inner = rowEl == null ? null : innerRowOf(rowEl, new int[] {at.field()});
+    NestedRow inner = rowEl == null ? null : scopes.innerRowOf(rowEl, at.field());
     if (inner == null) {
       return null;
     }
-    El nested = (El) inner[0];
-    Object key = nested.rowKey((Integer) inner[1]);
+    El nested = inner.list();
+    Object key = nested.rowKey(inner.row());
     RowHeights heights = nested.rowHeights();
-    return key == null ? null : new Nest(heights, heights.version(), key, (Integer) inner[2]);
-  }
-
-  /**
-   * The first virtual list inside row element {@code el} that holds the field with ordinal {@code
-   * ordinal}, the row of it that does and the field's ordinal in that row, or null.
-   */
-  private Object[] innerRowOf(El el, int[] ordinal) {
-    if (!numbered(el) || (isScopeFieldCandidate(el) && ordinal[0]-- == 0)) {
-      return null;
-    }
-    if (el.isVirtualList()) {
-      for (int row = 0; row < el.rowCount(); row++) {
-        int count = el.hasRow(row) ? builtFields(el.rowElement(row)) : fieldsInRow(el, row);
-        if (ordinal[0] < count) {
-          return new Object[] {el, row, ordinal[0]};
-        }
-        ordinal[0] -= count;
-      }
-      return null;
-    }
-    for (El child : el.children()) {
-      Object[] found = innerRowOf(child, ordinal);
-      if (found != null || ordinal[0] < 0) {
-        return found;
-      }
-    }
-    return null;
+    return key == null ? null : new Nest(heights, heights.version(), key, inner.field());
   }
 
   /**
@@ -6462,36 +6390,8 @@ public final class App<S> {
     if (row < 0) {
       return null;
     }
-    int[] ordinal = {0};
-    return rowEl == null || !startOfRow(rowEl, nest.heights(), row, ordinal)
-        ? at
-        : new ScopePosition(at.row(), ordinal[0] + nest.field(), at.offset());
-  }
-
-  /**
-   * Counts into {@code ordinal} the fields inside row element {@code el} before row {@code row} of
-   * the list with {@code heights}; returns whether that list is inside.
-   */
-  private boolean startOfRow(El el, RowHeights heights, int row, int[] ordinal) {
-    if (!numbered(el)) {
-      return false;
-    }
-    if (isScopeFieldCandidate(el)) {
-      ordinal[0]++;
-    }
-    if (el.isVirtualList()) {
-      boolean found = el.rowHeights() == heights;
-      for (int r = 0; r < (found ? row : el.rowCount()); r++) {
-        ordinal[0] += el.hasRow(r) ? builtFields(el.rowElement(r)) : fieldsInRow(el, r);
-      }
-      return found;
-    }
-    for (El child : el.children()) {
-      if (startOfRow(child, heights, row, ordinal)) {
-        return true;
-      }
-    }
-    return false;
+    int start = rowEl == null ? -1 : scopes.startOfRow(rowEl, nest.heights(), row);
+    return start < 0 ? at : new ScopePosition(at.row(), start + nest.field(), at.offset());
   }
 
   /**
@@ -6525,12 +6425,12 @@ public final class App<S> {
       if (scope == null) {
         return false;
       }
-      int[] pos = outsidePositionIn(scope, el, scopeList(scope));
+      ScopePosition pos = outsidePositionIn(scope, el, 0);
       if (pos == null) {
         return false;
       }
-      row = pos[0];
-      ordinal = pos[1];
+      row = pos.row();
+      ordinal = pos.field();
     } else {
       ScopePosition s = scopeSelection.start();
       ScopePosition f = scopeSelection.finish();
@@ -6540,13 +6440,13 @@ public final class App<S> {
       if (row == s.row() || row == f.row()) {
         El list = animator.liveElement(scopeSelection.listId);
         if (list != null && list.spansRows()) {
-          ordinal = rowFieldOrdinal(list, scopeSelection.listId, row, null, el, id);
+          ordinal = scopes.rowFieldOrdinal(list, scopeSelection.listId, row, null, el, id);
         } else {
           El container = rowRootOn(path, scopeSelection.listId);
           if (container == null) {
             return false;
           }
-          ordinal = fieldOrdinalIn(container, el);
+          ordinal = scopes.fieldOrdinalIn(container, el);
         }
         if (ordinal < 0) {
           return false;
@@ -6640,8 +6540,8 @@ public final class App<S> {
     }
     int row = scopeSelection.listId == null ? -1 : Animator.rowIn(id, scopeSelection.listId);
     if (row < 0) {
-      int[] pos = outsidePositionIn(scope, el, scopeList(scope));
-      return pos != null && scopeSelection.covers(pos[0], pos[1]);
+      ScopePosition pos = outsidePositionIn(scope, el, 0);
+      return pos != null && scopeSelection.covers(pos.row(), pos.field());
     }
     ScopePosition s = scopeSelection.start();
     ScopePosition f = scopeSelection.finish();
@@ -6656,7 +6556,7 @@ public final class App<S> {
       return false;
     }
     El container = list.children().get(row - list.firstRow());
-    int ordinal = rowFieldOrdinal(list, scopeSelection.listId, row, container, el, id);
+    int ordinal = scopes.rowFieldOrdinal(list, scopeSelection.listId, row, container, el, id);
     return ordinal >= 0 && scopeSelection.covers(row, ordinal);
   }
 
@@ -6753,8 +6653,7 @@ public final class App<S> {
         if (rowEl == null) {
           continue;
         }
-        rowFields.clear();
-        collectRowFields(rowEl, true, rowFields, true);
+        scopes.readRow(rowEl, rowFields);
         for (int ord = 0; ord < rowFields.size(); ord++) {
           El field = rowFields.get(ord);
           if (field != null) {
@@ -6837,11 +6736,11 @@ public final class App<S> {
       }
       int ordinal;
       if (list.spansRows()) {
-        ordinal = rowOrdinals(list, listId, row).getOrDefault(focus.id(), -1);
+        ordinal = scopes.rowOrdinals(list, listId, row).ordinal(focus.id());
         if (ordinal < 0) {
           El rowEl = list.rowElement(row);
           if (rowEl != null) {
-            ordinal = ordinalIn(rowEl, Animator.row(listId, row), focus.id(), new int[] {0});
+            ordinal = scopes.ordinalIn(rowEl, Animator.row(listId, row), focus.id());
           }
         }
       } else {
@@ -6849,7 +6748,7 @@ public final class App<S> {
         if (rowEl == null) {
           return null;
         }
-        ordinal = ordinalIn(rowEl, Animator.row(listId, row), focus.id(), new int[] {0});
+        ordinal = scopes.ordinalIn(rowEl, Animator.row(listId, row), focus.id());
       }
       return ordinal < 0 ? null : new ScopePosition(row, ordinal, waiting.anchor());
     }
@@ -6874,613 +6773,6 @@ public final class App<S> {
       }
     }
     return null;
-  }
-
-  /**
-   * Maps each read-only unmasked field's identity in row {@code row} of spans list {@code list}
-   * (with identity {@code listId}) to its ordinal in that row built for the list's whole content
-   * width, cached per row for the current build/frame.
-   */
-  private Map<Object, Integer> rowOrdinals(El list, Object listId, int row) {
-    Map<Integer, Map<Object, Integer>> byRow =
-        rowOrdinalCache.computeIfAbsent(list, ignored -> new HashMap<>());
-    Map<Object, Integer> cached = byRow.get(row);
-    if (cached != null) {
-      return cached;
-    }
-    El whole = list.rowElement(row);
-    Map<Object, Integer> ordinals;
-    if (whole == null) {
-      ordinals = Map.of();
-    } else {
-      ordinals = new HashMap<>();
-      Object rowId = Animator.row(listId, row);
-      El builtRow = list.hasRow(row) ? list.children().get(row - list.firstRow()) : null;
-      int[] ordinal = {0, 0};
-      collectRowOrdinals(whole, rowId, ordinal, ordinals, builtRow, rowId);
-      if (ordinal[1] != 0) { // a list in the row builds rows of its own in the frame: not kept
-        return ordinals;
-      }
-    }
-    byRow.put(row, ordinals);
-    return ordinals;
-  }
-
-  /**
-   * Maps the fields inside {@code el} by identity to their ordinals, counted on in {@code
-   * ordinal[0]}; a list inside counts all its rows and sets {@code ordinal[1]} to 1.
-   */
-  private void collectRowOrdinals(
-      El el, Object id, int[] ordinal, Map<Object, Integer> out, El builtRoot, Object rootId) {
-    if (!numbered(el)) {
-      return;
-    }
-    if (isScopeFieldCandidate(el)) {
-      out.putIfAbsent(id, ordinal[0]++);
-    }
-    if (el.isVirtualList()) {
-      ordinal[1] = 1;
-      El live = builtRoot == null ? null : Animator.find(builtRoot, rootId, id);
-      El source = live != null && numbered(live) && live.isVirtualList() ? live : el;
-      for (int row = 0; row < source.rowCount(); row++) {
-        if (source.hasRow(row)) {
-          El rowEl = source.rowElement(row);
-          if (rowEl != null) {
-            collectRowOrdinals(rowEl, Animator.row(id, row), ordinal, out, builtRoot, rootId);
-          }
-        } else {
-          ordinal[0] += fieldsInRow(source, row);
-        }
-      }
-      return;
-    }
-    List<El> children = el.children();
-    Object[] childIds = Animator.childIds(el, id);
-    for (int i = 0; i < children.size(); i++) {
-      collectRowOrdinals(children.get(i), childIds[i], ordinal, out, builtRoot, rootId);
-    }
-  }
-
-  /**
-   * The ordinal of built field {@code field} (with identity {@code fieldId}) in row {@code row} of
-   * {@code list} (with identity {@code listId}), or -1 if unmatched.
-   */
-  private int rowFieldOrdinal(
-      El list, Object listId, int row, El container, El field, Object fieldId) {
-    if (list != null && list.spansRows()) {
-      if (listId == null || fieldId == null) {
-        return -1;
-      }
-      return rowOrdinals(list, listId, row).getOrDefault(fieldId, -1);
-    }
-    return container == null ? -1 : fieldOrdinalIn(container, field);
-  }
-
-  /**
-   * Whether the fields inside {@code el} count for a scope's positions. Only what a row as built
-   * and the same row as its function builds it anew agree on counts: not placement or opacity,
-   * which looks such as hovering change.
-   */
-  private static boolean numbered(El el) {
-    return !el.isExiting() && el.style().display != Style.Display.NONE && !el.isInert();
-  }
-
-  /** Visits the non-empty shown read-only unmasked fields of a selection scope in tree order. */
-  @FunctionalInterface
-  private interface ScopeFieldVisitor {
-    void visit(int row, int ordinal, El field, String text);
-  }
-
-  /**
-   * Walks the fields of {@code scope} as {@link #scopeFields} numbers them: with {@code unbuilt}
-   * every row of its virtual list, building those that are not, else only the built rows, whose
-   * ordinals in a list that builds the columns in view are those of the columns built.
-   */
-  private void walkScopeFields(El scope, boolean unbuilt, ScopeFieldVisitor visitor) {
-    if (numbered(scope) && scope.opacity() != 0) {
-      walkScope(
-          scope, scopeList(scope), new int[] {ScopePosition.BEFORE, 0}, true, unbuilt, visitor);
-    }
-  }
-
-  private void walkScope(
-      El el, El list, int[] pos, boolean shown, boolean unbuilt, ScopeFieldVisitor visitor) {
-    if (!numbered(el)) {
-      return;
-    }
-    shown &= el.opacity() != 0; // a hidden field keeps its ordinal
-    if (el == list) {
-      if (shown) {
-        walkScopeRows(el, unbuilt, visitor);
-      }
-      pos[0] = ScopePosition.AFTER;
-      pos[1] = 0;
-      return;
-    }
-    if (isScopeFieldCandidate(el)) {
-      int ord = pos[1]++;
-      String text = shown ? fieldText(el) : "";
-      if (!text.isEmpty()) {
-        visitor.visit(pos[0], ord, el, text);
-      }
-    }
-    for (El child : el.children()) {
-      walkScope(child, list, pos, shown, unbuilt, visitor);
-    }
-  }
-
-  /** Reuse unchanged offscreen text. Built rows always supply their current fields. */
-  private void walkScopeRows(El list, boolean unbuilt, ScopeFieldVisitor visitor) {
-    int first = unbuilt ? 0 : list.firstRow();
-    int last = unbuilt ? list.rowCount() : first + list.children().size();
-    List<El> fields = new ArrayList<>();
-    for (int row = first; row < last; row++) {
-      ScopeRows.Row cached = unbuilt ? list.scopeRow(row) : null;
-      if (cached != null && cached.texts != null && !list.hasRow(row)) {
-        for (int ordinal = 0; ordinal < cached.texts.size(); ordinal++) {
-          String text = cached.texts.get(ordinal);
-          if (!text.isEmpty()) {
-            visitor.visit(row, ordinal, null, text);
-          }
-        }
-        continue;
-      }
-      El element = unbuilt ? list.rowElement(row) : list.children().get(row - first);
-      if (element == null) {
-        continue;
-      }
-      fields.clear();
-      collectRowFields(element, true, fields, unbuilt);
-      List<String> read = cached == null ? null : new ArrayList<>(fields.size());
-      for (int ordinal = 0; ordinal < fields.size(); ordinal++) {
-        El field = fields.get(ordinal);
-        String text = field == null ? "" : fieldText(field);
-        if (read != null) {
-          read.add(text);
-        }
-        if (!text.isEmpty()) {
-          visitor.visit(row, ordinal, field, text);
-        }
-      }
-      if (cached != null) {
-        cached.texts = read;
-      }
-    }
-  }
-
-  /**
-   * The index of a scope, kept until the view builds again: until then its virtual list builds
-   * its rows with the same function, so the next match need not read every row again.
-   */
-  private ScopeIndex scopeIndex(El scope) {
-    return scopeIndexes.computeIfAbsent(scope, this::indexScope);
-  }
-
-  private ScopeIndex indexScope(El scope) {
-    ScopeIndex.Builder builder = new ScopeIndex.Builder();
-    walkScopeFields(scope, true, builder::add);
-    return builder.build();
-  }
-
-  /** Returns the built read-only field at {@code (row, ordinal)} inside {@code list}, or null. */
-  private El builtScopeRowField(El list, int row, int ordinal) {
-    if (list == null || !list.hasRow(row)) {
-      return null;
-    }
-    El rowEl = list.children().get(row - list.firstRow());
-    List<El> rowFields = new ArrayList<>();
-    collectRowFields(rowEl, true, rowFields, false);
-    if (list.spansRows()) { // the ordinal counts the columns of the whole width
-      Object listId = animator.identity(list);
-      for (El field : rowFields) {
-        if (field != null
-            && rowFieldOrdinal(list, listId, row, null, field, animator.identity(field))
-                == ordinal) {
-          return field;
-        }
-      }
-      return null;
-    }
-    El field = ordinal >= 0 && ordinal < rowFields.size() ? rowFields.get(ordinal) : null;
-    return field != null && field.editor() != null ? field : null; // not one of a row not built
-  }
-
-  /**
-   * The virtual list inside built row {@code row} of a scope's {@code list} and its row not built
-   * that hold the field with ordinal {@code ordinal}, or null when that field is not in such a row.
-   */
-  private Object[] unbuiltRowOf(El list, int row, int ordinal) {
-    El builtRow = list.children().get(row - list.firstRow());
-    if (!list.spansRows()) {
-      return unbuiltRowOf(builtRow, new int[] {ordinal}, null, null, null);
-    }
-    El whole = list.rowElement(row);
-    if (whole == null) {
-      return null;
-    }
-    Object rowId = Animator.row(null, row);
-    return unbuiltRowOf(whole, new int[] {ordinal}, rowId, builtRow, rowId);
-  }
-
-  private Object[] unbuiltRowOf(El el, int[] ordinal, Object id, El builtRoot, Object rootId) {
-    if (!numbered(el)) {
-      return null;
-    }
-    if (isScopeFieldCandidate(el) && ordinal[0]-- == 0) {
-      return null; // a field built with the row
-    }
-    if (!el.isVirtualList()) {
-      List<El> children = el.children();
-      Object[] childIds = id == null ? null : Animator.childIds(el, id);
-      for (int i = 0; i < children.size(); i++) {
-        Object[] found = ordinal[0] < 0
-            ? null
-            : unbuiltRowOf(
-                children.get(i), ordinal, childIds == null ? null : childIds[i], builtRoot, rootId);
-        if (found != null || ordinal[0] < 0) {
-          return found;
-        }
-      }
-      return null;
-    }
-    El live = builtRoot == null ? null : Animator.find(builtRoot, rootId, id);
-    El source = live != null && numbered(live) && live.isVirtualList() ? live : el;
-    for (int row = 0; row < source.rowCount() && ordinal[0] >= 0; row++) {
-      if (source.hasRow(row)) {
-        El rowEl = source.rowElement(row);
-        Object[] found = rowEl == null
-            ? null
-            : unbuiltRowOf(
-                rowEl, ordinal, id == null ? null : Animator.row(id, row), builtRoot, rootId);
-        if (found != null || ordinal[0] < 0) {
-          return found;
-        }
-        continue;
-      }
-      int count = fieldsInRow(source, row);
-      if (ordinal[0] < count) {
-        return source == el && builtRoot != null ? null : new Object[] {source, row};
-      }
-      ordinal[0] -= count;
-    }
-    return null;
-  }
-
-  /** Translates a scope decorator's line and character offsets to one built field of the scope. */
-  private record ScopeFieldDecorator(Decorator decorator, int lineOffset, int charOffset)
-      implements Decorator {
-    @Override
-    public void line(int line, int start, String text, Spans out) {
-      decorator.line(lineOffset + line, charOffset + start, text, out);
-    }
-  }
-
-  /** Hands each built field of every decorated selection scope its part of the decorator. */
-  private void syncScopeDecorators(El el) {
-    if (el.isExiting()) {
-      return;
-    }
-    if (el.isSelectionScope() && el.decorator() != null) {
-      Decorator decorator = el.decorator();
-      ScopeIndex index = scopeIndex(el);
-      El list = scopeList(el);
-      Object listId = list == null ? null : animator.identity(list);
-      walkScopeFields(el, false, (row, ordinal, field, text) -> {
-        int whole = ScopePosition.inRows(row) && list.spansRows()
-            ? rowFieldOrdinal(list, listId, row, null, field, animator.identity(field))
-            : ordinal;
-        int i = whole < 0 ? -1 : index.indexOf(row, whole);
-        if (field.text() != null) {
-          field
-              .text()
-              .scopeDecorator(
-                  i < 0 ? null : new ScopeFieldDecorator(decorator, index.line(i), index.start(i)));
-        }
-      });
-    } else {
-      for (El child : el.children()) {
-        syncScopeDecorators(child);
-      }
-    }
-    for (El overlay : el.overlays()) {
-      syncScopeDecorators(overlay);
-    }
-  }
-
-  /**
-   * Collects the read-only, unmasked fields inside {@code el} in order, null for one under {@code
-   * opacity(0)}, which keeps its ordinal but copies nothing. A list in a row adds the fields of all
-   * its rows: those not built as its row function builds them with {@code build}, else as nulls, as
-   * many as they have. A built row of a spans list keeps its whole-width numbering while putting
-   * attached instances in place of their fresh copies.
-   */
-  private void collectRowFields(El el, boolean shown, List<El> out, boolean build) {
-    if (!numbered(el)) {
-      return;
-    }
-    shown &= el.opacity() != 0;
-    if (isScopeFieldCandidate(el)) {
-      out.add(shown ? el : null);
-    }
-    if (el.isVirtualList()) {
-      for (int row = 0; row < el.rowCount(); row++) {
-        if (el.spansRows() && el.hasRow(row)) {
-          El whole = el.rowElement(row);
-          if (whole != null) {
-            Object rowId = Animator.row(null, row);
-            Map<Object, El> built = new HashMap<>();
-            indexBuiltRow(el.children().get(row - el.firstRow()), rowId, shown, built);
-            collectSpansRowFields(whole, rowId, shown, built, out, build);
-          }
-        } else if (build || el.hasRow(row)) {
-          El rowEl = el.rowElement(row);
-          int before = out.size();
-          if (rowEl != null) {
-            collectRowFields(rowEl, shown, out, build);
-          }
-          if (!el.hasRow(row)) {
-            keepCount(el, row, out.size() - before); // for fieldsInRow, which then builds none
-          }
-        } else {
-          out.addAll(Collections.nCopies(fieldsInRow(el, row), null));
-        }
-      }
-      return;
-    }
-    for (El child : el.children()) {
-      collectRowFields(child, shown, out, build);
-    }
-  }
-
-  /** Maps the attached fields and nested lists of a built spans row by identity relative to it. */
-  private static void indexBuiltRow(El el, Object id, boolean shown, Map<Object, El> out) {
-    if (!numbered(el)) {
-      return;
-    }
-    shown &= el.opacity() != 0;
-    if (isScopeFieldCandidate(el)) {
-      out.put(id, shown ? el : null);
-    }
-    if (el.isVirtualList()) {
-      out.put(id, el);
-      return;
-    }
-    List<El> children = el.children();
-    Object[] childIds = Animator.childIds(el, id);
-    for (int i = 0; i < children.size(); i++) {
-      indexBuiltRow(children.get(i), childIds[i], shown, out);
-    }
-  }
-
-  /**
-   * Walks a fresh whole-width row of a spans list, substituting attached instances from {@code
-   * built} where a column is built and leaving unbuilt columns as fresh copies when {@code build}
-   * is true, else null.
-   */
-  private void collectSpansRowFields(
-      El el, Object id, boolean shown, Map<Object, El> built, List<El> out, boolean build) {
-    if (!numbered(el)) {
-      return;
-    }
-    shown &= el.opacity() != 0;
-    if (isScopeFieldCandidate(el)) {
-      if (built.containsKey(id)) {
-        El live = built.get(id);
-        out.add(shown ? live : null);
-      } else {
-        out.add(build && shown ? el : null);
-      }
-    }
-    if (el.isVirtualList()) {
-      El live = built.get(id);
-      collectRowFields(live != null && live.isVirtualList() ? live : el, shown, out, build);
-      return;
-    }
-    List<El> children = el.children();
-    Object[] childIds = Animator.childIds(el, id);
-    for (int i = 0; i < children.size(); i++) {
-      collectSpansRowFields(children.get(i), childIds[i], shown, built, out, build);
-    }
-  }
-
-  /** The identity of {@code target} below {@code el} (whose identity is {@code id}), or null. */
-  private static Object relativeId(El el, Object id, El target) {
-    if (!numbered(el)) {
-      return null;
-    }
-    if (el == target) {
-      return id;
-    }
-    List<El> children = el.children();
-    Object[] childIds = Animator.childIds(el, id);
-    for (int i = 0; i < children.size(); i++) {
-      Object found = relativeId(children.get(i), childIds[i], target);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
-  }
-
-  /** The ordinal of {@code target} among read-only unmasked fields in {@code rowEl}, or -1. */
-  private int fieldOrdinalIn(El rowEl, El target) {
-    int[] pos = {ScopePosition.BEFORE, 0};
-    return findInRow(rowEl, target, pos) ? pos[1] : -1;
-  }
-
-  /**
-   * As {@link #findOutsidePosition} inside a row of a scope's list, where a virtual list counts
-   * the fields of all its rows, those not built as its row function builds them.
-   */
-  private boolean findInRow(El el, El target, int[] pos) {
-    if (!numbered(el)) {
-      return false;
-    }
-    if (el == target) {
-      return true;
-    }
-    if (isScopeFieldCandidate(el)) {
-      pos[1]++;
-    }
-    if (!el.isVirtualList()) {
-      for (El child : el.children()) {
-        if (findInRow(child, target, pos)) {
-          return true;
-        }
-      }
-      return false;
-    }
-    for (int row = 0; row < el.rowCount(); row++) {
-      if (!el.hasRow(row)) {
-        pos[1] += fieldsInRow(el, row);
-      } else if (el.spansRows()) {
-        Object rowId = Animator.row(null, row);
-        Object targetId = relativeId(el.children().get(row - el.firstRow()), rowId, target);
-        if (targetId == null) {
-          pos[1] += fieldsInRow(el, row);
-        } else {
-          El whole = el.rowElement(row);
-          int[] ord = {pos[1]};
-          int found = whole == null ? -1 : ordinalIn(whole, rowId, targetId, ord);
-          if (found >= 0) {
-            pos[1] = found;
-            return true;
-          }
-          pos[1] = ord[0];
-        }
-      } else if (findInRow(el.rowElement(row), target, pos)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /**
-   * The number of read-only fields in row {@code row} of a virtual list inside a row of a scope's
-   * list, as its row function builds it: counted once per tree.
-   */
-  private int fieldsInRow(El list, int row) {
-    ScopeRows.Row cached = list.scopeRow(row);
-    if (cached != null) {
-      if (cached.fieldCount == null) {
-        cached.fieldCount = countFields(list, row);
-      }
-      return cached.fieldCount;
-    }
-    Map<Integer, Integer> counts = unversionedCounts(list);
-    Integer kept = counts.get(row);
-    if (kept == null) {
-      kept = countFields(list, row);
-      counts.put(row, kept);
-    }
-    return kept;
-  }
-
-  /** A row read for its text has already supplied the field count needed for selection. */
-  private void keepCount(El list, int row, int count) {
-    ScopeRows.Row cached = list.scopeRow(row);
-    if (cached != null) {
-      cached.fieldCount = count;
-    } else {
-      unversionedCounts(list).put(row, count);
-    }
-  }
-
-  /**
-   * Lists rebuilt for reading share their heights with the one in the tree until the next view
-   * build. Without heights the count lasts for the life of the element.
-   */
-  private Map<Integer, Integer> unversionedCounts(El list) {
-    RowHeights heights = list.rowHeights();
-    return heights == null
-        ? unbuiltFieldCounts.computeIfAbsent(list, ignored -> new HashMap<>())
-        : buildFieldCounts.computeIfAbsent(heights, ignored -> new HashMap<>());
-  }
-
-  private int countFields(El list, int row) {
-    List<El> fields = new ArrayList<>();
-    El rowEl = list.rowElement(row);
-    if (rowEl != null) {
-      collectRowFields(rowEl, true, fields, true);
-    }
-    return fields.size();
-  }
-
-  /**
-   * The ordinal of the field with identity {@code target} among the read-only fields inside row
-   * element {@code el} with identity {@code id}, counting the rows not built of the lists in it,
-   * or -1 if it is not inside: also for a field in such a row.
-   */
-  private int ordinalIn(El el, Object id, Object target, int[] ordinal) {
-    if (!numbered(el)) {
-      return -1;
-    }
-    if (id.equals(target)) {
-      return ordinal[0];
-    }
-    if (isScopeFieldCandidate(el)) {
-      ordinal[0]++;
-    }
-    if (el.isVirtualList()) {
-      int in = Animator.rowIn(target, id);
-      for (int row = 0; row < el.rowCount(); row++) {
-        if (row == in) {
-          El rowEl = el.rowElement(row);
-          return rowEl == null ? -1 : ordinalIn(rowEl, Animator.row(id, row), target, ordinal);
-        }
-        ordinal[0] += el.hasRow(row) && !el.spansRows()
-            ? builtFields(el.rowElement(row))
-            : fieldsInRow(el, row);
-      }
-      return -1;
-    }
-    List<El> children = el.children();
-    Object[] childIds = Animator.childIds(el, id);
-    for (int i = 0; i < children.size(); i++) {
-      int found = ordinalIn(children.get(i), childIds[i], target, ordinal);
-      if (found >= 0) {
-        return found;
-      }
-    }
-    return -1;
-  }
-
-  private int builtFields(El rowEl) {
-    List<El> fields = new ArrayList<>();
-    collectRowFields(rowEl, true, fields, false);
-    return fields.size();
-  }
-
-  /**
-   * The {@code {row, ordinal}} of {@code target} outside {@code skipList} inside {@code scope},
-   * with row {@link ScopePosition#BEFORE} or {@link ScopePosition#AFTER}, or null if not found.
-   */
-  private static int[] outsidePositionIn(El scope, El target, El skipList) {
-    int[] pos = {ScopePosition.BEFORE, 0};
-    return findOutsidePosition(scope, target, skipList, pos) ? pos : null;
-  }
-
-  private static boolean findOutsidePosition(El el, El target, El skipList, int[] pos) {
-    if (el == skipList) {
-      pos[0] = ScopePosition.AFTER;
-      pos[1] = 0;
-      return false;
-    }
-    if (!numbered(el)) {
-      return false;
-    }
-    if (el == target) {
-      return true;
-    }
-    if (isScopeFieldCandidate(el)) {
-      pos[1]++;
-    }
-    for (El child : el.children()) {
-      if (findOutsidePosition(child, target, skipList, pos)) {
-        return true;
-      }
-    }
-    return false;
   }
 
   /**
@@ -7524,7 +6816,7 @@ public final class App<S> {
         resolveRow,
         null,
         null,
-        new int[] {ScopePosition.BEFORE, 0},
+        new FieldCursor(ScopePosition.BEFORE, 0),
         true,
         originX,
         originY,
@@ -7542,8 +6834,8 @@ public final class App<S> {
       Object listId,
       IntPredicate resolveRow,
       Object elId,
-      Map<Object, Integer> rowOrdinals,
-      int[] pos,
+      RowOrdinals rowOrdinals,
+      FieldCursor pos,
       boolean shown,
       float parentX,
       float parentY,
@@ -7578,8 +6870,8 @@ public final class App<S> {
       for (int i = 0; i < children.size(); i++) {
         int row = el.firstRow() + i;
         Object rowId = spans ? Animator.row(listId, row) : null;
-        Map<Object, Integer> ordinals =
-            spans && resolveRow.test(row) ? rowOrdinals(el, listId, row) : null;
+        RowOrdinals ordinals =
+            spans && resolveRow.test(row) ? scopes.rowOrdinals(el, listId, row) : null;
         collectScopeFields(
             children.get(i),
             null,
@@ -7587,7 +6879,7 @@ public final class App<S> {
             resolveRow,
             rowId,
             ordinals,
-            new int[] {row, 0},
+            new FieldCursor(row, 0),
             shown,
             left,
             top,
@@ -7597,16 +6889,15 @@ public final class App<S> {
             nextClipB,
             out);
       }
-      pos[0] = ScopePosition.AFTER;
-      pos[1] = 0;
+      pos.afterList();
       return;
     }
     if (isScopeFieldCandidate(el)) {
-      int index = rowOrdinals != null ? rowOrdinals.getOrDefault(elId, -1) : pos[1]++;
+      int index = rowOrdinals != null ? rowOrdinals.ordinal(elId) : pos.field++;
       if (shown && el.editor() != null) {
         out.add(new ScopeField(
             el,
-            pos[0],
+            pos.row,
             index,
             elId,
             left,
@@ -7621,21 +6912,17 @@ public final class App<S> {
     }
     List<El> children = el.children();
     // A list in a row: the fields of its rows not built count too, as its row function builds them.
-    boolean nested = el.isVirtualList() && ScopePosition.inRows(pos[0]);
+    boolean nested = el.isVirtualList() && ScopePosition.inRows(pos.row);
     for (int row = 0; nested && row < el.firstRow(); row++) {
-      pos[1] += fieldsInRow(el, row);
+      pos.field += scopes.fieldsInRow(el, row);
     }
     if (nested && el.spansRows() && elId == null) {
       for (int i = 0; i < children.size(); i++) {
         int row = el.firstRow() + i;
         Object innerRowId = Animator.row(null, row);
         El whole = el.rowElement(row);
-        Map<Object, Integer> innerOrdinals = new HashMap<>();
-        int[] innerPos = {pos[1], 0};
-        if (whole != null) {
-          collectRowOrdinals(
-              whole, innerRowId, innerPos, innerOrdinals, children.get(i), innerRowId);
-        }
+        RowOrdinals innerOrdinals =
+            scopes.ordinalsIn(whole, innerRowId, children.get(i), pos.field);
         collectScopeFields(
             children.get(i),
             list,
@@ -7652,7 +6939,7 @@ public final class App<S> {
             nextClipR,
             nextClipB,
             out);
-        pos[1] = innerPos[0];
+        pos.field = innerOrdinals.next();
       }
     } else {
       Object[] childIds = elId == null ? null : Animator.childIds(el, elId);
@@ -7676,7 +6963,7 @@ public final class App<S> {
       }
     }
     for (int row = el.firstRow() + children.size(); nested && row < el.rowCount(); row++) {
-      pos[1] += fieldsInRow(el, row);
+      pos.field += scopes.fieldsInRow(el, row);
     }
   }
 
@@ -7740,7 +7027,7 @@ public final class App<S> {
     int targetOrdinal = spans && ScopePosition.inRows(targetSf.row)
         ? listId == null || targetSf.id == null
             ? -1
-            : rowOrdinals(list, listId, targetSf.row).getOrDefault(targetSf.id, -1)
+            : scopes.rowOrdinals(list, listId, targetSf.row).ordinal(targetSf.id)
         : targetSf.ordinal;
     if (targetOrdinal < 0) {
       return false;
@@ -7806,7 +7093,7 @@ public final class App<S> {
           spans && ScopePosition.inRows(sf.row) && (sf.row == start.row() || sf.row == finish.row())
               ? listId == null || sf.id == null
                   ? -1
-                  : rowOrdinals(list, listId, sf.row).getOrDefault(sf.id, -1)
+                  : scopes.rowOrdinals(list, listId, sf.row).ordinal(sf.id)
               : sf.ordinal;
       Editor editor = sf.el.editor();
       ScopeSelection.Range range =
@@ -8059,7 +7346,7 @@ public final class App<S> {
       timeOverlays();
     }
     if (root != null) {
-      syncScopeDecorators(root);
+      scopes.syncDecorators(root);
     }
     return built;
   }
