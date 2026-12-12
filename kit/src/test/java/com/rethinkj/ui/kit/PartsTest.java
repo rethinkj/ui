@@ -13,6 +13,7 @@ import com.rethinkj.ui.Side;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
+import com.rethinkj.ui.testing.Golden;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -26,6 +26,10 @@
     <module>sql</module>
   </modules>
 
+  <properties>
+    <test.support>../../test-support/src/test/java</test.support>
+  </properties>
+
   <dependencies>
     <!-- The code editor, which the tests drive; a language module depends on kit, or on editor
          when it provides a Language. -->
@@ -51,6 +55,10 @@
 
   <build>
     <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+      </plugin>
       <plugin>
         <artifactId>maven-source-plugin</artifactId>
       </plugin>

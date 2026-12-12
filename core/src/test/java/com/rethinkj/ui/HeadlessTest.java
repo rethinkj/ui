@@ -1,5 +1,6 @@
 package com.rethinkj.ui;
 
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.TextLibraries;
 import com.rethinkj.ui.text.TextRendering;
 import org.junit.jupiter.api.Test;

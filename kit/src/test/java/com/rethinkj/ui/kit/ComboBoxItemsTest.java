@@ -14,6 +14,7 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Png;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;

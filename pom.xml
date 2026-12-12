@@ -56,6 +56,7 @@
     <maven.compiler.release>25</maven.compiler.release>
     <!-- Class path tests load core as an unnamed module. Core and SVG override this. -->
     <test.nativeAccess>--enable-native-access=ALL-UNNAMED</test.nativeAccess>
+    <test.support>../test-support/src/test/java</test.support>
     <!-- The Javadoc JAR is built only where it is published: -Djavadoc.jar.skip=false. -->
     <javadoc.jar.skip>true</javadoc.jar.skip>
   </properties>
@@ -100,6 +101,25 @@
               <rethinkj.ui.natives.cache>${project.build.directory}/natives-cache</rethinkj.ui.natives.cache>
             </systemPropertyVariables>
           </configuration>
+        </plugin>
+        <plugin>
+          <!-- The modules with image tests compile the shared helpers only as test sources. -->
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>build-helper-maven-plugin</artifactId>
+          <version>3.6.1</version>
+          <executions>
+            <execution>
+              <id>shared-test-sources</id>
+              <goals>
+                <goal>add-test-source</goal>
+              </goals>
+              <configuration>
+                <sources>
+                  <source>${project.basedir}/${test.support}</source>
+                </sources>
+              </configuration>
+            </execution>
+          </executions>
         </plugin>
         <plugin>
           <artifactId>maven-jar-plugin</artifactId>
@@ -234,6 +254,7 @@
             <includes>
               <include>src/*/java/**/*.java</include>
               <include>scripts/*.java</include>
+              <include>test-support/src/test/java/**/*.java</include>
             </includes>
             <palantirJavaFormat>
               <version>2.103.0</version>

@@ -22,6 +22,7 @@ import com.rethinkj.ui.Style;
 import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.kit.Icon.Variant;
 import com.rethinkj.ui.render.Pixels;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.GlyphRun;
 import com.rethinkj.ui.text.TextRendering;

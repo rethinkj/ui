@@ -15,6 +15,7 @@ import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Scene;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Atlas;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;

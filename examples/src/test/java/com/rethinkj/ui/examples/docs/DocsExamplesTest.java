@@ -1,6 +1,5 @@
 package com.rethinkj.ui.examples.docs;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -12,12 +11,12 @@ import com.rethinkj.ui.examples.Snaps;
 import com.rethinkj.ui.kit.DatePicker;
 import com.rethinkj.ui.kit.Texts;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Font;
 import com.rethinkj.ui.text.TextRendering;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -692,7 +691,8 @@ class DocsExamplesTest {
             for (String snap : IMAGES.get(e.getKey())) {
               Path written = out.resolve(theme).resolve(snap + ".png");
               assertTrue(Files.exists(written), e.getKey() + " has no snap " + snap);
-              Snaps.image(written, STORED.resolve(e.getKey()).resolve(snap + "-" + theme + ".png"));
+              Golden.assertFile(
+                  written, STORED.resolve(e.getKey()).resolve(snap + "-" + theme + ".png"));
             }
           }
         }));
@@ -702,17 +702,7 @@ class DocsExamplesTest {
     try (var files = Files.list(out)) {
       for (Path written :
           files.filter(p -> p.toString().endsWith(".tree.txt")).sorted().toList()) {
-        Path kept = stored.resolve(written.getFileName());
-        if (Boolean.getBoolean("golden.update")) {
-          Files.createDirectories(stored);
-          Files.copy(written, kept, StandardCopyOption.REPLACE_EXISTING);
-          continue;
-        }
-        assertTrue(Files.exists(kept), "No stored " + kept + "; run with -Dgolden.update=true");
-        assertEquals(
-            Files.readString(kept),
-            Files.readString(written),
-            written.toAbsolutePath() + " differs from " + kept);
+        Golden.assertFile(written, stored.resolve(written.getFileName()));
       }
     }
   }

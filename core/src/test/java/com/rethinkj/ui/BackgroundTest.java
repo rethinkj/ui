@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Pixels;
 import com.rethinkj.ui.render.Scene;
+import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.text.Font;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
