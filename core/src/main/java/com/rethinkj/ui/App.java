@@ -6990,48 +6990,8 @@ public final class App<S> {
     }
     shown &= el.opacity() != 0; // a hidden field keeps its ordinal
     if (el == list) {
-      int first = unbuilt ? 0 : el.firstRow();
-      int last =
-          !shown ? first : unbuilt ? el.rowCount() : first + el.children().size();
-      // Rows not built keep their texts while their key and version stay; see RowHeights.
-      RowHeights heights = unbuilt && shown ? el.rowHeights() : null;
-      Object[] versions = heights == null ? null : el.rowVersions();
-      boolean keep = versions != null;
-      Map<Object, RowHeights.RowTexts> kept = keep ? HashMap.newHashMap(last - first) : null;
-      List<El> rowFields = new ArrayList<>();
-      for (int row = first; row < last; row++) {
-        Object key = keep ? heights.key(row) : null;
-        Object version = key == null ? null : versions[row];
-        RowHeights.RowTexts texts = key == null ? null : heights.rowTexts().get(key);
-        if (texts == null || el.hasRow(row) || !Objects.equals(texts.version(), version)) {
-          El rowEl = unbuilt ? el.rowElement(row) : el.children().get(row - first);
-          if (rowEl == null) {
-            continue;
-          }
-          rowFields.clear();
-          collectRowFields(rowEl, true, rowFields, unbuilt);
-          String[] read = new String[rowFields.size()];
-          for (int ord = 0; ord < read.length; ord++) {
-            El field = rowFields.get(ord);
-            read[ord] = field == null ? "" : fieldText(field);
-            if (!read[ord].isEmpty()) {
-              visitor.visit(row, ord, field, read[ord]);
-            }
-          }
-          texts = new RowHeights.RowTexts(version, List.of(read));
-        } else {
-          for (int ord = 0; ord < texts.texts().size(); ord++) {
-            if (!texts.texts().get(ord).isEmpty()) {
-              visitor.visit(row, ord, null, texts.texts().get(ord));
-            }
-          }
-        }
-        if (key != null) {
-          kept.put(key, texts);
-        }
-      }
-      if (keep) {
-        heights.rowTexts(kept); // drops the rows that are gone
+      if (shown) {
+        walkScopeRows(el, unbuilt, visitor);
       }
       pos[0] = ScopePosition.AFTER;
       pos[1] = 0;
@@ -7046,6 +7006,45 @@ public final class App<S> {
     }
     for (El child : el.children()) {
       walkScope(child, list, pos, shown, unbuilt, visitor);
+    }
+  }
+
+  /** Reuse unchanged offscreen text. Built rows always supply their current fields. */
+  private void walkScopeRows(El list, boolean unbuilt, ScopeFieldVisitor visitor) {
+    int first = unbuilt ? 0 : list.firstRow();
+    int last = unbuilt ? list.rowCount() : first + list.children().size();
+    List<El> fields = new ArrayList<>();
+    for (int row = first; row < last; row++) {
+      ScopeRows.Row cached = unbuilt ? list.scopeRow(row) : null;
+      if (cached != null && cached.texts != null && !list.hasRow(row)) {
+        for (int ordinal = 0; ordinal < cached.texts.size(); ordinal++) {
+          String text = cached.texts.get(ordinal);
+          if (!text.isEmpty()) {
+            visitor.visit(row, ordinal, null, text);
+          }
+        }
+        continue;
+      }
+      El element = unbuilt ? list.rowElement(row) : list.children().get(row - first);
+      if (element == null) {
+        continue;
+      }
+      fields.clear();
+      collectRowFields(element, true, fields, unbuilt);
+      List<String> read = cached == null ? null : new ArrayList<>(fields.size());
+      for (int ordinal = 0; ordinal < fields.size(); ordinal++) {
+        El field = fields.get(ordinal);
+        String text = field == null ? "" : fieldText(field);
+        if (read != null) {
+          read.add(text);
+        }
+        if (!text.isEmpty()) {
+          visitor.visit(row, ordinal, field, text);
+        }
+      }
+      if (cached != null) {
+        cached.texts = read;
+      }
     }
   }
 
@@ -7361,60 +7360,41 @@ public final class App<S> {
    * list, as its row function builds it: counted once per tree.
    */
   private int fieldsInRow(El list, int row) {
-    Integer kept = keptCount(list, row);
-    if (kept != null) {
-      return kept;
+    ScopeRows.Row cached = list.scopeRow(row);
+    if (cached != null) {
+      if (cached.fieldCount == null) {
+        cached.fieldCount = countFields(list, row);
+      }
+      return cached.fieldCount;
     }
-    int count = countFields(list, row);
-    keepCount(list, row, count);
-    return count;
+    Map<Integer, Integer> counts = unversionedCounts(list);
+    Integer kept = counts.get(row);
+    if (kept == null) {
+      kept = countFields(list, row);
+      counts.put(row, kept);
+    }
+    return kept;
   }
 
-  /** The fields of a row as counted before, or null. */
-  private Integer keptCount(El list, int row) {
-    RowHeights heights = list.rowHeights();
-    Object[] versions = list.rowVersions();
-    if (heights != null && versions != null && row < versions.length) {
-      Object[] kept = keptByKey(list, heights).get(heights.key(row));
-      return kept != null && Objects.equals(kept[0], versions[row]) ? (Integer) kept[1] : null;
-    }
-    Map<Integer, Integer> counts = unversionedCounts(list, false);
-    return counts == null ? null : counts.get(row);
-  }
-
-  /**
-   * The counts of a list without versions: by its heights until the view is built again, which a
-   * list built anew for reading shares with the one in the tree, else by its element.
-   */
-  private Map<Integer, Integer> unversionedCounts(El list, boolean make) {
-    RowHeights heights = list.rowHeights();
-    if (heights == null) {
-      return make
-          ? unbuiltFieldCounts.computeIfAbsent(list, ignored -> new HashMap<>())
-          : unbuiltFieldCounts.get(list);
-    }
-    return make
-        ? buildFieldCounts.computeIfAbsent(heights, ignored -> new HashMap<>())
-        : buildFieldCounts.get(heights);
-  }
-
-  /**
-   * Keeps the fields of a row: across trees while the row's key and version stay, as its texts
-   * are (see {@link RowHeights}), else for the life of the list's element.
-   */
+  /** A row read for its text has already supplied the field count needed for selection. */
   private void keepCount(El list, int row, int count) {
-    RowHeights heights = list.rowHeights();
-    Object[] versions = list.rowVersions();
-    if (heights != null && versions != null && row < versions.length) {
-      keptByKey(list, heights).put(heights.key(row), new Object[] {versions[row], count});
+    ScopeRows.Row cached = list.scopeRow(row);
+    if (cached != null) {
+      cached.fieldCount = count;
     } else {
-      unversionedCounts(list, true).put(row, count);
+      unversionedCounts(list).put(row, count);
     }
   }
 
-  /** The counts by key of a list's heights, which drop the keys of rows gone with them. */
-  private static Map<Object, Object[]> keptByKey(El list, RowHeights heights) {
-    return heights.fieldCounts();
+  /**
+   * Lists rebuilt for reading share their heights with the one in the tree until the next view
+   * build. Without heights the count lasts for the life of the element.
+   */
+  private Map<Integer, Integer> unversionedCounts(El list) {
+    RowHeights heights = list.rowHeights();
+    return heights == null
+        ? unbuiltFieldCounts.computeIfAbsent(list, ignored -> new HashMap<>())
+        : buildFieldCounts.computeIfAbsent(heights, ignored -> new HashMap<>());
   }
 
   private int countFields(El list, int row) {

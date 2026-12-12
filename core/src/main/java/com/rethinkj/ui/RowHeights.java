@@ -2,8 +2,6 @@ package com.rethinkj.ui;
 
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.IntFunction;
@@ -38,20 +36,13 @@ import java.util.function.IntToDoubleFunction;
  */
 public final class RowHeights {
 
-  /** The texts of a row's read-only fields by ordinal, as read at {@code version}. */
-  record RowTexts(Object version, List<String> texts) {}
-
   private final IntToDoubleFunction estimate;
   private final IntFunction<?> key;
-  private final IntFunction<?> rowVersion;
+  private final ScopeRows scopeRows;
   private int count;
   private double[] heights = new double[0];
   private double[] tree = new double[1]; // tree[i] holds a range of heights ending at row i - 1
   private Object[] keys = new Object[0]; // only used when key != null
-  private Map<Object, RowTexts> rowTexts = Map.of(); // by key, only with a rowVersion
-  // By key, only with a rowVersion: how many read-only fields a row has, at a version, for a
-  // selection scope around a list of these rows in a row of its own list.
-  private final Map<Object, Object[]> fieldCounts = new HashMap<>();
   private int version;
   private int previousCount;
   private double[] previousTree;
@@ -64,7 +55,7 @@ public final class RowHeights {
   public RowHeights(IntToDoubleFunction estimate) {
     this.estimate = Objects.requireNonNull(estimate, "estimate");
     this.key = null;
-    this.rowVersion = null;
+    this.scopeRows = null;
   }
 
   /**
@@ -79,7 +70,7 @@ public final class RowHeights {
   public RowHeights(IntToDoubleFunction estimate, IntFunction<?> key) {
     this.estimate = Objects.requireNonNull(estimate, "estimate");
     this.key = Objects.requireNonNull(key, "key");
-    this.rowVersion = null;
+    this.scopeRows = null;
   }
 
   /**
@@ -99,7 +90,7 @@ public final class RowHeights {
   public RowHeights(IntToDoubleFunction estimate, IntFunction<?> key, IntFunction<?> version) {
     this.estimate = Objects.requireNonNull(estimate, "estimate");
     this.key = Objects.requireNonNull(key, "key");
-    this.rowVersion = Objects.requireNonNull(version, "version");
+    this.scopeRows = new ScopeRows(Objects.requireNonNull(version, "version"));
   }
 
   /** As many rows as the list has; keeps the heights of the rows that stay. */
@@ -150,6 +141,9 @@ public final class RowHeights {
         kept[i] = Math.max(estimate.applyAsDouble(i), 1);
       }
     }
+    if (scopeRows != null) {
+      scopeRows.dropRemoved(keys, nextMovedTo);
+    }
     previousCount = count;
     previousTree = tree;
     movedTo = nextMovedTo;
@@ -157,15 +151,6 @@ public final class RowHeights {
     keys = nextKeys;
     count = rows;
     tree = buildTree(heights, rows);
-    Map<Object, RowTexts> keptTexts = HashMap.newHashMap(rowTexts.size());
-    for (Object rowKey : nextKeys) {
-      RowTexts texts = rowTexts.get(rowKey);
-      if (texts != null) {
-        keptTexts.put(rowKey, texts);
-      }
-    }
-    rowTexts = keptTexts; // without the rows that are gone, whose keys may come back as other rows
-    fieldCounts.keySet().retainAll(new HashSet<>(Arrays.asList(nextKeys)));
     version++;
   }
 
@@ -216,31 +201,9 @@ public final class RowHeights {
     return key == null || row < 0 || row >= count ? null : keys[row];
   }
 
-  /** The version of each row, or null without a version function. */
-  Object[] versions() {
-    if (rowVersion == null) {
-      return null;
-    }
-    Object[] versions = new Object[count];
-    for (int i = 0; i < count; i++) {
-      versions[i] = rowVersion.apply(i);
-    }
-    return versions;
-  }
-
-  /** The field counts by key, which a key that is gone drops; see {@link App}. */
-  Map<Object, Object[]> fieldCounts() {
-    return fieldCounts;
-  }
-
-  /** The texts of the rows a scope's index last read, by key. */
-  Map<Object, RowTexts> rowTexts() {
-    return rowTexts;
-  }
-
-  /** Keeps the texts a scope's index read. */
-  void rowTexts(Map<Object, RowTexts> rowTexts) {
-    this.rowTexts = rowTexts;
+  /** Selection data for this view, or null for a list without a row version. */
+  ScopeRows.Snapshot scopeRows() {
+    return scopeRows == null ? null : scopeRows.snapshot(keys);
   }
 
   /** The index of the row with this key, or -1. */

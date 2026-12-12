@@ -550,7 +550,7 @@ public final class El {
     float rowHeight;
     RowHeights heights; // rows as high as their content; null for rows of rowHeight
     int heightsVersion; // heights.version() when this element was built
-    Object[] versions; // the rows' versions in heights when this element was built, or null
+    ScopeRows.Snapshot scopeRows; // only for versioned rows
     RowBuilder rowBuilder;
     boolean spans; // the row function takes the part of the rows in view sideways
     float spanFrom; // the part rows are built for, in their coordinates
@@ -1741,7 +1741,7 @@ public final class El {
     rows.heights = Objects.requireNonNull(heights, "heights");
     heights.count(count);
     rows.heightsVersion = heights.version();
-    rows.versions = heights.versions(); // in this view's context, with its row function
+    rows.scopeRows = heights.scopeRows();
     return this;
   }
 
@@ -1769,9 +1769,9 @@ public final class El {
     return rows == null ? null : rows.heights;
   }
 
-  /** The versions of this list's rows in its {@link RowHeights} when it was built, or null. */
-  Object[] rowVersions() {
-    return rows == null ? null : rows.versions;
+  /** Selection data for the key and version at build time, or null for an unversioned list. */
+  ScopeRows.Row scopeRow(int row) {
+    return rows == null || rows.scopeRows == null ? null : rows.scopeRows.row(row);
   }
 
   /** The version of this list's keyed {@link RowHeights} when it was built, 0 without one. */
