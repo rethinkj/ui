@@ -11,7 +11,40 @@ el 0,0 460x420
         el role=button label="Restart" 350,28 70x28
           text "Restart" 363,34 44x16
   el role=status label="No tables match" 12,80 152x242
-    text label="search" "\u{EA7E}" 60,129 56x56
+    el 12,129 152x56
+      el 60,129 56x56
+        el 66,135 44x44
+          text label="search" "\u{F690}" 75,144 26x26
+        el 33,147 2x2
+        el 33,156 2x2
+        el 33,165 2x2
+        el 42,147 2x2
+        el 42,156 2x2
+        el 42,165 2x2
+        el 51,138 2x2
+        el 51,147 2x2
+        el 51,156 2x2
+        el 51,165 2x2
+        el 51,174 2x2
+        el 60,138 2x2
+        el 60,147 2x2
+        el 60,165 2x2
+        el 60,174 2x2
+        el 114,138 2x2
+        el 114,147 2x2
+        el 114,165 2x2
+        el 114,174 2x2
+        el 123,138 2x2
+        el 123,147 2x2
+        el 123,156 2x2
+        el 123,165 2x2
+        el 123,174 2x2
+        el 132,147 2x2
+        el 132,156 2x2
+        el 132,165 2x2
+        el 141,147 2x2
+        el 141,156 2x2
+        el 141,165 2x2
     text "No tables match" 36,193 104x16
     text "Try another filter." 36,217 104x16
     el role=button label="Clear filter" 43,245 90x28

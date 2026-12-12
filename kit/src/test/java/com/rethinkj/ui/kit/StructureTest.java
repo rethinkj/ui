@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
+import com.rethinkj.ui.Style;
 import com.rethinkj.ui.render.Png;
 import com.rethinkj.ui.testing.Golden;
 import com.rethinkj.ui.testing.NeedsText;
@@ -127,6 +128,23 @@ class StructureTest implements NeedsText {
         .orElseThrow();
     assertTrue(words.text().shortened());
     assertTrue(words.x() + words.width() <= divider.width());
+  }
+
+  @Test
+  void theDotsKeepTheNaturalWidthOfAnEmptyStateWithAShortTitle() {
+    Theme theme = Theme.DARK;
+    App<Object> app = new App<>(
+            new Object(),
+            state -> El.col()
+                .wFull()
+                .align(Style.Align.START)
+                .child(EmptyState.emptyState(Symbol.FOLDER, "Empty", null, null)))
+        .provide(Theme.CURRENT, state -> theme);
+    app.resize(300, 200, 1);
+    app.frame();
+    assertEquals(
+        2 * (theme.size().control() + theme.space().xxl()),
+        app.tree().children().getFirst().width());
   }
 
   @Test

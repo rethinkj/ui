@@ -42,7 +42,40 @@ el 0,0 400x560
         el role=button label="Restart" 302,227 70x28
           text "Restart" 315,234 44x15
   el role=status label="No connections match" 16,291 368x253
-    text label="search" "\u{EA7E}" 172,346 56x56
+    el 16,346 368x56
+      el 172,346 56x56
+        el 178,352 44x44
+          text label="search" "\u{F690}" 187,361 26x26
+        el 145,364 2x2
+        el 145,373 2x2
+        el 145,382 2x2
+        el 154,364 2x2
+        el 154,373 2x2
+        el 154,382 2x2
+        el 163,355 2x2
+        el 163,364 2x2
+        el 163,373 2x2
+        el 163,382 2x2
+        el 163,391 2x2
+        el 172,355 2x2
+        el 172,364 2x2
+        el 172,382 2x2
+        el 172,391 2x2
+        el 226,355 2x2
+        el 226,364 2x2
+        el 226,382 2x2
+        el 226,391 2x2
+        el 235,355 2x2
+        el 235,364 2x2
+        el 235,373 2x2
+        el 235,382 2x2
+        el 235,391 2x2
+        el 244,364 2x2
+        el 244,373 2x2
+        el 244,382 2x2
+        el 253,364 2x2
+        el 253,373 2x2
+        el 253,382 2x2
     text "No connections match" 40,410 320x15
     text "Try another name or host." 40,433 320x16
     el role=button label="Clear filter" 155,461 90x28

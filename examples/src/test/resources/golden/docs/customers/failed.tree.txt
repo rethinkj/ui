@@ -27,7 +27,40 @@ el 0,0 760x460
         text "New customer" 632,23 90x16
     el role=status label="The customers did not load" 197,53 554x398
       el #fill 197,53 14.61x2 exiting
-      text label="error_circle" "\u{F03B5}" 446,180 56x56
+      el 197,180 554x56
+        el 446,180 56x56
+          el 452,186 44x44
+            text label="error_circle" "\u{F3F2}" 461,195 26x26
+          el 419,198 2x2
+          el 419,207 2x2
+          el 419,216 2x2
+          el 428,198 2x2
+          el 428,207 2x2
+          el 428,216 2x2
+          el 437,189 2x2
+          el 437,198 2x2
+          el 437,207 2x2
+          el 437,216 2x2
+          el 437,225 2x2
+          el 446,189 2x2
+          el 446,198 2x2
+          el 446,216 2x2
+          el 446,225 2x2
+          el 500,189 2x2
+          el 500,198 2x2
+          el 500,216 2x2
+          el 500,225 2x2
+          el 509,189 2x2
+          el 509,198 2x2
+          el 509,207 2x2
+          el 509,216 2x2
+          el 509,225 2x2
+          el 518,198 2x2
+          el 518,207 2x2
+          el 518,216 2x2
+          el 527,198 2x2
+          el 527,207 2x2
+          el 527,216 2x2
       text "The customers did not load" 221,244 506x16
       text "The server did not answer in time." 221,268 506x16
       el role=button label="Try again" 432,296 84x28

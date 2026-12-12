@@ -44,7 +44,40 @@ el 0,0 520x300
       el #empty 13,112 494x175 thumb-y 499,114 6x155.86
         el 13,112 494x192
           el role=status label="No orders match" 111,112 298x192
-            text label="search" "\u{EA7E}" 232,136 56x56
+            el 111,136 298x56
+              el 232,136 56x56
+                el 238,142 44x44
+                  text label="search" "\u{F690}" 247,151 26x26
+                el 205,154 2x2
+                el 205,163 2x2
+                el 205,172 2x2
+                el 214,154 2x2
+                el 214,163 2x2
+                el 214,172 2x2
+                el 223,145 2x2
+                el 223,154 2x2
+                el 223,163 2x2
+                el 223,172 2x2
+                el 223,181 2x2
+                el 232,145 2x2
+                el 232,154 2x2
+                el 232,172 2x2
+                el 232,181 2x2
+                el 286,145 2x2
+                el 286,154 2x2
+                el 286,172 2x2
+                el 286,181 2x2
+                el 295,145 2x2
+                el 295,154 2x2
+                el 295,163 2x2
+                el 295,172 2x2
+                el 295,181 2x2
+                el 304,154 2x2
+                el 304,163 2x2
+                el 304,172 2x2
+                el 313,154 2x2
+                el 313,163 2x2
+                el 313,172 2x2
             text "No orders match" 135,200 250x16
             text "Try another filter or clear the active ones." 135,224 250x16
             el role=button label="Clear filters" 211,252 98x28

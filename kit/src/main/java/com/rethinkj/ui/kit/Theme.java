@@ -2427,6 +2427,22 @@ public record Theme(
         mix(hue, text.primary(), dark ? 0.50 : 0.34));
   }
 
+  record EmptyStateStyle(int fill, int edge, int ink) {}
+
+  EmptyStateStyle emptyStateStyle() {
+    int panel = surface.panel();
+    boolean dark = lightness(panel) < 0.5;
+    return new EmptyStateStyle(
+        mix(panel, accent.edge(), dark ? 0.072 : 0.066),
+        mix(panel, accent.edge(), dark ? 0.12 : 0.135),
+        accentText(dark, panel));
+  }
+
+  int emptyStateDot(double distance) {
+    // The dots also sit directly on a window, whose background differs from a panel's.
+    return alpha(accent.edge(), (float) (0.072 + 0.37 * (1 - distance)));
+  }
+
   record CalloutStyle(int fill, int actionFill, int center, int ring) {}
 
   CalloutStyle calloutStyle(Callout.Kind kind) {
