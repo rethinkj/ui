@@ -1,0 +1,1 @@
+- Closing a desktop notification before its click runs now also cancels restoring the window. Later replies no longer wake the app, and repeated calls to `close()` withdraw the notification only once.

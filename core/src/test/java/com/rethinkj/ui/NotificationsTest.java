@@ -115,7 +115,7 @@ class NotificationsTest {
   }
 
   @Test
-  void closingAHandleWithdrawsItAndIgnoresLateClicks() {
+  void closingAHandleSuppressesQueuedClicksAndLateFailures() {
     App<Notifier> app = notifier();
     AtomicReference<Runnable> click = new AtomicReference<>();
     AtomicReference<Consumer<String>> error = new AtomicReference<>();
@@ -132,10 +132,19 @@ class NotificationsTest {
     click.get().run(); // posted, but closed before the next frame runs it
     app.state().last.close();
     assertEquals(1, closed.get());
-    error.get().accept("late failure");
     app.frame();
-    String main = Thread.currentThread().getName();
-    assertEquals(List.of("sent on " + main), app.state().log);
+
+    AtomicInteger wakes = new AtomicInteger();
+    app.onPost(wakes::incrementAndGet);
+    Notifications.Handle next =
+        app.notify("Next", "", () -> app.state().log.add("click"), app.state().log::add);
+    next.close();
+    next.close();
+    error.get().accept("late failure");
+    assertEquals(0, wakes.get(), "a withdrawn notification needs no frame");
+    assertEquals(2, closed.get(), "each notification was withdrawn once");
+    app.frame();
+    assertEquals(List.of("sent on " + Thread.currentThread().getName()), app.state().log);
   }
 
   @Test
