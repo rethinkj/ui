@@ -3,7 +3,6 @@ package com.rethinkj.ui.render;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Locale;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -63,8 +62,6 @@ class ShadowTest {
         where = x + "," + y;
       }
     }
-    System.out.printf(
-        Locale.ROOT, "Shadow of %s: at most %.5f from the true blur, at %s%n", name, worst, where);
     assertTrue(worst < (radius == 0 ? 1e-4 : 0.01), name + ": " + worst + " at " + where);
   }
 
@@ -135,8 +132,6 @@ class ShadowTest {
         }
       }
     }
-    System.out.printf(
-        Locale.ROOT, "Shadow of %s: at most %.5f from the true blur, at %s%n", name, worst, where);
     assertTrue(worst < 0.01, name + ": " + worst + " at " + where);
   }
 

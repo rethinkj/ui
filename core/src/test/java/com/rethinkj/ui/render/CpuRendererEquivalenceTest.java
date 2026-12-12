@@ -25,8 +25,8 @@ import org.junit.jupiter.api.Test;
 /**
  * {@link CpuRenderer} draws the same bits as {@link ReferenceCpuRenderer}, the plain loop it was
  * before it skipped what it knows: the same image, the same floats before encoding and the same
- * blends seen by {@link CpuRenderer.Blends}, in the same order. On the scenes of {@code
- * GpuRendererTest}, shadows of the shapes of {@code ShadowTest}, and random scenes.
+ * blends seen by {@link CpuRenderer.Blends}, in the same order. Covers the shared {@link
+ * RenderCase} scenes, the shapes of {@link ShadowTest}, and random scenes.
  */
 class CpuRendererEquivalenceTest {
 
@@ -36,9 +36,9 @@ class CpuRendererEquivalenceTest {
    * those of at most 160 000 pixels, since the reference takes its time.
    */
   @Test
-  void drawsTheScenesOfTheGpuTestAsBefore() throws Exception {
+  void drawsSharedScenesAsBefore() throws Exception {
     TextLibraries.assumeLoaded();
-    for (GpuRendererTest.Case c : GpuRendererTest.cases().toList()) {
+    for (RenderCase c : RenderCase.all()) {
       if (c.width() * c.height() > 160_000) {
         continue;
       }
