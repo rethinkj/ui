@@ -3,24 +3,24 @@ title: Targets and selectors
 description: How script commands find UI elements by key, role, label, text, state, or coordinates.
 ---
 
-Commands like `press`, `move`, `wheel`, `drop`, `focus`, and `scroll` take a **target**: either coordinates or a **selector** that matches exactly one element from the last rendered frame.
+Commands like `press`, `move`, `wheel`, `drop`, `focus`, and `scroll` take a **target**. Use coordinates or a **selector** that matches exactly one element in the last `frame`. You can interact with the app before saving a `snap`.
 
 ## Target syntax
 
 | Target | Meaning |
 | --- | --- |
 | `x,y` | Coordinates in logical pixels. |
-| `#key` | Element with this `.key(...)`. While a modal overlay (such as a dialog) is open, searches only inside the modal and overlays above it. |
+| `#key` | Element with this `.key(...)`. |
 | `role=<role>` | Element with this role (for example: `button`, `switch`, `textbox`, `gridcell`, `treeitem`). |
 | `label="<text>"` | Element with this label (escape quotes and backslashes as `\"` and `\\`). |
 | `text="<string>"` | Text element showing this exact string. |
 | State filter | `selected`, `current`, `checked`, `checked=false`, `checked=mixed`, `expanded`, `expanded=false`, `disabled`, `readonly`, `password`, `revealed`, `invalid`, `busy`, `grabbed`, `modified`, `level=<n>`, `pos=<n>/<size>`, `sort=ascending`, `sort=descending`, `value="<text>"`. |
 | `<selector> in <selector>` | Limit a selector to elements strictly inside what the second selector matches; chainable (for example, `#cell-1-1 in #right` or `#cell-1-1 in #right in role=dialog`). |
 | `in <window> <target>` | Target inside another window (for pointer commands and `drop`). For `focus` and `scroll`, call `window <name>` first. |
-| `screen <x>,<y>` | Physical screen coordinates, hitting whichever window is at that point (for pointer commands and `drop`). |
+| `screen <x>,<y>` | Physical screen coordinates for pointer commands and `drop`. They target the frontmost visible window at that point. While a mouse button is held, the window that received `down` keeps the pointer. |
 | `<selector> at <edge>` | A point near an edge of the element instead of its center, such as `at top+2` or `at right-4,bottom-2` (see [A point near an edge](#a-point-near-an-edge)). |
 
-Combine multiple parts with spaces — every part must match:
+Combine parts with spaces to require every condition. The forms `checked=true` and `expanded=true` mean the same as `checked` and `expanded`.
 
 ```text
 press role=switch label="Lights"
@@ -29,9 +29,9 @@ press #cell-2-1 clicks 2
 move role=button label="Refresh"
 ```
 
-Commands act on the center of the element's visible area (or the middle of the first line for an `El.range`), unless the selector is followed by `at`.
+By default, the command uses the center of the element's rectangle after clipping, or the middle of the first row for an `El.range`. A press goes to whatever is on top at that point. Use `at` to pick an exposed part of an overlapping element.
 
-**Animations and visibility:** Elements that are fading out (`exiting`) or at opacity `0` cannot be matched. Because most kit components fade in from opacity `0`, advance the clock before interacting with a newly opened element: run `advance 1` and `frame` first.
+**Visibility and animation.** Selectors skip elements that are fully clipped, inert, fading out, or at opacity `0`. These rules also apply to their children when an ancestor is inert, fading out, or at opacity `0`. If a newly opened element starts a fade at opacity `0`, run `advance 1` and `frame` before interacting with it.
 
 **Modal overlays:** While a modal dialog is open, selectors only search inside the dialog and overlays above it, so a `Cancel` button in the dialog will not collide with a `Cancel` button behind it.
 
@@ -70,8 +70,8 @@ press #row-765432
 
 ## Debugging selector errors
 
-- **No match:** The error lists all available keys, roles, labels, states, texts, and built row ranges. If an element matched everything except a state, it shows that element's actual states.
-- **Multiple matches:** The error lists every matching element with its bounds so you can narrow your selector.
+- **No match.** Look for a specific reason first, such as a modal overlay, a clip, or a state that differs. Otherwise, the error lists available keys, roles, labels, texts, and states. For a virtual list it also gives the built row range and a `scroll` example.
+- **Multiple matches.** The error lists every matching element with its bounds. Add a label, state, or `in` clause to narrow the selection.
 
 ## Best practices
 

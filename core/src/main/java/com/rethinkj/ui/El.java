@@ -5460,6 +5460,16 @@ public final class El {
     return layer != null && layer.modal;
   }
 
+  /** Whether hit testing can reach this element and its children in the current frame. */
+  boolean canHit() {
+    return isPlaced() && opacity() != 0 && !isExiting() && !isInert();
+  }
+
+  /** Whether this overlay stops input from reaching the layers behind it. */
+  boolean blocksInputBelow() {
+    return isModal() && !isExiting() && !isInert();
+  }
+
   /** The fill under this overlay set with {@link #scrim}, 0 for none. */
   public int scrim() {
     return layer == null ? 0 : layer.scrim;

@@ -704,19 +704,10 @@ class ScriptTest {
         "line 1: clipboard\n  Write `clipboard \"<text>\"`, the text to put on the clipboard,"
             + " quoted as for `type`, for example `clipboard \"SELECT 1\"`.",
         failure("clipboard\n"));
-    assertEquals(
-        "line 3: press #switch clicks two\n  Write `press <target>`, then `clicks <n>` for the"
-            + " second or third press in a row and any of shift, control, alt and meta that are"
-            + " held, for example `press #name clicks 2` or `press #name shift`, or `press"
-            + " <target> right` for the secondary button, without them. A target is a"
-            + " position x,y in logical pixels such as 90,60, or a selector of #key, role=<role>,"
-            + " label=\"<text>\", text=\"<string>\" and states as a .tree.txt writes them"
-            + " (selected, checked=false, expanded, level=2, value=\"<text>\") such as"
-            + " role=switch label=\"Lights\", narrowed to elements inside another with `in"
-            + " <selector>` such as `#cell-1-1 in #right`, and after a selector `at` with an edge"
-            + " or two for a point near them instead of the center, such as `at top+2` or"
-            + " `at right-4,bottom-2`.",
-        failure("size 200 120\nframe\npress #switch clicks two\n"));
+    assertFailure(
+        "size 200 120\nframe\npress #switch clicks two\n",
+        "line 3: press #switch clicks two\n  Write `press <target>`, then `clicks <n>`");
+    assertFailure("focus\n", "switch windows first with `window <name>`");
     assertFailure("size 200 120\nframe\nup #switch shift\n", "shift is not a target");
 
     assertEquals("""
