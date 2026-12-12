@@ -67,7 +67,8 @@ public final class Canvas {
    * A node of a diagram: where it is and how big, in diagram coordinates. The app builds what it
    * shows with a {@link NodeContent}.
    *
-   * @param key unique among the canvas's nodes; the node's element has it as its {@link El#key}
+   * @param key unique among the canvas's nodes, areas and edges. The node's element uses it as
+   *     its {@link El#key}
    * @param label what the node is, for the tree dump and screen readers; null for none
    * @param x the left edge
    * @param y the top edge
@@ -149,15 +150,13 @@ public final class Canvas {
   }
 
   /**
-   * A line between the ports of two nodes, or of one node with itself. The canvas routes it with
-   * right angles and rounded bends around the nodes in the way, gives each edge a lane of its own
-   * beside the others, also where several meet at one port, and loops one from a node to itself on
-   * the side where fewer other edges end when both sides are as good.
+   * A line between two ports, possibly on the same node. The canvas tries right-angled paths
+   * around nodes, rounding the bends and separating the lanes where space allows. An edge can
+   * still cross nodes or overlap another edge. A self-reference loops on the side where fewer
+   * other edges end when both sides work equally well.
    *
-   * @param key unique among the canvas's nodes and edges; the element of its first run has it, and
-   *     its other elements, such as the runs after the first, have it followed by {@code /} and
-   *     their part, such as {@code fk/run-1}, with one more {@code /} where a node or edge has that
-   *     key
+   * @param key unique among the canvas's nodes, areas and edges. The first run uses it. Other
+   *     parts add a suffix such as {@code /run-1} and append {@code /} until the key is free.
    * @param label what the edge is, for the tree dump and screen readers, and the text of its
    *     tooltip; null for neither
    * @param from where it starts
@@ -677,12 +676,11 @@ public final class Canvas {
   }
 
   /**
-   * A canvas with edges between its nodes, which lie under the nodes, routed again whenever the
-   * nodes, the edges or {@link EdgeStyle#CURRENT} change, so that they follow a node that the user
-   * drags; a pan, a zoom or a hover reuses the routes. An edge whose node
-   * is not among the nodes is not drawn. Hovering an edge with a label shows its tooltip; pressing
-   * or dragging it does what it does on empty space. The edges' sizes are those of {@link
-   * EdgeStyle#CURRENT}.
+   * A canvas with edges under its nodes. Routes depend on the ordered node keys and bounds,
+   * ordered edge keys, ports and markers, and {@link EdgeStyle#CURRENT}. While dragging a single
+   * node, only its edges follow it. Panning, zooming and changing labels or emphasis reuse the
+   * routes. An edge with a missing node is skipped. Hovering a labeled edge shows its tooltip.
+   * Pressing or dragging it works as on empty space.
    *
    * <p>In a tree dump the first run of each edge is {@code role=graphics-symbol} with its key and
    * label, and the value {@link DiagramTexts#highlighted} or {@link DiagramTexts#dimmed} when it

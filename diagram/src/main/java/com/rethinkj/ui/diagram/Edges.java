@@ -600,8 +600,11 @@ final class Edges {
    */
   private static String key(Set<String> taken, Edge edge, String part) {
     String key = edge.key() + "/" + part;
-    while (taken.contains(key)) {
-      key += "/";
+    if (taken.contains(key)) {
+      StringBuilder alternative = new StringBuilder(key);
+      do {
+        key = alternative.append('/').toString();
+      } while (taken.contains(key));
     }
     return key;
   }
