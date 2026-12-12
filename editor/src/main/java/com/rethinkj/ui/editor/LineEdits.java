@@ -85,9 +85,13 @@ final class LineEdits {
   /**
    * The lines commented out with {@code prefix} and a space at the indent of the least indented
    * line that is not blank, or, when each line that is not blank is a comment, the prefix and a
-   * space after it taken away; blank lines stay as they are. Null when every line is blank.
+   * space after it taken away. Blank lines stay as they are. Returns null when every line is
+   * blank or the language has no line comment prefix.
    */
   static Edit comment(String text, int caret, int anchor, String prefix) {
+    if (prefix == null) {
+      return null;
+    }
     int[] b = block(text, caret, anchor);
     String[] lines = text.substring(b[0], b[1]).split("\n", -1);
     int indent = Integer.MAX_VALUE;

@@ -1079,6 +1079,14 @@ public final class CodeEditor {
       return noMarkup("diagnostics");
     }
 
+    private void openQuickFixes(String revision, int at) {
+      if (editable(editor)
+          && revision.equals(builtText)
+          && Fixes.available(fixableDiagnostics, at)) {
+        quickFixes.openByKey();
+      }
+    }
+
     /** The folded line ranges of the editor, sorted by their first line. */
     public List<El.Fold> folds() {
       return folds.stream().map(Folded::lines).toList();
@@ -3538,22 +3546,13 @@ public final class CodeEditor {
       case GO_TO_DECLARATION -> goToDeclaration(app, state, editor, text, caret);
       case FIND_USAGES -> findUsages(app, state, editor, text, caret);
       case HIGHLIGHT_USAGES -> highlightUsages(app, state, editor, text, caret);
-      case QUICK_FIXES -> {
-        if (editable(editor)
-            && text.equals(state.builtText)
-            && Fixes.available(state.fixableDiagnostics, caret)) {
-          state.quickFixes.openByKey();
-        }
-      }
+      case QUICK_FIXES -> state.openQuickFixes(text, caret);
       case DUPLICATE_LINES -> edit(app, editor, () -> LineEdits.duplicate(text, caret, anchor));
       case MOVE_LINES_UP -> edit(app, editor, () -> LineEdits.move(text, caret, anchor, -1));
       case MOVE_LINES_DOWN -> edit(app, editor, () -> LineEdits.move(text, caret, anchor, 1));
       case DELETE_LINES -> edit(app, editor, () -> LineEdits.delete(text, caret, anchor));
-      case TOGGLE_COMMENT -> {
-        if (state.lineComment != null) {
-          edit(app, editor, () -> LineEdits.comment(text, caret, anchor, state.lineComment));
-        }
-      }
+      case TOGGLE_COMMENT ->
+        edit(app, editor, () -> LineEdits.comment(text, caret, anchor, state.lineComment));
       case FORMAT -> edit(app, editor, () -> format(app, state, editor, text, caret, anchor));
     }
   }
