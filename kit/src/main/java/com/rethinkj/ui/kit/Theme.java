@@ -1400,8 +1400,7 @@ public record Theme(
    * @param strong the edge of a checkbox or radio button that is off
    * @param control opaque, the edge of controls that their text names, the sides of a secondary
    *     button with different top and bottom colors, and the edge of popovers and dialogs. Also
-   *     the fill of a {@link Meter}'s track and of a round {@link Progress} bar's track, on which
-   *     colors are laid
+   *     the fill of a {@link Meter}'s track and the base color for a {@link Progress} bar's track
    * @param track translucent, a faint line that keeps one contrast on every surface, band and
    *     selection it lies on: a {@link Progress#spinner}'s ring
    * @param divider a hairline that separates content on a surface: a {@link Divider}, under a tab bar, above a card's
@@ -1710,8 +1709,8 @@ public record Theme(
    * @param ringGap the gap between a button and its focus ring, in which what lies behind the
    *     button shows, so that the ring in the accent's edge stands out from the accent's fill and
    *     reads as a ring, not as the edge of a button
-   * @param progress the thickness of a {@link Progress} bar in a row; the line along a card's edge
-   *     is {@code indicator} thick
+   * @param progress the thickness of a plain {@link Progress} bar. A hatched track adds one
+   *     stroke. The line along a card's edge uses {@code indicator}.
    * @param palette the width of a {@link CommandPalette}
    * @param dot the diameter of the dot that marks a modified tab
    * @param paletteTop the distance of a {@link CommandPalette} from the window's top
@@ -2028,7 +2027,7 @@ public record Theme(
           560);
     }
 
-    /** Sizes with progress bars 4 thick. */
+    /** Sizes with progress bars 5 thick. */
     public Sizes(
         float control,
         float checkbox,
@@ -2053,7 +2052,7 @@ public record Theme(
           icon,
           indicator,
           ringGap,
-          4);
+          5);
     }
 
     /** Sizes with a gap of 2 between a primary button and its ring. */
@@ -2386,6 +2385,34 @@ public record Theme(
         tone.softText(), tone.strong(), Colors.contrast(panel, tone.strong()) < 3 ? 0.22 : 0.54);
   }
 
+  record ProgressColors(int track, int stripe, int fill, int start, int end) {}
+
+  ProgressColors progressColors(Progress.State state) {
+    int panel = surface.panel();
+    boolean dark = lightness(panel) < 0.5;
+    int track = border.control();
+    // Some dark themes have bright control borders. Keep the track behind the gradient.
+    if (dark && Colors.contrast(panel, track) > 2) {
+      track = mix(panel, text.muted(), 0.07);
+    }
+    int stripe = dark ? mix(track, panel, 0.65) : mix(track, text.primary(), 0.15);
+    int color = switch (state) {
+      case NORMAL -> accent.edge();
+      case ERROR -> status.danger();
+      case DONE -> status.success();
+      case PAUSED -> text.muted();
+    };
+    // Translucent stops let the fill animate when the state changes.
+    int start = state == Progress.State.NORMAL
+        ? alpha(dark ? accent.color() : text.primary(), dark ? 0.58f : 0.62f)
+        : alpha(dark ? panel : text.primary(), 0.36f);
+    if (Colors.contrast(over(color, start), track) < 3) {
+      start = Colors.TRANSPARENT;
+    }
+    int end = dark ? alpha(text.primary(), 0.31f) : Colors.TRANSPARENT;
+    return new ProgressColors(track, stripe, color, start, end);
+  }
+
   record AvatarStyle(int fill, int edge, float stroke, int ink) {}
 
   AvatarStyle avatarStyle(int hue) {
@@ -2560,7 +2587,7 @@ public record Theme(
         16,
         2,
         2,
-        4,
+        5,
         560,
         4,
         72,

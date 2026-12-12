@@ -3,6 +3,7 @@ package com.rethinkj.ui.kit;
 import static com.rethinkj.ui.El.col;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,6 +37,26 @@ class ProgressTest {
     assertEquals("99%", Progress.percent(0.999));
     assertEquals("100%", Progress.percent(1));
     assertEquals("100%", Progress.percent(7));
+  }
+
+  @Test
+  void theGradientChangesColorSmoothlyWhenWorkFails() {
+    Progress.State[] state = {Progress.State.NORMAL};
+    App<Progress.State[]> app = new App<>(
+        state, s -> col().child(Progress.bar(0.5, s[0], Progress.Track.HATCHED).w(100)));
+    app.resize(100, 20, 1);
+    app.frame();
+    int running = app.render().pixels().argb(25, 2);
+    state[0] = Progress.State.ERROR;
+    app.invalidate();
+    app.frame();
+    app.advance(0.05);
+    app.frame();
+    int changing = app.render().pixels().argb(25, 2);
+    app.advance(1);
+    app.frame();
+    assertNotEquals(running, changing);
+    assertNotEquals(app.render().pixels().argb(25, 2), changing);
   }
 
   @Test

@@ -31,8 +31,8 @@ el 0,0 520x200
           el 291,33 1x23
           el #cell-0-2 role=gridcell label="24 %" 292,33 131x23 pos=3/4
             el 327,37 92x16
-              el role=progressbar 327,43 48x4 value="24%"
-                el #fill 327,43 12x4
+              el role=progressbar 327,42 48x5 value="24%"
+                el #fill 327,42 12x5
               text "24 %" 383,37 36x16
           el 423,33 1x23
           el #cell-0-3 role=gridcell label="true" 424,33 71x23 pos=4/4
@@ -56,8 +56,8 @@ el 0,0 520x200
           el 291,57 1x23
           el #cell-1-2 role=gridcell label="82 %" 292,57 131x23 pos=3/4
             el 327,61 92x16
-              el role=progressbar 327,67 48x4 value="82%"
-                el #fill 327,67 39x4
+              el role=progressbar 327,66 48x5 value="82%"
+                el #fill 327,66 39x5
               text "82 %" 383,61 36x16
           el 423,57 1x23
           el #cell-1-3 role=gridcell label="true" 424,57 71x23 pos=4/4
@@ -81,8 +81,8 @@ el 0,0 520x200
           el 291,81 1x23
           el #cell-2-2 role=gridcell label="68 %" 292,81 131x23 pos=3/4
             el 327,85 92x16
-              el role=progressbar 327,91 48x4 value="68%"
-                el #fill 327,91 33x4
+              el role=progressbar 327,90 48x5 value="68%"
+                el #fill 327,90 33x5
               text "68 %" 383,85 36x16
           el 423,81 1x23
           el #cell-2-3 role=gridcell label="false" 424,81 71x23 pos=4/4
@@ -106,8 +106,8 @@ el 0,0 520x200
           el 291,105 1x23
           el #cell-3-2 role=gridcell label="96 %" 292,105 131x23 pos=3/4
             el 327,109 92x16
-              el role=progressbar 327,115 48x4 invalid value="96%"
-                el #fill 327,115 46x4
+              el role=progressbar 327,114 48x5 invalid value="96%"
+                el #fill 327,114 46x5
               text "96 %" 383,109 36x16
           el 423,105 1x23
           el #cell-3-3 role=gridcell label="true" 424,105 71x23 pos=4/4
@@ -130,8 +130,8 @@ el 0,0 520x200
           el 291,129 1x23
           el #cell-4-2 role=gridcell label="12 %" 292,129 131x23 pos=3/4
             el 327,133 92x16
-              el role=progressbar 327,139 48x4 value="12%"
-                el #fill 327,139 6x4
+              el role=progressbar 327,138 48x5 value="12%"
+                el #fill 327,138 6x5
               text "12 %" 383,133 36x16
           el 423,129 1x23
           el #cell-4-3 role=gridcell label="false" 424,129 71x23 pos=4/4
@@ -155,8 +155,8 @@ el 0,0 520x200
           el 291,153 1x23
           el #cell-5-2 role=gridcell label="45 %" 292,153 131x23 pos=3/4
             el 327,157 92x16
-              el role=progressbar 327,163 48x4 value="45%"
-                el #fill 327,163 22x4
+              el role=progressbar 327,162 48x5 value="45%"
+                el #fill 327,162 22x5
               text "45 %" 383,157 36x16
           el 423,153 1x23
           el #cell-5-3 role=gridcell label="true" 424,153 71x23 pos=4/4

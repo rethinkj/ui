@@ -728,7 +728,7 @@ final class Layouts {
     // docs:end empty-state
     // docs:start progress
     El download = Progress.labeled("orders.csv", 0.42, null);
-    El failed = Progress.bar(0.64, Progress.State.ERROR);
+    El failed = Progress.bar(0.64, Progress.State.ERROR, Progress.Track.HATCHED);
     El running = Progress.indeterminate();
     El spinner = Progress.spinner();
     El ring = Progress.ring(0.42); // where a bar does not fit, as in a button

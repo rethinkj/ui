@@ -1,0 +1,1 @@
+- Progress bars now have a gradient fill on a plain track. Pass `Progress.Track.HATCHED` to `bar`, `labeled`, or `indeterminate` for diagonal stripes on the unfilled track. In the default themes, plain bars are 5 px high and hatched bars are 6 px high.

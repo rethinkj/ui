@@ -1,35 +1,35 @@
 # progress, 1
 el 0,0 140x40
-  el #c role=progressbar 10,18 120x4 value="0%"
-    el #fill 10,18 0x4
+  el #c role=progressbar 10,18 120x5 value="0%"
+    el #fill 10,18 0x5
 # progress, 2
 el 0,0 140x40
-  el #c role=progressbar 10,18 120x4 value="42%"
-    el #fill 10,18 50x4
+  el #c role=progressbar 10,18 120x5 value="42%"
+    el #fill 10,18 50x5
 # progress, 3
 el 0,0 140x40
-  el #c role=progressbar 10,18 120x4 value="100%"
-    el #fill 10,18 120x4
+  el #c role=progressbar 10,18 120x5 value="100%"
+    el #fill 10,18 120x5
 # progress, 4
 el 0,0 140x40
-  el #c role=progressbar 10,18 120x4 invalid value="64%"
-    el #fill 10,18 77x4
+  el #c role=progressbar 10,17 120x6 invalid value="64%"
+    el #fill 10,17 77x6
 # progress, 5
 el 0,0 140x40
-  el #c role=progressbar 10,18 120x4 value="100%"
-    el #fill 10,18 120x4
+  el #c role=progressbar 10,18 120x5 value="100%"
+    el #fill 10,18 120x5
 # running, 1
 el 0,0 140x40
-  el #c role=progressbar 10,18 120x4 value="42%"
-    el #fill 10,18 50x4
+  el #c role=progressbar 10,18 120x5 value="42%"
+    el #fill 10,18 50x5
 # running, 2
 el 0,0 140x40
-  el #c role=progressbar 10,18 120x4
-    el #fill 10.12,18 14.53x4
+  el #c role=progressbar 10,18 120x5
+    el #fill 10.12,18 14.53x5
 # running, 3
 el 0,0 140x40
-  el #c role=progressbar 10,18 120x4
-    el #fill 50.2,18 65.16x4
+  el #c role=progressbar 10,17 120x6
+    el #fill 50.2,17 65.16x6
 # running, 4
 el 0,0 140x40
   el #c role=progressbar label="Loading" 62,12 16x16
@@ -48,31 +48,31 @@ el 0,0 140x40
     el 62,12 16x16
 # labeled, 1
 el 0,0 140x40
-  el #c role=progressbar label="orders.csv" 10,9 120x22 value="42%"
-    el 10,9 120x16
-      text "orders.csv" 10,9 65x16
-      el 83,17 10x0
-      text "42%" 101,9 29x16
-    el 10,27 120x4
-      el #fill 10,27 50x4
+  el #c role=progressbar label="orders.csv" 10,6 120x28 value="42%"
+    el 10,6 120x16
+      text "orders.csv" 10,6 65x16
+      el 83,14 10x0
+      text "42%" 101,6 29x16
+    el 10,28 120x6
+      el #fill 10,28 50x6
 # labeled, 2
 el 0,0 140x40
-  el #c role=progressbar label="orders.csv" 10,9 120x22 invalid value="64%"
-    el 10,9 120x16
-      text "orders.csv" 10,9 65x16
-      el 83,17 3x0
-      text "Failed" 94,9 36x16
-    el 10,27 120x4
-      el #fill 10,27 77x4
+  el #c role=progressbar label="orders.csv" 10,7 120x26 invalid value="64%"
+    el 10,7 120x15
+      text "orders.csv" 10,7 65x15
+      el 83,15 3x0
+      text "Failed" 94,7 36x15
+    el 10,28 120x5
+      el #fill 10,28 77x5
 # labeled, 3
 el 0,0 140x40
-  el #c role=progressbar label="orders.csv" 10,9 120x22 value="100%"
-    el 10,9 120x16
-      text "orders.csv" 10,9 65x16
-      el 83,17 7x0
-      text "Done" 98,9 32x16
-    el 10,27 120x4
-      el #fill 10,27 120x4
+  el #c role=progressbar label="orders.csv" 10,7 120x26 value="100%"
+    el 10,7 120x15
+      text "orders.csv" 10,7 65x15
+      el 83,15 7x0
+      text "Done" 98,7 32x15
+    el 10,28 120x5
+      el #fill 10,28 120x5
 # labeled, 4
 el 0,0 140x40
   el #c role=progressbar 10,19 120x2 value="42%"

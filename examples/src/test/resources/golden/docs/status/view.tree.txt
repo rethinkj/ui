@@ -8,23 +8,23 @@ el 0,0 460x420
       el 345,28 70x28
         el role=button label="Restart" 345,28 70x28
           text "Restart" 358,34 44x16
-  el role=status label="No tables match" 12,80 152x250
-    text label="search" "\u{EA7E}" 60,133 56x56
-    text "No tables match" 36,197 104x16
-    text "Try another filter." 36,221 104x16
-    el role=button label="Clear filter" 43,249 90x28
-      text "Clear filter" 56,255 64x16
-  el role=progressbar label="orders.csv" 12,338 240x22 value="42%"
-    el 12,338 240x16
-      text "orders.csv" 12,338 65x16
-      el 85,346 129x0
-      text "42%" 222,338 30x16
-    el 12,356 240x4
-      el #fill 12,356 101x4
-  el role=progressbar 12,368 240x4 invalid value="64%"
-    el #fill 12,368 154x4
-  el role=progressbar 12,380 240x4
-    el #fill 12,380 0x4
+  el role=status label="No tables match" 12,80 152x242
+    text label="search" "\u{EA7E}" 60,129 56x56
+    text "No tables match" 36,193 104x16
+    text "Try another filter." 36,217 104x16
+    el role=button label="Clear filter" 43,245 90x28
+      text "Clear filter" 56,251 64x16
+  el role=progressbar label="orders.csv" 12,330 240x27 value="42%"
+    el 12,330 240x16
+      text "orders.csv" 12,330 65x16
+      el 85,338 129x0
+      text "42%" 222,330 30x16
+    el 12,352 240x5
+      el #fill 12,352 101x5
+  el role=progressbar 12,365 240x6 invalid value="64%"
+    el #fill 12,365 154x6
+  el role=progressbar 12,379 240x5
+    el #fill 12,379 0x5
   el 12,392 40x16
     el role=progressbar label="Loading" 12,392 16x16
       el 12,392 16x16
