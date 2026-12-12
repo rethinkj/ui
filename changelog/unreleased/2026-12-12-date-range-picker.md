@@ -1,0 +1,1 @@
+- Added `DateRangePicker` for typing or picking an inclusive date range in a shared calendar. Incomplete or reversed entries stay in the draft until corrected.

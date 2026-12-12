@@ -93,14 +93,7 @@ public final class Calendar {
    */
   public static El calendar(LocalDate value, State state, Consumer<? super LocalDate> onChange) {
     Objects.requireNonNull(state, "state");
-    return content(
-        Theme.CURRENT.get(),
-        Texts.CURRENT.get(),
-        DatePicker.CLOCK.get(),
-        state,
-        value,
-        onChange,
-        false);
+    return content(DatePicker.CLOCK.get(), state, value, null, onChange, false);
   }
 
   /**
@@ -114,20 +107,21 @@ public final class Calendar {
   }
 
   /**
-   * Builds the month header, weekday row, and 6-week day grid shared by {@link Calendar} and {@link
-   * DatePicker#calendarPanel}.
+   * Builds the month header, weekday row, and 6-week day grid shared by both pickers.
    *
+   * @param through the other end of an inclusive range, or null for a single day
    * @param popup in a popup that resets its state on opening: the grid takes the focus on mount
    *     and does not follow later changes of {@code chosen}
    */
   static El content(
-      Theme theme,
-      Texts texts,
       Clock clock,
       State state,
       LocalDate chosen,
+      LocalDate through,
       Consumer<? super LocalDate> onPick,
       boolean popup) {
+    Theme theme = Theme.CURRENT.get();
+    Texts texts = Texts.CURRENT.get();
     LocalDate today = LocalDate.now(clock);
     if (!popup && !Objects.equals(chosen, state.seen)) {
       state.seen = chosen;
@@ -217,14 +211,15 @@ public final class Calendar {
       for (int col = 0; col < 7; col++) {
         LocalDate day = start.plusDays(week * 7L + col);
         boolean inMonth = YearMonth.from(day).equals(shown);
-        boolean isChosen = day.equals(chosen);
+        boolean isChosen = day.equals(chosen) || day.equals(through);
+        boolean between = through != null && day.isAfter(chosen) && day.isBefore(through);
         boolean isToday = day.equals(today);
         int textColor = isChosen
             ? theme.text().onAccent()
             : inMonth ? theme.text().primary() : theme.text().muted();
         El cell = el().role("gridcell")
             .label(day.toString())
-            .selected(isChosen)
+            .selected(isChosen || between)
             .current(isToday)
             .size(cellSize, cellSize)
             .shrink(0)
@@ -236,13 +231,18 @@ public final class Calendar {
                 .color(textColor));
         if (isChosen) {
           cell.fill(theme.accent().color());
+        } else if (between) {
+          cell.fill(theme.accent().selection());
         }
         if (interactive) {
-          cell.cursor(Cursor.POINTER).motion(theme.motion().feedback()).onPress(() -> {
-            state.cursor = day;
-            state.shown = YearMonth.from(day);
-            onPick.accept(day);
-          });
+          // A moving range endpoint needs its accent fill in the same frame as its new text color.
+          cell.cursor(Cursor.POINTER)
+              .motion(through == null ? theme.motion().feedback() : null)
+              .onPress(() -> {
+                state.cursor = day;
+                state.shown = YearMonth.from(day);
+                onPick.accept(day);
+              });
           if (isChosen) {
             cell.whenHovered(e -> e.fill(theme.accent().hover()))
                 .whenPressed(e -> e.fill(theme.accent().pressed()));

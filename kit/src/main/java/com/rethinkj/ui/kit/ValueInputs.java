@@ -159,7 +159,7 @@ final class ValueInputs {
       }
     };
     El box = DatePicker.embedField(
-        theme, texts, input, calendar, type == DataType.DATE_TIME, enabled, open, toggle);
+        texts.chooseDate(), input, calendar, type == DataType.DATE_TIME, enabled, open, toggle);
     if (!enabled || !calendar.isOpen()) {
       return box;
     }

@@ -35,6 +35,7 @@ import com.rethinkj.ui.kit.DataGrid;
 import com.rethinkj.ui.kit.DataGrid.Align;
 import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DatePicker;
+import com.rethinkj.ui.kit.DateRangePicker;
 import com.rethinkj.ui.kit.Dialog;
 import com.rethinkj.ui.kit.Divider;
 import com.rethinkj.ui.kit.FilterList;
@@ -300,7 +301,12 @@ final class Sections {
                     state.scheduled,
                     state.scheduledPicker,
                     value -> state.scheduled = value)
-                .key("scheduled")));
+                .key("scheduled")),
+        field(
+            "Report period",
+            DateRangePicker.dateRangePicker(
+                    state.period, state.periodPicker, value -> state.period = value)
+                .key("period")));
     El form = card(
         "New connection",
         field(

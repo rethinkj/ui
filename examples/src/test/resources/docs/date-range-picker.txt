@@ -1,0 +1,8 @@
+size 272 352
+frame
+focus role=textbox label="From"
+key ArrowDown alt
+frame
+advance 0.3
+frame
+snap open

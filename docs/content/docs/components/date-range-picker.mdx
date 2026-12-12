@@ -1,0 +1,30 @@
+---
+title: DateRangePicker
+description: Choose an inclusive date range for a report or filter by typing two dates or picking days in one calendar.
+---
+
+`DateRangePicker.dateRangePicker` edits a pair of ISO dates as one value. A `DateRangePicker.Range` includes both `from()` and `to()`. Use the same date for both to select one day, or `null` for no selection.
+
+<Shot src="examples/docs/date-range-picker/open-{theme}" alt="Report period from November 9 through November 20, 2026, with both endpoints and the intervening days highlighted in the calendar" />
+
+## Example
+
+Keep the range and a picker state in your app state.
+
+```java snippet="date-range-picker-state"
+```
+
+```java snippet="date-range-picker"
+```
+
+## Editing a range
+
+- **Type** a date in each field and use **Tab** to move between them. If either date is missing or invalid, or the end precedes the start, the last valid range stays unchanged. The typed text stays visible and [Form](/docs/components/form) shows the error below the fields.
+- **Open** the calendar with the button or **Alt+ArrowDown** in either field. Pick two dates in either order. If exactly one field has a valid date, pick just the other day. As you move with the arrow keys, the calendar previews the range from the first pick. It uses [DatePicker](/docs/components/date-picker)'s clock and the [Calendar keyboard controls](/docs/components/calendar#keyboard).
+- **Escape** or a click outside cancels a pending calendar pick. **Clear** or emptying both fields sends `null` to the handler.
+
+Check `state.draft().error()` before running a report. With `dateRangePicker(prop, state)`, an [Editing](/docs/concepts/editing) keeps the draft and counts its error in `valid()`. A read-only prop or a null handler disables the picker.
+
+Use [DataGrid date filters](/docs/components/data-grid/filters) for open-ended ranges. Either filter bound can be empty.
+
+Javadoc links for [DateRangePicker](/api/com/rethinkj/ui/kit/DateRangePicker.html), [Range](/api/com/rethinkj/ui/kit/DateRangePicker.Range.html) and [State](/api/com/rethinkj/ui/kit/DateRangePicker.State.html).

@@ -457,22 +457,20 @@ public final class Format<T> {
       Function<? super T, String> text, Function<String, ? extends T> parse, String message) {
     Objects.requireNonNull(parse, "parse");
     Objects.requireNonNull(message, "message");
-    return new Format<T>(
-        Objects.requireNonNull(text, "text"),
-        s -> {
-          T value;
-          try {
-            value = parse.apply(s);
-          } catch (RuntimeException _) {
-            return Parsed.error(message);
-          }
-          return value == null ? Parsed.error(message) : Parsed.of(value);
-        },
-        s -> true,
-        DataType.OTHER,
-        List.of(),
-        false,
-        false);
+    return parsed(Objects.requireNonNull(text, "text"), s -> {
+      T value;
+      try {
+        value = parse.apply(s);
+      } catch (RuntimeException _) {
+        return Parsed.error(message);
+      }
+      return value == null ? Parsed.error(message) : Parsed.of(value);
+    });
+  }
+
+  /** A custom format whose parser supplies the message for each invalid text. */
+  static <T> Format<T> parsed(Function<? super T, String> text, Function<String, Parsed<T>> parse) {
+    return new Format<>(text, parse, s -> true, DataType.OTHER, List.of(), false, false);
   }
 
   /**

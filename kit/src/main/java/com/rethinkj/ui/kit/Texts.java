@@ -322,6 +322,26 @@ public interface Texts {
     return "Choose date";
   }
 
+  default String chooseDateRange() {
+    return "Choose date range";
+  }
+
+  default String chooseFirstDate() {
+    return "Choose first date";
+  }
+
+  default String chooseSecondDate() {
+    return "Choose second date";
+  }
+
+  default String bothDates() {
+    return "Enter both dates";
+  }
+
+  default String dateOrder() {
+    return "The end date must be on or after the start date";
+  }
+
   default String previousMonth() {
     return "Previous month";
   }
