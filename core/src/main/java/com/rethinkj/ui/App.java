@@ -638,8 +638,8 @@ public final class App<S> {
       Object id = Animator.identities(hit).getLast();
       boolean vertical = bar == area.verticalBar();
       float along = vertical ? y : x;
-      float start = vertical ? bar.thumbY() : bar.thumbX();
-      if (onThumb(bar, vertical, x, y)) {
+      float start = bar.thumbStart(vertical);
+      if (bar.onThumb(vertical, x, y)) {
         capture = new Grab(id, vertical, along - start, start);
       } else {
         capture = IDLE;
@@ -1395,10 +1395,6 @@ public final class App<S> {
     }
   }
 
-  /**
-   * A press on the thumb of a scroll area's bar: the area's identity, which bar, and how far from
-   * the thumb's start the pointer holds it along the bar.
-   */
   /** A thumb held {@code grip} from its start, which the pointer put at {@code last}. */
   private record Grab(Object id, boolean vertical, float grip, float last) implements Capture {}
 
@@ -1415,13 +1411,6 @@ public final class App<S> {
   private Dragging startedDrag() {
     Dragging d = dragging();
     return d != null && d.started ? d : null;
-  }
-
-  /** Whether the point lies across the strip of a bar at the place of its thumb. */
-  static boolean onThumb(Scrollbars.Bar bar, boolean vertical, float x, float y) {
-    float along = vertical ? y : x;
-    float start = vertical ? bar.thumbY() : bar.thumbX();
-    return along >= start && along <= start + (vertical ? bar.thumbHeight() : bar.thumbWidth());
   }
 
   /** A pointer down on an element with a drag handler, which becomes a drag once it moves. */
