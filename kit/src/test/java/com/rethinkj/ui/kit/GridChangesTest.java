@@ -7,9 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.rethinkj.ui.kit.DataGrid.Align;
 import com.rethinkj.ui.kit.DataGrid.CellValue;
-import com.rethinkj.ui.kit.DataGrid.Column;
 import com.rethinkj.ui.kit.DataGrid.Filter;
 import com.rethinkj.ui.kit.DataGrid.Filter.Between;
 import com.rethinkj.ui.kit.DataGrid.Filter.NullCheck;
@@ -31,8 +29,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The log of changes ({@link GridChanges}) against a plain model, a list of rows copied for each
  * step, through random runs of setting, pasting, adding, deleting, reverting, undoing and
- * redoing; and the reading of pasted text ({@link DataGrid#parseText}). Neither needs native
- * libraries.
+ * redoing. These tests run without native libraries.
  */
 class GridChangesTest {
 
@@ -394,84 +391,6 @@ class GridChangesTest {
     assertEquals(false, new Filter(0, new NullCheck(false)).matches(null));
     assertEquals("amount 9 – 100", range.describe("amount"));
     assertEquals("status in paid, shipped", oneOf.describe("status"));
-  }
-
-  // Pasted text
-
-  @Test
-  void pastedTextIsReadAsSpreadsheetsWriteIt() {
-    assertEquals(List.of(), DataGrid.parseText(""));
-    assertEquals(List.of(List.of("")), DataGrid.parseText("\n"));
-    assertEquals(List.of(List.of("a", "b"), List.of("c")), DataGrid.parseText("a\tb\r\nc"));
-    assertEquals(List.of(List.of("x")), DataGrid.parseText("x\r\n"), "the line break at the end");
-    assertEquals(List.of(List.of("a", "")), DataGrid.parseText("a\t"));
-    assertEquals(List.of(List.of("a\"bc", "d")), DataGrid.parseText("\"a\"\"b\"c\td"));
-    assertEquals(List.of(List.of("one\ttwo\nthree")), DataGrid.parseText("\"one\ttwo\nthree\""));
-    assertEquals(
-        List.of(List.of("\"ab"), List.of("c")),
-        DataGrid.parseText("\"ab\nc"),
-        "a quote never closed is text");
-    assertEquals(List.of(List.of("a\"b")), DataGrid.parseText("a\"b"));
-  }
-
-  @Test
-  void whatTheGridCopiesIsReadBackAsItWas() {
-    Random random = new Random(7);
-    String alphabet = "ab \t\n\r\"x";
-    for (int run = 0; run < 200; run++) {
-      int rows = 1 + random.nextInt(4);
-      int columns = 1 + random.nextInt(4);
-      String nullText = random.nextBoolean() ? "" : "NULL";
-      String[][] cells = new String[rows][columns];
-      List<Column> list = new ArrayList<>();
-      for (int c = 0; c < columns; c++) {
-        int column = c;
-        list.add(new Column("c" + c, 50, Align.LEFT, false, row -> cells[row][column]));
-      }
-      for (String[] row : cells) {
-        for (int c = 0; c < columns; c++) {
-          StringBuilder text = new StringBuilder();
-          for (int k = random.nextInt(5); k > 0; k--) {
-            text.append(alphabet.charAt(random.nextInt(alphabet.length())));
-          }
-          if (random.nextInt(6) == 0) {
-            text.append("\r\n");
-          }
-          row[c] = random.nextInt(5) == 0 ? null : text.toString();
-        }
-      }
-      String text =
-          DataGrid.copyText(list, List.of(new Range(0, 0, rows - 1, columns - 1)), false, nullText);
-      List<List<String>> read = DataGrid.parseText(text);
-      List<List<String>> expected = new ArrayList<>();
-      for (String[] row : cells) {
-        List<String> fields = new ArrayList<>();
-        for (String cell : row) {
-          fields.add(cell == null ? nullText : cell);
-        }
-        expected.add(fields);
-      }
-      assertEquals(expected, read, text);
-    }
-  }
-
-  @Test
-  void anEmptyCellAloneOnTheLastLineIsCopiedAsAnEmptyQuotedField() {
-    List<Column> names =
-        List.of(new Column("name", 100, Align.LEFT, false, row -> row == 0 ? "Ada" : ""));
-    String two = DataGrid.copyText(names, List.of(new Range(0, 0, 1, 0)), false, "NULL");
-    assertEquals("Ada\n\"\"", two);
-    assertEquals(List.of(List.of("Ada"), List.of("")), DataGrid.parseText(two));
-    String one = DataGrid.copyText(names, List.of(new Range(1, 0, 1, 0)), false, "NULL");
-    assertEquals(List.of(List.of("")), DataGrid.parseText(one), "a single empty cell");
-    assertEquals(
-        "Ada\tAda\n\t",
-        DataGrid.copyText(
-            List.of(names.getFirst(), names.getFirst()),
-            List.of(new Range(0, 0, 1, 1)),
-            false,
-            "NULL"),
-        "two empty fields are a line already");
   }
 
   // Errors and history

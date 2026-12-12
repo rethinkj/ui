@@ -704,7 +704,7 @@ final class GridEdit {
    */
   static void paste(Build b) {
     Selection sel = b.sel;
-    List<List<String>> rows = DataGrid.parseText(b.o.clipboard.read());
+    List<List<String>> rows = GridClipboard.parse(b.o.clipboard.read(), b.o.copyLimit);
     int n = b.columns.size();
     if (rows.isEmpty() || n == 0 || sel.row() < 0) {
       return;
@@ -714,28 +714,23 @@ final class GridEdit {
       String field = rows.getFirst().getFirst();
       forEachTarget(b, (row, column) -> add(b, cells, row, column, field));
     } else {
-      long count = 0;
-      for (List<String> fields : rows) {
-        count += fields.size();
-      }
-      if (count > b.o.copyLimit) {
-        return;
-      }
       int top = sel.row();
       int left = Math.clamp(sel.column(), 0, n - 1);
+      int height = Math.min(rows.size(), b.rowCount - top);
       int right = left;
-      for (int dr = 0; dr < rows.size() && top + dr < b.rowCount; dr++) {
+      for (int dr = 0; dr < height; dr++) {
         List<String> fields = rows.get(dr);
-        for (int dc = 0; dc < fields.size() && left + dc < n; dc++) {
+        int width = Math.min(fields.size(), n - left);
+        right = Math.max(right, left + width - 1);
+        for (int dc = 0; dc < width; dc++) {
           if (editable(b, top + dr, left + dc)) {
             add(b, cells, top + dr, left + dc, fields.get(dc));
           }
-          right = Math.max(right, left + dc);
         }
       }
-      int bottom = Math.min(top + rows.size() - 1, b.rowCount - 1);
-      int last = right;
-      if (b.cells && bottom >= top) {
+      if (b.cells && height > 0) {
+        int bottom = top + height - 1;
+        int last = right;
         DataGrid.change(b, () -> {
           sel.select(top, left);
           sel.extend(bottom, last);
