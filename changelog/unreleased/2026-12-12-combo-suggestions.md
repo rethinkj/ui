@@ -1,0 +1,1 @@
+- Opening a free-text `ComboBox` before its first frame now leaves the suggestions unhighlighted, so Enter keeps the original text. Disabling the field clears its filter and preserves the value.

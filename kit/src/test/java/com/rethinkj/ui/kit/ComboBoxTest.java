@@ -86,7 +86,7 @@ class ComboBoxTest implements NeedsText {
                               DATABASES, chosen, database, disabled ? null : i -> chosen = i)
                           .key("database")
                           .w(180)),
-              ComboBox.free(hostName, HOSTS, host, v -> hostName = v)
+              ComboBox.free(hostName, HOSTS, host, disabled ? null : v -> hostName = v)
                   .key("host")
                   .w(240),
               label(
@@ -213,6 +213,26 @@ class ComboBoxTest implements NeedsText {
     tree = run("type \"x\"");
     assertFalse(tree.contains("role=listbox"), "no suggestion, no list: " + tree);
     assertEquals("db-eu-1.example.comx", app.state().hostName);
+  }
+
+  @Test
+  void openingSuggestionsBeforeTheFirstFrameLeavesTheTextAlone() throws IOException {
+    Form form = new Form(Theme.DARK);
+    form.hostName = "custom";
+    form.host.open();
+    app = form.app();
+    run("size 360 260\nframe\nkey Enter");
+    assertEquals("custom", form.hostName);
+    assertFalse(form.host.isOpen());
+
+    run("type \"x\"");
+    assertEquals("customx", form.host.text());
+    form.disabled = true;
+    app.invalidate();
+    app.frame();
+    assertFalse(form.host.isOpen());
+    assertEquals("", form.host.text());
+    assertEquals("customx", form.hostName);
   }
 
   @Test

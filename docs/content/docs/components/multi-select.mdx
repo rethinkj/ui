@@ -14,7 +14,9 @@ Javadoc: [`MultiSelect`](/api/com/rethinkj/ui/kit/MultiSelect.html), [`MultiSele
 ```java snippet="multi-select"
 ```
 
-Store the chosen `List<String>` and a `MultiSelect.State` in your app state. Each addition or removal passes a new immutable list to `onChange`; passing a `null` handler disables the control. Reuse the same `choices` list when unchanged so filter results stay cached. Call `state.opens(Side.TOP)` to prefer opening the list above the frame, or `opens(Side.BOTTOM)` for the default; where the list does not fit there, it opens on the other side.
+Keep the chosen `List<String>` and a `MultiSelect.State` in your app state. Each addition or removal passes a new immutable list to `onChange`. A `null` handler disables the control and clears the filter. Reuse unchanged choices and pass a new list when choices change.
+
+The list opens below the frame by default. Call `state.opens(Side.TOP)` to prefer the space above it. The list tries the other side if needed and moves inside the window if neither side has enough room.
 
 | Method | Description |
 | --- | --- |
@@ -27,12 +29,14 @@ The frame is `theme.size().field()` wide unless your view sets another width (wi
 
 | Key | Action |
 | --- | --- |
-| Click, typing, Arrow Down, Alt+Down, Alt+Up | Open dropdown |
+| Click the frame, type or press Down | Open a closed list |
+| Alt+Down or Alt+Up | Toggle the list, clearing the filter on close |
 | Up, Down, Page Up, Page Down, Home, End | Move highlight |
 | Enter or click on an option | Add highlighted option, clear filter text, keep dropdown open |
 | Backspace (empty text field) | Remove the last badge |
 | Click or press a badge's × | Remove that badge without moving focus or closing the list |
-| Escape, Tab, Shift+Tab, Alt+Down/Up, click outside | Close dropdown and clear typed text |
+| Escape or click outside | Close the list and clear the filter |
+| Tab or Shift+Tab | Close the list, clear the filter and move focus forward or backward |
 
 ## With a Prop
 
