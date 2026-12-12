@@ -3,22 +3,22 @@ title: EmptyState
 description: Centered placeholder with an icon, title, message, and optional action button when there is no content.
 ---
 
-`EmptyState.emptyState` displays a helpful placeholder when a list, grid, or page has nothing to show (for example, `"No tables match"` with a **Clear filter** button).
+`EmptyState.emptyState` displays a placeholder when a list, grid, or page has nothing to show (for example, `"No tables match"` with a **Clear filter** button).
 
 Javadoc: [`EmptyState`](/api/com/rethinkj/ui/kit/EmptyState.html).
 
-<Shot src="examples/docs/status/view-{theme}" crop="role=status" alt="An empty state: a search icon, No tables match, Try another filter and a Clear filter button" />
+<Shot src="examples/docs/status/view-{theme}" crop="role=status" alt="A search icon in a tinted circle between fading dots, with No tables match, Try another filter and a Clear filter button" />
 
 ## Example
 
 ```java snippet="empty-state"
 ```
 
-Call `EmptyState.emptyState(icon, title, text, action)` (`icon` is any `Icon`; `text` and `action` may be `null`). Title and text wrap and center automatically in narrow containers.
+Call `EmptyState.emptyState(icon, title, text, action)` (`icon` is any `Icon`; `text` and `action` may be `null`). The icon sits in a tinted circle between two groups of fading dots. In narrow containers, the outer dots are clipped while the title and text wrap and stay centered.
 
 ## In a tree dump
 
 Appears as `role=status` with the title as `label`:
 
-```text file="examples/src/test/resources/golden/docs/status/view.tree.txt" start="label=\"No tables match\"" count="5"
+```text file="examples/src/test/resources/golden/docs/status/view.tree.txt" start="label=\"No tables match\"" count="1"
 ```

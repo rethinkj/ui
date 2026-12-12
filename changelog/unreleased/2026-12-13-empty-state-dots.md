@@ -1,0 +1,1 @@
+- `EmptyState` now frames its icon in a tinted circle with fading dots on either side. The illustration keeps its height and clips the outer dots in narrow panels.

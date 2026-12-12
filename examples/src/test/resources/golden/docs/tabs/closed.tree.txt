@@ -8,5 +8,38 @@ el 0,0 480x220
           text label="add" "\u{F108}" 23,26 16x16
     el #panel role=tabpanel 13,50 454x157
       el role=status label="No open tables" 13,50 454x157
-        text label="table" "\u{EBF7}" 212,89 56x56
+        el 13,89 454x56
+          el 212,89 56x56
+            el 218,95 44x44
+              text label="table" "\u{F75E}" 227,104 26x26
+            el 185,107 2x2
+            el 185,116 2x2
+            el 185,125 2x2
+            el 194,107 2x2
+            el 194,116 2x2
+            el 194,125 2x2
+            el 203,98 2x2
+            el 203,107 2x2
+            el 203,116 2x2
+            el 203,125 2x2
+            el 203,134 2x2
+            el 212,98 2x2
+            el 212,107 2x2
+            el 212,125 2x2
+            el 212,134 2x2
+            el 266,98 2x2
+            el 266,107 2x2
+            el 266,125 2x2
+            el 266,134 2x2
+            el 275,98 2x2
+            el 275,107 2x2
+            el 275,116 2x2
+            el 275,125 2x2
+            el 275,134 2x2
+            el 284,107 2x2
+            el 284,116 2x2
+            el 284,125 2x2
+            el 293,107 2x2
+            el 293,116 2x2
+            el 293,125 2x2
         text "No open tables" 37,153 406x16
