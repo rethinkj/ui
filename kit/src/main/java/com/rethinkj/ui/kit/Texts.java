@@ -1262,4 +1262,33 @@ public interface Texts {
   default String chartSlice(String value, double share) {
     return value + " (" + Ticks.plain(Math.round(share * 1000) / 10.0) + "%)";
   }
+
+  // Window themes
+
+  default String colorPreset() {
+    return "Color preset";
+  }
+
+  default String windowDecoration() {
+    return "Window decoration";
+  }
+
+  default String themePreset(ThemePreset value) {
+    return switch (value) {
+      case GRAPHITE -> "Graphite";
+      case COBALT -> "Cobalt";
+      case MIDNIGHT_GOLD -> "Midnight Gold";
+      case IRIS -> "Iris";
+      case COPPER -> "Copper";
+      case CHERRY -> "Cherry";
+    };
+  }
+
+  default String decoration(AppShell.Decoration value) {
+    return switch (value) {
+      case PLAIN -> "Plain";
+      case WAVE -> "Wave";
+      case ORBIT -> "Orbit";
+    };
+  }
 }

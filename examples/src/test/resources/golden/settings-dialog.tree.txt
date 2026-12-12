@@ -1,88 +1,90 @@
 el 0,0 880x600
-  el window=drag 0,0 880x32
-    el 0,0 718x32
-      el 8,8 16x16
-        el 8,8 16x16
-          el 9,9 14x14
-            text "\u{F6A8}" 11,11 10x10
-      text "Settings" 32,8 51x16
-    el 718,16 24x0
-    el role=button label="Minimize" window=minimize 742,0 46x32
-      text label="subtract" "\u{EBCE}" 759,10 12x12
-    el role=button label="Maximize" window=maximize 788,0 46x32
-      text label="maximize" "\u{F533}" 805,10 12x12
-    el role=button label="Close" window=close 834,0 46x32
-      text label="dismiss" "\u{F367}" 851,10 12x12
-  el 0,32 880x568
-    el 8,32 176x560
-      el #pages role=listbox label="Settings" 12,40 168x544
-        el #item-0 role=option label="General" 12,40 168x32 pos=1/7
-          el 12,42 168x28
-            el 14,49 2x14
-            text label="settings" "\u{F6A8}" 24,48 16x16
-            text "General" 48,48 124x16
-        el #item-1 role=option label="Appearance" 12,72 168x32 pos=2/7
-          el 12,74 168x28
-            el 14,81 2x14
-            text label="window" "\u{EE5D}" 24,80 16x16
-            text "Appearance" 48,80 124x16
-        el #item-2 role=option label="Editor" 12,104 168x32 pos=3/7
-          el 12,106 168x28
-            el 14,113 2x14
-            text label="code" "\u{F339}" 24,112 16x16
-            text "Editor" 48,112 124x16
-        el #item-3 role=option label="Connections" 12,136 168x32 selected pos=4/7
-          el 12,138 168x28
-            el 14,145 2x14
-            text label="database" "\u{F0D7}" 24,144 16x16
-            text "Connections" 48,144 124x16
-        el #item-4 role=option label="Keymap" 12,168 168x32 pos=5/7
-          el 12,170 168x28
-            el 14,177 2x14
-            text label="key_multiple" "\u{F0274}" 24,176 16x16
-            text "Keymap" 48,176 124x16
-        el #item-5 12,200 168x32
-          text "Help" 20,215 26x15
-        el #item-6 role=option label="About" 12,232 168x32 pos=7/7
-          el 12,234 168x28
-            el 14,241 2x14
-            text label="info" "\u{F4A2}" 24,240 16x16
-            text "About" 48,240 124x16
-    el 192,32 680x560
-      text role=heading "Connections" 216,56 632x28 level=1
-      el 216,104 632x311
-        el 216,104 632x35
-          text role=heading "Servers" 216,104 632x18 level=2
-          text "Where the workbench connects to, and how" 216,124 632x15
-        el 216,147 632x28
-          text #filter role=textbox label="Filter by name or host" "" 216,147 486x28
-          el #add role=button label="New connection…" 710,147 138x28
-            text "New connection…" 723,153 112x16
-        el 216,183 632x232
-          el #localhost role=button label="localhost" 216,183 632x72 value="connected"
-            el 233,200 598x38
-              el 233,200 528x38
-                text role=heading "localhost" 233,200 528x19 level=3
-                text "localhost:5432" 233,223 528x15
-              text label="plug_connected" "\u{F0393}" 769,211 16x16
-              el #menu role=button label="Actions for localhost" 793,205 38x28
-                text "…" 806,211 12x16
-          el #staging role=button label="staging" 216,263 632x72 selected value="connected"
-            el 233,280 598x38
-              el 233,280 528x38
-                text role=heading "staging" 233,280 528x19 level=3
-                text "staging.db.example.com:5432" 233,303 528x15
-              text label="plug_connected" "\u{F0393}" 769,291 16x16
-              el #menu role=button label="Actions for staging" 793,285 38x28
-                text "…" 806,291 12x16
-          el #prod-eu role=button label="prod-eu" 216,343 632x72 value="not connected"
-            el 233,360 598x38
-              el 233,360 528x38
-                text role=heading "prod-eu" 233,360 528x19 level=3
-                text "eu.db.example.com:6432" 233,383 528x15
-              text label="plug_disconnected" "\u{F0394}" 769,371 16x16
-              el #menu role=button label="Actions for prod-eu" 793,365 38x28
-                text "…" 806,371 12x16
+  el window=drag 0,0 880x52
+    el 0,0 718x52
+      el 8,14 109x24
+        el 16,14 24x24
+          vector role=img 16,14 24x24
+        text "Settings" 50,17 59x18
+      el 117,0 601x52
+        vector role=img 117,0 601x52
+    el 718,26 24x0
+    el role=button label="Minimize" window=minimize 742,0 46x52
+      text label="subtract" "\u{EBCE}" 759,20 12x12
+    el role=button label="Maximize" window=maximize 788,0 46x52
+      text label="maximize" "\u{F533}" 805,20 12x12
+    el role=button label="Close" window=close 834,0 46x52
+      text label="dismiss" "\u{F367}" 851,20 12x12
+  el 0,52 880x548
+    el 10,52 860x538
+      el 10,52 176x538
+        el #pages role=listbox label="Settings" 15,61 166x520
+          el #item-0 role=option label="General" 15,61 166x32 pos=1/7
+            el 15,63 166x28
+              el 17,70 2x14
+              text label="settings" "\u{F6A8}" 27,69 16x16
+              text "General" 51,69 122x16
+          el #item-1 role=option label="Appearance" 15,93 166x32 pos=2/7
+            el 15,95 166x28
+              el 17,102 2x14
+              text label="window" "\u{EE5D}" 27,101 16x16
+              text "Appearance" 51,101 122x16
+          el #item-2 role=option label="Editor" 15,125 166x32 pos=3/7
+            el 15,127 166x28
+              el 17,134 2x14
+              text label="code" "\u{F339}" 27,133 16x16
+              text "Editor" 51,133 122x16
+          el #item-3 role=option label="Connections" 15,157 166x32 selected pos=4/7
+            el 15,159 166x28
+              el 17,166 2x14
+              text label="database" "\u{F0D7}" 27,165 16x16
+              text "Connections" 51,165 122x16
+          el #item-4 role=option label="Keymap" 15,189 166x32 pos=5/7
+            el 15,191 166x28
+              el 17,198 2x14
+              text label="key_multiple" "\u{F0274}" 27,197 16x16
+              text "Keymap" 51,197 122x16
+          el #item-5 15,221 166x32
+            text "Help" 23,236 26x15
+          el #item-6 role=option label="About" 15,253 166x32 pos=7/7
+            el 15,255 166x28
+              el 17,262 2x14
+              text label="info" "\u{F4A2}" 27,261 16x16
+              text "About" 51,261 122x16
+      el 194,52 676x538
+        text role=heading "Connections" 218,76 628x28 level=1
+        el 218,124 628x311
+          el 218,124 628x35
+            text role=heading "Servers" 218,124 628x18 level=2
+            text "Where the workbench connects to, and how" 218,144 628x15
+          el 218,167 628x28
+            text #filter role=textbox label="Filter by name or host" "" 218,167 482x28
+            el #add role=button label="New connection…" 708,167 138x28
+              text "New connection…" 721,173 112x16
+          el 218,203 628x232
+            el #localhost role=button label="localhost" 218,203 628x72 value="connected"
+              el 235,220 594x38
+                el 235,220 524x38
+                  text role=heading "localhost" 235,220 524x19 level=3
+                  text "localhost:5432" 235,243 524x15
+                text label="plug_connected" "\u{F0393}" 767,231 16x16
+                el #menu role=button label="Actions for localhost" 791,225 38x28
+                  text "…" 804,231 12x16
+            el #staging role=button label="staging" 218,283 628x72 selected value="connected"
+              el 235,300 594x38
+                el 235,300 524x38
+                  text role=heading "staging" 235,300 524x19 level=3
+                  text "staging.db.example.com:5432" 235,323 524x15
+                text label="plug_connected" "\u{F0393}" 767,311 16x16
+                el #menu role=button label="Actions for staging" 791,305 38x28
+                  text "…" 804,311 12x16
+            el #prod-eu role=button label="prod-eu" 218,363 628x72 value="not connected"
+              el 235,380 594x38
+                el 235,380 524x38
+                  text role=heading "prod-eu" 235,380 524x19 level=3
+                  text "eu.db.example.com:6432" 235,403 524x15
+                text label="plug_disconnected" "\u{F0394}" 767,391 16x16
+                el #menu role=button label="Actions for prod-eu" 791,385 38x28
+                  text "…" 804,391 12x16
 overlay center modal scrim on 0,0 880x600
   el #dialog role=dialog label="New connection" 287,189 307x223
     el 304,237 273x158

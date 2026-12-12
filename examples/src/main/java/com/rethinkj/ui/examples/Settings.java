@@ -27,12 +27,11 @@ import static com.rethinkj.ui.kit.Segmented.segmented;
 import static com.rethinkj.ui.kit.Select.select;
 import static com.rethinkj.ui.kit.Slider.slider;
 import static com.rethinkj.ui.kit.TextField.textField;
-import static com.rethinkj.ui.kit.TitleBar.titleBar;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Script;
-import com.rethinkj.ui.kit.AppIcon;
+import com.rethinkj.ui.kit.AppShell;
 import com.rethinkj.ui.kit.Callout;
 import com.rethinkj.ui.kit.Card;
 import com.rethinkj.ui.kit.ComboBox;
@@ -45,6 +44,8 @@ import com.rethinkj.ui.kit.Menu;
 import com.rethinkj.ui.kit.NavList;
 import com.rethinkj.ui.kit.Symbol;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.kit.ThemeChooser;
+import com.rethinkj.ui.kit.ThemePreset;
 import com.rethinkj.ui.kit.ValueField;
 import com.rethinkj.ui.render.GpuPresenter;
 import com.rethinkj.ui.text.TextRendering;
@@ -60,7 +61,7 @@ import java.util.Locale;
  * The settings of a database tool in a frameless window: its pages in a navigation list at the
  * left, the page chosen at the right, which scrolls. Built from the kit's pages, sections, groups
  * of rows, cards and forms, with its controls: the theme switches between light and dark, or
- * follows the system's setting in a window, and the accent changes the whole window; the other
+ * follows the system's setting in a window, and a preset colors the whole window; the other
  * settings are only kept. Connections are cards that select, filter and open a menu, and a dialog
  * with a form adds one. The state is this class.
  */
@@ -105,6 +106,7 @@ public final class Settings {
   }
 
   enum Accent {
+    PRESET("Use preset", null),
     BLUE("Blue", Theme.Hue.BLUE),
     PURPLE("Purple", Theme.Hue.PURPLE),
     GREEN("Green", Theme.Hue.GREEN),
@@ -205,7 +207,9 @@ public final class Settings {
   int history = 200;
   // Appearance
   Look theme = Look.DARK;
-  Accent accent = Accent.BLUE;
+  ThemePreset preset = ThemePreset.DEFAULT;
+  AppShell.Decoration decoration = AppShell.Decoration.ORBIT;
+  Accent accent = Accent.PRESET;
   final Menu.State accents = new Menu.State();
   int fontSize = FONT_SIZE;
   Density density = Density.COMPACT;
@@ -250,8 +254,8 @@ public final class Settings {
         || theme == Look.SYSTEM
             && system != null
             && system.scheme() == SystemAppearance.Scheme.LIGHT;
-    Theme base = light ? Theme.LIGHT : Theme.DARK;
-    return accent == Accent.BLUE ? base : base.withAccent(accent.hue);
+    Theme base = light ? preset.light() : preset.dark();
+    return accent == Accent.PRESET ? base : base.withAccent(accent.hue);
   }
   // docs:end settings-theme
 
@@ -342,30 +346,24 @@ public final class Settings {
         .key("pages")
         .label("Settings")
         .grow(1);
-    El root = col()
-        .wFull()
-        .hFull()
-        .fill(theme.surface().window())
-        .child(titleBar(AppIcon.appIcon(16, Identity.SLATE, Symbol.SETTINGS), "Settings"))
-        .child(row()
-            .grow(1)
-            .minSize(0, 0)
-            .padding(0, theme.space().m(), theme.space().m(), theme.space().m())
-            .gap(theme.space().m())
-            .children(
-                col()
-                    .padding(theme.space().m(), theme.space().s())
-                    .w(176)
-                    .shrink(0)
-                    .child(pages),
-                switch (state.page) {
-                  case GENERAL -> Card.flush(general(state)).grow(1);
-                  case APPEARANCE -> Card.flush(appearance(state)).grow(1);
-                  case EDITOR -> Card.flush(editor(state)).grow(1);
-                  case CONNECTIONS -> connections(state);
-                  case KEYMAP -> Card.flush(keymap()).grow(1);
-                  case ABOUT -> about(state.platform);
-                }));
+    El sidebar = AppShell.sidebar(state.decoration, pages)
+        .padding(theme.space().m(), theme.space().s())
+        .w(176)
+        .shrink(0);
+    El content = row()
+        .gap(theme.space().m())
+        .children(
+            sidebar,
+            switch (state.page) {
+              case GENERAL -> Card.flush(general(state)).grow(1);
+              case APPEARANCE -> Card.flush(appearance(state)).grow(1);
+              case EDITOR -> Card.flush(editor(state)).grow(1);
+              case CONNECTIONS -> connections(state);
+              case KEYMAP -> Card.flush(keymap()).grow(1);
+              case ABOUT -> about(state.platform);
+            });
+    El root = AppShell.appShell(
+        Identity.layers(), "Settings", List.of(), List.of(), state.decoration, content);
     return root.overlay(state.adding ? newConnection(state) : null)
         .overlay(state.deleting != null ? deleteConnection(state) : null);
   }
@@ -408,34 +406,39 @@ public final class Settings {
   }
   // docs:end settings-general
 
+  void preset(ThemePreset value) {
+    preset = value;
+    accent = Accent.PRESET;
+  }
+
   static El appearance(Settings state) {
     return page(
             "Appearance",
+            segmented(
+                List.of(Look.values()),
+                state.theme,
+                look -> look.title,
+                look -> state.theme = look,
+                LARGE),
+            section("Color preset", null, ThemeChooser.themeChooser(state.preset, state::preset)),
             section(
-                "Colors",
+                "Window decoration",
                 null,
-                rows(
-                    Group.row(
-                        "Theme",
-                        state.system == null
-                            ? "System follows the dark theme in this example"
-                            : "System follows the system's light or dark setting",
-                        segmented(
-                            List.of(Look.values()),
-                            state.theme,
-                            look -> look.title,
-                            look -> state.theme = look,
-                            LARGE)),
-                    Group.row(
-                        "Accent color",
-                        "Buttons, switches and selections",
-                        select(
-                                List.of(Accent.values()),
-                                state.accent,
-                                accent -> accent.title,
-                                state.accents,
-                                accent -> state.accent = accent)
-                            .w(160)))),
+                ThemeChooser.decorationChooser(
+                    state.decoration, value -> state.decoration = value)),
+            section(
+                "Controls",
+                null,
+                rows(Group.row(
+                    "Accent color",
+                    "Buttons, switches and selections",
+                    select(
+                            List.of(Accent.values()),
+                            state.accent,
+                            accent -> accent.title,
+                            state.accents,
+                            accent -> state.accent = accent)
+                        .w(160)))),
             section(
                 "Text and spacing",
                 null,

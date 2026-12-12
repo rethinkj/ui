@@ -434,6 +434,7 @@ public final class Tabs {
     private Object focusBar;
     private El panelOverlay;
     private Consumer<El> onTablist;
+    private Consumer<El> titleBar;
     private Predicate<Object> acceptsExternal;
     private ObjIntConsumer<Object> onExternalDrop;
     private BiConsumer<El, Drop> onPanelDrop;
@@ -588,6 +589,12 @@ public final class Tabs {
     /** Reports this bar's {@code #tablist} element when built; used by {@link TabGroups}. */
     Options onTablist(Consumer<El> listener) {
       this.onTablist = listener;
+      return this;
+    }
+
+    /** Hand a single group's bar to its window instead of placing it above the panel. */
+    Options titleBar(Consumer<El> titleBar) {
+      this.titleBar = titleBar;
       return this;
     }
 
@@ -863,6 +870,7 @@ public final class Tabs {
           }
         };
     IntConsumer close = onClose;
+    boolean inTitle = options.titleBar != null;
     boolean line = options.variant == Variant.LINE;
     float height = height(theme, options);
     float barPadX = theme.space().s();
@@ -916,13 +924,18 @@ public final class Tabs {
               tabs.get(i),
               i,
               i == active,
-              line,
+              line || inTitle,
               height,
               grabbed && !dragging.torn,
               dragging != null && dragging.isActive(),
               select,
               close)
           .grabbed(grabbed);
+      if (inTitle && i == active) {
+        tab.radius(theme.radius().medium())
+            .fill(theme.surface().panel())
+            .border(theme.size().stroke(), theme.border().subtle());
+      }
       // Not while a tab is dragged: over the bars a tooltip would cover the drop marker.
       if (tabs.get(i).tooltip() != null && (dragging == null || !dragging.isActive())) {
         Tooltip.tooltip(tab, tabs.get(i).tooltip());
@@ -947,7 +960,7 @@ public final class Tabs {
           tab.child(tick);
         }
       }
-      if (!line && i == active && options.active) {
+      if (!line && !inTitle && i == active && options.active) {
         float indicatorH = theme.size().indicator();
         float stroke = theme.size().stroke();
         float inset = theme.radius().medium() - stroke;
@@ -989,7 +1002,9 @@ public final class Tabs {
         .gap(barGap)
         .align(Style.Align.CENTER)
         .shrink(0);
-    if (!line) {
+    if (inTitle) {
+      bar.fill(0).padding(0, barPadX).shrink(1).minSize(0, 0).clip();
+    } else if (!line) {
       bar.padding(theme.space().s(), barPadX, 0, barPadX);
       El divider = el().inert()
           .absolute(0, 0)
@@ -1003,7 +1018,12 @@ public final class Tabs {
     }
     bar.child(list);
     if (enabled && overflow != null) {
-      bar.onResize((w, h) -> overflow.barWidth = w);
+      bar.onResize((w, h) -> {
+        overflow.barWidth = w;
+        if (inTitle && active >= 0 && active < built.size()) {
+          overflow.reveal(built.get(active), list);
+        }
+      });
     }
     if (enabled && options.onAdd != null) {
       // In a row without motion of its own, so that the button's spring leaves its place alone
@@ -1110,8 +1130,11 @@ public final class Tabs {
         && tabs.isEmpty()
         && (!enabled || options.onAdd == null && options.onExternalDrop == null)
         && (dragging == null || !dragging.isActive());
+    if (inTitle && !hideBar) {
+      options.titleBar.accept(bar);
+    }
     El root = (line ? col() : Card.surface(theme, Card.Variant.OUTLINED))
-        .children(hideBar ? null : bar, panel);
+        .children(hideBar || inTitle ? null : bar, panel);
     // It fills the room it is given: a list of rows in the content is no minimum.
     root.style().minWidth = Len.ZERO;
     root.style().minHeight = Len.ZERO;

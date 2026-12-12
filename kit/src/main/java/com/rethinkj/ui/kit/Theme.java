@@ -1499,8 +1499,7 @@ public record Theme(
    * L* 70; in a light theme the accent is the dark one with 25 % less light and its own edge, hover
    * and pressed as before, the selection at 35 %, as the default's.
    *
-   * <p>Only the accent changes: the grid's selection, a link, the tint of a changed cell and a
-   * badge's accent stay the theme's blue.
+   * <p>The grid's selection, links, the tint of a changed cell and badges keep their own colors.
    */
   public enum Hue {
     BLUE(
@@ -2575,7 +2574,7 @@ public record Theme(
       Code.LIGHT,
       Caption.LIGHT);
 
-  private static Theme compact(Theme base) {
+  static Theme compact(Theme base) {
     return base.withSize(sizes(24, 28, 16))
         .withRadius(new Radii(4, 6, 10))
         .withType(new Type(
@@ -2725,10 +2724,22 @@ public record Theme(
 
   /**
    * This theme with the accent of a {@link Hue}: its {@link Hue#dark()} accent where the theme's
-   * raised surface is dark, else its {@link Hue#light()} one.
+   * raised surface is dark, else its {@link Hue#light()} one. A preset with dark text on a
+   * light accent switches to white text where the hue would make it hard to read.
    */
   public Theme withAccent(Hue hue) {
-    return withAccent(lightness(surface.raised()) < 0.5 ? hue.dark() : hue.light());
+    Theme result = withAccent(lightness(surface.raised()) < 0.5 ? hue.dark() : hue.light());
+    if (text.onAccent() != WHITE
+        && Colors.contrast(text.onAccent(), result.accent().pressed()) < 4.5) {
+      return result.withText(new TextColors(
+          text.primary(),
+          text.muted(),
+          text.disabled(),
+          WHITE,
+          text.label(),
+          text.onDisabledAccent()));
+    }
+    return result;
   }
 
   public Theme withStatus(Status status) {

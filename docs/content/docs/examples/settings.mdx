@@ -5,9 +5,9 @@ description: A multi-page settings window with sections, grouped rows, cards, di
 
 Settings is a complete settings window with a navigation sidebar on the left and structured settings pages on the right. Changing the theme or accent color updates the entire window immediately.
 
-**Demonstrates:** [NavList](/docs/components/nav-list), [TitleBar](/docs/components/title-bar), [Section and page](/docs/components/section), [Group](/docs/components/group), [Cards](/docs/components/card), [Form](/docs/components/form), and [Themes](/docs/concepts/themes).
+**Demonstrates:** [NavList](/docs/components/nav-list), [AppShell](/docs/components/app-shell), [ThemeChooser](/docs/components/theme-chooser), [Section and page](/docs/components/section), [Group](/docs/components/group), [Cards](/docs/components/card), [Form](/docs/components/form), and [Themes](/docs/concepts/themes).
 
-<Shot dark="examples/settings-2x-appearance" light="examples/settings-light-2x-appearance" alt="The Appearance page with switches, a segmented theme choice and a slider" />
+<Shot dark="examples/settings-2x-appearance" light="examples/settings-light-2x-appearance" alt="Appearance with color preset and window decoration previews" />
 
 ## Run it
 
@@ -19,7 +19,7 @@ mvn -q -pl examples -am compile exec:exec -Dexample=Settings
 
 ## What to try
 
-- Open **Appearance** to switch between **Light**, **Dark**, and **System** themes, and pick a different accent color.
+- Open **Appearance** to switch between **Light**, **Dark**, and **System** modes. Choose a color preset and window decoration independently. Selecting another preset resets the accent override.
 - Open **Connections** to filter connection cards, open a card's menu, and add a new connection in a dialog.
 
 ## How it works
@@ -38,7 +38,7 @@ The General page uses one `Card.flush` around a scrollable `page`. Each `section
 ```java snippet="settings-general"
 ```
 
-### Live theme and accent switching
+### Presets and appearance
 
 The app provides its current theme dynamically via `app.provide(Theme.CURRENT, Settings::theme)`. It supports Light, Dark, and System (following OS appearance), plus `withAccent` for custom accent colors ([Themes](/docs/concepts/themes)):
 

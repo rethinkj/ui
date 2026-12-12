@@ -1,100 +1,102 @@
 el 0,0 880x600
-  el window=drag 0,0 880x32
-    el 0,0 718x32
-      el 8,8 16x16
-        el 8,8 16x16
-          el 9,9 14x14
-            text "\u{F6A8}" 11,11 10x10
-      text "Settings" 32,8 51x16
-    el 718,16 24x0
-    el role=button label="Minimize" window=minimize 742,0 46x32
-      text label="subtract" "\u{EBCE}" 759,10 12x12
-    el role=button label="Maximize" window=maximize 788,0 46x32
-      text label="maximize" "\u{F533}" 805,10 12x12
-    el role=button label="Close" window=close 834,0 46x32
-      text label="dismiss" "\u{F367}" 851,10 12x12
-  el 0,32 880x568
-    el 8,32 176x560
-      el #pages role=listbox label="Settings" 12,40 168x544 focused
-        el #item-0 role=option label="General" 12,40 168x32 selected pos=1/7
-          el 12,42 168x28
-            el 14,49 2x14
-            text label="settings" "\u{F6A8}" 24,48 16x16
-            text "General" 48,48 124x16
-        el #item-1 role=option label="Appearance" 12,72 168x32 pos=2/7
-          el 12,74 168x28
-            el 14,81 2x14
-            text label="window" "\u{EE5D}" 24,80 16x16
-            text "Appearance" 48,80 124x16
-        el #item-2 role=option label="Editor" 12,104 168x32 pos=3/7
-          el 12,106 168x28
-            el 14,113 2x14
-            text label="code" "\u{F339}" 24,112 16x16
-            text "Editor" 48,112 124x16
-        el #item-3 role=option label="Connections" 12,136 168x32 pos=4/7
-          el 12,138 168x28
-            el 14,145 2x14
-            text label="database" "\u{F0D7}" 24,144 16x16
-            text "Connections" 48,144 124x16
-        el #item-4 role=option label="Keymap" 12,168 168x32 pos=5/7
-          el 12,170 168x28
-            el 14,177 2x14
-            text label="key_multiple" "\u{F0274}" 24,176 16x16
-            text "Keymap" 48,176 124x16
-        el #item-5 12,200 168x32
-          text "Help" 20,216 26x14
-        el #item-6 role=option label="About" 12,232 168x32 pos=7/7
-          el 12,234 168x28
-            el 14,241 2x14
-            text label="info" "\u{F4A2}" 24,240 16x16
-            text "About" 48,240 124x16
-    el 192,32 680x560
-      el 193,33 678x558
-        text role=heading "General" 217,57 630x28 level=1
-        el 217,105 630x172
-          el 217,105 630x18
-            text role=heading "Startup" 217,105 630x18 level=2
-          el 201,131 662x146
-            el role=switch label="Reopen the last workspace" 203,133 658x48 checked
-              el 217,141 586x32
-                text "Reopen the last workspace" 217,141 586x16
-                text "Open the tabs and connections of the last session again" 217,159 586x14
-              el 815,148 32x18
-                el 831,150 14x14
-            el 217,183 630x1
-            el role=switch label="Check for updates" 203,186 658x40 checked
-              el 217,198 586x16
-                text "Check for updates" 217,198 586x16
-              el 815,197 32x18
-                el 831,199 14x14
-            el 217,228 630x1
-            el 203,231 658x44
-              el 217,245 458x16
-                text "Language" 217,245 458x16
-              el role=combobox label="English" 687,239 160x28 expanded=false
-                text "English" 696,245 122x16
-                text label="chevron_down" "\u{F2A2}" 822,245 16x16
-        el 217,301 630x148
-          el 217,301 630x35
-            text role=heading "History" 217,301 630x18 level=2
-            text "What the workbench remembers of your work" 217,321 630x15
-          el 201,344 662x105
-            el 203,346 658x48
-              el 217,354 518x32
-                text "Statements kept" 217,354 518x15
-                text "Per connection, the oldest go first" 217,371 518x15
-              el 747,356 100x28
-                text role=spinbutton label="Statements kept" "200" 747,356 100x28
-                el 803,358 42x24
-                  el role=button label="Decrease" 803,360 20x20
-                    text label="subtract" "\u{EBCF}" 805,362 16x16
-                  el role=button label="Increase" 825,360 20x20
-                    text label="add" "\u{F108}" 827,362 16x16
-            el 217,396 630x1
-            el role=button label="Keymap" 203,399 658x48 value="Default"
-              text label="key_multiple" "\u{F0274}" 217,415 16x16
-              el 245,407 518x32
-                text "Keymap" 245,407 518x15
-                text "The keys of every command" 245,424 518x15
-              text "Default" 775,415 44x15
-              text label="chevron_right" "\u{F2AF}" 831,415 16x16
+  el window=drag 0,0 880x52
+    el 0,0 718x52
+      el 8,14 109x24
+        el 16,14 24x24
+          vector role=img 16,14 24x24
+        text "Settings" 50,17 59x18
+      el 117,0 601x52
+        vector role=img 117,0 601x52
+    el 718,26 24x0
+    el role=button label="Minimize" window=minimize 742,0 46x52
+      text label="subtract" "\u{EBCE}" 759,20 12x12
+    el role=button label="Maximize" window=maximize 788,0 46x52
+      text label="maximize" "\u{F533}" 805,20 12x12
+    el role=button label="Close" window=close 834,0 46x52
+      text label="dismiss" "\u{F367}" 851,20 12x12
+  el 0,52 880x548
+    el 10,52 860x538
+      el 10,52 176x538
+        el #pages role=listbox label="Settings" 15,61 166x520 focused
+          el #item-0 role=option label="General" 15,61 166x32 selected pos=1/7
+            el 15,63 166x28
+              el 17,70 2x14
+              text label="settings" "\u{F6A8}" 27,69 16x16
+              text "General" 51,69 122x16
+          el #item-1 role=option label="Appearance" 15,93 166x32 pos=2/7
+            el 15,95 166x28
+              el 17,102 2x14
+              text label="window" "\u{EE5D}" 27,101 16x16
+              text "Appearance" 51,101 122x16
+          el #item-2 role=option label="Editor" 15,125 166x32 pos=3/7
+            el 15,127 166x28
+              el 17,134 2x14
+              text label="code" "\u{F339}" 27,133 16x16
+              text "Editor" 51,133 122x16
+          el #item-3 role=option label="Connections" 15,157 166x32 pos=4/7
+            el 15,159 166x28
+              el 17,166 2x14
+              text label="database" "\u{F0D7}" 27,165 16x16
+              text "Connections" 51,165 122x16
+          el #item-4 role=option label="Keymap" 15,189 166x32 pos=5/7
+            el 15,191 166x28
+              el 17,198 2x14
+              text label="key_multiple" "\u{F0274}" 27,197 16x16
+              text "Keymap" 51,197 122x16
+          el #item-5 15,221 166x32
+            text "Help" 23,237 26x14
+          el #item-6 role=option label="About" 15,253 166x32 pos=7/7
+            el 15,255 166x28
+              el 17,262 2x14
+              text label="info" "\u{F4A2}" 27,261 16x16
+              text "About" 51,261 122x16
+      el 194,52 676x538
+        el 195,53 674x536
+          text role=heading "General" 219,77 626x28 level=1
+          el 219,125 626x172
+            el 219,125 626x18
+              text role=heading "Startup" 219,125 626x18 level=2
+            el 203,151 658x146
+              el role=switch label="Reopen the last workspace" 205,153 654x48 checked
+                el 219,161 582x32
+                  text "Reopen the last workspace" 219,161 582x16
+                  text "Open the tabs and connections of the last session again" 219,179 582x14
+                el 813,168 32x18
+                  el 829,170 14x14
+              el 219,203 626x1
+              el role=switch label="Check for updates" 205,206 654x40 checked
+                el 219,218 582x16
+                  text "Check for updates" 219,218 582x16
+                el 813,217 32x18
+                  el 829,219 14x14
+              el 219,248 626x1
+              el 205,251 654x44
+                el 219,265 454x16
+                  text "Language" 219,265 454x16
+                el role=combobox label="English" 685,259 160x28 expanded=false
+                  text "English" 694,265 122x16
+                  text label="chevron_down" "\u{F2A2}" 820,265 16x16
+          el 219,321 626x148
+            el 219,321 626x35
+              text role=heading "History" 219,321 626x18 level=2
+              text "What the workbench remembers of your work" 219,341 626x15
+            el 203,364 658x105
+              el 205,366 654x48
+                el 219,374 514x32
+                  text "Statements kept" 219,374 514x15
+                  text "Per connection, the oldest go first" 219,391 514x15
+                el 745,376 100x28
+                  text role=spinbutton label="Statements kept" "200" 745,376 100x28
+                  el 801,378 42x24
+                    el role=button label="Decrease" 801,380 20x20
+                      text label="subtract" "\u{EBCF}" 803,382 16x16
+                    el role=button label="Increase" 823,380 20x20
+                      text label="add" "\u{F108}" 825,382 16x16
+              el 219,416 626x1
+              el role=button label="Keymap" 205,419 654x48 value="Default"
+                text label="key_multiple" "\u{F0274}" 219,435 16x16
+                el 247,427 514x32
+                  text "Keymap" 247,427 514x15
+                  text "The keys of every command" 247,444 514x15
+                text "Default" 773,435 44x15
+                text label="chevron_right" "\u{F2AF}" 829,435 16x16

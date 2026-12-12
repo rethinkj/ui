@@ -497,6 +497,10 @@ class WorkbenchTest {
     assertEquals(1, orders.changes.count(), "the row marked to be deleted");
     Script.run("""
         size 1000 600
+        press #menubar
+        frame
+        advance 0.25
+        frame
         press role=menuitem label="Edit"
         frame
         advance 0.25
@@ -527,6 +531,10 @@ class WorkbenchTest {
 
     String openEdit = """
         size 1000 600
+        press #menubar
+        frame
+        advance 0.25
+        frame
         press role=menuitem label="Edit"
         frame
         advance 0.25
@@ -691,7 +699,7 @@ class WorkbenchTest {
     assertEquals(3, s.groups.main().active().tabs().size(), "Start plus two customers tabs");
   }
 
-  /** Ctrl+B, the rail button and double-clicking the divider collapse and restore the sidebar. */
+  /** Ctrl+B, the sidebar button and double-clicking the divider collapse and restore the sidebar. */
   @Test
   void theSidebarCollapsesAndRestoresAtItsLastWidth() throws IOException {
     App<Workbench> app = started();
@@ -718,14 +726,15 @@ class WorkbenchTest {
                 && line.contains("checked=false")),
         dump(app));
 
-    // Pressing the rail button restores it at its previous width, and pressing again collapses it.
+    // Pressing the sidebar button restores it at its previous width, and pressing again collapses
+    // it.
     Script.run("size 1000 600\npress role=button label=\"Connections\"\nframe", app, out);
-    assertFalse(s.sidebar.isCollapsed(), "restored via rail button");
+    assertFalse(s.sidebar.isCollapsed(), "restored via sidebar button");
     assertEquals(300, s.sidebar.value(), "previous width preserved");
     assertTrue(dump(app).contains("#catalog"), "sidebar back in tree");
 
     Script.run("size 1000 600\npress role=button label=\"Connections\"\nframe", app, out);
-    assertTrue(s.sidebar.isCollapsed(), "collapsed via rail button");
+    assertTrue(s.sidebar.isCollapsed(), "collapsed via sidebar button");
     assertEquals(300, s.sidebar.value());
 
     Script.run("size 1000 600\nkey B control\nframe", app, out);
