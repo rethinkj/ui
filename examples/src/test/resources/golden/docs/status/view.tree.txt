@@ -1,13 +1,15 @@
 el 0,0 460x420
   el role=note label="Restart needed" 12,12 420x60
-    text label="warning" "\u{F868}" 29,25 16x16
-    el 57,25 358x34
-      el 57,25 280x34
-        text "Restart needed" 57,25 280x16
-        text "The new font size applies after a restart." 57,43 280x16
-      el 345,28 70x28
-        el role=button label="Restart" 345,28 70x28
-          text "Restart" 358,34 44x16
+    el 24,26 32x32
+      el 28,30 24x24
+        text label="warning" "\u{F868}" 32,34 16x16
+    el 68,24 352x36
+      el 68,24 274x36
+        text "Restart needed" 68,24 274x16
+        text "The new font size applies after a restart." 68,44 274x16
+      el 350,28 70x28
+        el role=button label="Restart" 350,28 70x28
+          text "Restart" 363,34 44x16
   el role=status label="No tables match" 12,80 152x242
     text label="search" "\u{EA7E}" 60,129 56x56
     text "No tables match" 36,193 104x16

@@ -14,7 +14,7 @@ import java.util.Objects;
  * A note inside a view, such as "Restart to apply" below the settings it concerns: an icon, a
  * title, optional body text or custom content, optional actions at the right and an optional close
  * button ({@link Theme#callout}). Two appearances are offered through {@link Variant}: {@link
- * Variant#TINTED} (the default), a soft tint of the kind's color inside a matching hairline, and
+ * Variant#TINTED} (the default), a soft tint with a ring around the icon, and
  * {@link Variant#NEUTRAL}, a quiet neutral surface with the card's lift and the icon in a tinted
  * badge.
  *
@@ -55,9 +55,8 @@ public final class Callout {
   /** How the callout sits on its surface. */
   public enum Variant {
     /**
-     * A soft tint of the kind's color inside a matching hairline ({@link Theme.CalloutTone#fill}
-     * and {@link Theme.CalloutTone#border}): the default, for highlighted notices and Markdown
-     * alerts.
+     * A soft tint with a circular badge and a fine ring around the icon. The default for
+     * highlighted notices and Markdown alerts.
      */
     TINTED,
     /**
@@ -215,44 +214,45 @@ public final class Callout {
     Theme.Callouts callouts = theme.callout();
     Theme.CalloutTone tone = callouts.of(kind);
     boolean singleLine = body == null;
+    boolean tinted = variant == Variant.TINTED;
     El words = col()
         .grow(1)
-        .gap(theme.space().xs())
+        .gap(tinted ? theme.space().s() : theme.space().xs())
         .child(label(Label.Variant.STRONG, title).wrapText());
     words.style().minWidth = Len.ZERO;
     if (body != null) {
       words.child(body);
     }
     El glyph = Icon.Picture.color(icon(symbol), tone.mark());
-    El lead = variant == Variant.TINTED
-        ? glyph
-        : row()
-            .size(theme.size().control(), theme.size().control())
-            .shrink(0)
-            .center()
-            .radius(theme.radius().medium())
-            .fill(tone.badge())
-            .border(theme.size().stroke(), tone.badgeBorder())
-            .child(glyph);
-    float trailingPadding = onClose == null ? theme.space().xl() : theme.space().l();
+    El[] present = actions == null ? new El[0] : Section.present(actions);
     El callout = row()
         .role("note")
         .label(title)
-        .padding(
-            theme.space().l(), trailingPadding, theme.space().l(), theme.space().xl())
         .gap(theme.space().l())
         .align(singleLine ? Style.Align.CENTER : Style.Align.START)
-        .radius(
-            variant == Variant.TINTED ? theme.radius().medium() : theme.radius().large())
-        .fill(variant == Variant.TINTED ? tone.fill() : callouts.surface())
-        .border(
-            theme.size().stroke(),
-            variant == Variant.TINTED ? tone.border() : callouts.surfaceBorder())
-        .child(lead);
-    if (variant == Variant.NEUTRAL) {
-      callout.shadow(theme.elevation().card());
+        .radius(theme.radius().large());
+    if (tinted) {
+      Theme.CalloutStyle style = theme.calloutStyle(kind);
+      callout
+          .padding(theme.space().l())
+          .fill(present.length == 0 ? style.fill() : style.actionFill())
+          .child(halo(theme, style, glyph, singleLine));
+    } else {
+      float trailing = onClose == null ? theme.space().xl() : theme.space().l();
+      callout
+          .padding(theme.space().l(), trailing, theme.space().l(), theme.space().xl())
+          .fill(callouts.surface())
+          .border(theme.size().stroke(), callouts.surfaceBorder())
+          .shadow(theme.elevation().card())
+          .child(row()
+              .size(theme.size().control(), theme.size().control())
+              .shrink(0)
+              .center()
+              .radius(theme.radius().medium())
+              .fill(tone.badge())
+              .border(theme.size().stroke(), tone.badgeBorder())
+              .child(glyph));
     }
-    El[] present = actions == null ? new El[0] : Section.present(actions);
     if (present.length == 0) {
       callout.child(words);
     } else {
@@ -283,6 +283,25 @@ public final class Callout {
       callout.child(close);
     }
     return callout;
+  }
+
+  private static El halo(Theme theme, Theme.CalloutStyle style, El glyph, boolean singleLine) {
+    float inset = theme.space().s();
+    float center = theme.size().icon() + 2 * inset;
+    float diameter = center + 2 * inset;
+    return row()
+        .size(diameter, diameter)
+        .shrink(0)
+        .margin(singleLine ? 0 : theme.space().xs(), 0, 0, 0)
+        .radius(diameter / 2)
+        .border(theme.size().stroke(), style.ring())
+        .center()
+        .child(row()
+            .size(center, center)
+            .center()
+            .radius(center / 2)
+            .fill(style.center())
+            .child(glyph));
   }
 
   /** The icon of a kind, also a {@link Tooltip}'s of that kind. */

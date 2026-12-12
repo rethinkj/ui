@@ -318,11 +318,13 @@ el 0,0 880x600
                   el #choice-1 role=radio label="Comfortable" 740,793 100x22 checked=false
                     text "Comfortable" 752,796 76x16
             el role=note label="Restart to apply" 219,838 626x59
-              text label="warning" "\u{F868}" 236,851 16x16
-              el 264,851 564x33
-                el 264,851 497x33
-                  text "Restart to apply" 264,851 497x16
-                  text "The interface font size changes the next time the workbench starts." 264,869 497x15
-                el 769,854 59x28
-                  el role=button label="Undo" 769,854 59x28
-                    text "Undo" 782,860 33x15
+              el 231,852 32x32
+                el 235,856 24x24
+                  text label="warning" "\u{F868}" 239,860 16x16
+              el 275,850 558x35
+                el 275,850 491x35
+                  text "Restart to apply" 275,850 491x16
+                  text "The interface font size changes the next time the workbench starts." 275,870 491x15
+                el 774,854 59x28
+                  el role=button label="Undo" 774,854 59x28
+                    text "Undo" 787,860 33x15

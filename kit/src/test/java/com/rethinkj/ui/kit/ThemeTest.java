@@ -549,7 +549,7 @@ class ThemeTest {
     }
     checkTooltip(failures, t, null);
     // Callouts: the title and the text below it on each kind's tinted fill and on the neutral
-    // surface, the icon on each fill and on each neutral icon badge, plus prose links and inline
+    // surface, the icon on each tinted and neutral badge, plus prose links and inline
     // code for Markdown alerts; a ghost button's text under its overlays over each fill (a
     // secondary one has its own fill, checked above), the outline of a secondary one as far from
     // the fill as its edge is from the surfaces it stands on elsewhere, and the focus ring of
@@ -562,19 +562,18 @@ class ThemeTest {
     for (Callout.Kind kind : Callout.Kind.values()) {
       checkTooltip(failures, t, kind);
       Theme.CalloutTone tone = callouts.of(kind);
-      int fill = tone.fill();
-      int hovered = over(fill, s.hover());
-      int pressed = over(fill, s.pressed());
+      Theme.CalloutStyle style = t.calloutStyle(kind);
+      int fill = style.fill();
+      int actionFill = style.actionFill();
       int inlineCode = over(fill, prose.code());
-      Map<String, Integer> on = Map.of(kind + " callout", fill);
+      String note = kind + " callout";
+      String actions = note + " with actions";
+      Map<String, Integer> on = Map.of(note, fill, actions, actionFill);
+      Map<String, Integer> textSurfaces =
+          Map.of(note, fill, actions, actionFill, note + " inline code", inlineCode);
       check(failures, "callout title", t.text().primary(), on, 4.5);
-      check(
-          failures,
-          "callout text",
-          callouts.text(),
-          Map.of(kind + " callout", fill, kind + " callout inline code", inlineCode),
-          4.5);
-      check(failures, "callout mark", tone.mark(), on, 3);
+      check(failures, "callout text", callouts.text(), textSurfaces, 4.5);
+      check(failures, "callout mark", tone.mark(), Map.of(kind + " icon", style.center()), 3);
       check(
           failures, "neutral callout mark", tone.mark(), Map.of(kind + " badge", tone.badge()), 3);
       check(
@@ -582,25 +581,25 @@ class ThemeTest {
           "callout link",
           prose.link(),
           Map.of(
-              kind + " callout", fill,
-              kind + " callout hovered", hovered,
-              kind + " callout inline code", inlineCode),
+              note,
+              fill,
+              note + " hovered",
+              over(fill, s.hover()),
+              note + " inline code",
+              inlineCode),
           4.5);
-      check(
-          failures,
-          "callout pressed link",
-          t.text().primary(),
-          Map.of(kind + " callout", fill, kind + " callout inline code", inlineCode),
-          4.5);
+      check(failures, "callout pressed link", t.text().primary(), textSurfaces, 4.5);
+      int hovered = over(actionFill, s.hover());
+      int pressed = over(actionFill, s.pressed());
       check(
           failures,
           "ghost button text",
           t.text().primary(),
-          Map.of(kind + " callout hovered", hovered, kind + " callout pressed", pressed),
+          Map.of(actions + " hovered", hovered, actions + " pressed", pressed),
           4.5);
       // On a tint the button's outline is its edge or its fill, whichever stands out more.
-      double outline =
-          Math.max(contrast(secondary.face().side(), fill), contrast(secondary.fill(), fill));
+      double outline = Math.max(
+          contrast(secondary.face().side(), actionFill), contrast(secondary.fill(), actionFill));
       if (outline < edgeOnSurfaces) {
         failures.add(String.format(
             "secondary button on %s callout: %.2f:1, needs %.2f:1", kind, outline, edgeOnSurfaces));

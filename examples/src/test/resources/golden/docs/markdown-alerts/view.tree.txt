@@ -2,32 +2,42 @@ el 0,0 520x446
   el 12,12 496x422
     el 29,29 462x388
       el role=note label="Note" 29,29 462x78
-        text label="info" "\u{F4A2}" 46,42 16x16
-        el 74,42 400x52
-          text "Note" 74,42 400x16
-          el 74,60 400x34
-            text role=paragraph "Read-only replicas serve reports without touching the primary." 74,60 400x34 readonly lines 1-1/1
+        el 41,43 32x32
+          el 45,47 24x24
+            text label="info" "\u{F4A2}" 49,51 16x16
+        el 85,41 394x54
+          text "Note" 85,41 394x16
+          el 85,61 394x34
+            text role=paragraph "Read-only replicas serve reports without touching the primary." 85,61 394x34 readonly lines 1-1/1
       el role=note label="Tip" 29,115 462x78
-        text label="lightbulb" "\u{F4D5}" 46,128 16x16
-        el 74,128 400x52
-          text "Tip" 74,128 400x16
-          el 74,146 400x34
-            text role=paragraph "Use EXPLAIN (ANALYZE, BUFFERS) to see where time goes." 74,146 400x34 readonly lines 1-1/1
+        el 41,129 32x32
+          el 45,133 24x24
+            text label="lightbulb" "\u{F4D5}" 49,137 16x16
+        el 85,127 394x54
+          text "Tip" 85,127 394x16
+          el 85,147 394x34
+            text role=paragraph "Use EXPLAIN (ANALYZE, BUFFERS) to see where time goes." 85,147 394x34 readonly lines 1-1/1
       el role=note label="Important" 29,201 462x78
-        text label="alert" "\u{E014}" 46,214 16x16
-        el 74,214 400x52
-          text "Important" 74,214 400x16
-          el 74,232 400x34
-            text role=paragraph "Migrations must be backward-compatible during a rolling deploy." 74,232 400x34 readonly lines 1-1/1
+        el 41,215 32x32
+          el 45,219 24x24
+            text label="alert" "\u{E014}" 49,223 16x16
+        el 85,213 394x54
+          text "Important" 85,213 394x16
+          el 85,233 394x34
+            text role=paragraph "Migrations must be backward-compatible during a rolling deploy." 85,233 394x34 readonly lines 1-1/1
       el role=note label="Warning" 29,287 462x61
-        text label="warning" "\u{F868}" 46,300 16x16
-        el 74,300 400x35
-          text "Warning" 74,300 400x16
-          el 74,318 400x17
-            text role=paragraph "Dropping an index takes a lock on the table." 74,318 400x17 readonly lines 1-1/1
+        el 41,301 32x32
+          el 45,305 24x24
+            text label="warning" "\u{F868}" 49,309 16x16
+        el 85,299 394x37
+          text "Warning" 85,299 394x16
+          el 85,319 394x17
+            text role=paragraph "Dropping an index takes a lock on the table." 85,319 394x17 readonly lines 1-1/1
       el role=note label="Caution" 29,356 462x61
-        text label="error_circle" "\u{F3F0}" 46,369 16x16
-        el 74,369 400x35
-          text "Caution" 74,369 400x16
-          el 74,387 400x17
-            text role=paragraph "TRUNCATE removes every row and cannot be undone." 74,387 400x17 readonly lines 1-1/1
+        el 41,370 32x32
+          el 45,374 24x24
+            text label="error_circle" "\u{F3F0}" 49,378 16x16
+        el 85,368 394x37
+          text "Caution" 85,368 394x16
+          el 85,388 394x17
+            text role=paragraph "TRUNCATE removes every row and cannot be undone." 85,388 394x17 readonly lines 1-1/1
