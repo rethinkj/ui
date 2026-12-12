@@ -20,7 +20,7 @@ When you pass the app, **F8** moves the cursor to the start of the next diagnost
 ```java snippet="code-editor-marks"
 ```
 
-All positions (for `select(caret, anchor)`, diagnostics, and gutter markers) are UTF-16 offsets in the editor's normalized displayed text, where CRLF (`\r\n`) is normalized to LF (`\n`). To jump the cursor to a diagnostic, call `select(caret, anchor)` on `CodeEditor.State`.
+Positions for `select(caret, anchor)`, diagnostics, and markers are UTF-16 offsets in the displayed text. CRLF (`\r\n`), CR, and the Unicode separators U+2028 and U+2029 each become one LF (`\n`). To jump to a diagnostic, call `select(from, from)` on `CodeEditor.State`.
 
 ## Marked blocks
 
@@ -64,7 +64,9 @@ Call `baseText(String)` on `CodeEditor.State` (read with `baseText()`, clear wit
 
 ## Quick fixes
 
-A `CodeEditor.Diagnostic` can carry a list of `CodeEditor.Fix(label, from, to, text)` edits whose offsets refer to the `text` passed to `diagnostics` or `markup`, in the same normalized positions as diagnostics. While the editor is editable and its text still matches that revision, moving the cursor onto a diagnostic replaces its gutter icon on the cursor's line with a clickable intention bulb, whose tooltip keeps the line's messages. Press **Alt+Enter** (or click the bulb) to open a menu of the fixes at the cursor; choosing one applies its replacement as a single undo step (**Ctrl+Z**). If the text changes to another revision, the fixes are not offered or applied.
+A `CodeEditor.Diagnostic` can carry `CodeEditor.Fix(label, from, to, text)` edits. Use the same normalized offsets as for the diagnostic. Build the editor with the app and an editable field. When the cursor is within the diagnostic, including its end position, a lightbulb appears on the cursor's line. Its tooltip includes the line's messages.
+
+Press **Alt+Enter** or click the lightbulb to see all applicable fixes. Selecting one replaces its range in a single undo step. Only fixes for the current text are available. If the set or order of fixes changes while the menu is open, it closes so Enter cannot apply an unseen fix.
 
 <Shot src="examples/docs/code-editor-fixes/open-{theme}" alt="A SQL query in the code editor with a squiggle under a misspelled table name, an intention bulb in the gutter, and the quick fixes menu open at the cursor" />
 
