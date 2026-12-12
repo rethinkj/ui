@@ -2048,7 +2048,7 @@ public final class CodeEditor {
       }
       editor.hints(fieldHints, hint -> inlayHint(theme, hint));
     }
-    boolean editable = app != null && editor.onEdit() != null && !editor.isReadOnly();
+    boolean editable = app != null && editable(editor);
     List<Fix> fixes = editable ? fixesAt(currentDiagnostics, state.caret) : List.of();
     boolean fixError = !fixes.isEmpty() && fixError(currentDiagnostics, state.caret);
     // The menu closes when its fixes change, so that Enter never chooses one the user did not see.
@@ -2135,7 +2135,7 @@ public final class CodeEditor {
                 markerSlots,
                 markupChanges,
                 noteHighlights,
-                !fixes.isEmpty() && editor.onEdit() != null && !editor.isReadOnly(),
+                !fixes.isEmpty() && editable(editor),
                 fixError,
                 line),
             rail);
@@ -2195,6 +2195,34 @@ public final class CodeEditor {
     // The rail starts at the frame: the field's padding lies after the gutter.
     editor.style().paddingLeft = Len.ZERO;
     state.built = editor;
+    fieldMenu(app, state, editor);
+    if (app == null && !state.documentationShown()) {
+      return editor;
+    }
+    Shortcuts shortcuts = new Shortcuts(app, state, editor, diagnostics, message);
+    editor.onKey(shortcuts::handle);
+    if (app == null) {
+      return editor;
+    }
+    state.editor = editor;
+    state.value = value;
+    if (state.clickPending) { // onSelect told the press's selection before this build
+      state.clickPending = false;
+      state.clickCaret = state.caret;
+      state.clickAnchor = state.anchor;
+    }
+    state.lineComment = highlighter == null ? null : highlighter.lineComment();
+    state.formatter = highlighter == null ? null : highlighter.formatter();
+    state.currentDiagnostics = currentDiagnostics;
+    return state.findBar ? Find.find(app, editor, state.find, shortcuts::inFindBar) : editor;
+  }
+
+  /** A caller can still make the field read-only after building the editor. */
+  private static boolean editable(El editor) {
+    return editor != null && editor.onEdit() != null && !editor.isReadOnly();
+  }
+
+  private static void fieldMenu(App<?> app, State state, El editor) {
     boolean hasFind = app != null && state.findBar;
     State.LineAction lineAction = state.lineAction;
     if (hasFind || lineAction != null) {
@@ -2202,11 +2230,10 @@ public final class CodeEditor {
         Texts texts = Texts.CURRENT.get();
         List<Menu.Item> more = new ArrayList<>();
         if (hasFind) {
-          boolean edits =
-              field.onEdit() != null && !field.isReadOnly(); // also if made so after this
           more.add(Menu.separator());
           more.add(Menu.item(texts.find(), () -> Find.open(state.find)).shortcut(Key.CONTROL, "F"));
-          more.add(Menu.item(texts.replace(), edits ? () -> Find.openReplace(state.find) : null)
+          more.add(Menu.item(
+                  texts.replace(), editable(field) ? () -> Find.openReplace(state.find) : null)
               .shortcut(Key.CONTROL, "H"));
         }
         if (lineAction != null) {
@@ -2220,72 +2247,6 @@ public final class CodeEditor {
         return TextField.menu(field, open, more);
       });
     }
-    if (app == null) {
-      if (state.documentationShown()) {
-        editor.onKey(k -> {
-          if (k.name().equals("Escape") && k.modifiers() == 0 && state.documentationShown()) {
-            state.dismissDocumentation();
-            return true;
-          }
-          return false;
-        });
-      }
-      return editor;
-    }
-    state.editor = editor;
-    state.value = value;
-    if (state.clickPending) { // onSelect told the press's selection before this build
-      state.clickPending = false;
-      state.clickCaret = state.caret;
-      state.clickAnchor = state.anchor;
-    }
-    state.lineComment = highlighter == null ? null : highlighter.lineComment();
-    state.formatter = highlighter == null ? null : highlighter.formatter();
-    state.currentDiagnostics = currentDiagnostics;
-    editor.onKey(k -> {
-      if (k.name().equals("Escape") && k.modifiers() == 0 && state.documentationShown()) {
-        state.dismissDocumentation();
-        return true;
-      }
-      if (diagnosticKey(app, state, editor, diagnostics, message, k)) {
-        return true;
-      }
-      if (k.name().equals("Escape") && k.modifiers() == 0 && state.clearUsages()) {
-        return true;
-      }
-      Command command = command(k);
-      boolean editableNow = editor.onEdit() != null && !editor.isReadOnly();
-      // Not from the find bar or a field in a block between lines: their keys are their own.
-      if (command == null
-          || app.focused() != editor
-          || (command == Command.FORMAT && (state.formatter == null || !editableNow))
-          || (command == Command.QUICK_FIXES
-              && (!editableNow || fixesAt(state.currentDiagnostics, state.caret).isEmpty()))
-          || (command == Command.QUICK_DOCUMENTATION && state.documentation == null)
-          || (command == Command.GO_TO_DECLARATION && state.declaration == null)
-          || ((command == Command.FIND_USAGES || command == Command.HIGHLIGHT_USAGES)
-              && state.usages == null)
-          || ((command == Command.FOLD || command == Command.UNFOLD) && state.diff)) {
-        return false; // keys stay the app's where not applicable
-      }
-      run(app, state, command);
-      return true;
-    });
-    if (!state.findBar) {
-      return editor;
-    }
-    // Commands the editor takes only where applicable stay the app's.
-    return Find.find(app, editor, state.find, k -> {
-      Command command = command(k);
-      return command != null
-          && command != Command.FORMAT
-          && command != Command.QUICK_FIXES
-          && (command != Command.QUICK_DOCUMENTATION || state.documentation != null)
-          && (command != Command.GO_TO_DECLARATION || state.declaration != null)
-          && (!state.diff || (command != Command.FOLD && command != Command.UNFOLD))
-          && ((command != Command.FIND_USAGES && command != Command.HIGHLIGHT_USAGES)
-              || state.usages != null);
-    });
   }
 
   /**
@@ -2902,7 +2863,7 @@ public final class CodeEditor {
     List<Diff.Hunk> hunks = state.baseDiff.hunks();
     Diff.Hunk hunk = hunks.get(hunkIndex);
     boolean hasOld = hunk.oldEnd() > hunk.oldStart();
-    boolean editable = editor.onEdit() != null && !editor.isReadOnly();
+    boolean writable = editable(editor);
     Button.Options small = Button.options().size(Button.Size.SMALL);
     El toolbar = El.row()
         .align(Style.Align.CENTER)
@@ -2935,7 +2896,7 @@ public final class CodeEditor {
               small)
           .key("change-copy"));
     }
-    if (editable) {
+    if (writable) {
       toolbar.child(Button.icon(
               Button.Variant.GHOST,
               Symbol.ARROW_UNDO,
@@ -3011,7 +2972,7 @@ public final class CodeEditor {
   }
 
   private static void revertChange(App<?> app, State state, El editor, Diff.Hunk hunk) {
-    if (editor == null || editor.onEdit() == null || editor.isReadOnly()) {
+    if (!editable(editor)) {
       return;
     }
     String revision = state.builtText == null ? "" : state.builtText;
@@ -3444,30 +3405,73 @@ public final class CodeEditor {
         .atCaret();
   }
 
-  /**
-   * F8 and Shift+F8, which put the caret at the start of the next diagnostic or the one before and
-   * show its message, and Escape, which hides the message where it shows; whether the key was one
-   * of them.
-   */
-  private static boolean diagnosticKey(
-      App<?> app, State state, El editor, List<Diagnostic> diagnostics, El message, Key k) {
-    if (k.name().equals("Escape")
-        && k.modifiers() == 0
-        && message != null
-        && app.tree().shownOverlays().contains(message)) { // not while scrolled away
-      state.shown = -1;
+  /** The focused editor runs its commands. The find bar consumes their keys without running them. */
+  private record Shortcuts(
+      App<?> app, State state, El editor, List<Diagnostic> diagnostics, El message) {
+
+    boolean handle(Key key) {
+      if (key.name().equals("Escape") && key.modifiers() == 0) {
+        return escape();
+      }
+      // A field embedded between lines gets its own keys.
+      if (app == null || app.focused() != editor) {
+        return false;
+      }
+      if (key.name().equals("F8")
+          && (key.modifiers() & ~Key.SHIFT) == 0
+          && !diagnostics.isEmpty()) {
+        int at = next(diagnostics, state.caret, key.modifiers() == Key.SHIFT);
+        goTo(app, state, editor, at);
+        state.shown = at;
+        return true;
+      }
+      Command command = command(key);
+      if (!takes(command, false)) {
+        return false;
+      }
+      run(app, state, command);
       return true;
     }
-    if (!k.name().equals("F8")
-        || (k.modifiers() & ~Key.SHIFT) != 0
-        || diagnostics.isEmpty()
-        || app.focused() != editor) {
-      return false;
+
+    private boolean escape() {
+      if (state.documentationShown()) {
+        state.dismissDocumentation();
+        return true;
+      }
+      if (app == null) {
+        return false;
+      }
+      if (message != null && app.tree().shownOverlays().contains(message)) {
+        state.shown = -1;
+        return true;
+      }
+      return state.clearUsages();
     }
-    int at = next(diagnostics, state.caret, k.modifiers() == Key.SHIFT);
-    goTo(app, state, editor, at);
-    state.shown = at;
-    return true;
+
+    boolean inFindBar(Key key) {
+      return takes(command(key), true);
+    }
+
+    /** Format and quick fixes stay with the app outside the editing field. */
+    private boolean takes(Command command, boolean inFindBar) {
+      return switch (command) {
+        case null -> false;
+        case FORMAT -> !inFindBar && state.formatter != null && editable(editor);
+        case QUICK_FIXES ->
+          !inFindBar && editable(editor) && hasFixesAt(state.currentDiagnostics, state.caret);
+        case QUICK_DOCUMENTATION -> state.documentation != null;
+        case GO_TO_DECLARATION -> state.declaration != null;
+        case FIND_USAGES, HIGHLIGHT_USAGES -> state.usages != null;
+        case FOLD, UNFOLD -> !state.diff;
+        case SELECT_NEXT,
+            DUPLICATE_LINES,
+            MOVE_LINES_UP,
+            MOVE_LINES_DOWN,
+            DELETE_LINES,
+            TOGGLE_COMMENT -> true;
+        case TOGGLE_DOC_COMMENT -> false;
+      };
+    }
   }
 
   /**
@@ -3529,72 +3533,63 @@ public final class CodeEditor {
     String text = editor.text().string();
     int caret = Math.min(state.caret, text.length());
     int anchor = Math.min(state.anchor, text.length());
-    if (command == Command.SELECT_NEXT) {
-      selectNext(app, state, editor, text, caret, anchor);
-      return;
-    }
-    if (command == Command.FOLD) {
-      foldAtCaret(app, state, editor, text, caret);
-      return;
-    }
-    if (command == Command.UNFOLD) {
-      unfoldAtCaret(state, text, caret);
-      return;
-    }
-    if (command == Command.QUICK_DOCUMENTATION) {
-      showDocumentationAtCaret(app, state, editor, text, caret);
-      return;
-    }
-    if (command == Command.TOGGLE_DOC_COMMENT) {
-      toggleDocCommentAtCaret(app, state, editor, text, caret);
-      return;
-    }
-    if (command == Command.GO_TO_DECLARATION) {
-      goToDeclaration(app, state, editor, text, caret);
-      return;
-    }
-    if (command == Command.FIND_USAGES) {
-      findUsages(app, state, editor, text, caret);
-      return;
-    }
-    if (command == Command.HIGHLIGHT_USAGES) {
-      highlightUsages(app, state, editor, text, caret);
-      return;
-    }
-    if (editor.onEdit() == null || editor.isReadOnly()) {
-      return;
-    }
-    if (command == Command.QUICK_FIXES) {
-      if (text.equals(state.builtText)
-          && !fixesAt(state.currentDiagnostics, caret).isEmpty()) {
-        state.quickFixes.openByKey();
+    switch (command) {
+      case SELECT_NEXT -> selectNext(app, state, editor, text, caret, anchor);
+      case FOLD -> foldAtCaret(app, state, editor, text, caret);
+      case UNFOLD -> unfoldAtCaret(state, text, caret);
+      case QUICK_DOCUMENTATION -> showDocumentationAtCaret(app, state, editor, text, caret);
+      case TOGGLE_DOC_COMMENT -> toggleDocCommentAtCaret(app, state, editor, text, caret);
+      case GO_TO_DECLARATION -> goToDeclaration(app, state, editor, text, caret);
+      case FIND_USAGES -> findUsages(app, state, editor, text, caret);
+      case HIGHLIGHT_USAGES -> highlightUsages(app, state, editor, text, caret);
+      case QUICK_FIXES -> {
+        if (editable(editor)
+            && text.equals(state.builtText)
+            && hasFixesAt(state.currentDiagnostics, caret)) {
+          state.quickFixes.openByKey();
+        }
       }
+      case DUPLICATE_LINES -> edit(app, editor, () -> LineEdits.duplicate(text, caret, anchor));
+      case MOVE_LINES_UP -> edit(app, editor, () -> LineEdits.move(text, caret, anchor, -1));
+      case MOVE_LINES_DOWN -> edit(app, editor, () -> LineEdits.move(text, caret, anchor, 1));
+      case DELETE_LINES -> edit(app, editor, () -> LineEdits.delete(text, caret, anchor));
+      case TOGGLE_COMMENT -> {
+        if (state.lineComment != null) {
+          edit(app, editor, () -> LineEdits.comment(text, caret, anchor, state.lineComment));
+        }
+      }
+      case FORMAT -> edit(app, editor, () -> format(app, state, editor, text, caret, anchor));
+    }
+  }
+
+  private static void edit(App<?> app, El editor, Supplier<LineEdits.Edit> operation) {
+    if (!editable(editor)) {
       return;
     }
-    LineEdits.Edit edit = switch (command) {
-      case DUPLICATE_LINES -> LineEdits.duplicate(text, caret, anchor);
-      case MOVE_LINES_UP -> LineEdits.move(text, caret, anchor, -1);
-      case MOVE_LINES_DOWN -> LineEdits.move(text, caret, anchor, 1);
-      case DELETE_LINES -> LineEdits.delete(text, caret, anchor);
-      case TOGGLE_COMMENT ->
-        state.lineComment == null
-            ? null
-            : LineEdits.comment(text, caret, anchor, state.lineComment);
-      case FORMAT -> format(app, state, editor, text, caret, anchor);
-      default -> null;
-    };
-    if (edit == null) {
-      return;
+    LineEdits.Edit edit = operation.get();
+    if (edit != null) {
+      app.edit(editor, edit.from(), edit.to(), edit.text(), edit.caret(), edit.anchor());
     }
-    app.edit(editor, edit.from(), edit.to(), edit.text(), edit.caret(), edit.anchor());
+  }
+
+  private static boolean offersFixes(Diagnostic d, int caret) {
+    return !d.fixes.isEmpty() && caret >= d.from && caret <= Math.max(d.from, d.to);
+  }
+
+  private static boolean hasFixesAt(List<Diagnostic> diagnostics, int caret) {
+    for (Diagnostic d : diagnostics) {
+      if (offersFixes(d, caret)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** The quick fixes of current-revision diagnostics whose range contains {@code caret}. */
   private static List<Fix> fixesAt(List<Diagnostic> current, int caret) {
     List<Fix> fixes = List.of();
     for (Diagnostic d : current) {
-      int to = Math.max(d.from, d.to);
-      if (caret >= d.from && caret <= to && !d.fixes.isEmpty()) {
+      if (offersFixes(d, caret)) {
         if (fixes.isEmpty()) {
           fixes = new ArrayList<>();
         }
@@ -3607,8 +3602,7 @@ public final class CodeEditor {
   /** Whether any current-revision diagnostic with quick fixes at {@code caret} is an error. */
   private static boolean fixError(List<Diagnostic> current, int caret) {
     for (Diagnostic d : current) {
-      int to = Math.max(d.from, d.to);
-      if (caret >= d.from && caret <= to && !d.fixes.isEmpty() && d.severity == Severity.ERROR) {
+      if (offersFixes(d, caret) && d.severity == Severity.ERROR) {
         return true;
       }
     }
@@ -3618,7 +3612,7 @@ public final class CodeEditor {
   /** Applies {@code fix} as one undoable edit if the field is still editable and on {@code revision}. */
   private static void applyFix(App<?> app, State state, String revision, Fix fix) {
     El editor = state.editor;
-    if (editor == null || editor.onEdit() == null || editor.isReadOnly()) {
+    if (!editable(editor)) {
       return;
     }
     int from = Math.min(fix.from(), revision.length());
