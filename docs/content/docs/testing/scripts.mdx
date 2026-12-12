@@ -57,6 +57,8 @@ Note: `press` does not move the hover pointer. Add `move <target>` first when te
 
 ## Keyboard and text
 
+Quote a key name that has a special meaning in a script. Write `key "#" control` for Ctrl+# and `key "\""` for the double quote key.
+
 | Command | Description |
 | --- | --- |
 | `key <name> [shift] [control] [alt] [meta] [down \| up]` | Presses and releases a key, or holds/releases it across frames with `down` or `up`. Uses web key names (`Enter`, `Tab`, `Escape`, `ArrowDown`, `F5`, `Space`) and uppercase characters (`A`, `1`). `key CapsLock` toggles Caps Lock, which views read from `WindowState`. See [`Key` Javadoc](/api/com/rethinkj/ui/Key.html). |

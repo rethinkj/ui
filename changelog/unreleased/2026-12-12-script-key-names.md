@@ -1,0 +1,1 @@
+- Input scripts accept quoted key names, so `key "#" control` can send Ctrl+# without starting a comment.

@@ -729,9 +729,12 @@ class FindKeysTest implements NeedsText {
             key ArrowDown shift
             key ArrowDown shift
             key K control shift"""));
-    assertEquals(
-        String.join("\n", "-- " + lines[0], lines[1], lines[2], lines[3]),
-        undoAfter.apply("key / control"));
+    for (String key : List.of("/", "\"#\"")) {
+      assertEquals(
+          String.join("\n", "-- " + lines[0], lines[1], lines[2], lines[3]),
+          undoAfter.apply("key " + key + " control"),
+          key);
+    }
     assertEquals(
         String.join("\n", lines[0], lines[1], lines[2], "-- " + lines[3]),
         undoAfter.apply("key End control\nkey / control"));
@@ -746,10 +749,6 @@ class FindKeysTest implements NeedsText {
             key ArrowDown shift
             key End shift
             key NumpadDivide control"""));
-    assertEquals(
-        CodeEditor.Command.TOGGLE_COMMENT,
-        CodeEditor.command(new com.rethinkj.ui.Key("#", com.rethinkj.ui.Key.CONTROL, false)),
-        "Control+#, where a German keyboard has VS Code's");
     assertEquals(TEXT, undoAfter.apply("key L control alt"), "no formatter, no format");
   }
 
