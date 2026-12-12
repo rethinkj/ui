@@ -1,0 +1,75 @@
+el 0,0 560x308
+  el 12,12 536x284
+    el 29,29 502x38
+      el 29,29 502x38
+        text role=heading "CPU usage" 29,29 502x19 level=3
+        text "Primary database, last week" 29,52 502x15
+    el role=figure label="CPU usage by weekday and hour" 29,79 502x200
+      el 29,79 502x185
+        el 29,79 26x185
+          el 29,79 26x15
+          el 29,96 26x30
+            text "Mon" 30,104 25x15
+          el 29,128 26x30
+            text "Tue" 34,136 21x15
+          el 29,160 26x30
+            text "Wed" 29,168 26x15
+          el 29,192 26x30
+            text "Thu" 33,200 22x15
+          el 29,224 26x30
+            text "Fri" 40,232 15x15
+        el #plot 63,79 468x185
+          el #columns 63,79 468x15
+            text "08:00" 63,79 65x15
+            text "10:00" 130,79 65x15
+            text "12:00" 197,79 65x15
+            text "14:00" 264,79 65x15
+            text "16:00" 331,79 66x15
+            text "18:00" 399,79 65x15
+            text "20:00" 466,79 65x15
+          el 63,96 468x30
+            el #cell-0-0 label="Mon, 08:00" 63,96 65x30 value="18%"
+            el #cell-0-1 label="Mon, 10:00" 130,96 65x30 value="54%"
+            el #cell-0-2 label="Mon, 12:00" 197,96 65x30 value="72%"
+            el #cell-0-3 label="Mon, 14:00" 264,96 65x30 value="85%"
+            el #cell-0-4 label="Mon, 16:00" 331,96 66x30 value="68%"
+            el #cell-0-5 label="Mon, 18:00" 399,96 65x30 value="34%"
+            el #cell-0-6 label="Mon, 20:00" 466,96 65x30 value="12%"
+          el 63,128 468x30
+            el #cell-1-0 label="Tue, 08:00" 63,128 65x30 value="32%"
+            el #cell-1-1 label="Tue, 10:00" 130,128 65x30 value="83%"
+            el #cell-1-2 label="Tue, 12:00" 197,128 65x30 value="91%"
+            el #cell-1-3 label="Tue, 14:00" 264,128 65x30 value="73%"
+            el #cell-1-4 label="Tue, 16:00" 331,128 66x30 value="52%"
+            el #cell-1-5 label="Tue, 18:00" 399,128 65x30 value="23%"
+            el #cell-1-6 label="Tue, 20:00" 466,128 65x30 value="8%"
+          el 63,160 468x30
+            el #cell-2-0 label="Wed, 08:00" 63,160 65x30 value="21%"
+            el #cell-2-1 label="Wed, 10:00" 130,160 65x30 value="65%"
+            el #cell-2-2 label="Wed, 12:00" 197,160 65x30 value="78%"
+            el #cell-2-3 label="Wed, 14:00" 264,160 65x30 value="No data"
+            el #cell-2-4 label="Wed, 16:00" 331,160 66x30 value="81%"
+            el #cell-2-5 label="Wed, 18:00" 399,160 65x30 value="49%"
+            el #cell-2-6 label="Wed, 20:00" 466,160 65x30 value="18%"
+          el 63,192 468x30
+            el #cell-3-0 label="Thu, 08:00" 63,192 65x30 value="12%"
+            el #cell-3-1 label="Thu, 10:00" 130,192 65x30 value="42%"
+            el #cell-3-2 label="Thu, 12:00" 197,192 65x30 value="57%"
+            el #cell-3-3 label="Thu, 14:00" 264,192 65x30 value="79%"
+            el #cell-3-4 label="Thu, 16:00" 331,192 66x30 value="96%"
+            el #cell-3-5 label="Thu, 18:00" 399,192 65x30 value="63%"
+            el #cell-3-6 label="Thu, 20:00" 466,192 65x30 value="26%"
+          el 63,224 468x30
+            el #cell-4-0 label="Fri, 08:00" 63,224 65x30 value="24%"
+            el #cell-4-1 label="Fri, 10:00" 130,224 65x30 value="76%"
+            el #cell-4-2 label="Fri, 12:00" 197,224 65x30 value="62%"
+            el #cell-4-3 label="Fri, 14:00" 264,224 65x30 value="48%"
+            el #cell-4-4 label="Fri, 16:00" 331,224 66x30 value="29%"
+            el #cell-4-5 label="Fri, 18:00" 399,224 65x30 value="11%"
+            el #cell-4-6 label="Fri, 20:00" 466,224 65x30 value="0%"
+      el #legend 29,264 502x15
+        text "0%" 29,264 20x15
+        el 53,268 367x8
+        text "100%" 424,264 35x15
+        el 471,268 12x8
+        text "No data" 487,264 44x15

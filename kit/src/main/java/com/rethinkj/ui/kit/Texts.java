@@ -1229,6 +1229,11 @@ public interface Texts {
 
   // Charts
 
+  /** The row and column of a {@link Heatmap} cell in its tooltip and tree label. */
+  default String heatmapCell(String row, String column) {
+    return row + ", " + column;
+  }
+
   /** What a {@link BarChart} shows in place of its bars when it has no value to draw. */
   default String noData() {
     return "No data";
