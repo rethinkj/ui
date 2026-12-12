@@ -76,7 +76,6 @@ el 0,0 440x472
         el 25,319 390x18
           el role=checkbox label="Require SSL" 21,318 106x20 checked
             el 25,320 16x16
-              text "✓" 27,320 12x16
             text "Require SSL" 49,320 74x16
           el 123,328 182x0
           el role=switch label="Dark theme" 301,317 118x22 checked=false

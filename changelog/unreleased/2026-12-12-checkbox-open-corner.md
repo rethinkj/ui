@@ -1,0 +1,1 @@
+- `Checkbox` now draws a curved check mark through the open corner of an accent-tinted box. A partially selected `CheckList` shows a dash in a closed box.

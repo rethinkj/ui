@@ -114,7 +114,6 @@ overlay center modal scrim on 0,0 760x460
             el 294,230 240x28
               el #company role=checkbox label="Company" 290,228 24x20 checked
                 el 294,230 16x16
-                  text "✓" 296,230 12x16
           el 227,266 307x28
             el 227,266 59x28
               text "VAT ID" 227,272 40x16

@@ -2,7 +2,6 @@ package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Label.label;
-import static com.rethinkj.ui.kit.Theme.over;
 
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
@@ -21,8 +20,7 @@ final class ControlRow {
       String text,
       Runnable onToggle,
       El control,
-      float radius,
-      int fill) {
+      float radius) {
     boolean enabled = onToggle != null;
     El row = row()
         .role(role)
@@ -51,16 +49,10 @@ final class ControlRow {
     if (!enabled) {
       return row;
     }
-    int hover = checked ? theme.accent().hover() : over(fill, theme.surface().hover());
-    int pressed =
-        checked ? theme.accent().pressed() : over(fill, theme.surface().pressed());
-    // The whole row takes the press, text included, and its looks restyle the control.
     return row.focusable()
         .keepFocus() // as a button: Tab reaches it, a press leaves the focus where it is
         .focusRing(theme.accent().edge())
         .cursor(Cursor.POINTER)
-        .onPress(onToggle)
-        .whenHovered(e -> control.fill(hover))
-        .whenPressed(e -> control.fill(pressed));
+        .onPress(onToggle);
   }
 }

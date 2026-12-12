@@ -691,31 +691,26 @@ el 0,0 140x40
 el 0,0 140x40
   el #c role=checkbox label="Read only" 24,10 92x20 checked
     el 28,12 16x16
-      text "✓" 30,12 12x16
     text "Read only" 52,12 60x16
 # checkbox on, hover
 el 0,0 140x40
   el #c role=checkbox label="Read only" 24,10 92x20 checked hovered
     el 28,12 16x16
-      text "✓" 30,12 12x16
     text "Read only" 52,12 60x16
 # checkbox on, pressed
 el 0,0 140x40
   el #c role=checkbox label="Read only" 24,10 92x20 checked hovered
     el 28,12 16x16
-      text "✓" 30,12 12x16
     text "Read only" 52,12 60x16
 # checkbox on, focused
 el 0,0 140x40
   el #c role=checkbox label="Read only" 24,10 92x20 checked focused
     el 28,12 16x16
-      text "✓" 30,12 12x16
     text "Read only" 52,12 60x16
 # checkbox on, disabled
 el 0,0 140x40
   el #c role=checkbox label="Read only" 24,10 92x20 disabled checked
     el 28,12 16x16
-      text "✓" 30,12 12x16
     text "Read only" 52,12 60x16
 # field empty, rest
 el 0,0 140x40

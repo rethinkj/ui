@@ -36,8 +36,8 @@ import java.util.function.Supplier;
  * Hairlines ({@link Borders#subtle}) edge cards and dividers ({@link Borders#divider}) separate
  * content. Radii go by
  * rank: cards {@link Radii#large}, controls {@link Radii#medium}, small parts {@link Radii#small}.
- * The full accent fills primary buttons and what is on; its lighter {@link Accent#edge} draws
- * outlines, the focus ring and the active tab's line.
+ * The full accent fills primary buttons and switches that are on. Its lighter {@link Accent#edge}
+ * draws outlines, the focus ring and the active tab's line.
  *
  * <p>Components read the theme of {@link #CURRENT}, which the app provides from its state ({@link
  * com.rethinkj.ui.App#provide}). Focusable components draw their focus ring in {@code accent().edge()} of their
@@ -2392,6 +2392,25 @@ public record Theme(
 
   int sliderTrack() {
     return mix(surface.panel(), text.muted(), 0.30);
+  }
+
+  record CheckColors(int fill, int edge, int mark) {}
+
+  CheckColors checkColors(boolean marked, boolean enabled) {
+    if (!enabled) {
+      return new CheckColors(
+          marked ? disabledControl() : surface.raised(), border.divider(), text.disabled());
+    }
+    if (!marked) {
+      return new CheckColors(surface.raised(), border.strong(), Colors.TRANSPARENT);
+    }
+    int panel = surface.panel();
+    boolean dark = lightness(panel) < 0.5;
+    int fill = mix(panel, accent.color(), dark ? 0.18 : 0.10);
+    int edge = mix(panel, accent.edge(), dark ? 0.76 : 0.80);
+    int mark =
+        dark ? mix(accent.edge(), text.primary(), 0.24) : mix(accent.color(), text.primary(), 0.18);
+    return new CheckColors(fill, edge, mark);
   }
 
   record SwitchColors(int track, int edge, int knob, float opacity) {}

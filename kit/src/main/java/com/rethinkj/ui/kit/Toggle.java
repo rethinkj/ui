@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.el;
+import static com.rethinkj.ui.kit.Theme.over;
 
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Segment;
@@ -39,7 +40,15 @@ public final class Toggle {
     Theme theme = Theme.CURRENT.get();
     El track = track(theme, on, onToggle != null);
     float radius = theme.size().switchHeight() / 2 + theme.space().xs();
-    return ControlRow.controlRow(theme, "switch", on, text, onToggle, track, radius, track.fill());
+    El row = ControlRow.controlRow(theme, "switch", on, text, onToggle, track, radius);
+    if (onToggle != null) {
+      int hover =
+          on ? theme.accent().hover() : over(track.fill(), theme.surface().hover());
+      int pressed =
+          on ? theme.accent().pressed() : over(track.fill(), theme.surface().pressed());
+      row.whenHovered(e -> track.fill(hover)).whenPressed(e -> track.fill(pressed));
+    }
+    return row;
   }
 
   /** The track with its knob, which takes no input: the element around it does. */
