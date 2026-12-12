@@ -1262,12 +1262,12 @@ el 0,0 140x40
       el 10,6 120x28
         el 12,13 2x14
         text label="table" "\u{EBF4}" 22,12 16x16
-        el 46,6 44x28
-          el 46,12 44x16
-            text "logs" 46,12 22x16
-            text "2m" 72,13 18x14
-        el label="12" 98,11 24x18
-          text "12" 104,13 12x14
+        el 46,6 40x28
+          el 46,12 40x16
+            text "logs" 46,12 18x16
+            text "2m" 68,13 18x14
+        el label="12" 94,11 28x18
+          text "12" 102,13 12x14
 # nav list, hover
 el 0,0 140x40
   el #c role=listbox label="Tables" 10,4 120x32
@@ -1275,12 +1275,12 @@ el 0,0 140x40
       el 10,6 120x28
         el 12,13 2x14
         text label="table" "\u{EBF4}" 22,12 16x16
-        el 46,6 44x28
-          el 46,12 44x16
-            text "logs" 46,12 22x16
-            text "2m" 72,13 18x14
-        el label="12" 98,11 24x18
-          text "12" 104,13 12x14
+        el 46,6 40x28
+          el 46,12 40x16
+            text "logs" 46,12 18x16
+            text "2m" 68,13 18x14
+        el label="12" 94,11 28x18
+          text "12" 102,13 12x14
 # nav list, pressed
 el 0,0 140x40
   el #c role=listbox label="Tables" 10,4 120x32 focused
@@ -1288,12 +1288,12 @@ el 0,0 140x40
       el 10,6 120x28
         el 12,13 2x14
         text label="table" "\u{EBF4}" 22,12 16x16
-        el 46,6 44x28
-          el 46,12 44x16
-            text "logs" 46,12 22x16
-            text "2m" 72,13 18x14
-        el label="12" 98,11 24x18
-          text "12" 104,13 12x14
+        el 46,6 40x28
+          el 46,12 40x16
+            text "logs" 46,12 18x16
+            text "2m" 68,13 18x14
+        el label="12" 94,11 28x18
+          text "12" 102,13 12x14
 # nav list, focused
 el 0,0 140x40
   el #c role=listbox label="Tables" 10,4 120x32 focused
@@ -1301,12 +1301,12 @@ el 0,0 140x40
       el 10,6 120x28
         el 12,13 2x14
         text label="table" "\u{EBF4}" 22,12 16x16
-        el 46,6 44x28
-          el 46,12 44x16
-            text "logs" 46,12 22x16
-            text "2m" 72,13 18x14
-        el label="12" 98,11 24x18
-          text "12" 104,13 12x14
+        el 46,6 40x28
+          el 46,12 40x16
+            text "logs" 46,12 18x16
+            text "2m" 68,13 18x14
+        el label="12" 94,11 28x18
+          text "12" 102,13 12x14
 # nav list, disabled
 el 0,0 140x40
   el #c role=listbox label="Tables" 10,4 120x32 disabled

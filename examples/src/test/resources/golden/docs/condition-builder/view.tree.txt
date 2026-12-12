@@ -89,15 +89,15 @@ el 0,0 640x276
                     text "in" 221,146 83x16
                     text label="chevron_down" "\u{F2A1}" 308,147 14x14
                   el #values-1-1 role=combobox label="Value" 336,140 260x24 expanded=false value="DE, AT"
-                    el #token-DE label="DE" 339,143 40x18
-                      text "DE" 345,145 16x15
-                      el #remove role=button label="Remove DE" 363,145 14x14
-                        text label="dismiss" "\u{F367}" 364,146 12x12
-                    el #token-AT label="AT" 381,143 39x18
-                      text "AT" 387,145 15x15
-                      el #remove role=button label="Remove AT" 404,145 14x14
-                        text label="dismiss" "\u{F367}" 405,146 12x12
-                    text #input role=textbox "" 422,143 171x18
+                    el #token-DE label="DE" 339,143 42x18
+                      text "DE" 347,145 16x15
+                      el #remove role=button label="Remove DE" 365,145 14x14
+                        text label="dismiss" "\u{F367}" 366,146 12x12
+                    el #token-AT label="AT" 383,143 41x18
+                      text "AT" 391,145 15x15
+                      el #remove role=button label="Remove AT" 408,145 14x14
+                        text label="dismiss" "\u{F367}" 409,146 12x12
+                    text #input role=textbox "" 426,143 167x18
                 el #remove-1-1 role=button label="Remove condition" 600,140 28x28
                   text label="dismiss" "\u{F368}" 606,146 16x16
               el #row-1-2 48,172 580x28

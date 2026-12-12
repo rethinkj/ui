@@ -17,9 +17,9 @@ el 0,0 480x280
     el 24,101 432x75 pos=4/5
       el role=group 24,101 432x63
         el 25,102 430x29
-          el label="sql" 37,107 29x18
-            text "sql" 43,109 17x14
-          el 70,116 325x0
+          el label="sql" 37,107 33x18
+            text "sql" 45,109 17x14
+          el 74,116 321x0
           el 399,106 44x20
             el #wrap role=button label="Wrap lines" 399,106 20x20 checked=false
               text label="text_wrap" "\u{EF28}" 401,108 16x16

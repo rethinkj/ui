@@ -10,8 +10,8 @@ el 0,0 360x150
       el 12,40 42x28
         text "Key" 12,46 42x16
       el 60,38 266x32
-        el label="Primary key" 62,45 80x18
-          text "Primary key" 68,47 68x15
+        el label="Primary key" 62,45 84x18
+          text "Primary key" 70,47 68x15
     el role=listitem label="Owner" 8,68 320x28 value="shop_admin"
       el 12,68 42x28
         text "Owner" 12,74 42x16

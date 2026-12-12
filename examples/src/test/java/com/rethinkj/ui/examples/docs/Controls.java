@@ -1097,6 +1097,8 @@ final class Controls {
     // docs:start badge
     El type = Badge.badge("bigint");
     El primary = Badge.badge(Badge.Kind.ACCENT, "PK");
+    El paid = Badge.badge(
+        "Paid", Badge.options().kind(Badge.Kind.SUCCESS).variant(Badge.Variant.MINIMAL));
     El filter = Badge.badge(
         "status = paid", Badge.options().kind(Badge.Kind.ACCENT).onRemove(state::removeFilter));
     // docs:end badge
@@ -1107,7 +1109,7 @@ final class Controls {
     return Frame.of(
         row().gap(theme.space().m()).children(title, hint, id),
         row().gap(theme.space().m()).children(table, key, error),
-        row().gap(theme.space().s()).children(type, primary, filter),
+        row().gap(theme.space().s()).children(type, primary, paid, filter),
         row().gap(theme.space().s()).children(server, local));
   }
 

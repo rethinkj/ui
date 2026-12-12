@@ -26,15 +26,15 @@ el 0,0 720x371
                 el 209,40 237x0
                 el 209,40 237x95
                   el 209,40 74x95
-                  el 283,40 35x95
-                  el #trailing 326,40 112x95
-                    el 326,79 89x18
-                      el label="resets now" 326,79 89x18
-                        text label="arrow_clockwise" "\u{E0A9}" 332,82 12x12
-                        text "resets now" 346,80 63x15
-                    el 419,79 19x18
-                      el label="3" 419,79 19x18
-                        text "3" 425,80 7x15
+                  el 283,40 27x95
+                  el #trailing 318,40 120x95
+                    el 318,79 93x18
+                      el label="resets now" 318,79 93x18
+                        text label="arrow_clockwise" "\u{E0A9}" 326,82 12x12
+                        text "resets now" 340,80 63x15
+                    el 415,79 23x18
+                      el label="3" 415,79 23x18
+                        text "3" 423,80 7x15
             el role=meter label="Code" 454,72 237x32 value="94%"
               el #segment-0 label="Code" 454,72 223x32 value="94%"
                 text "Code 94%" 462,80 61x15
@@ -44,15 +44,15 @@ el 0,0 720x371
                 el 454,40 237x0
                 el 454,40 237x95
                   el 454,40 77x95
-                  el 531,40 56x95
-                  el #trailing 595,40 88x95
-                    el 595,79 65x18
-                      el label="6d 10h" 595,79 65x18
-                        text label="arrow_clockwise" "\u{E0A9}" 601,82 12x12
-                        text "6d 10h" 615,80 39x15
-                    el 664,79 19x18
-                      el label="3" 664,79 19x18
-                        text "3" 670,80 7x15
+                  el 531,40 48x95
+                  el #trailing 587,40 96x95
+                    el 587,79 69x18
+                      el label="6d 10h" 587,79 69x18
+                        text label="arrow_clockwise" "\u{E0A9}" 595,82 12x12
+                        text "6d 10h" 609,80 39x15
+                    el 660,79 23x18
+                      el label="3" 660,79 23x18
+                        text "3" 668,80 7x15
     el 12,155 696x204
       el 12,155 696x16
         text label="person" "\u{F5BC}" 12,155 16x16
@@ -75,12 +75,12 @@ el 0,0 720x371
               el 209,175 482x0
               el 209,175 482x95
                 el 209,175 44x95
-                el 253,175 356x95
-                el #trailing 617,175 66x95
-                  el 617,213 66x18
-                    el label="5d 23h" 617,213 66x18
-                      text label="arrow_clockwise" "\u{E0A9}" 623,216 12x12
-                      text "5d 23h" 637,215 40x15
+                el 253,175 352x95
+                el #trailing 613,175 70x95
+                  el 613,213 70x18
+                    el label="5d 23h" 613,213 70x18
+                      text label="arrow_clockwise" "\u{E0A9}" 621,216 12x12
+                      text "5d 23h" 635,215 40x15
       el 12,273 696x86
         el 29,290 662x52
           el 29,290 168x52
@@ -98,9 +98,9 @@ el 0,0 720x371
               el 209,269 482x0
               el 209,269 482x95
                 el 209,269 51x95
-                el 260,269 349x95
-                el #trailing 617,269 66x95
-                  el 617,307 66x18
-                    el label="5d 23h" 617,307 66x18
-                      text label="arrow_clockwise" "\u{E0A9}" 623,310 12x12
-                      text "5d 23h" 637,309 40x15
+                el 260,269 345x95
+                el #trailing 613,269 70x95
+                  el 613,307 70x18
+                    el label="5d 23h" 613,307 70x18
+                      text label="arrow_clockwise" "\u{E0A9}" 621,310 12x12
+                      text "5d 23h" 635,309 40x15

@@ -1,14 +1,14 @@
 el 0,0 320x260
   el #schemas role=combobox label="Schemas" 12,12 220x24 expanded value="public, sales"
-    el #token-public label="public" 15,15 59x18
-      text "public" 21,17 35x14
-      el #remove role=button label="Remove public" 58,17 14x14
-        text label="dismiss" "\u{F367}" 59,18 12x12
-    el #token-sales label="sales" 76,15 54x18
-      text "sales" 82,17 30x14
-      el #remove role=button label="Remove sales" 114,17 14x14
-        text label="dismiss" "\u{F367}" 115,18 12x12
-    text #input role=textbox "ing" 132,15 97x18 focused caret 3
+    el #token-public label="public" 15,15 61x18
+      text "public" 23,17 35x14
+      el #remove role=button label="Remove public" 60,17 14x14
+        text label="dismiss" "\u{F367}" 61,18 12x12
+    el #token-sales label="sales" 78,15 56x18
+      text "sales" 86,17 30x14
+      el #remove role=button label="Remove sales" 118,17 14x14
+        text label="dismiss" "\u{F367}" 119,18 12x12
+    text #input role=textbox "ing" 136,15 93x18 focused caret 3
   text #status "public · sales" 12,44 296x16
 overlay bottom stretch gap 4 on #schemas role=combobox label="Schemas" 12,12 220x24
   el #choices 12,40 220x150

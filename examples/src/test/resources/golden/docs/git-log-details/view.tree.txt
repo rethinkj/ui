@@ -226,9 +226,9 @@ el 0,0 920x880
             el 29,556 862x110
               el 29,556 862x18
                 text role=heading "Changes" 29,557 55x16 level=4
-                el label="3 files" 92,556 47x18
-                  text "3 files" 98,558 35x15
-                el 147,565 692x0
+                el label="3 files" 92,556 51x18
+                  text "3 files" 100,558 35x15
+                el 151,565 688x0
                 text "+14" 847,557 22x16
                 text "−9" 877,557 14x16
               el #files role=list label="Changes" 29,578 862x88

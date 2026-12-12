@@ -1,0 +1,1 @@
+- Badges now use a pill shape by default. Choose `Badge.Variant.MINIMAL` per badge to show a colored dot or icon beside plain text.
