@@ -538,6 +538,15 @@ public final class FilterList {
       cancel();
     }
 
+    /** Keep a fixed list's filter cache, but never offer an old search result on reopening. */
+    void close() {
+      if (source == null) {
+        release();
+      } else {
+        reset(-1);
+      }
+    }
+
     /** Lets go of the entries, and of what their handlers hold, as the list closes. */
     void release() {
       reset(-1);

@@ -1,6 +1,5 @@
 package com.rethinkj.ui.kit;
 
-import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.Cursor;
@@ -47,51 +46,36 @@ import java.util.function.Consumer;
 public final class MultiSelect {
 
   /** The most rows the list shows at once; more scroll. */
-  public static final int ROWS = ComboBox.ROWS;
+  public static final int ROWS = ChoicePopup.ROWS;
 
   private MultiSelect() {}
 
   /** What the app keeps of a multi-select: whether its list is open and what was typed into it. */
   public static final class State {
-    final FilterList.State list = new FilterList.State();
-    private boolean open;
-    private int opened; // focuses the editable field when opened or pressed
+    private final ChoicePopup popup = new ChoicePopup();
     // The entries of the last build's remaining choices, and the handler their entries call.
     private List<String> choices;
     private List<String> selected;
-    List<FilterList.Entry> entries; // package-private for tests
+    private List<FilterList.Entry> entries;
     private Consumer<String> choose;
-    private Side opens = Side.BOTTOM;
 
     public boolean isOpen() {
-      return open;
+      return popup.isOpen();
     }
 
     /** The text typed to filter the remaining choices. */
     public String text() {
-      return list.query;
+      return popup.text();
     }
 
     /** Opens the list with nothing typed. */
     public void open() {
-      open("");
+      popup.open("");
     }
 
-    void open(String typed) {
-      open = true;
-      opened++;
-      list.reset(-1);
-      list.typed(typed, true);
-    }
-
-    void focus() {
-      opened++;
-    }
-
-    /** Closes the list and clears any typed text. */
+    /** Closes the list and clears the filter. */
     public void close() {
-      open = false;
-      list.reset(-1);
+      popup.close();
     }
 
     /**
@@ -102,10 +86,7 @@ public final class MultiSelect {
      *     the list, as wide as the frame, would have no width
      */
     public State opens(Side side) {
-      if (Objects.requireNonNull(side, "side") == Side.LEFT || side == Side.RIGHT) {
-        throw new IllegalArgumentException("a list opens above or below: " + side);
-      }
-      this.opens = side;
+      popup.opens(side);
       return this;
     }
   }
@@ -126,14 +107,13 @@ public final class MultiSelect {
     Objects.requireNonNull(state, "state");
     Theme theme = Theme.CURRENT.get();
     boolean enabled = onChange != null;
-    if (!enabled && state.open) {
-      state.close();
-    }
+    ChoicePopup popup = state.popup;
+    popup.prepare(ChoicePopup.Mode.MULTIPLE, enabled, -1);
     float xs = theme.space().xs();
     int fill = theme.surface().input();
     El box = row()
         .role("combobox")
-        .expanded(state.open)
+        .expanded(popup.isOpen())
         .value(String.join(", ", selected))
         .disabled(!enabled)
         .wrap()
@@ -152,13 +132,7 @@ public final class MultiSelect {
       TextField.edge(theme, box, theme.border().input())
           .cursor(Cursor.TEXT)
           .keepFocus()
-          .onPress(() -> {
-            if (state.open) {
-              state.focus();
-            } else {
-              state.open();
-            }
-          })
+          .onPress(popup::focus)
           .whenHovered(e -> {
             e.fill(hover);
             if (e.borderColor() != theme.status().danger()) {
@@ -187,7 +161,7 @@ public final class MultiSelect {
       box.child(badge);
     }
     Theme.TextStyle body = theme.type().body();
-    El field = El.text(state.open ? state.list.query : "")
+    El field = El.text(popup.text())
         .key("input")
         .font(body.font().get())
         .fontSize(body.size())
@@ -198,10 +172,10 @@ public final class MultiSelect {
         .padding(0, theme.space().m() - xs);
     if (!enabled) {
       field.editable(null);
-    } else if (state.open) {
+    } else if (popup.isOpen()) {
       field
-          .editable(v -> state.list.typed(v, true))
-          .autofocus(state.opened == 0 ? null : state.opened)
+          .editable(popup::type)
+          .autofocus(popup.autofocus())
           .focusRing(theme.accent().edge())
           .selectionColor(theme.accent().selection())
           .fieldMenu((f, open) -> TextField.menu(f, open, List.of()))
@@ -211,44 +185,21 @@ public final class MultiSelect {
           .role("textbox")
           .focusable()
           .focusRing(theme.accent().edge())
-          .onText(state::open)
+          .onText(popup::open)
           .onKey(k -> key(k, selected, state, onChange));
     }
     box.child(field);
-    if (!state.open) {
+    if (!popup.isOpen()) {
       return box;
     }
     List<FilterList.Entry> entries = entries(state, choices, selected, value -> {
       List<String> next = new ArrayList<>(selected.size() + 1);
       next.addAll(selected);
       next.add(value);
-      state.list.typed("", true);
+      popup.type("");
       onChange.accept(List.copyOf(next));
     });
-    FilterList.Shown shown = FilterList.shown(state.list, FilterList.Entries.of(entries));
-    El list = FilterList.list(
-        theme,
-        state.list,
-        shown,
-        ROWS,
-        theme.size().control(),
-        null,
-        e -> e.onChoose().run());
-    El panel = Popup.side(
-            theme,
-            Popup.frame(theme, col())
-                .key("choices")
-                .padding(theme.space().s())
-                .keepFocus()
-                .dismissGroup(state),
-            state.opens,
-            Style.Align.STRETCH,
-            // Clear of the field's focus ring, which lies its gap apart from it; whole pixels,
-            // since the overlay's place is rounded.
-            (float) Math.ceil(Dialog.ring(theme)))
-        .onDismiss(state::close)
-        .child(list);
-    return box.dismissGroup(state).overlay(panel);
+    return popup.attach(theme, box, state, null, FilterList.Entries.of(entries));
   }
 
   /**
@@ -295,45 +246,14 @@ public final class MultiSelect {
   /** The keys of the field while the list is closed or open, besides the list's own. */
   private static boolean key(
       Key k, List<String> selected, State state, Consumer<List<String>> onChange) {
-    boolean arrow = k.name().equals("ArrowDown") || k.name().equals("ArrowUp");
-    if (arrow && k.modifiers() == Key.ALT) {
-      if (state.open) {
-        state.close();
-      } else {
-        state.open();
-      }
-      return true;
-    }
     if (k.modifiers() == 0
         && k.name().equals("Backspace")
-        && state.list.query.isEmpty()
+        && state.text().isEmpty()
         && !selected.isEmpty()) {
       onChange.accept(without(selected, selected.size() - 1));
       return true;
     }
-    if (!state.open) {
-      if (k.modifiers() == 0 && k.name().equals("ArrowDown")) {
-        state.open();
-        return true;
-      }
-      return false;
-    }
-    if (k.name().equals("Tab") && (k.modifiers() & ~Key.SHIFT) == 0) {
-      state.close();
-      return false; // and the focus moves on, either way
-    }
-    if (k.modifiers() == 0) {
-      String name = k.name();
-      if (name.equals("Escape")) {
-        state.close();
-        return true;
-      }
-      boolean enter = name.equals("Enter") || name.equals("NumpadEnter");
-      if (enter && !state.list.shown.choosable(state.list.highlight)) {
-        return true; // nothing highlighted to add
-      }
-    }
-    return FilterList.key(k, state.list, ROWS, e -> e.onChoose().run());
+    return state.popup.key(k);
   }
 
   private static List<String> without(List<String> selected, int index) {

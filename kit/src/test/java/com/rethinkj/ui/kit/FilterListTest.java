@@ -12,7 +12,6 @@ import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Script;
 import com.rethinkj.ui.testing.NeedsText;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -31,8 +30,8 @@ class FilterListTest {
   Path out;
 
   private String run(App<?> app, String steps) throws IOException {
-    Script.run(steps + "\nframe\nadvance 1\nframe\nsnap s", app, out);
-    return Files.readString(out.resolve("s.tree.txt"));
+    Script.run(steps + "\nframe\nadvance 1\nframe", app, out);
+    return app.tree().dump();
   }
 
   @Test
@@ -180,7 +179,7 @@ class FilterListTest {
       assertTrue(f.first.await(5, TimeUnit.SECONDS));
       assertTrue(tree.contains("Loading…"), tree);
       tree = run(f.app, "key A control\nclipboard \"@two\"\nkey V control\nframe\nawait");
-      assertEquals(List.of("two"), ComboBoxTest.options(tree), "the first one cancelled");
+      assertEquals(List.of("two"), ChoiceView.options(tree), "the first one cancelled");
       run(f.app, "key A control\nclipboard \"@closed\"\nkey V control");
       assertTrue(f.last.await(5, TimeUnit.SECONDS));
       tree = run(f.app, "key Escape\nframe\nawait");
@@ -221,7 +220,7 @@ class FilterListTest {
         frame
         key Enter""");
     assertEquals("cl", listState.text());
-    assertEquals(List.of("Claude Opus", "Claude Sonnet"), ComboBoxTest.options(tree));
+    assertEquals(List.of("Claude Opus", "Claude Sonnet"), ChoiceView.options(tree));
     assertEquals("Claude Sonnet", chosen[0], tree);
     assertTrue(StructureTest.line(tree, "role=textbox").contains(" focused"), tree);
 
@@ -287,11 +286,11 @@ class FilterListTest {
             .child(FilterList.filterList(
                 x.list, "Search", FilterList.Entries.background(x.app, x.name, x::find))));
     String tree = run(sources.app, "size 320 200\nframe\nawait\nframe");
-    assertEquals(List.of("tables:fi"), ComboBoxTest.options(tree));
+    assertEquals(List.of("tables:fi"), ChoiceView.options(tree));
     sources.name = "columns";
     sources.app.invalidate();
     tree = run(sources.app, "frame\nawait\nframe");
-    assertEquals(List.of("columns:fi"), ComboBoxTest.options(tree));
+    assertEquals(List.of("columns:fi"), ChoiceView.options(tree));
     assertEquals(List.of("tables:fi", "columns:fi"), sources.asked, "each source asked once");
   }
 

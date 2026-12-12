@@ -11,21 +11,14 @@ import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
  * The typed forms of the choice components build the trees of the forms with indexes and hand on
  * values. Without layout: the trees are compared as built.
  */
-class TypedChoicesTest {
-
-  @BeforeEach
-  void textLibraries() {
-    NeedsText.assumeLoaded(); // building a label loads the font
-  }
+class TypedChoicesTest implements NeedsText {
 
   enum Level {
     LOW("Low"),
@@ -46,21 +39,14 @@ class TypedChoicesTest {
 
   private final List<Object> told = new ArrayList<>();
 
-  private static El find(El e, Predicate<El> p) {
-    if (p.test(e)) {
-      return e;
-    }
-    for (El c : e.children()) {
-      El found = find(c, p);
-      if (found != null) {
-        return found;
-      }
-    }
-    return null;
+  private static El input(El box) {
+    return Workbench.find(box, e -> "textbox".equals(e.role()));
   }
 
   private static void press(El root, String label) {
-    find(root, e -> label.equals(e.label()) && e.onPress() != null).onPress().press(1, 0, 0, 0);
+    Workbench.find(root, e -> label.equals(e.label()) && e.onPress() != null)
+        .onPress()
+        .press(1, 0, 0, 0);
   }
 
   private static boolean key(El e, String name) {
@@ -87,27 +73,21 @@ class TypedChoicesTest {
   @Test
   void aTypedComboBoxReportsOnlyChangedChoices() {
     for (boolean itemVariant : new boolean[] {false, true}) {
-      List<Level> values = LEVELS;
       ComboBox.State state = new ComboBox.State();
-      state.open();
-      if (itemVariant) {
-        ComboBox.items(values, Level.MEDIUM, l -> ComboBox.item(l.label), state, told::add);
-      } else {
-        ComboBox.comboBox(values, Level.MEDIUM, l -> l.label, state, told::add);
-      }
-      state.entries.get(1).onChoose().run();
-      assertEquals(List.of(), told);
-      assertFalse(state.isOpen());
-      told.clear();
+      Supplier<El> build = () -> itemVariant
+          ? ComboBox.items(
+              LEVELS, Level.MEDIUM, level -> ComboBox.item(level.label), state, told::add)
+          : ComboBox.comboBox(LEVELS, Level.MEDIUM, level -> level.label, state, told::add);
 
-      state = new ComboBox.State();
       state.open();
-      if (itemVariant) {
-        ComboBox.items(values, Level.MEDIUM, l -> ComboBox.item(l.label), state, told::add);
-      } else {
-        ComboBox.comboBox(values, Level.MEDIUM, l -> l.label, state, told::add);
-      }
-      state.entries.get(2).onChoose().run();
+      assertTrue(key(input(build.get()), "Enter"));
+      assertTrue(told.isEmpty());
+      assertFalse(state.isOpen());
+
+      state.open();
+      El field = input(build.get());
+      assertTrue(key(field, "ArrowDown"));
+      assertTrue(key(field, "Enter"));
       assertEquals(List.of(Level.HIGH), told);
       assertFalse(state.isOpen());
       told.clear();
@@ -280,12 +260,9 @@ class TypedChoicesTest {
       schemas.set(1, new Schema("invoices", "bob"));
       build.get();
       state.open();
-      build.get();
-      List<FilterList.Entry> entries = state.entries;
-      assertEquals(2, entries.size());
-      assertEquals("orders", entries.get(0).text());
-      assertEquals("invoices", entries.get(1).text());
-      entries.get(1).onChoose().run();
+      El field = input(build.get());
+      assertTrue(key(field, "ArrowDown"));
+      assertTrue(key(field, "Enter"));
       assertEquals(List.of(new Schema("invoices", "bob")), told);
       assertFalse(state.isOpen());
     }

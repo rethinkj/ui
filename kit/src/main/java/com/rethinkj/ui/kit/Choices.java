@@ -41,12 +41,12 @@ final class Choices {
     return -1;
   }
 
-  static <T> List<String> texts(List<T> values, Function<? super T, String> text) {
-    List<String> texts = new ArrayList<>(values.size());
-    for (T v : values) {
-      texts.add(text.apply(v));
+  static <T, R> List<R> map(List<T> values, Function<? super T, R> display) {
+    List<R> result = new ArrayList<>(values.size());
+    for (T value : values) {
+      result.add(display.apply(value));
     }
-    return texts;
+    return result;
   }
 
   /** A handler of the index into {@code values}, null for a null handler. */

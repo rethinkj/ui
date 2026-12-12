@@ -3,7 +3,7 @@ title: ComboBox
 description: Searchable dropdown with fuzzy filtering, free-text suggestions, and rich items with icons or details.
 ---
 
-`ComboBox.comboBox` shows the current choice and a chevron when closed, and opens a searchable dropdown with fuzzy filtering when clicked or typed into. The closed choice looks like a [Select](/docs/components/select). When you type, the field has the recessed surface and focus outline of a [TextField](/docs/components/text-field). The free form always shows this editable field. Use it when there are many choices or when users know the name they want.
+Use `ComboBox.comboBox` for a long list of choices that users can narrow down by typing. The closed box looks like a [Select](/docs/components/select). Opening it turns the current choice into a search field with fuzzy matching.
 
 The indexed and typed overloads call `onSelect` only when the choice changes. Choosing the current choice still closes the popup.
 
@@ -22,7 +22,7 @@ Javadoc: [`ComboBox`](/api/com/rethinkj/ui/kit/ComboBox.html), [`ComboBox.State`
 ```java snippet="combo-items"
 ```
 
-Store a `ComboBox.State` in your app state for each combo box. Call `comboBoxState.opens(Side.TOP)` to prefer opening the list above the box, or `opens(Side.BOTTOM)` for the default; where the list does not fit there, it opens on the other side.
+Keep a separate `ComboBox.State` for each box. The list opens below the box by default. Call `comboBoxState.opens(Side.TOP)` to prefer the space above it. If the list fits on neither side, it moves inside the window.
 
 | Method | Description |
 | --- | --- |
@@ -31,13 +31,13 @@ Store a `ComboBox.State` in your app state for each combo box. Call `comboBoxSta
 | `free(value, suggestions, comboBoxState, onChange)` | Free-text input with optional suggestion list |
 | `items(items, selected, comboBoxState, onSelect)` | Rich items built with `ComboBox.item(text).icon(Icon)`, `.image(image)`, `.leading(...)`, `.detail(text)`, `.font(supplier)` (loaded lazily for visible rows and the closed box, with fallback to the theme's body font) |
 
-Passing a `null` `onSelect` or `onChange` (or `null` entries) disables the combo box; a `null` `onClear` only leaves out the clear button. Reuse the same choices list when unchanged so filter results stay cached.
+Passing a `null` `onSelect`, `onChange` or `entries` disables the box and clears the filter. A `null` `onClear` only leaves out the clear button. Reuse an unchanged list for filtering and pass a new list when choices change.
 
 <Shot src="kit/combobox-items-{theme}-2x-open" alt="A combo box of database products with logos and details" />
 
 ## Free-text suggestions
 
-Use `ComboBox.free` when users can enter any text while still getting autocomplete suggestions from a list:
+`ComboBox.free` calls `onChange` with each edit. Typing filters the suggestions without highlighting one. **Enter** keeps the typed text until the user highlights a suggestion. Closing the list leaves edits intact.
 
 ```java snippet="combo-free"
 ```
@@ -46,12 +46,12 @@ Use `ComboBox.free` when users can enter any text while still getting autocomple
 
 ## Entries and clear button
 
-Use `comboBox(entries, current, comboBoxState, onClear)` when choices come from a [`FilterList.Entries`](/api/com/rethinkj/ui/kit/FilterList.Entries.html): `Entries.of` for a fixed list, `Entries.by` for choices found for the typed text, or `Entries.background` for searching on another thread (showing a `Loading…` row and cancelling earlier searches as the text changes or the list closes). Group headings, disabled entries (`onChoose == null`), and check marks (`Entry.checked(true)`) work as in [CommandPalette](/docs/components/command-palette).
+Use [`FilterList.Entries`](/api/com/rethinkj/ui/kit/FilterList.Entries.html) to give each choice its own action. `Entries.of` takes a fixed list, `Entries.by` looks up the typed text, and `Entries.background` searches on another thread. Background searches show a `Loading…` row and are canceled when the text changes or the list closes. Group headings, disabled entries (`onChoose == null`), and check marks (`Entry.checked(true)`) work as in [CommandPalette](/docs/components/command-palette).
 
 ```java snippet="combo-entries"
 ```
 
-`current` is shown in the closed box even if it is not among the entries found for the typed text (`null` or `""` for none). When `onClear` is non-null, a clear button (`×`, labeled from `Texts.clear()`) appears inside the closed box before the chevron while `current` is non-empty and the box is enabled; pressing it runs `onClear` without opening the list, and **Tab** reaches it after the box.
+The closed box shows `current` even when the search omitted that entry. Pass `null` or `""` for no choice. With a value and an `onClear` handler, an enabled box shows a clear button before the chevron. **Tab** reaches it after the box. Pressing it calls `onClear` without opening the list.
 
 <Shot src="examples/docs/combo-entries/open-{theme}" alt="A combo box with grouped and disabled entries open beside a closed box with a clear button" />
 
@@ -65,16 +65,19 @@ Use `comboBox(values, selected, text, comboBoxState, onSelect)` or `items(values
 ```java snippet="combo-items-typed"
 ```
 
-While closed or disabled, the typed forms map only the selected value, or none if it is absent. Opening maps every distinct value for filtering; finding the selection still searches the list.
+While closed or disabled, the typed forms map only the selected value, or none if it is absent. Each build of an open list maps every distinct value. Derive each item's leading element and font from its value. The list can reuse these suppliers when the values, labels and details are unchanged.
 
 ## Keyboard
 
 | Key | Action |
 | --- | --- |
-| Typing, Alt+Down, Alt+Up, click | Open dropdown |
+| Letter or digit in a closed choice box | Open the list and start filtering |
+| Alt+Down, Alt+Up or the chevron | Open or close the list |
+| Down in a closed free-text field | Open suggestions and highlight the first one |
 | Up, Down, Page Up, Page Down, Home, End | Move highlight |
-| Enter | Select highlighted option (keeps focus on the combo box) |
-| Escape, Tab, Shift+Tab, click outside | Close without changing selection |
+| Enter | Choose the highlighted option. With no highlight, keep free text or leave the choice list open |
+| Escape or click outside | Close without choosing |
+| Tab or Shift+Tab | Close and move focus forward or backward |
 
 ## With a Prop
 
@@ -82,7 +85,9 @@ While closed or disabled, the typed forms map only the selected value, or none i
 
 ## In a tree dump
 
-`role=combobox` with `expanded` or `expanded=false`. When open, contains `role=textbox` and `role=listbox` with `role=option` items (`selected` on the highlighted item). On `ComboBox.free` and on open `comboBox`/`items`, the chevron button is `role=button` with `label="Open"` when closed and `label="Close"` when open.
+Look for `role=combobox`. An open list has `role=listbox` with `role=option` entries and `selected` on the highlighted entry. A free-text box always has a `role=textbox` field. If no suggestions match, it hides the list and reports `expanded=false` even while `state.isOpen()` is true.
+
+Beside an editable field, the chevron has `role=button` and the localized label `Open` or `Close`.
 
 ```text file="examples/src/test/resources/golden/docs/combos/typed.tree.txt" start="overlay" count="4"
 ```

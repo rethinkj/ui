@@ -86,7 +86,7 @@ class ComboBoxTest implements NeedsText {
                               DATABASES, chosen, database, disabled ? null : i -> chosen = i)
                           .key("database")
                           .w(180)),
-              ComboBox.free(hostName, HOSTS, host, v -> hostName = v)
+              ComboBox.free(hostName, HOSTS, host, disabled ? null : v -> hostName = v)
                   .key("host")
                   .w(240),
               label(
@@ -110,8 +110,7 @@ class ComboBoxTest implements NeedsText {
       app = new Form(Theme.DARK).app();
       steps = "size 360 260\nframe\n" + steps;
     }
-    Script.run(steps + "\nframe\nadvance 0.25\nframe\nsnap s", app, out);
-    return Files.readString(out.resolve("s.tree.txt"));
+    return ChoiceView.run(steps, app, out);
   }
 
   @Test
@@ -153,24 +152,26 @@ class ComboBoxTest implements NeedsText {
   void aPressOpensTheChoicesWithTheCurrentOneHighlightedAndTypingFilters() throws IOException {
     String tree = run("press #database");
     assertTrue(tree.contains("el #database role=combobox label=\"shop\""), tree);
-    assertTrue(line(tree, "#database").endsWith(" expanded"), tree);
+    assertTrue(ChoiceView.line(tree, "#database").endsWith(" expanded"), tree);
     assertTrue(tree.contains("role=textbox label=\"shop\"") && tree.contains("focused"), tree);
     assertTrue(tree.contains("el #option-10 role=option label=\"shop\""), tree);
-    assertTrue(line(tree, "#option-10").contains(" selected"), "the current choice: " + tree);
+    assertTrue(
+        ChoiceView.line(tree, "#option-10").contains(" selected"), "the current choice: " + tree);
 
     tree = run("type \"ot\"");
-    List<String> options = options(tree);
+    List<String> options = ChoiceView.options(tree);
     assertEquals(
         List.of("orders_total", "customer_notes", "postgres", "reporting", "customer_events"),
         options,
         tree);
-    assertTrue(line(tree, "#option-0").contains(" selected"), "the best match: " + tree);
+    assertTrue(ChoiceView.line(tree, "#option-0").contains(" selected"), "the best match: " + tree);
 
     run("key ArrowDown\nkey Enter");
     assertEquals(DATABASES.indexOf("customer_notes"), app.state().chosen);
     tree = run("");
     assertTrue(tree.contains("el #database role=combobox label=\"customer_notes\""), tree);
-    assertTrue(line(tree, "#database").contains(" focused"), "the focus back on it: " + tree);
+    assertTrue(
+        ChoiceView.line(tree, "#database").contains(" focused"), "the focus back on it: " + tree);
     assertFalse(tree.contains("role=listbox"), tree);
   }
 
@@ -178,11 +179,11 @@ class ComboBoxTest implements NeedsText {
   void escapeLeavesTheChoiceAsItWasAndAPressChooses() throws IOException {
     String tree = run("focus #database\nkey W");
     assertTrue(tree.contains("\"w\""), "the letter typed opens and filters: " + tree);
-    assertEquals("warehouse", options(tree).getFirst());
+    assertEquals("warehouse", ChoiceView.options(tree).getFirst());
     tree = run("key Escape");
     assertEquals(10, app.state().chosen);
     assertFalse(tree.contains("role=listbox"), tree);
-    assertTrue(line(tree, "#database").contains(" focused"), tree);
+    assertTrue(ChoiceView.line(tree, "#database").contains(" focused"), tree);
 
     run("key ArrowDown alt\nframe\ntype \"bil\"\nframe\nadvance 0.25\nframe\npress #option-0");
     assertEquals(DATABASES.indexOf("billing"), app.state().chosen);
@@ -201,7 +202,7 @@ class ComboBoxTest implements NeedsText {
     assertEquals("db", app.state().hostName, "each edit is the value");
     assertEquals(
         List.of("db-eu-1.example.com", "db-us-1.example.com", "db.staging.internal"),
-        options(tree).stream().sorted().toList());
+        ChoiceView.options(tree).stream().sorted().toList());
     assertFalse(tree.contains(" selected"), "nothing highlighted: " + tree);
     run("key Enter");
     assertEquals("db", app.state().hostName, "Enter keeps what was typed");
@@ -215,11 +216,31 @@ class ComboBoxTest implements NeedsText {
   }
 
   @Test
+  void openingSuggestionsBeforeTheFirstFrameLeavesTheTextAlone() throws IOException {
+    Form form = new Form(Theme.DARK);
+    form.hostName = "custom";
+    form.host.open();
+    app = form.app();
+    run("size 360 260\nframe\nkey Enter");
+    assertEquals("custom", form.hostName);
+    assertFalse(form.host.isOpen());
+
+    run("type \"x\"");
+    assertEquals("customx", form.host.text());
+    form.disabled = true;
+    app.invalidate();
+    app.frame();
+    assertFalse(form.host.isOpen());
+    assertEquals("", form.host.text());
+    assertEquals("customx", form.hostName);
+  }
+
+  @Test
   void aDisabledComboBoxTakesNothing() throws IOException {
     String tree = run("");
     app.state().disabled = true;
     tree = run("press #database");
-    assertTrue(line(tree, "#database").contains(" disabled"), tree);
+    assertTrue(ChoiceView.line(tree, "#database").contains(" disabled"), tree);
     assertFalse(tree.contains("role=listbox"), tree);
   }
 
@@ -257,18 +278,5 @@ class ComboBoxTest implements NeedsText {
     Path folder = out.resolve(theme + scale);
     List<Path> files = Script.run("size 360 260 scale " + scale + "\n" + script, form, folder);
     Golden.assertSnaps("combobox-" + theme + "-" + scale + "x-", files, "typed");
-  }
-
-  /** The labels of the options, in order. */
-  static List<String> options(String tree) {
-    return tree.lines()
-        .filter(l -> l.contains("role=option label=\""))
-        .map(l -> l.substring(l.indexOf("label=\"") + 7, l.indexOf('"', l.indexOf("label=\"") + 7)))
-        .toList();
-  }
-
-  /** The line of the element with this key. */
-  static String line(String tree, String key) {
-    return tree.lines().filter(l -> l.contains(key + " ")).findFirst().orElse("");
   }
 }

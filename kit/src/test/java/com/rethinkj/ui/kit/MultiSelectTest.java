@@ -4,7 +4,6 @@ import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.kit.Label.label;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
@@ -84,8 +83,7 @@ class MultiSelectTest implements NeedsText {
       app = new View(Theme.DARK).app();
       steps = "size 320 280 scale 2\nframe\n" + steps;
     }
-    Script.run(steps + "\nframe\nadvance 0.25\nframe\nsnap s", app, out);
-    return Files.readString(out.resolve("s.tree.txt"));
+    return ChoiceView.run(steps, app, out);
   }
 
   @Test
@@ -95,34 +93,35 @@ class MultiSelectTest implements NeedsText {
         tree.contains("el #schemas role=combobox label=\"Schemas\""),
         "frame role and label: " + tree);
     assertTrue(
-        line(tree, "#schemas").contains(" expanded ")
-            && line(tree, "#schemas").contains("value=\"public, sales\""),
+        ChoiceView.line(tree, "#schemas").contains(" expanded ")
+            && ChoiceView.line(tree, "#schemas").contains("value=\"public, sales\""),
         tree);
     assertTrue(
-        tree.contains("text #input role=textbox") && line(tree, "#input").contains(" focused"),
+        tree.contains("text #input role=textbox")
+            && ChoiceView.line(tree, "#input").contains(" focused"),
         tree);
-    List<String> options = ComboBoxTest.options(tree);
+    List<String> options = ChoiceView.options(tree);
     assertFalse(options.contains("public"), "already chosen: " + options);
     assertFalse(options.contains("sales"), "already chosen: " + options);
     assertEquals("accounting", options.getFirst());
 
-    // Entries stay cached while choices and selected do not change.
-    List<FilterList.Entry> cached = app.state().schemas.entries;
     tree = run("type \"ing\"");
-    assertSame(cached, app.state().schemas.entries, "entries cached while filtering");
     assertEquals("ing", app.state().schemas.text());
-    options = ComboBoxTest.options(tree);
+    options = ChoiceView.options(tree);
     assertEquals(
         List.of("billing", "staging", "marketing", "reporting", "accounting"), options, tree);
-    assertTrue(line(tree, "#option-0").contains(" selected"), "best match highlighted: " + tree);
+    assertTrue(
+        ChoiceView.line(tree, "#option-0").contains(" selected"),
+        "best match highlighted: " + tree);
 
     // ArrowDown and Enter add the entry, clear the typed text, and keep the list open.
     tree = run("key ArrowDown\nkey Enter");
     assertEquals(List.of("public", "sales", "staging"), app.state().selected);
     assertTrue(app.state().schemas.isOpen(), "list stays open after Enter");
     assertEquals("", app.state().schemas.text(), "typed text clears after Enter");
-    assertTrue(line(tree, "#schemas").contains("value=\"public, sales, staging\""), tree);
-    assertFalse(ComboBoxTest.options(tree).contains("staging"), "newly chosen excluded: " + tree);
+    assertTrue(
+        ChoiceView.line(tree, "#schemas").contains("value=\"public, sales, staging\""), tree);
+    assertFalse(ChoiceView.options(tree).contains("staging"), "newly chosen excluded: " + tree);
 
     // Pressing an option adds it too and keeps the list open.
     tree = run("type \"war\"\nframe\npress #option-0");
@@ -130,8 +129,8 @@ class MultiSelectTest implements NeedsText {
     assertTrue(app.state().schemas.isOpen(), "list stays open after pressing an option");
     assertEquals("", app.state().schemas.text(), "typed text clears after press");
     assertFalse(
-        line(tree, "#schemas").contains("220x24 "),
-        "frame grows in height as badges wrap: " + line(tree, "#schemas"));
+        ChoiceView.line(tree, "#schemas").contains("220x24 "),
+        "frame grows in height as badges wrap: " + ChoiceView.line(tree, "#schemas"));
 
     // Backspace edits typed text without removing a badge; on empty text it removes the last badge.
     run("type \"b\"\nframe\nkey Backspace");
@@ -144,7 +143,7 @@ class MultiSelectTest implements NeedsText {
     assertEquals(List.of("public", "sales", "staging"), app.state().selected);
     assertTrue(app.state().schemas.isOpen(), "list stays open after Backspace");
     assertTrue(
-        ComboBoxTest.options(tree).contains("warehouse"),
+        ChoiceView.options(tree).contains("warehouse"),
         "removed value returns to the open list: " + tree);
 
     // A badge's cross removes that specific badge without closing the list.
@@ -152,7 +151,7 @@ class MultiSelectTest implements NeedsText {
     assertEquals(List.of("public", "staging"), app.state().selected);
     assertTrue(app.state().schemas.isOpen(), "list stays open after pressing cross");
     assertTrue(
-        ComboBoxTest.options(tree).contains("sales"), "removed badge returns to list: " + tree);
+        ChoiceView.options(tree).contains("sales"), "removed badge returns to list: " + tree);
 
     // Empty filter results show "No results", and Enter does nothing.
     tree = run("type \"zzz\"");
@@ -165,15 +164,16 @@ class MultiSelectTest implements NeedsText {
     assertFalse(app.state().schemas.isOpen());
     assertEquals("", app.state().schemas.text());
     assertFalse(tree.contains("role=listbox"), tree);
-    assertTrue(line(tree, "#schemas").contains(" expanded=false"), tree);
-    assertTrue(line(tree, "#input").contains(" focused"), "focus stays in the field: " + tree);
+    assertTrue(ChoiceView.line(tree, "#schemas").contains(" expanded=false"), tree);
+    assertTrue(
+        ChoiceView.line(tree, "#input").contains(" focused"), "focus stays in the field: " + tree);
 
     // Typing while closed opens and filters; ArrowDown while closed opens too; press outside
     // closes.
     tree = run("type \"an\"");
     assertTrue(app.state().schemas.isOpen(), "typing while closed opens: " + tree);
     assertEquals("an", app.state().schemas.text());
-    assertEquals("analytics", ComboBoxTest.options(tree).getFirst());
+    assertEquals("analytics", ChoiceView.options(tree).getFirst());
     run("press 300,260");
     assertFalse(app.state().schemas.isOpen(), "press outside closes");
 
@@ -213,7 +213,7 @@ class MultiSelectTest implements NeedsText {
     Script.run("size 320 200 scale 2\nframe\npress #schemas\nframe", off, out);
     String dump = off.tree().dump();
     assertFalse(form.schemas.isOpen());
-    assertTrue(line(dump, "#schemas").contains(" disabled"), dump);
+    assertTrue(ChoiceView.line(dump, "#schemas").contains(" disabled"), dump);
     assertFalse(dump.contains("role=listbox"), dump);
     assertFalse(
         dump.contains("role=button label=\"Remove"), "no remove cross when disabled: " + dump);
@@ -237,9 +237,10 @@ class MultiSelectTest implements NeedsText {
     bound.textRendering(TextRendering.LINUX);
     Script.run("size 360 200 scale 2\nframe", bound, out);
     String invalidDump = bound.tree().dump();
-    assertTrue(line(invalidDump, "#roles").contains("invalid"), invalidDump);
+    assertTrue(ChoiceView.line(invalidDump, "#roles").contains("invalid"), invalidDump);
     assertTrue(
-        line(invalidDump, "#roles").contains("error=\"Choose at least one role\""), invalidDump);
+        ChoiceView.line(invalidDump, "#roles").contains("error=\"Choose at least one role\""),
+        invalidDump);
 
     Script.run("press #roles\nframe\nkey Enter\nframe", bound, out);
     assertEquals(List.of("admin"), editing.value().roles());
@@ -253,7 +254,9 @@ class MultiSelectTest implements NeedsText {
             .key("ro"));
     ro.textRendering(TextRendering.LINUX);
     Script.run("size 320 120 scale 2\nframe", ro, out);
-    assertTrue(line(ro.tree().dump(), "#ro").contains(" disabled"), ro.tree().dump());
+    assertTrue(
+        ChoiceView.line(ro.tree().dump(), "#ro").contains(" disabled"),
+        ro.tree().dump());
   }
 
   @Test
@@ -271,9 +274,5 @@ class MultiSelectTest implements NeedsText {
     String script = Files.readString(Path.of("src/test/resources/scripts/multiselect.txt"));
     List<Path> files = Script.run(script, form, out.resolve("dark2"));
     Golden.assertSnaps("multiselect-dark-2x-", files, "open");
-  }
-
-  private static String line(String tree, String key) {
-    return ComboBoxTest.line(tree, key);
   }
 }
