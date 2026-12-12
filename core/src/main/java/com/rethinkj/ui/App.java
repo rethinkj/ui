@@ -7,6 +7,7 @@ import static com.rethinkj.ui.ScopeTraversal.outsidePositionIn;
 import static com.rethinkj.ui.ScopeTraversal.scopeList;
 
 import com.rethinkj.ui.ScopeSelection.Nest;
+import com.rethinkj.ui.ScopeTraversal.FieldCursor;
 import com.rethinkj.ui.ScopeTraversal.NestedRow;
 import com.rethinkj.ui.ScopeTraversal.RowOrdinals;
 import com.rethinkj.ui.layout.Flex;
@@ -5467,11 +5468,7 @@ public final class App<S> {
       rowEl = list.children().get(at.row() - list.firstRow());
     } else {
       rowEl = list.rowElement(at.row()); // a row layout deferred, such as after a rebuild
-      List<El> fields = new ArrayList<>();
-      if (rowEl != null) {
-        scopes.collectRowFields(rowEl, true, fields, true);
-      }
-      field = at.field() >= 0 && at.field() < fields.size() ? fields.get(at.field()) : null;
+      field = scopes.fieldInRow(rowEl, at.field());
       if (field == null) {
         return null;
       }
@@ -5880,11 +5877,7 @@ public final class App<S> {
         El shown = list.children().get(caretPos.row() - list.firstRow());
         El whole = list.rowElement(caretPos.row());
         if (whole != null) {
-          List<El> rowFields = new ArrayList<>();
-          scopes.collectRowFields(whole, true, rowFields, true);
-          El wholeTarget = caretPos.field() >= 0 && caretPos.field() < rowFields.size()
-              ? rowFields.get(caretPos.field())
-              : null;
+          El wholeTarget = scopes.fieldInRow(whole, caretPos.field());
           if (wholeTarget != null) {
             list.layoutRowElement(whole, scale, systemFonts);
             List<El> rowPath = new ArrayList<>();
@@ -6660,8 +6653,7 @@ public final class App<S> {
         if (rowEl == null) {
           continue;
         }
-        rowFields.clear();
-        scopes.collectRowFields(rowEl, true, rowFields, true);
+        scopes.readRow(rowEl, rowFields);
         for (int ord = 0; ord < rowFields.size(); ord++) {
           El field = rowFields.get(ord);
           if (field != null) {
@@ -6824,7 +6816,7 @@ public final class App<S> {
         resolveRow,
         null,
         null,
-        new int[] {ScopePosition.BEFORE, 0},
+        new FieldCursor(ScopePosition.BEFORE, 0),
         true,
         originX,
         originY,
@@ -6843,7 +6835,7 @@ public final class App<S> {
       IntPredicate resolveRow,
       Object elId,
       RowOrdinals rowOrdinals,
-      int[] pos,
+      FieldCursor pos,
       boolean shown,
       float parentX,
       float parentY,
@@ -6887,7 +6879,7 @@ public final class App<S> {
             resolveRow,
             rowId,
             ordinals,
-            new int[] {row, 0},
+            new FieldCursor(row, 0),
             shown,
             left,
             top,
@@ -6897,16 +6889,15 @@ public final class App<S> {
             nextClipB,
             out);
       }
-      pos[0] = ScopePosition.AFTER;
-      pos[1] = 0;
+      pos.afterList();
       return;
     }
     if (isScopeFieldCandidate(el)) {
-      int index = rowOrdinals != null ? rowOrdinals.ordinal(elId) : pos[1]++;
+      int index = rowOrdinals != null ? rowOrdinals.ordinal(elId) : pos.field++;
       if (shown && el.editor() != null) {
         out.add(new ScopeField(
             el,
-            pos[0],
+            pos.row,
             index,
             elId,
             left,
@@ -6921,16 +6912,17 @@ public final class App<S> {
     }
     List<El> children = el.children();
     // A list in a row: the fields of its rows not built count too, as its row function builds them.
-    boolean nested = el.isVirtualList() && ScopePosition.inRows(pos[0]);
+    boolean nested = el.isVirtualList() && ScopePosition.inRows(pos.row);
     for (int row = 0; nested && row < el.firstRow(); row++) {
-      pos[1] += scopes.fieldsInRow(el, row);
+      pos.field += scopes.fieldsInRow(el, row);
     }
     if (nested && el.spansRows() && elId == null) {
       for (int i = 0; i < children.size(); i++) {
         int row = el.firstRow() + i;
         Object innerRowId = Animator.row(null, row);
         El whole = el.rowElement(row);
-        RowOrdinals innerOrdinals = scopes.ordinalsIn(whole, innerRowId, children.get(i), pos[1]);
+        RowOrdinals innerOrdinals =
+            scopes.ordinalsIn(whole, innerRowId, children.get(i), pos.field);
         collectScopeFields(
             children.get(i),
             list,
@@ -6947,7 +6939,7 @@ public final class App<S> {
             nextClipR,
             nextClipB,
             out);
-        pos[1] = innerOrdinals.next();
+        pos.field = innerOrdinals.next();
       }
     } else {
       Object[] childIds = elId == null ? null : Animator.childIds(el, elId);
@@ -6971,7 +6963,7 @@ public final class App<S> {
       }
     }
     for (int row = el.firstRow() + children.size(); nested && row < el.rowCount(); row++) {
-      pos[1] += scopes.fieldsInRow(el, row);
+      pos.field += scopes.fieldsInRow(el, row);
     }
   }
 

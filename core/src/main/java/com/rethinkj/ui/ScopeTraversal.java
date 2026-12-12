@@ -69,6 +69,22 @@ final class ScopeTraversal {
     return null;
   }
 
+  /** Shared by a tree walk so a child advances the position for its following siblings. */
+  static final class FieldCursor {
+    int row;
+    int field;
+
+    FieldCursor(int row, int field) {
+      this.row = row;
+      this.field = field;
+    }
+
+    void afterList() {
+      row = ScopePosition.AFTER;
+      field = 0;
+    }
+  }
+
   /** Field positions in a row built at its whole width, including any offscreen columns. */
   static final class RowOrdinals {
     private final Map<Object, Integer> fields = new HashMap<>();
@@ -113,6 +129,12 @@ final class ScopeTraversal {
     return ordinals;
   }
 
+  /** Prefer the attached list and the rows it has already built over its whole-width copy. */
+  private static El liveList(El el, Object id, El builtRoot, Object rootId) {
+    El live = builtRoot == null ? null : Animator.find(builtRoot, rootId, id);
+    return live != null && numbered(live) && live.isVirtualList() ? live : el;
+  }
+
   private void collectRowOrdinals(
       El el, Object id, RowOrdinals ordinals, El builtRoot, Object rootId) {
     if (!numbered(el)) {
@@ -123,8 +145,7 @@ final class ScopeTraversal {
     }
     if (el.isVirtualList()) {
       ordinals.nested = true;
-      El live = builtRoot == null ? null : Animator.find(builtRoot, rootId, id);
-      El source = live != null && numbered(live) && live.isVirtualList() ? live : el;
+      El source = liveList(el, id, builtRoot, rootId);
       for (int row = 0; row < source.rowCount(); row++) {
         if (source.hasRow(row)) {
           El rowEl = source.rowElement(row);
@@ -181,12 +202,17 @@ final class ScopeTraversal {
   private void walkScopeFields(El scope, boolean unbuilt, ScopeFieldVisitor visitor) {
     if (numbered(scope) && scope.opacity() != 0) {
       walkScope(
-          scope, scopeList(scope), new int[] {ScopePosition.BEFORE, 0}, true, unbuilt, visitor);
+          scope,
+          scopeList(scope),
+          new FieldCursor(ScopePosition.BEFORE, 0),
+          true,
+          unbuilt,
+          visitor);
     }
   }
 
   private void walkScope(
-      El el, El list, int[] pos, boolean shown, boolean unbuilt, ScopeFieldVisitor visitor) {
+      El el, El list, FieldCursor pos, boolean shown, boolean unbuilt, ScopeFieldVisitor visitor) {
     if (!numbered(el)) {
       return;
     }
@@ -195,15 +221,14 @@ final class ScopeTraversal {
       if (shown) {
         walkScopeRows(el, unbuilt, visitor);
       }
-      pos[0] = ScopePosition.AFTER;
-      pos[1] = 0;
+      pos.afterList();
       return;
     }
     if (isScopeFieldCandidate(el)) {
-      int ord = pos[1]++;
+      int ord = pos.field++;
       String text = shown ? fieldText(el) : "";
       if (!text.isEmpty()) {
-        visitor.visit(pos[0], ord, el, text);
+        visitor.visit(pos.row, ord, el, text);
       }
     }
     for (El child : el.children()) {
@@ -264,6 +289,21 @@ final class ScopeTraversal {
     return builder.build();
   }
 
+  /** Reads the whole row, including fields in nested lists outside the viewport. */
+  void readRow(El row, List<El> fields) {
+    fields.clear();
+    collectRowFields(row, true, fields, true);
+  }
+
+  El fieldInRow(El row, int ordinal) {
+    if (row == null || ordinal < 0) {
+      return null;
+    }
+    List<El> fields = new ArrayList<>();
+    readRow(row, fields);
+    return ordinal < fields.size() ? fields.get(ordinal) : null;
+  }
+
   /** Returns the built read-only field at {@code (row, ordinal)} inside {@code list}, or null. */
   El builtField(El list, int row, int ordinal) {
     if (list == null || !list.hasRow(row)) {
@@ -290,30 +330,30 @@ final class ScopeTraversal {
   record NestedRow(El list, int row, int field) {}
 
   NestedRow innerRowOf(El el, int field) {
-    return innerRowOf(el, new int[] {field});
+    return innerRowOf(el, new FieldCursor(ScopePosition.BEFORE, field));
   }
 
   /**
-   * The first virtual list inside row element {@code el} that holds the field with ordinal {@code
-   * ordinal}, the row of it that does and the field's ordinal in that row, or null.
+   * The first virtual list inside row element {@code el} that holds the field at {@code
+   * cursor}, the row of it that does and the field's ordinal in that row, or null.
    */
-  private NestedRow innerRowOf(El el, int[] ordinal) {
-    if (!numbered(el) || (isScopeFieldCandidate(el) && ordinal[0]-- == 0)) {
+  private NestedRow innerRowOf(El el, FieldCursor cursor) {
+    if (!numbered(el) || (isScopeFieldCandidate(el) && cursor.field-- == 0)) {
       return null;
     }
     if (el.isVirtualList()) {
       for (int row = 0; row < el.rowCount(); row++) {
         int count = fieldCount(el, row);
-        if (ordinal[0] < count) {
-          return new NestedRow(el, row, ordinal[0]);
+        if (cursor.field < count) {
+          return new NestedRow(el, row, cursor.field);
         }
-        ordinal[0] -= count;
+        cursor.field -= count;
       }
       return null;
     }
     for (El child : el.children()) {
-      NestedRow found = innerRowOf(child, ordinal);
-      if (found != null || ordinal[0] < 0) {
+      NestedRow found = innerRowOf(child, cursor);
+      if (found != null || cursor.field < 0) {
         return found;
       }
     }
@@ -321,30 +361,30 @@ final class ScopeTraversal {
   }
 
   int startOfRow(El el, RowHeights heights, int row) {
-    int[] ordinal = {0};
-    return startOfRow(el, heights, row, ordinal) ? ordinal[0] : -1;
+    FieldCursor cursor = new FieldCursor(ScopePosition.BEFORE, 0);
+    return startOfRow(el, heights, row, cursor) ? cursor.field : -1;
   }
 
   /**
-   * Counts into {@code ordinal} the fields inside row element {@code el} before row {@code row} of
+   * Counts into {@code cursor} the fields inside row element {@code el} before row {@code row} of
    * the list with {@code heights}; returns whether that list is inside.
    */
-  private boolean startOfRow(El el, RowHeights heights, int row, int[] ordinal) {
+  private boolean startOfRow(El el, RowHeights heights, int row, FieldCursor cursor) {
     if (!numbered(el)) {
       return false;
     }
     if (isScopeFieldCandidate(el)) {
-      ordinal[0]++;
+      cursor.field++;
     }
     if (el.isVirtualList()) {
       boolean found = el.rowHeights() == heights;
       for (int r = 0; r < (found ? row : el.rowCount()); r++) {
-        ordinal[0] += fieldCount(el, r);
+        cursor.field += fieldCount(el, r);
       }
       return found;
     }
     for (El child : el.children()) {
-      if (startOfRow(child, heights, row, ordinal)) {
+      if (startOfRow(child, heights, row, cursor)) {
         return true;
       }
     }
@@ -362,56 +402,56 @@ final class ScopeTraversal {
   NestedRow unbuiltRowOf(El list, int row, int ordinal) {
     El builtRow = list.children().get(row - list.firstRow());
     if (!list.spansRows()) {
-      return unbuiltRowOf(builtRow, new int[] {ordinal}, null, null, null);
+      return unbuiltRowOf(builtRow, new FieldCursor(row, ordinal), null, null, null);
     }
     El whole = list.rowElement(row);
     if (whole == null) {
       return null;
     }
     Object rowId = Animator.row(null, row);
-    return unbuiltRowOf(whole, new int[] {ordinal}, rowId, builtRow, rowId);
+    return unbuiltRowOf(whole, new FieldCursor(row, ordinal), rowId, builtRow, rowId);
   }
 
-  private NestedRow unbuiltRowOf(El el, int[] ordinal, Object id, El builtRoot, Object rootId) {
+  private NestedRow unbuiltRowOf(
+      El el, FieldCursor cursor, Object id, El builtRoot, Object rootId) {
     if (!numbered(el)) {
       return null;
     }
-    if (isScopeFieldCandidate(el) && ordinal[0]-- == 0) {
+    if (isScopeFieldCandidate(el) && cursor.field-- == 0) {
       return null; // a field built with the row
     }
     if (!el.isVirtualList()) {
       List<El> children = el.children();
       Object[] childIds = id == null ? null : Animator.childIds(el, id);
       for (int i = 0; i < children.size(); i++) {
-        NestedRow found = ordinal[0] < 0
+        NestedRow found = cursor.field < 0
             ? null
             : unbuiltRowOf(
-                children.get(i), ordinal, childIds == null ? null : childIds[i], builtRoot, rootId);
-        if (found != null || ordinal[0] < 0) {
+                children.get(i), cursor, childIds == null ? null : childIds[i], builtRoot, rootId);
+        if (found != null || cursor.field < 0) {
           return found;
         }
       }
       return null;
     }
-    El live = builtRoot == null ? null : Animator.find(builtRoot, rootId, id);
-    El source = live != null && numbered(live) && live.isVirtualList() ? live : el;
-    for (int row = 0; row < source.rowCount() && ordinal[0] >= 0; row++) {
+    El source = liveList(el, id, builtRoot, rootId);
+    for (int row = 0; row < source.rowCount() && cursor.field >= 0; row++) {
       if (source.hasRow(row)) {
         El rowEl = source.rowElement(row);
         NestedRow found = rowEl == null
             ? null
             : unbuiltRowOf(
-                rowEl, ordinal, id == null ? null : Animator.row(id, row), builtRoot, rootId);
-        if (found != null || ordinal[0] < 0) {
+                rowEl, cursor, id == null ? null : Animator.row(id, row), builtRoot, rootId);
+        if (found != null || cursor.field < 0) {
           return found;
         }
         continue;
       }
       int count = fieldsInRow(source, row);
-      if (ordinal[0] < count) {
-        return source == el && builtRoot != null ? null : new NestedRow(source, row, ordinal[0]);
+      if (cursor.field < count) {
+        return source == el && builtRoot != null ? null : new NestedRow(source, row, cursor.field);
       }
-      ordinal[0] -= count;
+      cursor.field -= count;
     }
     return null;
   }
@@ -464,7 +504,7 @@ final class ScopeTraversal {
    * many as they have. A built row of a spans list keeps its whole-width numbering while putting
    * attached instances in place of their fresh copies.
    */
-  void collectRowFields(El el, boolean shown, List<El> out, boolean build) {
+  private void collectRowFields(El el, boolean shown, List<El> out, boolean build) {
     if (!numbered(el)) {
       return;
     }
@@ -574,15 +614,15 @@ final class ScopeTraversal {
 
   /** The ordinal of {@code target} among read-only unmasked fields in {@code rowEl}, or -1. */
   int fieldOrdinalIn(El rowEl, El target) {
-    int[] pos = {ScopePosition.BEFORE, 0};
-    return findInRow(rowEl, target, pos) ? pos[1] : -1;
+    FieldCursor pos = new FieldCursor(ScopePosition.BEFORE, 0);
+    return findInRow(rowEl, target, pos) ? pos.field : -1;
   }
 
   /**
    * As {@link #findOutsidePosition} inside a row of a scope's list, where a virtual list counts
    * the fields of all its rows, those not built as its row function builds them.
    */
-  private boolean findInRow(El el, El target, int[] pos) {
+  private boolean findInRow(El el, El target, FieldCursor pos) {
     if (!numbered(el)) {
       return false;
     }
@@ -590,7 +630,7 @@ final class ScopeTraversal {
       return true;
     }
     if (isScopeFieldCandidate(el)) {
-      pos[1]++;
+      pos.field++;
     }
     if (!el.isVirtualList()) {
       for (El child : el.children()) {
@@ -602,21 +642,17 @@ final class ScopeTraversal {
     }
     for (int row = 0; row < el.rowCount(); row++) {
       if (!el.hasRow(row)) {
-        pos[1] += fieldsInRow(el, row);
+        pos.field += fieldsInRow(el, row);
       } else if (el.spansRows()) {
         Object rowId = Animator.row(null, row);
         Object targetId = relativeId(el.children().get(row - el.firstRow()), rowId, target);
         if (targetId == null) {
-          pos[1] += fieldsInRow(el, row);
+          pos.field += fieldsInRow(el, row);
         } else {
           El whole = el.rowElement(row);
-          int[] ord = {pos[1]};
-          int found = whole == null ? -1 : ordinalIn(whole, rowId, targetId, ord);
-          if (found >= 0) {
-            pos[1] = found;
+          if (whole != null && ordinalIn(whole, rowId, targetId, pos) >= 0) {
             return true;
           }
-          pos[1] = ord[0];
         }
       } else if (findInRow(el.rowElement(row), target, pos)) {
         return true;
@@ -682,27 +718,27 @@ final class ScopeTraversal {
    * or -1 if it is not inside: also for a field in such a row.
    */
   int ordinalIn(El el, Object id, Object target) {
-    return ordinalIn(el, id, target, new int[] {0});
+    return ordinalIn(el, id, target, new FieldCursor(ScopePosition.BEFORE, 0));
   }
 
-  private int ordinalIn(El el, Object id, Object target, int[] ordinal) {
+  private int ordinalIn(El el, Object id, Object target, FieldCursor cursor) {
     if (!numbered(el)) {
       return -1;
     }
     if (id.equals(target)) {
-      return ordinal[0];
+      return cursor.field;
     }
     if (isScopeFieldCandidate(el)) {
-      ordinal[0]++;
+      cursor.field++;
     }
     if (el.isVirtualList()) {
       int in = Animator.rowIn(target, id);
       for (int row = 0; row < el.rowCount(); row++) {
         if (row == in) {
           El rowEl = el.rowElement(row);
-          return rowEl == null ? -1 : ordinalIn(rowEl, Animator.row(id, row), target, ordinal);
+          return rowEl == null ? -1 : ordinalIn(rowEl, Animator.row(id, row), target, cursor);
         }
-        ordinal[0] += el.hasRow(row) && !el.spansRows()
+        cursor.field += el.hasRow(row) && !el.spansRows()
             ? builtFields(el.rowElement(row))
             : fieldsInRow(el, row);
       }
@@ -711,7 +747,7 @@ final class ScopeTraversal {
     List<El> children = el.children();
     Object[] childIds = Animator.childIds(el, id);
     for (int i = 0; i < children.size(); i++) {
-      int found = ordinalIn(children.get(i), childIds[i], target, ordinal);
+      int found = ordinalIn(children.get(i), childIds[i], target, cursor);
       if (found >= 0) {
         return found;
       }
@@ -730,16 +766,15 @@ final class ScopeTraversal {
    * if the field is absent or inside the list.
    */
   static ScopePosition outsidePositionIn(El scope, El target, int offset) {
-    int[] pos = {ScopePosition.BEFORE, 0};
+    FieldCursor pos = new FieldCursor(ScopePosition.BEFORE, 0);
     return findOutsidePosition(scope, target, scopeList(scope), pos)
-        ? new ScopePosition(pos[0], pos[1], offset)
+        ? new ScopePosition(pos.row, pos.field, offset)
         : null;
   }
 
-  private static boolean findOutsidePosition(El el, El target, El skipList, int[] pos) {
+  private static boolean findOutsidePosition(El el, El target, El skipList, FieldCursor pos) {
     if (el == skipList) {
-      pos[0] = ScopePosition.AFTER;
-      pos[1] = 0;
+      pos.afterList();
       return false;
     }
     if (!numbered(el)) {
@@ -749,7 +784,7 @@ final class ScopeTraversal {
       return true;
     }
     if (isScopeFieldCandidate(el)) {
-      pos[1]++;
+      pos.field++;
     }
     for (El child : el.children()) {
       if (findOutsidePosition(child, target, skipList, pos)) {
