@@ -426,84 +426,20 @@ final class TextEdits {
       int nTo,
       int distance,
       Builder out) {
-    int n = oTo - oFrom;
-    int m = nTo - nFrom;
-    if (Math.abs(n - m) > distance) {
+    var edits = Myers.diff(
+        oTo - oFrom,
+        nTo - nFrom,
+        distance,
+        (x, y) -> before.charAt(oFrom + x) == after.charAt(nFrom + y));
+    if (edits.isEmpty()) {
       return false;
     }
-    int maxD = Math.min(distance, n + m);
-    int[][] trace = new int[maxD + 1][];
-    int foundD = -1;
-    for (int d = 0; d <= maxD && foundD < 0; d++) {
-      int[] prev = d == 0 ? null : trace[d - 1];
-      int[] cur = new int[d + 1];
-      trace[d] = cur;
-      for (int idx = 0; idx <= d; idx++) {
-        int k = 2 * idx - d;
-        int x;
-        if (d == 0) {
-          x = 0;
-        } else {
-          int down = idx < d && prev[idx] >= 0 && prev[idx] - k <= m ? prev[idx] : -1;
-          int right = idx > 0 && prev[idx - 1] >= 0 && prev[idx - 1] < n ? prev[idx - 1] + 1 : -1;
-          x = Math.max(down, right);
-        }
-        if (x < 0) {
-          cur[idx] = -1;
-          continue;
-        }
-        int y = x - k;
-        while (x < n && y < m && before.charAt(oFrom + x) == after.charAt(nFrom + y)) {
-          x++;
-          y++;
-        }
-        cur[idx] = x;
-        if (x == n && y == m) {
-          foundD = d;
-          break;
-        }
-      }
-    }
-    if (foundD < 0) {
-      return false;
-    }
-    Builder reversed = new Builder();
-    int x = n;
-    int y = m;
-    boolean open = false;
-    int eOldFrom = 0;
-    int eOldTo = 0;
-    int eNewFrom = 0;
-    int eNewTo = 0;
-    for (int d = foundD; d >= 1; d--) {
-      int k = x - y;
-      int idx = (k + d) >> 1;
-      int[] prev = trace[d - 1];
-      int down = idx < d && prev[idx] >= 0 && prev[idx] - k <= m ? prev[idx] : -1;
-      int right = idx > 0 && prev[idx - 1] >= 0 && prev[idx - 1] < n ? prev[idx - 1] + 1 : -1;
-      int startX = Math.max(down, right);
-      int startY = startX - k;
-      int prevX = down >= right ? startX : startX - 1;
-      int prevY = down >= right ? startY - 1 : startY;
-      if (open && x > startX) {
-        reversed.add(oFrom + eOldFrom, oFrom + eOldTo, nFrom + eNewFrom, nFrom + eNewTo);
-        open = false;
-      }
-      if (!open) {
-        eOldTo = startX;
-        eNewTo = startY;
-        open = true;
-      }
-      eOldFrom = prevX;
-      eNewFrom = prevY;
-      x = prevX;
-      y = prevY;
-    }
-    if (open) {
-      reversed.add(oFrom + eOldFrom, oFrom + eOldTo, nFrom + eNewFrom, nFrom + eNewTo);
-    }
-    for (int i = reversed.count - 1; i >= 0; i--) {
-      out.add(reversed.oldFrom[i], reversed.oldTo[i], reversed.newFrom[i], reversed.newTo[i]);
+    for (Myers.Edit edit : edits.get()) {
+      out.add(
+          oFrom + edit.oldFrom(),
+          oFrom + edit.oldTo(),
+          nFrom + edit.newFrom(),
+          nFrom + edit.newTo());
     }
     return true;
   }

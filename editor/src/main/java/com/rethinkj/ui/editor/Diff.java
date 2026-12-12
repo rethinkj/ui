@@ -241,22 +241,20 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     for (int i = 0; i < m; i++) {
       newIds[i] = ids.computeIfAbsent(newLines[prefix + i], k -> ids.size());
     }
-    int[] edits = myers(oldIds, newIds, MAX_DISTANCE);
-    if (edits == null) { // too far apart to pair lines: the middle is one hunk, without words
-      Hunk middle = prefix == oldEnd || prefix == newEnd
-          ? hunk(oldLines, newLines, prefix, oldEnd, prefix, newEnd)
-          : new Hunk(Kind.MODIFIED, prefix, oldEnd, prefix, newEnd, List.of());
+    var edits = Myers.diff(oldIds, newIds, MAX_DISTANCE);
+    if (edits.isEmpty()) { // Both middles have lines, but they are too far apart to pair.
+      Hunk middle = new Hunk(Kind.MODIFIED, prefix, oldEnd, prefix, newEnd, List.of());
       return new Diff(oldLen, newLen, List.of(middle));
     }
-    List<Hunk> hunks = new ArrayList<>(edits.length / 4);
-    for (int i = 0; i < edits.length; i += 4) {
+    List<Hunk> hunks = new ArrayList<>(edits.get().size());
+    for (Myers.Edit edit : edits.get()) {
       hunks.add(hunk(
           oldLines,
           newLines,
-          prefix + edits[i],
-          prefix + edits[i + 1],
-          prefix + edits[i + 2],
-          prefix + edits[i + 3]));
+          prefix + edit.oldFrom(),
+          prefix + edit.oldTo(),
+          prefix + edit.newFrom(),
+          prefix + edit.newTo()));
     }
     return new Diff(oldLen, newLen, hunks);
   }
@@ -410,9 +408,9 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     }
     int n = oldEnd - prefix;
     int m = newEnd - prefix;
-    int[] edits;
+    List<Myers.Edit> edits;
     if (n == 0 || m == 0) {
-      edits = new int[] {0, n, 0, m};
+      edits = List.of(new Myers.Edit(0, n, 0, m));
     } else {
       Map<String, Integer> ids = HashMap.newHashMap(n + m);
       int[] oldIds = new int[n];
@@ -425,18 +423,16 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
         String tok = newText.substring(newTok[(prefix + i) * 2], newTok[(prefix + i) * 2 + 1]);
         newIds[i] = ids.computeIfAbsent(tok, k -> ids.size());
       }
-      edits = myers(oldIds, newIds, MAX_LINE_DISTANCE);
-      if (edits == null) {
-        edits = new int[] {0, n, 0, m};
-      }
+      edits = Myers.diff(oldIds, newIds, MAX_LINE_DISTANCE)
+          .orElseGet(() -> List.of(new Myers.Edit(0, n, 0, m)));
     }
-    List<Span> oldSpans = new ArrayList<>(edits.length / 4);
-    List<Span> newSpans = new ArrayList<>(edits.length / 4);
-    for (int i = 0; i < edits.length; i += 4) {
-      int of = prefix + edits[i];
-      int ot = prefix + edits[i + 1];
-      int nf = prefix + edits[i + 2];
-      int nt = prefix + edits[i + 3];
+    List<Span> oldSpans = new ArrayList<>(edits.size());
+    List<Span> newSpans = new ArrayList<>(edits.size());
+    for (Myers.Edit edit : edits) {
+      int of = prefix + edit.oldFrom();
+      int ot = prefix + edit.oldTo();
+      int nf = prefix + edit.newFrom();
+      int nt = prefix + edit.newTo();
       if (ot > of) {
         oldSpans.add(new Span(oldTok[of * 2], oldTok[(ot - 1) * 2 + 1]));
       }
@@ -495,111 +491,5 @@ public record Diff(int oldLineCount, int newLineCount, List<Hunk> hunks) {
     int bStart = bTok[bi * 2];
     int bLen = bTok[bi * 2 + 1] - bStart;
     return aLen == bLen && a.regionMatches(aStart, b, bStart, aLen);
-  }
-
-  /**
-   * Myers' {@code O(ND)} diff on integer sequences, returning packed quadruples {@code (oldFrom,
-   * oldTo, newFrom, newTo)} in ascending order, or {@code null} when the distance exceeds {@code
-   * maxDistance}.
-   */
-  private static int[] myers(int[] a, int[] b, int maxDistance) {
-    int n = a.length;
-    int m = b.length;
-    if (Math.abs(n - m) > maxDistance) {
-      return null;
-    }
-    int maxD = Math.min(maxDistance, n + m);
-    int[][] trace = new int[maxD + 1][];
-    int foundD = -1;
-    for (int d = 0; d <= maxD && foundD < 0; d++) {
-      int[] prev = d == 0 ? null : trace[d - 1];
-      int[] cur = new int[d + 1];
-      trace[d] = cur;
-      for (int idx = 0; idx <= d; idx++) {
-        int k = 2 * idx - d;
-        int x;
-        if (d == 0) {
-          x = 0;
-        } else {
-          int down = idx < d && prev[idx] >= 0 && prev[idx] - k <= m ? prev[idx] : -1;
-          int right = idx > 0 && prev[idx - 1] >= 0 && prev[idx - 1] < n ? prev[idx - 1] + 1 : -1;
-          x = Math.max(down, right);
-        }
-        if (x < 0) {
-          cur[idx] = -1;
-          continue;
-        }
-        int y = x - k;
-        while (x < n && y < m && a[x] == b[y]) {
-          x++;
-          y++;
-        }
-        cur[idx] = x;
-        if (x == n && y == m) {
-          foundD = d;
-          break;
-        }
-      }
-    }
-    if (foundD < 0) {
-      return null;
-    }
-    int[] reversed = new int[16];
-    int revCount = 0;
-    int x = n;
-    int y = m;
-    boolean open = false;
-    int eOldFrom = 0;
-    int eOldTo = 0;
-    int eNewFrom = 0;
-    int eNewTo = 0;
-    for (int d = foundD; d >= 1; d--) {
-      int k = x - y;
-      int idx = (k + d) >> 1;
-      int[] prev = trace[d - 1];
-      int down = idx < d && prev[idx] >= 0 && prev[idx] - k <= m ? prev[idx] : -1;
-      int right = idx > 0 && prev[idx - 1] >= 0 && prev[idx - 1] < n ? prev[idx - 1] + 1 : -1;
-      int startX = Math.max(down, right);
-      int startY = startX - k;
-      int prevX = down >= right ? startX : startX - 1;
-      int prevY = down >= right ? startY - 1 : startY;
-      if (open && x > startX) {
-        if (revCount + 4 > reversed.length) {
-          reversed = Arrays.copyOf(reversed, reversed.length * 2);
-        }
-        reversed[revCount++] = eOldFrom;
-        reversed[revCount++] = eOldTo;
-        reversed[revCount++] = eNewFrom;
-        reversed[revCount++] = eNewTo;
-        open = false;
-      }
-      if (!open) {
-        eOldTo = startX;
-        eNewTo = startY;
-        open = true;
-      }
-      eOldFrom = prevX;
-      eNewFrom = prevY;
-      x = prevX;
-      y = prevY;
-    }
-    if (open) {
-      if (revCount + 4 > reversed.length) {
-        reversed = Arrays.copyOf(reversed, reversed.length * 2);
-      }
-      reversed[revCount++] = eOldFrom;
-      reversed[revCount++] = eOldTo;
-      reversed[revCount++] = eNewFrom;
-      reversed[revCount++] = eNewTo;
-    }
-    int[] out = new int[revCount];
-    for (int i = 0; i < revCount; i += 4) {
-      int src = revCount - 4 - i;
-      out[i] = reversed[src];
-      out[i + 1] = reversed[src + 1];
-      out[i + 2] = reversed[src + 2];
-      out[i + 3] = reversed[src + 3];
-    }
-    return out;
   }
 }

@@ -124,14 +124,9 @@ public final class DiffView {
    * switching between {@link #sideBySide} and {@link #unified}.
    */
   public static final class State {
-    private final CodeEditor.State oldEditor = new CodeEditor.State().readOnly(true);
-    private final CodeEditor.State newEditor = new CodeEditor.State().readOnly(true);
+    private final CodeEditor.State oldEditor = CodeEditor.State.forDiff();
+    private final CodeEditor.State newEditor = CodeEditor.State.forDiff();
     private final ScrollState oldScroll = new ScrollState();
-
-    {
-      oldEditor.diff = true;
-      newEditor.diff = true;
-    }
 
     private final ScrollState newScroll = new ScrollState();
     // Kept by range: when marks split or merge regions, the lines expanded stay open.
@@ -1687,8 +1682,8 @@ public final class DiffView {
         row.fill(theme.code().note());
       }
       if (!raw.isEmpty()) {
-        Expanded expanded = expandTabs(raw);
-        El textEl = El.text(expanded.text())
+        TabStops.Expanded expanded = new TabStops.Expanded(raw, TAB_SIZE);
+        El textEl = El.text(expanded.text)
             .font(mono.font().get())
             .fontSize(mono.size())
             .color(theme.text().primary())
@@ -1705,7 +1700,7 @@ public final class DiffView {
               theme.code().occurrence());
           textEl.highlight(key, (lineText, st, out) -> {
             if (highlighter != null) {
-              highlighter.line(expanded.text(), startState, out);
+              highlighter.line(expanded.text, startState, out);
             }
             if (occSpans != null) {
               for (Diff.Span s : occSpans) {
@@ -1750,16 +1745,13 @@ public final class DiffView {
           lineIdx < chunk.runTo() && lineIdx < state.oldLines.length;
           lineIdx++) {
         String raw = state.oldLines[lineIdx];
-        int columns = 0;
-        for (int i = 0; i < raw.length(); i++) {
-          columns += raw.charAt(i) == '\t' ? TAB_SIZE - columns % TAB_SIZE : 1;
-        }
+        int columns = TabStops.columns(raw, 0, raw.length(), TAB_SIZE);
         if (columns > foundColumns) {
           found = raw;
           foundColumns = columns;
         }
       }
-      return expandTabs(found).text();
+      return TabStops.expand(found, TAB_SIZE);
     });
     return CodeEditor.monoWidth(theme, widest);
   }
@@ -1969,40 +1961,5 @@ public final class DiffView {
       }
     }
     return found ? new Lines(Side.OLD, first, last) : null;
-  }
-
-  private record Expanded(String text, int[] offsets) {
-    int map(int rawIndex) {
-      if (offsets == null) {
-        return rawIndex;
-      }
-      return offsets[Math.clamp(rawIndex, 0, offsets.length - 1)];
-    }
-  }
-
-  /** Expands tabs to {@link #TAB_SIZE}-column stops so deleted lines align with editor lines. */
-  private static Expanded expandTabs(String raw) {
-    if (raw.indexOf('\t') < 0) {
-      return new Expanded(raw, null);
-    }
-    StringBuilder sb = new StringBuilder(raw.length() + 8);
-    int[] offsets = new int[raw.length() + 1];
-    int col = 0;
-    for (int i = 0; i < raw.length(); i++) {
-      offsets[i] = sb.length();
-      char c = raw.charAt(i);
-      if (c == '\t') {
-        int spaces = TAB_SIZE - (col % TAB_SIZE);
-        for (int s = 0; s < spaces; s++) {
-          sb.append(' ');
-        }
-        col += spaces;
-      } else {
-        sb.append(c);
-        col++;
-      }
-    }
-    offsets[raw.length()] = sb.length();
-    return new Expanded(sb.toString(), offsets);
   }
 }
