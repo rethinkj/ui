@@ -132,7 +132,7 @@ import java.util.function.Predicate;
  * which any thread hands the app a task that runs on the app's thread at its turn in the queue,
  * as one more input whose handler is the app's: the way back for the result of a query that ran
  * elsewhere, so that the window does not stop for it. {@link #background} runs a computation on a
- * virtual thread and posts its result or failure, unless it was cancelled, and with a {@link
+ * virtual thread by default and posts its result or failure, unless cancelled, and with a {@link
  * Work.Reporting} computation also its progress; {@link #await} waits for that work, and {@link
  * #awaitProgress} for its next report, for scripts and tests.
  *
@@ -4078,11 +4078,12 @@ public final class App<S> {
   }
 
   /**
-   * Runs {@code compute} on a virtual thread of its own and hands its result to {@code onResult},
+   * Runs {@code compute} on its own thread and hands its result to {@code onResult},
    * or what it throws to {@code onFailure}, on the app's thread as a {@link #post posted} task. Call
    * it on the app's thread, usually in a handler, and keep the {@link Work} to {@link Work#cancel}
    * it: once cancelled, neither handler runs, so that the answer of a request the user closed or
-   * asked again never arrives.
+   * asked again never arrives. If the thread cannot start, this call throws and {@link #await}
+   * does not wait for that work.
    *
    * <p>The computation gets only what the handler gave it, in its closure: values it copied from
    * the state, a connection, an SQL string. It must not touch the app's state or its elements, nor

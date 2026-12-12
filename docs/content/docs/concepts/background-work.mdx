@@ -6,7 +6,7 @@ description: Run slow tasks on background threads, report progress, cancel work,
 Your `App`, state, and UI elements belong to the app thread. Never run slow work (such as database queries, HTTP requests, or file I/O) on the app thread, because it will freeze the window.
 
 Instead:
-- Use [`App.background`](/api/com/rethinkj/ui/App.html#background(java.lang.String,java.util.concurrent.Callable,java.util.function.Consumer,java.util.function.Consumer)) to run work on a virtual thread and receive the result or error back on the app thread.
+- Use [`App.background`](/api/com/rethinkj/ui/App.html#background(java.lang.String,java.util.concurrent.Callable,java.util.function.Consumer,java.util.function.Consumer)) to run work on a separate thread and receive the result or error back on the app thread.
 - Use `App.post` to post a `Runnable` from any thread back to the app thread.
 - Use `App.after` to run an action later on the app clock.
 
@@ -20,7 +20,7 @@ Pass state methods as the start, success, and failure handlers:
 
 <Shot src="examples/docs/background/counting-{theme}" alt="The count button busy with a spinner while the work runs, beside Cancel and Save" />
 
-- `app.background(name, compute, onResult, onFailure)` runs `compute` on a virtual thread, then delivers the result to `onResult` or any thrown exception to `onFailure` on the app thread.
+- `app.background(name, compute, onResult, onFailure)` runs `compute` on its own thread, then delivers the result to `onResult` or any thrown exception to `onFailure` on the app thread.
 - It returns a [`Work`](/api/com/rethinkj/ui/Work.html) handle. Calling `work.cancel()` interrupts the worker thread and prevents `onResult` or `onFailure` from running (even if a result was already queued).
 - Pass only immutable values or thread-safe resources (like a query string or connection) into `compute` — never touch app state or `El` objects from the background thread.
 - Background threads are virtual by default, so they do not prevent the JVM from exiting.
@@ -72,7 +72,11 @@ Create a lane once with `app.lane(name)` and store it in your state. A lane prov
 
 ## Shutting down and custom threads
 
-Call `app.shutdown()` on the app thread when tearing down an `App` to cancel and interrupt all running and queued background and lane work, drop pending `App.after` timers and queued tasks, and detach `App.onPost`. After `shutdown()`, no `onResult`, `onProgress`, `onFailure`, or `Work.onEnd` handler runs, and calling `shutdown()` again does nothing. To control how background and lane threads are created (for example, custom naming or context propagation), call `app.threadFactory(factory)` on the app thread before starting work; pass `null` to restore the default virtual threads.
+Call `app.shutdown()` on the app thread when tearing down an `App` to cancel and interrupt all running and queued background and lane work, drop pending `App.after` timers and queued tasks, and detach `App.onPost`. After `shutdown()`, no `onResult`, `onProgress`, `onFailure`, or `Work.onEnd` handler runs, and calling `shutdown()` again does nothing.
+
+To customize background and lane threads, call `app.threadFactory(factory)` on the app thread before starting work. The factory must return an unstarted thread. Pass `null` to restore the default virtual threads.
+
+If starting the thread fails during a call to `app.background` or `lane.background`, the call throws. If a queued task fails to start when its turn comes, the lane moves on and the app handles the failure just as if `compute` had thrown. Cancellation still suppresses `onFailure`, and `onEnd` still runs.
 
 ## Testing background work in scripts
 

@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -169,6 +170,68 @@ class LaneTest {
     app.frame();
 
     assertEquals(List.of("first failed " + broken, "last rows"), app.state().log);
+  }
+
+  private static Thread rejected(Runnable task) {
+    return new Thread(task) {
+      @Override
+      public void start() {
+        throw new RejectedExecutionException("no slot");
+      }
+    };
+  }
+
+  @Test
+  void aRejectedStartLeavesNeitherAwaitNorTheLaneWaiting() throws InterruptedException {
+    App<Log> app = start();
+    Log s = app.state();
+    app.threadFactory(LaneTest::rejected);
+    assertThrows(
+        RejectedExecutionException.class,
+        () -> app.background("direct", () -> 1, r -> {}, f -> s.log.add("failed")));
+    assertThrows(RejectedExecutionException.class, () -> piece(app, "first", () -> 2));
+    app.await(Duration.ZERO);
+    assertTrue(s.lane.pending().isEmpty());
+
+    app.threadFactory(null);
+    piece(app, "next", () -> 3);
+    app.await(LONG);
+    app.frame();
+    assertEquals(List.of("next 3"), s.log);
+  }
+
+  @Test
+  void rejectedWaitingPiecesDeliverFailureAndEndInOrderAndTheLaneGoesOn()
+      throws InterruptedException {
+    App<Log> app = start();
+    Log s = app.state();
+    CountDownLatch gate = new CountDownLatch(1);
+    piece(app, "first", () -> {
+      gate.await();
+      return 1;
+    });
+    app.threadFactory(LaneTest::rejected);
+    Work rejected = piece(app, "second", () -> 2);
+    rejected.onEnd(() -> s.log.add("second ended"));
+    Work cancelled = piece(app, "third", () -> 3);
+    cancelled.onEnd(() -> s.log.add("third ended"));
+    app.threadFactory(null);
+    piece(app, "last", () -> 4);
+    gate.countDown();
+    app.await(LONG);
+    assertFalse(rejected.isRunning());
+    assertTrue(s.lane.pending().isEmpty());
+    assertTrue(s.log.isEmpty());
+    cancelled.cancel(); // its failure already waits for the frame
+    app.frame();
+    assertEquals(
+        List.of(
+            "first 1",
+            "second failed " + new RejectedExecutionException("no slot"),
+            "second ended",
+            "third ended",
+            "last 4"),
+        s.log);
   }
 
   @Test

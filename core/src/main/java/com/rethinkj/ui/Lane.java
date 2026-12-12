@@ -27,13 +27,17 @@ import java.util.function.Consumer;
  * }
  * }</pre>
  *
- * <p>Each piece runs on a virtual thread of its own, started when its turn comes, so that the
- * interrupt of a cancelled piece never reaches the next. Its result, failure and reports arrive
+ * <p>Each piece starts on its own thread, virtual by default, when its turn comes. The interrupt
+ * of a cancelled piece never reaches the next. Its result, failure and reports arrive
  * as with {@link App#background}, and {@link App#await} waits for every piece that is neither
  * delivered nor cancelled, also one that has not begun. Cancelling a piece that has not begun
  * takes it off the lane without ever running its computation; cancelling the one that runs
  * interrupts it, and the next begins when it has really returned. A computation that ignores the
  * interrupt therefore holds the lane until it returns: {@link #pending} says what waits behind it.
+ *
+ * <p>If a thread fails to start on an idle lane, {@code background} throws. For a piece that
+ * was waiting, the app receives the failure as if the computation had thrown, and the next
+ * piece gets its turn.
  *
  * <p>A lane belongs to the app it was made from, on whose thread its methods are called and its
  * handlers run. The apps of several windows of one state run on one thread, so a handler of any
@@ -107,8 +111,8 @@ public final class Lane {
   /** Starts the work now if the lane is idle, else after the work before it. */
   synchronized void submit(Work work) {
     if (current == null) {
-      current = work;
       work.thread.start();
+      current = work;
     } else {
       waiting.add(work);
     }
@@ -120,11 +124,25 @@ public final class Lane {
   }
 
   /** The computation of the current work has ended, on its thread: the next begins. */
-  synchronized void next() {
-    // After App#shutdown began, the pieces that wait are withdrawn by its cancel, never started.
-    current = scheduler.shut ? null : waiting.poll();
-    if (current != null) {
-      current.thread.start();
+  void next() {
+    boolean rejected = false;
+    synchronized (this) {
+      current = null;
+      // After App#shutdown began, the pieces that wait are withdrawn by its cancel, never started.
+      while (!scheduler.shut && !waiting.isEmpty()) {
+        Work work = waiting.remove();
+        try {
+          work.thread.start();
+          current = work;
+          break;
+        } catch (RuntimeException | Error failure) {
+          scheduler.rejected(work, failure);
+          rejected = true;
+        }
+      }
+    }
+    if (rejected) {
+      scheduler.wake(); // outside the lock, after the next piece had its turn even if wake throws
     }
   }
 }

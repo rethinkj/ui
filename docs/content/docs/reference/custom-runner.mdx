@@ -17,7 +17,7 @@ By default, `WindowLoop` runs your app in an SDL window. If you want to embed re
 | `pointerAt(x, y)` | Updates the resting pointer position (for example, after a scale change) without starting drags, text selection, or `onHoverFor` timers. |
 | `keyDown(key, untaken)` | Like `keyDown(key)`, but invokes `untaken` during `frame()` if nothing consumed the key (for example, forwarding Alt+Space to the system window menu). |
 | `keyText(text)` | Forwards text generated from the last key before the window enabled text input (such as right after clicking or Tabbing into a field), dropping it if that key did not go to a text-accepting element. |
-| `onPost(wake)` | Registers a callback invoked on the posting thread whenever a background task posts work; use it to wake your event loop. |
+| `onPost(wake)` | Calls `wake` on the posting thread once per burst of tasks to wake your event loop. The first post after the app takes the burst calls it again. |
 | `timing()` | Returns how long each part of the last `frame()` took in nanoseconds (`input`, `build`, and `layout`). See [Frame times](/docs/testing/frame-times). |
 | `handlersWaiting()` | Returns `true` if queued handlers (such as `onRowsBuilt` after a list builds different rows) need another frame immediately. |
 | `invalidate()` | Marks the view dirty when state changed outside this app's handlers (for example, call this on sibling windows sharing the same state when `ranHandlers()` is `true`). |
