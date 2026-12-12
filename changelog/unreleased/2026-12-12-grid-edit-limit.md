@@ -1,0 +1,1 @@
+- `DataGrid` now respects `copyLimit(0)` when pasting or clearing a value at the cursor in row selection mode.

@@ -26,7 +26,7 @@ Pass `options().copy(app.clipboard())` to enable **Ctrl+C** and **Ctrl+Insert** 
 | Option | Description |
 | --- | --- |
 | `nullText(String)` | Text exported for `NULL` cells (default `""`; what a cell shows is `nullShown`) |
-| `copyLimit(cells)` | Max cells copied synchronously (default `100,000`), leaving any existing large-copy handler intact |
+| `copyLimit(cells)` | Maximum number of fields in a synchronous copy or a batch edit (default `100,000`). Keeps any existing large-copy handler |
 | `onLargeCopy((copy, limit) -> …)` | `ObjLongConsumer<Copy>` called with a `DataGrid.Copy(ranges, headers, cells)` and the effective cell limit when a copy exceeds the limit or includes unloaded rows, so you can export in the background |
 | `copyLimit(cells, copy -> …)` | Convenience overload taking a `Consumer<Copy>` that sets both limit and handler together |
 | `contextMenu(menuState, afterCopy, items)` | Places a second callback's actions after the copy commands, ahead of editing. Both callbacks receive the same row and original column. An empty list skips a section. |

@@ -58,12 +58,18 @@ For typed records or POJOs, use `options().onCommit(table, (row, value) -> error
 | Option | Description |
 | --- | --- |
 | `onCommit((row, column, value) -> error)` | Accepts an edit (`return null`) or rejects it with an error message |
-| `onPaste(cells)` | Receives pasted `CellValue(row, column, value)` entries in one batch |
+| `onPaste(cells)` | Receives one batch of `CellValue(row, column, value)` entries for a paste, clear or Set NULL command |
 | `onInsertRow(after)`, `onDeleteRows(ranges)`, `appendRow()` | Row insertion/deletion (`appendRow()` adds a trailing `*` row for quick entry) |
 | `status(rows, cells)` | Row/cell status badges (`UNCHANGED`, `CHANGED`, `NEW`, `DELETED`, `ERROR`) |
 | `errors((row, column) -> message)` | Error tooltip message for cells with `Status.ERROR` |
 | `history(undo, redo)` | Custom Ctrl+Z / Ctrl+Y handlers |
 | `onEdit((row, column) -> …)` | Handle cell editing completely yourself |
+
+## Pasting and clearing
+
+A single pasted value fills the selected cells in cell mode. In row mode it changes just the cell at the cursor. **Delete** and **Ctrl+0** use the same targets. A block of tab-separated values starts at the cursor in either mode. The grid skips read-only cells and values that fail validation.
+
+`copyLimit` applies to these operations too. For a block, the grid counts the incoming fields. For a cell selection, it counts the same fields as [copying](/docs/components/data-grid/selection#copying), including gaps. If the limit is exceeded, the grid skips the whole edit. Set it to zero to prevent pasting and clearing.
 
 ## Committing an open editor before saving or closing
 
