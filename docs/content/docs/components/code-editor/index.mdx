@@ -28,11 +28,11 @@ Javadoc: [`CodeEditor`](/api/com/rethinkj/ui/editor/CodeEditor.html), [`CodeEdit
 
 - `state.sql` is the document string, updated via `onChange`.
 - `state.editor` is a `CodeEditor.State` stored in your app state (one per tab/editor) to preserve cursor, selection, scroll position, and undo history across tab switches.
-- `Sql.of()` highlights PostgreSQL SQL (see [Languages and highlighting](/docs/components/code-editor/languages#sql)). Call it in the view so it picks up the active theme's code colors, and ensure custom highlighters implement `equals` (e.g., as a record) so lines are not re-highlighted unnecessarily.
-- Passing `state.app` enables the built-in find bar, line commands, and F8 to jump to diagnostics. The 4-argument overload `codeEditor(value, editorState, highlighter, onChange)` omits them.
-- Use `.lines(n)` for a fixed line height, or size/grow it in a flex layout.
+- `Sql.of()` highlights PostgreSQL SQL. Call it in the view to use the current theme's colors. Reuse a custom highlighter or give equivalent instances value equality so the editor can keep its cached lines. See [Languages and highlighting](/docs/components/code-editor/languages#sql).
+- Pass `state.app` for the find bar, editor commands, quick fixes, and diagnostic navigation with F8. The four-argument overload `codeEditor(value, editorState, highlighter, onChange)` omits these features.
+- Use `.lines(n)` to size the editor for `n` lines of text when the layout gives it no explicit height. The font and window scale determine each line's height.
 
-`line()` and `column()` on `CodeEditor.State` return the cursor's line and column numbers, starting at 1 (for example, for a [StatusBar](/docs/components/status-bar)). Columns count characters the same way positions do, so a tab counts as one character no matter how wide it looks. Both values reflect the text from the editor's last build, so read them after building the editor (such as in a status bar below it).
+Read `line()` and `column()` after building the editor, for example in a [StatusBar](/docs/components/status-bar). Both start at 1. Columns count UTF-16 code units, so a tab counts as one and a character such as `😀` counts as two.
 
 ```java snippet="code-editor-position"
 ```
@@ -129,9 +129,11 @@ Create a `new CodeEditor.State()` per editor, or `new CodeEditor.State(TextDocum
 | Ctrl+Shift+F7 | `HIGHLIGHT_USAGES` | Highlight usages of the symbol at the cursor in this document |
 | F8, Shift+F8 | — | Go to the next or previous diagnostic and show its message |
 
-Trigger any command from a menu with `CodeEditor.run(app, editorState, command)`. Some Linux desktops (such as Xfce and Cinnamon) use Ctrl+Alt+L to lock the screen before the app receives it. Providing a menu item still lets users format on those desktops. To add custom shortcuts (like Ctrl+Enter) without overriding built-in shortcuts, use `editor.onKeyFirst(...)`.
+Call `CodeEditor.run(app, editorState, command)` from a menu after the editor has been built with that app. A menu also makes Format accessible on desktops that reserve Ctrl+Alt+L. Add a shortcut with `editor.onKeyFirst(...)` and return `false` for keys the editor should handle.
 
-Also supports all standard [multi-line text field shortcuts](/docs/concepts/text-fields): auto-indent on Enter, Tab indentation (**Ctrl+M** toggles Tab between indent and focus navigation), smart Home, and Ctrl+Z / Ctrl+Y undo/redo.
+The editor handles commands while its text field has focus. Shortcuts for documentation and navigation remain available to the app when it supplies no corresponding provider. Format requires a formatter and an editable field. While the find bar has focus, editor shortcuts such as Ctrl+D leave the document alone.
+
+The editor also supports [multiline text field shortcuts](/docs/concepts/text-fields) including auto-indent on Enter, Tab indentation, smart Home, and Ctrl+Z / Ctrl+Y for undo and redo. Ctrl+M switches Tab between indentation and focus navigation.
 
 ## In a tree dump
 
