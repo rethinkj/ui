@@ -66,13 +66,15 @@ class ThemeChooserTest {
   }
 
   @Test
-  void presetButtonTextStaysReadableInBothModes() {
+  void presetTextStaysReadableInBothModes() {
     for (ThemePreset value : ThemePreset.values()) {
       for (Theme theme : List.of(value.dark(), value.light())) {
         Theme.Accent accent = theme.accent();
         for (int fill : List.of(accent.color(), accent.hover(), accent.pressed())) {
           assertTrue(Colors.contrast(theme.text().onAccent(), fill) >= 4.5, value.name());
         }
+        assertTrue(
+            Colors.contrast(theme.segmentText(), theme.surface().segment()) >= 4.5, value.name());
         Theme violet = theme.withAccent(Theme.Hue.VIOLET);
         assertTrue(
             Colors.contrast(violet.text().onAccent(), violet.accent().color()) >= 4.5,

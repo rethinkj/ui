@@ -14,15 +14,15 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 
 /**
- * Two to five short choices side by side in one rounded track, such as Light, Dark and System, of
- * which the chosen one lies on a raised thumb that slides to the next choice. It is a {@link Radio}
- * group in another shape: a press on a choice chooses it, the group is one stop for Tab, the arrow
- * keys, Home and End choose, and Space chooses the first while none is. The track has its own surface and
- * the thumb has the control's shadow. The chosen text is strong, the others muted until the
- * pointer is over them. Each choice is as wide
- * as its text and {@link Theme.Spacing#l} on both sides. In a tree dump it is {@code
- * role=radiogroup} and each choice {@code role=radio} with its text as the label and {@code
- * checked} or {@code checked=false}.
+ * Two to five short choices in one rounded track, such as Light, Dark and System. A pill tinted
+ * with the accent slides under the selected choice. Its label is strong. The other labels are
+ * muted until the pointer is over them.
+ *
+ * <p>Like a {@link Radio} group, this is one Tab stop. A press, the arrow keys, Home and End
+ * select a choice. Space selects the first choice when none is selected. Each choice is as wide
+ * as its text plus {@link Theme.Spacing#l} on both sides. In a tree dump the group is {@code
+ * role=radiogroup} and each choice is {@code role=radio} with its text as the label and
+ * {@code checked} or {@code checked=false}.
  */
 public final class Segmented {
 
@@ -102,7 +102,7 @@ public final class Segmented {
         .h(height)
         .padding(inset)
         .gap(inset)
-        .radius(theme.radius().medium() + inset)
+        .radius(height / 2)
         .fill(theme.surface().segmentTrack())
         .border(theme.size().stroke(), theme.border().subtle());
     group.style().width = Len.FIT_CONTENT;
@@ -112,22 +112,21 @@ public final class Segmented {
       El thumb = el().key("thumb")
           .follow("choice-" + selected)
           .absolute(0, inset)
-          .radius(theme.radius().medium())
-          .fill(theme.surface().segment())
-          .border(theme.size().stroke(), theme.border().segment())
+          .radius(height / 2)
+          .fill(enabled ? theme.surface().segment() : theme.surface().raised())
+          .border(
+              theme.size().stroke(),
+              enabled ? theme.border().segment() : theme.border().control())
           .motion(theme.motion().move());
       thumb.style().right = Len.px(0);
       thumb.style().bottom = Len.px(inset);
-      if (enabled) {
-        thumb.shadow(theme.elevation().control());
-      }
       group.child(thumb);
     }
     for (int i = 0; i < choices.size(); i++) {
       boolean on = i == selected;
       int text = !enabled
           ? theme.text().disabled()
-          : on ? theme.text().primary() : theme.text().muted();
+          : on ? theme.segmentText() : theme.text().muted();
       El label = label(on ? Label.Variant.STRONG : Label.Variant.NORMAL, choices.get(i))
           .color(text);
       El choice = row()

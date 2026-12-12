@@ -81,7 +81,7 @@ public enum ThemePreset {
             colors.input(),
             colors.band(),
             colors.window(),
-            colors.raised(),
+            Theme.segmentFill(colors.window(), button),
             colors.selection()))
         .withText(new Theme.TextColors(
             colors.text(),
@@ -98,7 +98,7 @@ public enum ThemePreset {
             border.divider(),
             border.trackOnAccent(),
             line,
-            line,
+            Theme.segmentEdge(colors.window(), button),
             mix(panel, line, 0.69),
             frame,
             frame))

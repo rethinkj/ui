@@ -1,0 +1,1 @@
+- `Segmented` now highlights the selected label with an accent-tinted pill and a fine outline in both sizes.

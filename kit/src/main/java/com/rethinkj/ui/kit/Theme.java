@@ -1328,6 +1328,24 @@ public record Theme(
       int segment,
       int navigation) {
 
+    private Surfaces withSegment(int fill) {
+      return new Surfaces(
+          window,
+          panel,
+          raised,
+          band,
+          hover,
+          pressed,
+          scrim,
+          popup,
+          highlight,
+          input,
+          inputHover,
+          segmentTrack,
+          fill,
+          navigation);
+    }
+
     /** Surfaces with raised inputs and segments, and a neutral current page. */
     public Surfaces(
         int window,
@@ -1411,6 +1429,11 @@ public record Theme(
       int row,
       int top,
       int bottom) {
+
+    private Borders withSegment(int edge) {
+      return new Borders(
+          subtle, strong, control, track, divider, trackOnAccent, input, edge, row, top, bottom);
+    }
 
     /** Borders with uniform button and field frames, and subtle segment edges and row lines. */
     public Borders(int subtle, int strong, int control, int track, int divider, int trackOnAccent) {
@@ -2347,6 +2370,26 @@ public record Theme(
     return mix(surface.panel(), text.muted(), lightness(surface.panel()) < 0.5 ? 0.02 : 0.06);
   }
 
+  static int segmentFill(int track, int accent) {
+    // A bright accent on a dark track needs a lighter touch to keep the label legible.
+    double amount = lightness(track) < 0.5 ? 0.25 : 0.14;
+    if (Colors.contrast(WHITE, accent) < 4.5) {
+      amount = 0.10;
+    }
+    return mix(track, accent, amount);
+  }
+
+  static int segmentEdge(int track, int accent) {
+    return mix(track, accent, 0.46);
+  }
+
+  int segmentText() {
+    int ink = lightness(surface.segmentTrack()) < 0.5
+        ? mix(accent.edge(), text.primary(), 0.34)
+        : mix(accent.color(), text.primary(), 0.19);
+    return Colors.contrast(ink, surface.segment()) >= 4.5 ? ink : text.primary();
+  }
+
   int sliderTrack() {
     return mix(surface.panel(), text.muted(), 0.30);
   }
@@ -2537,7 +2580,7 @@ public record Theme(
           GRAY_063,
           GRAY_111,
           GRAY_059,
-          GRAY_240,
+          segmentFill(GRAY_059, BLUE_496),
           BLUE_190),
       new TextColors(GRAY_954, GRAY_702, GRAY_437, WHITE, GRAY_797, GRAY_524),
       new Borders(
@@ -2548,7 +2591,7 @@ public record Theme(
           GRAY_283,
           alpha(WHITE, 0.12f),
           GRAY_265,
-          GRAY_331,
+          segmentEdge(GRAY_059, BLUE_496),
           GRAY_156,
           buttonEdge(GRAY_107, GRAY_702),
           buttonEdge(GRAY_107, GRAY_702)),
@@ -2591,7 +2634,7 @@ public record Theme(
           GRAY_975,
           GRAY_960,
           GRAY_951,
-          WHITE,
+          segmentFill(GRAY_951, BLUE_447),
           BLUE_940),
       new TextColors(GRAY_117, SLATE_386, GRAY_604, WHITE, GRAY_330, GRAY_552),
       new Borders(
@@ -2602,7 +2645,7 @@ public record Theme(
           GRAY_805,
           alpha(WHITE, 0.12f),
           GRAY_811,
-          GRAY_873,
+          segmentEdge(GRAY_951, BLUE_447),
           GRAY_948,
           buttonEdge(WHITE, SLATE_386),
           buttonEdge(WHITE, SLATE_386)),
@@ -2749,11 +2792,17 @@ public record Theme(
         chart);
   }
 
+  /** A new accent also retints the default segment fill and edge, preserving custom ones. */
   public Theme withAccent(Accent accent) {
+    int track = surface.segmentTrack();
     return new Theme(
-        surface,
+        surface.segment() == segmentFill(track, this.accent.color())
+            ? surface.withSegment(segmentFill(track, accent.color()))
+            : surface,
         text,
-        border,
+        border.segment() == segmentEdge(track, this.accent.color())
+            ? border.withSegment(segmentEdge(track, accent.color()))
+            : border,
         accent,
         status,
         space,
