@@ -193,7 +193,7 @@ public record Java(Theme.Code colors) implements Language {
       Spans spans, Out comments, int from, int to, boolean doc, boolean continued) {
     if (spans != null) {
       spans.color(from, to, colors.comment());
-    } else {
+    } else if (comments != null) {
       comments.comment(from, to, doc, continued);
     }
   }
