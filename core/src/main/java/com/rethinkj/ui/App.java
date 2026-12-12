@@ -43,32 +43,21 @@ import java.util.function.Predicate;
 /**
  * A running app: a state object and a view function that builds the element tree from it.
  *
- * <p>The view only reads the state. Input waits in a queue, in the order it came, until {@link
- * #frame} dispatches it: each input finds the element it goes to and runs that element's handler,
- * which may change the state, and then the frame builds and lays out the view again. Without input
- * nothing changes but movements under way.
+ * <p>The view reads the state and returns an element tree. Input waits in a queue until {@link
+ * #frame} dispatches it in order. Each event finds its target when its turn comes, starting with
+ * the overlays. If a handler changed the state, the next event sees a new tree and its new
+ * handlers. Two ArrowDown presses can move the selection by two rows in one frame. A key after
+ * a click that opened a menu goes to the menu. A second edit builds on the value the app accepted
+ * for the first.
  *
- * <p>Each input is dispatched against a tree built from the state as it is when its turn comes:
- * it is hit tested, overlays first, and finds its element only then, not when it arrives. When a
- * handler of the app has taken an input and more input of the same frame waits, the frame builds
- * the view again first, gives it the looks of the moment and its fields their editing state, lets
- * the overlays that open and close move the focus, lays it out and places its overlays. The next
- * input then finds its element in that tree and runs that element's handler, a closure of the new
- * view: two ArrowDown in one frame move a selection by two rows, a key after the press that
- * opened a menu goes to the menu, a press after one that dismissed a menu finds no menu there, and
- * a second edit of a field builds on what the app made of the first. Handlers of the app are
- * those of presses, secondary presses (also from the Menu key), drags, keys, the wheel, text and
- * edits, and the {@link El#onDismiss} handlers that a press or the wheel outside an overlay calls; all of
- * them run in the order of the input, each in the tree the one before left. The rows of the
- * virtual lists in such a tree, those inside overlays too, and its scrollbars are built before an
- * input that needs them: a press, a release, a secondary press, Tab, a focus or a scroll the app
- * asks for, and a key while the focus is in a row; the wheel and drags build them too, but not
- * the rows that their own scrolling brings into view. Other keys do with the rows that exist, so
- * a key handler there sees its list without rows. Input that no handler of the app took costs no
- * rebuild: a pointer move, a key that nobody handles or that only moves a field's caret, a focus
- * moved by Tab, a wheel that dismisses nothing and that no wheel handler takes. A key or wheel
- * handler that returns false counts as having changed nothing. The {@link El#onHoverFor} handlers are not input: the frame runs them after
- * all input, once the pointer has rested long enough on the tree as it is then.
+ * <p>Press, drag, text, edit and dismissal handlers can all change the state. Key and wheel
+ * handlers that return false tell the app they changed nothing. Input that no handler takes can
+ * usually reuse the current tree until the end of the frame. The final view still reflects
+ * changes to focus, scrolling and hover. {@link El#onHoverFor} handlers run after the input,
+ * once the pointer has rested long enough.
+ *
+ * <p>The app's clock also drives actions scheduled with {@link #after}, the caret blink and
+ * timed looks. A runner can check {@link #nextChange} to decide when to run another frame.
  *
  * <p>The view only states where things end up. When a rebuild gives an element with {@link
  * El#motion} new values, the app springs it there over the following frames, without running the
@@ -4021,59 +4010,62 @@ public final class App<S> {
   }
 
   /**
-   * Runs a frame: dispatches the input that came since the last one, in its order, then builds the
-   * tree if anything may have changed and moves what is moving.
+   * Dispatches input and prepares the tree to draw. A window draws the resulting {@link #scene}.
+   * Call {@link #render} to draw it on the CPU.
    *
    * <ol>
-   *   <li>The tasks other threads {@link #post posted} since the app last took them join the
-   *       queue, after the input that came before them, and then the actions of {@link #after}
-   *       that are due; those posted or asked for from here on wait for the next frame.
-   *   <li>Each input in turn finds the element it goes to in the tree of the moment, overlays
-   *       first, and runs its handler, and each posted task runs as the handler of an input; a
-   *       press or the wheel outside overlays first runs their dismiss handlers, and a focus or
-   *       scroll that a handler or task asks for runs right after it. Before an input that follows
-   *       one a handler of the app or a task took, the view is built again as in step 5, so that
-   *       it sees what that handler changed, but the rows of its lists only if the focus is in
-   *       one. A press, a release, a secondary press, Tab, a focus and a scroll
-   *       the app asks for build the rows that this or a scroll left to build, the wheel and a
-   *       drag those that this left, and they place the overlays and the bars, before they look
-   *       for their element.
-   *   <li>Unless step 5 builds everything: the rows that scrolling brought into view, or that a
-   *       rebuild between two inputs left out, are built, and the overlays and the bars placed.
-   *   <li>Unless a handler of the app ran, the focus or its ring moved or a field gained or lost
-   *       the focus, so that the view is built again anyway: the pointer is followed into the
-   *       tree as it is now, what it is over decides the looks, and the {@link El#onHoverFor}
-   *       handlers whose delay has passed run. Otherwise this waits for the new tree, since one
-   *       built between inputs may lack the rows under the pointer. Where those looks differ from
-   *       the ones the tree has only in hover looks of elements in rows of virtual lists, and no
-   *       such handler ran, those lists build the rows that have a look or should have one anew,
-   *       as scrolling does, and the pointer is followed into them again.
-   *   <li>If anything may have changed (one of the above, or the looks of the moment still differ
-   *       from those the tree has), the view is built again: it gets the looks of the moment ({@link
-   *       El#whenHovered}, {@link El#whenHoveredFor}) and its text fields their editing state, the
-   *       overlays that open take the focus and those that close give it back, it is laid out with
-   *       its overlays, takes over the values and offsets of the tree before, and its virtual lists
-   *       build their rows, each row the same way; the overlays are placed beside their anchors,
-   *       the focus is found again, the carets and the bars are placed. Then the pointer is
-   *       followed into it as in step 4; if that tree puts other elements under the still pointer
-   *       than the one before, or an {@link El#onHoverFor} handler ran, the view is built once more
-   *       with the looks of the moment. Otherwise the elements that move get the values of the
-   *       moment, lists that moved build the rows they show now, and the overlays follow.
-   *   <li>The caret and selection of each field are placed, the caret blinks while the window is
-   *       active ({@link #windowActive}), the bars are placed and the thumb under the pointer
-   *       gets its color.
+   *   <li>Collect pending {@link #post posted tasks} in input order, then append due {@link
+   *       #after} actions. Posts and timers added during this frame wait for the next one.
+   *       A {@link Script} holds posts until an {@code await} step.
+   *   <li>Dispatch each event or task. A press or wheel outside an overlay can dismiss it.
+   *       Focus and scroll requests from an input handler run immediately after that handler.
+   *       Rebuild as needed before the next event so it sees the updated state.
+   *   <li>Fill virtual rows and place overlays and scrollbars. An intermediate rebuild can defer
+   *       rows unless focus is in a row. A press, release, secondary press, Tab, focus request or
+   *       scroll request fills missing rows before looking up its target. Wheel and drag events
+   *       can defer the rows their own scrolling brings into view. Other key handlers may see a
+   *       list whose rows have yet to be built.
+   *   <li>Apply hover looks and run due {@link El#onHoverFor} handlers on the settled tree. A
+   *       hover change confined to virtual rows can rebuild just the affected rows. A full
+   *       rebuild restores editing state, updates overlay focus and places content. If this
+   *       moves other elements under the pointer, allow one more pass for their looks.
+   *   <li>Update motion, caret visibility and scrollbars, then report visible rows. The app
+   *       clock advances only when the runner calls {@link #advance}.
    * </ol>
    *
-   * @return whether there is something new to draw: the tree was rebuilt, something moved or
-   *     scrolled
+   * @return whether the runner has something new to draw
    */
   public boolean frame() {
     long start = System.nanoTime();
+    beginFrame();
+    long buildsBeforeInput = builds;
+    Object wasFocused = focus.id();
+    boolean hadRing = focus.ring();
+
+    boolean drawn = dispatchInput();
+    long input = System.nanoTime() - start - buildNanos;
+    drawn |= finishInput();
+    stale |= handled || !Objects.equals(focus.id(), wasFocused) || focus.ring() != hadRing;
+    stale |= resizeDue;
+    // A build for bracket lookups alone can use the frame's whole budget.
+    stale |= takeBracketsDue(!stale && builds == buildsBeforeInput);
+    stale |= blink(focus.element() == null ? null : focus.element().editor());
+
+    drawn |= refreshView();
+    if (root != null && hasPendingHighlights()) {
+      drawn |= catchUpHighlights();
+    }
+    drawn |= updateCaret();
+    drawn = finishFrame(drawn);
+    timing = new Timing(input, buildNanos, System.nanoTime() - start - input - buildNanos);
+    return drawn;
+  }
+
+  private void beginFrame() {
     buildNanos = 0;
     frames++;
     resizeRounds = 0;
     highlightBudget.reset();
-    long framed = builds; // a build for bracket lookups alone has the frame's whole budget
     scopes.clearOrdinals();
     if (keyPressed != null && keyPressKey == null && time >= keyPressUntil) {
       keyPressed = null; // the look of a key that is up ends; wanted() then differs from shown
@@ -4081,62 +4073,24 @@ public final class App<S> {
     ran = false;
     keyScroll = keyChanged = keyRows = wheeled = false; // also after a frame that threw
     revealedScrolls.clear();
-    Object wasFocused = focus.id();
-    boolean hadRing = focus.ring();
+  }
+
+  /** Drains only this frame's input. Posts arriving now wait for the next frame. */
+  private boolean dispatchInput() {
     boolean drawn = false;
     takeDue();
-    // Drain this frame's input only. Posts arriving now wait for the next frame.
     while (scheduler.peek() != null) {
-      // The next input goes to a tree built from the state now, including any ScrollState
-      // answers that a scroll since the last build changed, as a scroll spy reads them: a
-      // jump of scrollToRow with a state the view asked lands first, on the rows it measures there.
-      // An autofocus in those rows waits for the end of the frame, as when they were built only
-      // there: the input queued after the jump goes where the focus was.
-      boolean scrolledOnly = scrolled && !handled && !changedOutside && root != null;
-      focus.holdAsks(scrolledOnly);
-      try {
-        if (scrolledOnly
-            && rowGoals.keySet().stream()
-                .map(animator::element)
-                .filter(Objects::nonNull)
-                .map(El::scrollState)
-                .anyMatch(s -> s != null && s.observed())) {
-          drawn |= settle();
-        }
-        if (handled || changedOutside || scrolledOnly && scrollStatesMoved(root)) {
-          // After invalidate alone with its rows: an action may look for them.
-          build(handled || !changedOutside, false);
-          drawn = true;
-        }
-      } finally {
-        focus.holdAsks(false);
-      }
-      if (focus.waits() || wheeled && scheduler.peek() instanceof PointerPress) {
-        drawn |= settle(); // rows a wheel of this frame brought back take input and tell onSelect
-      }
-      if (!firstEdits.isEmpty() && editFirst(true, false, toldSizes)) {
-        drawn = handled = true; // of rows that motion built: before the input, after it a last tree
-      }
+      drawn |= prepareInput();
       if (untold() || hasPendingUnfolds() || focusMoved() || !revealedScrolls.isEmpty()) {
-        // A selection, focus move or key-driven reveal a build applied, also of rows that
-        // scrolling filled: a FieldState's, an autofocus, or the app's answer to an edit. It
-        // reaches onSelect, onFocusIn and onUserScroll as a handler's input would, before the next
-        // input: what the handler asks for and changes comes first.
-        scheduler.addFirst(() -> {
-          if (focusMoved()) {
-            settleKeyRows(); // not for a selection alone: typing keeps the rows deferred
-          }
-          boolean told = tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
-          rowsKept |= told;
-          return told;
-        });
+        // Changes from the preceding build and anything their handlers ask for go first.
+        scheduler.addFirst(this::tellBeforeInput);
       }
       scheduler.beginHandler();
       keyScroll = false; // the build above was the last input's; keyDown sets it for its own
       try {
         stale |= scheduler.poll().getAsBoolean();
         keyChanged |= keyScroll && handled; // a key that something took, not one only offered
-        stale |= tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
+        stale |= tellChanges();
       } catch (RuntimeException | Error e) {
         handled = true; // it may have changed the state: the next input gets a tree built anew
         throw e;
@@ -4144,15 +4098,64 @@ public final class App<S> {
         scheduler.endHandler();
       }
     }
-    long inputEnd = System.nanoTime();
-    long inputBuild = buildNanos;
+    return drawn;
+  }
+
+  /** Gives the next input a tree that reflects what the preceding handlers changed. */
+  private boolean prepareInput() {
+    boolean drawn = false;
+    // Settle a row jump before the view reads its scroll position. Hold autofocus in the new
+    // rows until the frame ends so input queued after the jump still reaches the old focus.
+    boolean scrolledOnly = scrolled && !handled && !changedOutside && root != null;
+    focus.holdAsks(scrolledOnly);
+    try {
+      if (scrolledOnly
+          && rowGoals.keySet().stream()
+              .map(animator::element)
+              .filter(Objects::nonNull)
+              .map(El::scrollState)
+              .anyMatch(s -> s != null && s.observed())) {
+        drawn |= settle();
+      }
+      if (handled || changedOutside || scrolledOnly && scrollStatesMoved(root)) {
+        // After invalidate alone with its rows: an action may look for them.
+        build(handled || !changedOutside, false);
+        drawn = true;
+      }
+    } finally {
+      focus.holdAsks(false);
+    }
+    if (focus.waits() || wheeled && scheduler.peek() instanceof PointerPress) {
+      drawn |= settle(); // rows a wheel of this frame brought back take input and tell onSelect
+    }
+    if (!firstEdits.isEmpty() && editFirst(true, false, toldSizes)) {
+      drawn = handled = true; // of rows that motion built: before the input, after it a last tree
+    }
+    return drawn;
+  }
+
+  private boolean tellBeforeInput() {
+    if (focusMoved()) {
+      settleKeyRows(); // for a focus move only, so typing can keep rows deferred
+    }
+    boolean told = tellChanges();
+    rowsKept |= told;
+    return told;
+  }
+
+  /** Run every group in order, even after one has requested a rebuild. */
+  private boolean tellChanges() {
+    return tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
+  }
+
+  /** Applies edge scrolling, deferred autofocus and due onShownFor handlers after input. */
+  private boolean finishInput() {
+    boolean drawn = false;
     if (edgeScrolling && (handled || changedOutside)) {
       build(handled, false); // the edge scroll goes on in the view built from the state now
       drawn = true;
     }
-    if (edgeScroll()) {
-      drawn = true;
-    }
+    drawn |= edgeScroll();
     stale |= focus.askHeld(time); // the rebuild then finds the element that took the focus
     if (keyChanged && time >= shownDue) {
       build(false, false); // the key's own build: what a timer due now brings is not the key's
@@ -4160,103 +4163,109 @@ public final class App<S> {
     }
     stale |= shownFor();
     ran |= handled;
-    stale |= handled || !Objects.equals(focus.id(), wasFocused) || focus.ring() != hadRing;
-    stale |= resizeDue; // sizes changed in the input, or a view has not settled
-    stale |= takeBracketsDue(!stale && builds == framed);
-    stale |= blink(focus.element() == null ? null : focus.element().editor());
-    if (stale) { // the rebuild builds all rows anyway
-      drawn |= scrolled;
-      scrolled = false;
+    return drawn;
+  }
+
+  /** Reuses the current tree when only scrolling, virtual rows or motion changed. */
+  private boolean refreshView() {
+    boolean drawn = false;
+    if (stale) {
+      scrolled = false; // a rebuild fills every list anyway
     } else {
-      drawn |= settle(); // the rows that scrolling or a rebuild between inputs left to build
-      stale |= scrollStatesMoved(root)
-          | tellUnfolds()
-          | tellSelections() // of fields in those rows, which the rebuild shows
-          | tellFocusIn()
-          | tellRevealedScrolls()
-          | !firstEdits.isEmpty(); // of fields in rows that an earlier frame built
+      drawn = settle();
+      stale |= scrollStatesMoved(root) | tellChanges() | !firstEdits.isEmpty();
     }
-    // What the pointer is over now, in the tree on screen, after the scrolls moved it. Not in a
-    // tree built between inputs, which may lack the rows under the pointer and would end their
-    // stays: the rebuild below asks again.
     if (!stale) {
-      List<El> path = pointed();
-      Looks looks = wanted(path, Animator.identities(path));
+      // Check the final tree. A build between inputs may still lack rows under the pointer.
+      Looks looks = pointerLooks();
       if (!looks.equals(shown) && relookRows(looks)) {
         drawn = true;
-        path = pointed();
-        looks = wanted(path, Animator.identities(path));
+        looks = pointerLooks();
       }
       stale = !looks.equals(shown);
     }
+
     boolean laidOut = false;
     if (stale) {
-      // Twice when the first build moved other elements under the still pointer, as a key that
-      // scrolls a list does, or an onHoverFor handler ran: the looks are those of what the
-      // pointer is over in the tree on screen.
-      try {
-        for (int pass = 0; pass < 2 && stale; pass++) {
-          rebuild();
-          // A caret that the app's string moved, or of a new field, or a focus move: told once.
-          if (tellUnfolds()
-              | tellSelections()
-              | tellFocusIn()
-              | tellRevealedScrolls()
-              | pendingBracketFolds()) {
-            rebuild();
-          }
-          List<El> path = pointed();
-          stale = !wanted(path, Animator.identities(path)).equals(shown);
-        }
-      } finally {
-        keyScroll = false;
-        revealedScrolls.clear();
-        scheduler.takeAsked();
-      }
-      resizeDue |= pointerTold; // a point that the last pass told has its build in the next frame
-      stale = false;
+      rebuildWithLooks();
       drawn = true;
     } else if (animator.isMoving()) {
-      keyScroll = false; // no handler took the key: rows that motion brings are not its
+      laidOut = presentMotion();
       drawn = true;
-      animator.present(time);
-      if (fillRows()) { // a list that moves may show other rows
-        placeEditors(false, false);
-        focus.openAndCloseParts(root, time);
-        refocus();
-        laidOut = true;
-      }
-      // What motion moved under the pointer, as it is shown: the end of a motion has no next frame.
-      List<El> path = pointed();
-      resizeDue |= updatePointerMoves(path, Animator.identities(path));
     }
     keyScroll = focusByKey = false;
     revealedScrolls.clear();
     if (laidOut) {
       placeEditors(true, false);
     }
-    if (root != null && hasPendingHighlights()) {
-      drawn |= catchUpHighlights();
+    return drawn;
+  }
+
+  private Looks pointerLooks() {
+    List<El> path = pointed();
+    return wanted(path, Animator.identities(path));
+  }
+
+  /** A rebuild can move new elements under a still pointer. Allow one more pass for their looks. */
+  private void rebuildWithLooks() {
+    try {
+      for (int pass = 0; pass < 2 && stale; pass++) {
+        rebuild();
+        if (tellChanges() | pendingBracketFolds()) {
+          rebuild();
+        }
+        stale = !pointerLooks().equals(shown);
+      }
+    } finally {
+      keyScroll = false;
+      revealedScrolls.clear();
+      scheduler.takeAsked();
     }
+    resizeDue |= pointerTold; // what the last pass told the view gets a build in the next frame
+    stale = false;
+  }
+
+  /** Returns whether moving lists built new rows whose editors still need a final placement. */
+  private boolean presentMotion() {
+    keyScroll = false;
+    animator.present(time);
+    boolean filled = fillRows();
+    if (filled) {
+      placeEditors(false, false);
+      focus.openAndCloseParts(root, time);
+      refocus();
+    }
+    // Motion can stop here, so update the pointer while the last positions are on screen.
+    List<El> path = pointed();
+    resizeDue |= updatePointerMoves(path, Animator.identities(path));
+    return filled;
+  }
+
+  private boolean updateCaret() {
     boolean on = active
         && blinking != null
         && blinking.showsCaret(true)
         && Math.floor((time - blinkStart) / BLINK) % 2 == 0;
-    if (on != caretOn) {
-      caretOn = on;
-      if (blinking != null) {
-        int asking = El.autofocuses();
-        blinking.place(true, on);
-        El field = blinking.element();
-        if (field.takePartsBuilt()) { // a block a look took was built anew
-          finishBuiltParts(field, animator.identity(field), asking);
-          if (!displaced.isEmpty()) {
-            sweepEditors(); // a part's field took another's identity after the frame's sweep
-          }
+    if (on == caretOn) {
+      return false;
+    }
+    caretOn = on;
+    if (blinking != null) {
+      int asking = El.autofocuses();
+      blinking.place(true, on);
+      El field = blinking.element();
+      if (field.takePartsBuilt()) { // a block a look took was built anew
+        finishBuiltParts(field, animator.identity(field), asking);
+        if (!displaced.isEmpty()) {
+          sweepEditors(); // a part's field took another's identity after the frame's sweep
         }
       }
-      drawn = true;
     }
+    return true;
+  }
+
+  /** Final placement, hover and notifications must see the rows as the frame displays them. */
+  private boolean finishFrame(boolean drawn) {
     if (drawn) {
       El.placeBars(root);
     }
@@ -4276,8 +4285,6 @@ public final class App<S> {
       }
     }
     scopes.clearOrdinals();
-    long input = inputEnd - start - inputBuild;
-    timing = new Timing(input, buildNanos, System.nanoTime() - start - input - buildNanos);
     return drawn;
   }
 

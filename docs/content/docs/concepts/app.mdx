@@ -3,13 +3,11 @@ title: App, state and view
 description: How rethinkj UI connects your state object and view function to handle input and rebuild frames.
 ---
 
-Every rethinkj UI app is built from two pieces:
-- **State:** A plain Java object holding your application data.
-- **View:** A function that takes the state and returns a tree of `El` elements.
+Your **state** is a Java object holding application data. Your **view** reads that state and returns a tree of `El` elements.
 
-`new App<>(state, view)` connects them ([`App`](/api/com/rethinkj/ui/App.html)). Event handlers update the state, and rethinkj UI automatically calls your view function again and renders the new frame. There is no data binding, no observable wrappers, and no manual diffing.
+[`new App<>(state, view)`](/api/com/rethinkj/ui/App.html) connects them. Event handlers update the state. The app calls your view when it needs a new tree and takes care of layout.
 
-For example, [The first app](/docs/get-started/first-app) stores one `boolean on` field and renders this view:
+[The first app](/docs/get-started/first-app) stores one `boolean on` field. Its view displays a switch and a lamp.
 
 ```java snippet="lights-view" title="Lights.java"
 ```
@@ -18,30 +16,30 @@ For example, [The first app](/docs/get-started/first-app) stores one `boolean on
 
 ## The update loop
 
-1. Input arrives (mouse click, key press, scroll wheel, typed text, or a callback from a background task).
-2. `App` finds the target element (via hit testing or keyboard focus) and runs its handler.
-3. The handler updates your state.
-4. `App` calls your view function again, calculates layout, and updates animations.
-5. The new frame is rendered.
+1. The runner queues input such as a mouse click or a key press. A background task can also post work to the app thread.
+2. `frame()` dispatches input and posted tasks in order, followed by any `after` actions that were due at the start of the frame. Each event finds its target in the current tree.
+3. If a handler updates state, the app rebuilds the view before the next event needs it. Return `true` from a key or wheel handler that changed state.
+4. The app finishes layout and updates hover, animations, and the caret. A frame can reuse the existing tree or build the view more than once.
+5. When `frame()` returns `true`, the runner has something new to draw. A desktop window presents the scene. Call `app.render()` for pixels and a tree dump in a headless test.
 
-Each input event runs against the view produced by the previous event. For example, pressing `ArrowDown` twice before a frame moves a selection down two rows, and pressing a key right after clicking a menu button sends that key to the newly opened menu.
+For example, a click that opens a menu and the next key press can arrive before the same `frame()` call. The key goes to the newly opened menu. Tasks posted during a handler wait for a later frame.
 
 ## Rules for your view function
 
 - **Keep it read-only.** The view should only read state and return elements. Only event handlers should modify state.
-- **Rebuild the full tree.** Always build the current UI tree from state. For long lists, use virtual lists so only visible rows are built (see [Lists of many rows](/docs/concepts/rows)).
-- **Use keys for identity.** `.key("lamp")` identifies an element among its siblings. Keys preserve animations, focus, scroll positions, and text cursors across rebuilds, and let test scripts find elements.
+- **Describe the whole view.** For long lists, use [virtual lists](/docs/concepts/rows). They build the rows in view and a small buffer on either side.
+- **Use stable keys.** A key such as `.key("lamp")` identifies an element among its siblings and gives scripts a target. Choose keys that stay with the same item when siblings move.
 - **Provide a theme if needed.** Kit components read `Theme.CURRENT`, which defaults to `Theme.DARK`. To switch themes dynamically, call `app.provide(Theme.CURRENT, ...)` (see [Themes](/docs/concepts/themes)).
 
 ## What the app keeps for you
 
 `App` automatically manages UI state that does not belong in your domain model: keyboard focus, hover state, scroll positions, running animations, text cursors, text selections, undo history, and the animation clock.
 
-This state is tracked per element key and cleared when the element leaves the tree. To preserve scroll positions or text editor state when switching tabs or views, store a `ScrollState` or `FieldState` in your app state (see [Text fields](/docs/concepts/text-fields)).
+The app matches ordinary children by their parent and their key, or by sibling position if they have no key. Virtual rows use their row index. Reordering unkeyed siblings can leave focus or editing state at the old position. To keep scroll positions or editing state across views, store a `ScrollState` or `FieldState` in your app state (see [Text fields](/docs/concepts/text-fields)).
 
 ## Threading
 
-Your `App`, state, and elements all belong to the single app thread. Run slow operations (network calls, database queries, file I/O) on a worker thread with `App.background`, or deliver updates back from an existing background thread with `App.post` (see [Work off the app's thread](/docs/concepts/background-work)).
+Keep your `App`, state, and elements on the app thread. If code on that thread changes state outside an app handler, call `app.invalidate()` before the next frame. It does not wake an idle runner. Run slow operations with `App.background` or use `App.post` to deliver updates from an existing worker (see [Work off the app's thread](/docs/concepts/background-work)).
 
 ## Ways to run an app
 
@@ -52,7 +50,7 @@ Your `App`, state, and elements all belong to the single app thread. Run slow op
 
 ## Driving it from Java
 
-You can also drive an `App` directly from Java code (for example in unit tests). Queue input events, then call `frame()` to dispatch them in order, rebuild the view, and step animations:
+To drive an `App` directly, set its size and build the first frame. Queue events, call `frame()` to dispatch them, and use `advance` to move the app clock.
 
 ```java snippet="app-from-java"
 ```
@@ -68,7 +66,7 @@ You can also drive an `App` directly from Java code (for example in unit tests).
 | `frame()` | Dispatches input, rebuilds as needed and updates layout and animations. Returns `true` when there is something new to draw |
 | `advance(seconds)`, `time()` | Advances or reads the app clock used by animations, hover delays, and `after` timers |
 | `await(timeout)` | Waits for `background` tasks to finish (and for cancelled tasks only if they have an `onEnd` handler), then queues their callbacks for the next frame |
-| `tree()` | Returns the root of the last frame (`tree().dump()` produces a [tree dump](/docs/testing/tree-dump)) |
+| `tree()` | Returns the last frame's root, or `null` before the first frame. Use `tree().dump()` for a [tree dump](/docs/testing/tree-dump) after a frame |
 | `render()` | Draws the last frame on the CPU and returns its pixels and tree dump |
 
 See the [`App` Javadoc](/api/com/rethinkj/ui/App.html#method-summary) for additional methods (right-click, pointer leave, IME composition, focus/scroll helpers, `awaitProgress`, and inspecting hovered/focused elements).
