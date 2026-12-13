@@ -103,15 +103,17 @@ final class Node {
       // Nothing below is laid out, so the subtree keeps its zero rectangles.
       return new Out(0, 0, Float.NaN);
     }
-    if (!(in.widthDefinite && in.heightDefinite)) {
+    boolean widthDefinite = in.widthDefinite || Float.isNaN(in.knownWidth);
+    boolean heightDefinite = in.heightDefinite || Float.isNaN(in.knownHeight);
+    if (widthDefinite != in.widthDefinite || heightDefinite != in.heightDefinite) {
       in = new In(
           in.perform,
           in.inherent,
           in.axis,
           in.knownWidth,
           in.knownHeight,
-          in.widthDefinite || Float.isNaN(in.knownWidth),
-          in.heightDefinite || Float.isNaN(in.knownHeight),
+          widthDefinite,
+          heightDefinite,
           in.parentWidth,
           in.parentHeight,
           in.availableWidth,
