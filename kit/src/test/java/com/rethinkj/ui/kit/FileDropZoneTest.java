@@ -45,6 +45,10 @@ class FileDropZoneTest {
     return app.tree().children().getFirst();
   }
 
+  private El circle() {
+    return target().children().getFirst().children().getFirst();
+  }
+
   private void settle() {
     app.frame();
     app.advance(1);
@@ -56,14 +60,17 @@ class FileDropZoneTest {
     app.resize(280, 180, 1);
     app.frame();
     int edge = target().borderColor();
+    int tint = circle().fill();
     float height = target().height();
     app.fileDragOver(100, 40);
     settle();
     assertEquals(Theme.DARK.accent().edge(), target().borderColor());
+    assertEquals(Theme.DARK.accent().edge(), circle().fill());
     assertEquals(height, target().height());
     app.fileDragLeave();
     settle();
     assertEquals(edge, target().borderColor());
+    assertEquals(tint, circle().fill());
 
     app.fileDragOver(100, 40);
     app.fileDrop(100, 40, List.of(), "not a file");

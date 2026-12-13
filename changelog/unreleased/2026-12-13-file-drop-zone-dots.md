@@ -1,0 +1,1 @@
+- `FileDropZone` now shows the upload arrow in a tinted circle between fading dots. The circle and border highlight when files hover over the zone.

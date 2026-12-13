@@ -1,6 +1,7 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.kit.Icon.icon;
 import static com.rethinkj.ui.kit.Label.label;
 
@@ -42,6 +43,7 @@ public final class FileDropZone {
    * A button as wide as its parent. Dropping files on it and choosing files with a click, Enter
    * or Space give the app the paths in the order received. Dropped text and a canceled dialog
    * give it nothing. The app decides which paths to accept and how to process them.
+   * The border and the circle around the upload arrow highlight during a drag.
    *
    * @param app the app that opens the dialog
    * @param dialog an {@link FileDialog#open open dialog}. Its filters and {@link FileDialog#many}
@@ -71,26 +73,26 @@ public final class FileDropZone {
     }
     String choose = texts.chooseFiles();
     float stroke = theme.size().stroke();
+    float inset = theme.space().xl() - stroke;
+    Theme.DropZoneStyle style = theme.dropZoneStyle(enabled, state.over);
     El zone = col()
         .role("button")
         .label(choose)
         .disabled(!enabled)
         .wFull()
         .center()
-        .padding(theme.space().xl())
+        .padding(inset, theme.space().m())
         .gap(theme.space().s())
         .radius(theme.radius().large())
-        .fill(theme.surface().panel())
+        .fill(style.background())
         .border(stroke, enabled ? theme.border().control() : theme.border().subtle())
         .motion(theme.motion().feedback(), false)
-        .child(icon(
-            Symbol.ARROW_UPLOAD,
-            enabled ? Icon.Variant.MUTED : Icon.Variant.DISABLED,
-            theme.size().control()))
+        .child(illustration(theme, style))
         .child(line(
-            texts.dropFilesHere(),
-            enabled ? theme.text().primary() : theme.text().disabled()))
-        .child(line(choose, enabled ? theme.accent().edge() : theme.text().disabled()));
+                texts.dropFilesHere(),
+                enabled ? theme.text().primary() : theme.text().disabled())
+            .wFull())
+        .child(line(choose, style.action()));
     if (!enabled) {
       return zone;
     }
@@ -108,9 +110,10 @@ public final class FileDropZone {
             },
             onError));
     if (state.over) {
-      return zone.fill(theme.surface().navigation())
-          .border(theme.size().indicator(), theme.accent().edge())
-          .padding(theme.space().xl() + stroke - theme.size().indicator());
+      // Take the thicker border out of the padding so the labels wrap at the same width.
+      float extra = theme.size().indicator() - stroke;
+      return zone.border(theme.size().indicator(), theme.accent().edge())
+          .padding(inset - extra, theme.space().m() - extra);
     }
     return zone.whenHovered(e ->
             e.fill(theme.surface().inputHover()).border(stroke, theme.border().strong()))
@@ -118,11 +121,50 @@ public final class FileDropZone {
             e -> e.fill(Theme.over(theme.surface().panel(), theme.surface().pressed())));
   }
 
-  private static El line(String text, int color) {
-    return label(Label.Variant.STRONG, text)
-        .color(color)
+  private static El illustration(Theme theme, Theme.DropZoneStyle style) {
+    float stroke = theme.size().stroke();
+    float control = theme.size().control();
+    float diameter = control + 2 * theme.space().m();
+    El circle = el().size(diameter, diameter)
+        .radius(diameter / 2)
+        .fill(style.circle())
+        .border(stroke, style.outline())
+        .shrink(0)
+        .center()
+        .child(icon(
+                Symbol.ARROW_UPLOAD,
+                Icon.Variant.NORMAL,
+                control - theme.space().xs())
+            .color(style.arrow()));
+
+    // The dot grid fades toward the ends of an ellipse on either side of the circle.
+    float step = (diameter + stroke) / 5;
+    float origin = diameter / 2 - 2 * stroke;
+    for (int x = -7; x <= 7; x++) {
+      if (Math.abs(x) < 3) {
+        continue;
+      }
+      for (int y = -2; y <= 2; y++) {
+        double distance = Math.hypot(x / 7.55, y / 2.9);
+        if (distance <= 1) {
+          circle.child(el().absolute(origin + x * step, origin + y * step)
+              .size(2 * stroke, 2 * stroke)
+              .radius(stroke)
+              .fill(style.dot(distance)));
+        }
+      }
+    }
+    // Clip only the illustration so the outer dots stay clear of a narrow zone's border.
+    return el().inert()
         .wFull()
-        .wrapText()
-        .textAlign(Style.Align.CENTER);
+        .shrink(0)
+        .margin(0, 0, theme.space().s() - stroke, 0)
+        .clip()
+        .center()
+        .child(circle);
+  }
+
+  private static El line(String text, int color) {
+    return label(Label.Variant.STRONG, text).color(color).wrapText().textAlign(Style.Align.CENTER);
   }
 }

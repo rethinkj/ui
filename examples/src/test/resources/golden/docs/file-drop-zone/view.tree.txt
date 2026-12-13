@@ -1,5 +1,49 @@
-el 0,0 324x126
-  el role=button label="Choose files" 12,12 300x102
-    text label="arrow_upload" "\u{F1A5}" 148,29 28x28
-    text "Drop files here" 29,61 266x16
-    text "Choose files" 29,81 266x16
+el 0,0 324x142
+  el role=button label="Choose files" 12,12 300x119
+    el 21,28 282x44
+      el 140,28 44x44
+        text label="arrow_upload" "\u{F1A5}" 149,37 26x26
+        el 98,40 2x2
+        el 98,49 2x2
+        el 98,58 2x2
+        el 107,40 2x2
+        el 107,49 2x2
+        el 107,58 2x2
+        el 116,31 2x2
+        el 116,40 2x2
+        el 116,49 2x2
+        el 116,58 2x2
+        el 116,67 2x2
+        el 125,31 2x2
+        el 125,40 2x2
+        el 125,49 2x2
+        el 125,58 2x2
+        el 125,67 2x2
+        el 134,31 2x2
+        el 134,40 2x2
+        el 134,49 2x2
+        el 134,58 2x2
+        el 134,67 2x2
+        el 188,31 2x2
+        el 188,40 2x2
+        el 188,49 2x2
+        el 188,58 2x2
+        el 188,67 2x2
+        el 197,31 2x2
+        el 197,40 2x2
+        el 197,49 2x2
+        el 197,58 2x2
+        el 197,67 2x2
+        el 206,31 2x2
+        el 206,40 2x2
+        el 206,49 2x2
+        el 206,58 2x2
+        el 206,67 2x2
+        el 215,40 2x2
+        el 215,49 2x2
+        el 215,58 2x2
+        el 224,40 2x2
+        el 224,49 2x2
+        el 224,58 2x2
+    text "Drop files here" 21,79 282x16
+    text "Choose files" 124,99 76x16

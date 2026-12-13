@@ -2447,6 +2447,27 @@ public record Theme(
     return alpha(accent.edge(), (float) (0.072 + 0.37 * (1 - distance)));
   }
 
+  record DropZoneStyle(
+      int background, int circle, int outline, int arrow, int action, int dots, boolean over) {
+    int dot(double distance) {
+      return alpha(dots, (float) ((over ? 0.205 : 0.065) + 0.46 * (1 - distance)));
+    }
+  }
+
+  DropZoneStyle dropZoneStyle(boolean enabled, boolean over) {
+    int panel = surface.panel();
+    int hue = enabled ? accent.edge() : text.disabled();
+    int action = enabled ? accentText(lightness(panel) < 0.5, panel) : text.disabled();
+    return new DropZoneStyle(
+        over ? mix(panel, hue, 0.09) : panel,
+        over ? hue : mix(panel, hue, 0.066),
+        mix(panel, hue, over ? 0.88 : 0.135),
+        over ? panel : action,
+        action,
+        hue,
+        over);
+  }
+
   record CalloutStyle(int fill, int actionFill, int center, int ring) {}
 
   CalloutStyle calloutStyle(Callout.Kind kind) {
