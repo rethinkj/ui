@@ -1,0 +1,1 @@
+- Enter and Space stay on the focused tab bar, so pressing Enter there keeps the current tab selected instead of pressing a dialog's default button.
