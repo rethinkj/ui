@@ -27,4 +27,4 @@ el 0,0 300x100
         el label="K" 92,67 20x18
           text "K" 98,68 8x15
     el role=button label="Clear" 261,64 24x24
-      text label="dismiss" "\u{F368}" 265,68 16x16
+      text label="dismiss_circle" "\u{F36C}" 265,68 16x16

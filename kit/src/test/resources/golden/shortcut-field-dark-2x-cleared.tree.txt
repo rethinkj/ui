@@ -1,0 +1,27 @@
+el 0,0 300x100
+  el 12,12 276x18
+    text "Press" 12,12 34x16
+    el label="Ctrl+K" 50,12 55x18
+      el label="Ctrl" 50,12 33x18
+        text "Ctrl" 56,13 21x15
+      el label="K" 85,12 20x18
+        text "K" 91,13 8x15
+    text "to search" 109,12 57x16
+  el 12,38 276x18
+    text "Press" 12,39 32x15
+    el label="Ctrl+Shift+P" 48,38 95x18
+      el label="Ctrl" 48,38 33x18
+        text "Ctrl" 54,39 21x15
+      el label="Shift" 83,38 38x18
+        text "Shift" 89,39 26x15
+      el label="P" 123,38 20x18
+        text "P" 129,39 8x15
+    text "for commands" 147,39 82x15
+  el #shortcut role=textbox 12,64 276x24 focused
+    el 15,67 268x18
+      el 15,67 35x18
+        el 21,67 23x18
+          el 28,75 2x2
+          el 32,75 2x2
+          el 36,75 2x2
+      text "Press a shortcut" 50,68 99x16

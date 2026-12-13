@@ -2517,7 +2517,9 @@ public record Theme(
         base.elevation.popup());
   }
 
-  record KeycapColors(int fill, int edge, int bottom, int ink) {}
+  record KeycapColors(int fill, int edge, int bottom, int ink) {
+    static final float DISABLED_OPACITY = 0.64f;
+  }
 
   KeycapColors keycapColors() {
     int panel = surface.panel();
@@ -2528,6 +2530,17 @@ public record Theme(
         mix(panel, ink, dark ? 0.095 : 0.27),
         mix(panel, ink, dark ? 0.15 : 0.37),
         mix(panel, ink, dark ? 0.75 : 0.935));
+  }
+
+  KeycapColors shortcutKeycapColors() {
+    int input = surface.input();
+    int edge = accent.edge();
+    int fill = mix(input, edge, 0.125);
+    return new KeycapColors(
+        fill,
+        mix(input, edge, 0.43),
+        mix(input, edge, 0.65),
+        accentText(lightness(input) < 0.5, fill));
   }
 
   static int segmentFill(int track, int accent) {
