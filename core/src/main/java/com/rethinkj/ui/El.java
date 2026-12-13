@@ -581,6 +581,7 @@ public final class El {
     Consumer<Fold> onUnfold;
     Function<Fold, El> foldMark;
     IntFunction<List<El>> lineEnds;
+    boolean lineEndsTabStop;
     List<El> lineEndElements = List.of();
     Object lineEndsShown; // what the line-end elements were built for: their ends and scroll
     float foldsExtent; // farthest right edge of placed fold marks, in logical content coordinates
@@ -2961,6 +2962,29 @@ public final class El {
     }
     field.lineEnds = Context.captured(elements);
     return this;
+  }
+
+  /**
+   * Declares that this multi-line field's {@link #lineEnds line-end elements} may hold a Tab stop,
+   * so Tab also looks for them in a row of a virtual list that is not built yet. This does not
+   * make the field itself a Tab stop or call the line-end function before layout: only shown,
+   * unfolded lines have their elements built. If layout produces no stop, Tab passes the row.
+   *
+   * @return this
+   * @throws IllegalStateException if this is not a multi-line field
+   */
+  public El lineEndsTabStop() {
+    Text t = editableOnly("lineEndsTabStop");
+    if (!t.multiline()) {
+      throw new IllegalStateException(
+          "lineEndsTabStop is for multi-line fields: call it after multiline().");
+    }
+    field.lineEndsTabStop = true;
+    return this;
+  }
+
+  boolean hasLineEndsTabStop() {
+    return field != null && field.lineEnds != null && field.lineEndsTabStop;
   }
 
   /**
