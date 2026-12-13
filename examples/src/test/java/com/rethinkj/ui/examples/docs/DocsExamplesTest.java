@@ -261,7 +261,7 @@ class DocsExamplesTest {
             272,
             352));
     controls(all, "file-field", Controls::fileFields, 224, 128);
-    controls(all, "file-drop-zone", Controls::fileDropZone, 324, 126);
+    controls(all, "file-drop-zone", Controls::fileDropZone, 324, 142);
     layouts(all, "cards", Layouts::cards, 420, 360);
     layouts(all, "groups", Layouts::groups, 460, 200);
     layouts(all, "sections", Layouts::sections, 520, 400);
