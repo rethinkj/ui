@@ -1,0 +1,1 @@
+- `ShortcutField` now shows tinted keycaps and a three-dot keycap when empty. Pass `true` as the last argument to show plus signs between keys.

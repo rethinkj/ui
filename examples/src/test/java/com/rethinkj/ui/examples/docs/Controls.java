@@ -197,7 +197,8 @@ final class Controls {
   // docs:end file-drop-zone-state
   // docs:start kbd-state
   Key runShortcut = new Key("Enter", Key.CONTROL, false);
-  Key formatShortcut;
+  Key formatShortcut = new Key("F", Key.CONTROL | Key.SHIFT, false);
+  Key debugShortcut;
   // docs:end kbd-state
 
   void run() {
@@ -1056,6 +1057,10 @@ final class Controls {
     formatShortcut = value;
   }
 
+  void debugShortcut(Key value) {
+    debugShortcut = value;
+  }
+
   static El kbd(Controls state) {
     Theme theme = Theme.CURRENT.get();
     // docs:start kbd
@@ -1077,7 +1082,10 @@ final class Controls {
         Form.Labels.BESIDE,
         Form.field("Run", ShortcutField.shortcutField(state.runShortcut, state::runShortcut)),
         Form.field(
-            "Format", ShortcutField.shortcutField(state.formatShortcut, state::formatShortcut)));
+            "Format",
+            ShortcutField.shortcutField(state.formatShortcut, state::formatShortcut, true)),
+        Form.field(
+            "Debug", ShortcutField.shortcutField(state.debugShortcut, state::debugShortcut)));
     // docs:end shortcut-field
     return Frame.of(bodyHint, smallHint, form);
   }

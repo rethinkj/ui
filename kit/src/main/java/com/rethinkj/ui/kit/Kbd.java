@@ -101,30 +101,44 @@ public final class Kbd {
   }
 
   private static El caps(Theme theme, List<String> keys) {
+    return caps(theme, keys, theme.keycapColors(), false);
+  }
+
+  static El caps(Theme theme, List<String> keys, Theme.KeycapColors colors, boolean showPlus) {
     El row = row().gap(theme.space().xs()).shrink(0);
     if (keys.isEmpty()) {
       return row;
     }
     row.label(String.join("+", keys));
-    Theme.KeycapColors colors = theme.keycapColors();
+    if (showPlus) {
+      row.align(Style.Align.CENTER);
+    }
     Theme.TextStyle type = theme.badge().text();
     float stroke = theme.size().stroke();
     // Keep the outline inside the padding so shortcuts still fit in the same space.
     float padding = Math.max(0, theme.space().s() + theme.space().xs() - stroke);
     for (String key : keys) {
-      row.child(row()
+      if (showPlus && !row.children().isEmpty()) {
+        row.child(Icon.icon(Symbol.ADD, Icon.Variant.MUTED, type.size() - stroke));
+      }
+      row.child(cap(theme, colors.edge())
           .label(key)
-          .h(theme.badge().row())
           .shrink(0)
-          .align(Style.Align.CENTER)
-          .padding(0, padding)
-          .radius(theme.radius().small() + stroke / 2)
-          .fill(colors.fill())
-          .border(stroke, stroke, 2 * stroke, stroke, colors.edge())
-          .borderColors(colors.edge(), colors.edge(), colors.bottom(), colors.edge())
           .motion(theme.motion().feedback())
+          .padding(0, padding)
+          .fill(colors.fill())
+          .borderColors(colors.edge(), colors.edge(), colors.bottom(), colors.edge())
           .child(El.text(key).font(type.font().get()).fontSize(type.size()).color(colors.ink())));
     }
     return row;
+  }
+
+  static El cap(Theme theme, int edge) {
+    float stroke = theme.size().stroke();
+    return row()
+        .h(theme.badge().row())
+        .align(Style.Align.CENTER)
+        .radius(theme.radius().small() + stroke / 2)
+        .border(stroke, stroke, 2 * stroke, stroke, edge);
   }
 }

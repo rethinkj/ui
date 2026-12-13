@@ -1,4 +1,4 @@
-el 0,0 288x140
+el 0,0 288x176
   el 12,12 154x18
     text "Press" 12,12 34x16
     el label="Ctrl+K" 50,12 55x18
@@ -16,7 +16,7 @@ el 0,0 288x140
         text "Shift" 161,39 26x15
       el label="P" 195,38 20x18
         text "P" 201,39 8x15
-  el 12,64 251x64
+  el 12,64 251x100
     el 12,64 251x28
       el 12,64 43x28
         text "Run" 12,70 24x16
@@ -29,10 +29,33 @@ el 0,0 288x140
               el label="Enter" 103,69 42x18
                 text "Enter" 109,70 30x15
           el role=button label="Clear" 236,66 24x24
-            text label="dismiss" "\u{F368}" 240,70 16x16
+            text label="dismiss_circle" "\u{F36C}" 240,70 16x16
     el 12,100 251x28
       el 12,100 43x28
         text "Format" 12,106 43x16
       el 63,100 200x28
-        el role=textbox label="Format" 63,100 200x28
-          text "Press a shortcut" 72,106 182x16
+        el role=textbox label="Format" 63,100 200x28 value="Ctrl+Shift+F"
+          el 68,105 164x18
+            el label="Ctrl+Shift+F" 68,105 120x18
+              el label="Ctrl" 68,105 33x18
+                text "Ctrl" 74,106 21x15
+              text label="add" "\u{F107}" 103,109 11x11
+              el label="Shift" 116,105 38x18
+                text "Shift" 122,106 26x15
+              text label="add" "\u{F107}" 156,109 11x11
+              el label="F" 169,105 19x18
+                text "F" 175,106 7x15
+          el role=button label="Clear" 236,102 24x24
+            text label="dismiss_circle" "\u{F36C}" 240,106 16x16
+    el 12,136 251x28
+      el 12,136 43x28
+        text "Debug" 12,142 41x16
+      el 63,136 200x28
+        el role=textbox label="Debug" 63,136 200x28
+          el 66,141 192x18
+            el 66,141 35x18
+              el 72,141 23x18
+                el 79,149 2x2
+                el 83,149 2x2
+                el 87,149 2x2
+            text "Press a shortcut" 101,142 99x16

@@ -1,5 +1,6 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.El.row;
 import static com.rethinkj.ui.kit.Label.label;
 
@@ -12,8 +13,9 @@ import java.util.function.Consumer;
 
 /**
  * A focusable field that records a keyboard shortcut: while it has the focus, the next key that is
- * not a bare modifier, together with the held modifiers, becomes its value and is shown with {@link
- * Kbd}. When empty it shows {@link Texts#pressShortcut}.
+ * not a bare modifier, together with the held modifiers, becomes its value. Tinted keycaps show
+ * the combination, optionally with a plus sign between keys. An empty field shows a three-dot
+ * keycap beside {@link Texts#pressShortcut}.
  *
  * <pre>{@code
  * ShortcutField.shortcutField(state.saveShortcut, state::saveShortcut)
@@ -46,13 +48,19 @@ public final class ShortcutField {
    * @param onChange receives the recorded shortcut or null when cleared; null disables the field
    */
   public static El shortcutField(Key value, Consumer<Key> onChange) {
+    return shortcutField(value, onChange, false);
+  }
+
+  /**
+   * As {@link #shortcutField(Key, Consumer)}, with a plus sign between adjacent keycaps when
+   * {@code showPlus} is true. The recorded key and the field's value in a tree dump stay the same.
+   */
+  public static El shortcutField(Key value, Consumer<Key> onChange, boolean showPlus) {
     Theme theme = Theme.CURRENT.get();
     Texts texts = Texts.CURRENT.get();
     boolean enabled = onChange != null;
-    String text = value != null ? Menu.shortcutText(value) : texts.pressShortcut();
     float xs = theme.space().xs();
     float s = theme.space().s();
-    float m = theme.space().m();
     int fill = theme.surface().input();
     El field = row()
         .role("textbox")
@@ -60,31 +68,32 @@ public final class ShortcutField {
         .minSize(theme.size().field(), 0) // grows with a long combination, clips it when it can't
         .h(theme.size().control())
         .align(Style.Align.CENTER)
-        .gap(s)
-        .padding(0, value == null ? m : enabled ? xs : s, 0, value == null ? m : s)
         .radius(theme.radius().medium())
         .fill(fill)
         .motion(theme.motion().feedback());
     if (value != null) {
-      field.value(text);
+      El caps = Kbd.caps(
+          theme,
+          Menu.shortcutKeys(value),
+          enabled ? theme.shortcutKeycapColors() : theme.keycapColors(),
+          showPlus);
+      field.value(caps.label()).gap(s).padding(0, enabled ? xs : s, 0, s);
       field.child(row()
           .grow(1)
           .minSize(0, 0)
           .clip()
           .align(Style.Align.CENTER)
-          .child(Kbd.kbd(theme, value)));
+          .child(enabled ? caps : caps.opacity(Theme.KeycapColors.DISABLED_OPACITY)));
       if (enabled) {
-        field.child(FieldActions.clearButton(theme, () -> onChange.accept(null))
+        field.child(FieldActions.button(
+                theme, Symbol.DISMISS_CIRCLE, texts.clear(), () -> onChange.accept(null))
             .shrink(0)
             .focusable()
             .focusRing(theme.accent().edge()));
       }
     } else {
-      field.child(label(texts.pressShortcut())
-          .color(enabled ? theme.text().muted() : theme.text().disabled())
-          .ellipsis()
-          .grow(1)
-          .minSize(0, 0));
+      field.padding(0, s, 0, xs);
+      placeholder(theme, field, texts.pressShortcut(), enabled);
     }
     if (!enabled) {
       return TextField.edge(theme, field, theme.border().subtle());
@@ -106,9 +115,46 @@ public final class ShortcutField {
    * cannot be written disables it.
    */
   public static El shortcutField(Prop<Key> value) {
+    return shortcutField(value, false);
+  }
+
+  /** As {@link #shortcutField(Prop)}, with plus signs between keys when {@code showPlus} is true. */
+  public static El shortcutField(Prop<Key> value, boolean showPlus) {
     Objects.requireNonNull(value, "value");
     Theme theme = Theme.CURRENT.get();
-    return Prop.shown(theme, shortcutField(value.get(), value.onChange()), value);
+    return Prop.shown(theme, shortcutField(value.get(), value.onChange(), showPlus), value);
+  }
+
+  private static void placeholder(Theme theme, El field, String text, boolean enabled) {
+    float dot = theme.space().xs();
+    float width = theme.badge().row() + theme.space().s() + theme.size().stroke();
+    int ink = enabled ? theme.text().muted() : theme.text().disabled();
+    El hint = Kbd.cap(theme, theme.keycapColors().edge()).w(width).center().gap(dot);
+    for (int i = 0; i < 3; i++) {
+      hint.child(el().size(dot, dot).radius(dot / 2).fill(ink));
+    }
+    // Give up the space around the keycap before shortening a long translated prompt.
+    El slot = row()
+        .w(width + theme.space().l())
+        .minSize(width, 0)
+        .shrink(1e9f)
+        .padding(0, dot)
+        .center()
+        .child(hint);
+    field.child(row()
+        .align(Style.Align.CENTER)
+        .grow(1)
+        .minSize(0, 0)
+        .child(slot)
+        .child(label(text).color(ink).ellipsis().minSize(0, 0)));
+    field.whenFocused(e -> {
+      Theme.KeycapColors colors = theme.shortcutKeycapColors();
+      hint.fill(colors.fill())
+          .borderColors(colors.edge(), colors.edge(), colors.bottom(), colors.edge());
+      for (El mark : hint.children()) {
+        mark.fill(colors.ink());
+      }
+    });
   }
 
   private static boolean key(El field, Key k, Key current, Consumer<Key> onChange) {

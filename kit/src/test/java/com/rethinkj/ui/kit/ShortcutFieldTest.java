@@ -67,7 +67,7 @@ class ShortcutFieldTest implements NeedsText {
     String script = Files.readString(Path.of("src/test/resources/scripts/shortcut-field.txt"));
     Path dir = out.resolve("dark2");
     List<Path> files = Script.run(script, app, dir);
-    Golden.assertSnaps("shortcut-field-dark-2x-", files, "recorded");
+    Golden.assertSnaps("shortcut-field-dark-2x-", files, "recorded", "cleared");
 
     String recorded = Files.readString(dir.resolve("recorded.tree.txt"));
     String recordedField = line(recorded, "#shortcut");
