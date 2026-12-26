@@ -1,0 +1,1 @@
+- `CpuRenderer` draws long diagonal lines faster in headless renders by skipping pixels beyond the stroke on each row.

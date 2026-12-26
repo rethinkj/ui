@@ -786,7 +786,7 @@ public final class CpuRenderer {
     }
   }
 
-  /** Draws a line segment: a capsule, over the box around its ends grown by half its width. */
+  /** Draws a line segment, a capsule with a smoothed edge. */
   private static void line(
       Scene scene, int i, float[] frame, int width, int height, double scale, Blends blends) {
     double half = scene.get(i, Scene.LINE_WIDTH) / 2;
@@ -814,9 +814,27 @@ public final class CpuRenderer {
       return;
     }
     double[] color = color(scene, i, Scene.COLOR);
+    // Even at a round end, a covered pixel's center is within half the width plus half a
+    // pixel of the infinite line. Allow another half pixel for rounding before projecting
+    // that distance onto the row. Keep the box for short spans and where its edges exceed
+    // int pixel coordinates, so doubles still have over 20 bits of subpixel precision.
+    double radius = half + 1 / scale;
+    boolean narrow = scale > 0
+        && Math.min(Math.abs(bx), Math.abs(by)) > 2 * radius
+        && (Math.abs(shape.centerX) + shape.halfW) * scale <= Integer.MAX_VALUE
+        && (Math.abs(shape.centerY) + shape.halfH) * scale <= Integer.MAX_VALUE;
+    double slope = narrow ? bx / by : 0;
+    double reach = radius * StrictMath.sqrt(1 + slope * slope);
     for (int py = bounds.top; py < bounds.bottom; py++) {
       double y = (py + 0.5) / scale;
-      for (int px = bounds.left; px < bounds.right; px++) {
+      int left = bounds.left;
+      int right = bounds.right;
+      if (narrow) {
+        double center = ax + (y - ay) * slope;
+        left = Math.max(left, (int) Math.floor((center - reach) * scale));
+        right = Math.min(right, (int) Math.ceil((center + reach) * scale));
+      }
+      for (int px = left; px < right; px++) {
         double x = (px + 0.5) / scale;
         // From the end nearer the pixel, so a far end costs no precision near the other.
         double ux = x - ax;
