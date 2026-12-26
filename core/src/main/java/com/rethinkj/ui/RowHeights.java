@@ -42,6 +42,8 @@ public final class RowHeights {
   private int count;
   private double[] heights = new double[0];
   private double[] tree = new double[1]; // tree[i] holds a range of heights ending at row i - 1
+  private int measuredFrom; // changed rows [measuredFrom, measuredTo) since the last unkeyed resize
+  private int measuredTo;
   private Object[] keys = new Object[0]; // only used when key != null
   private int version;
   private int previousCount;
@@ -99,13 +101,19 @@ public final class RowHeights {
       if (rows == count) {
         return;
       }
-      double[] kept = new double[rows];
-      for (int i = 0; i < rows; i++) {
-        kept[i] = i < count ? heights[i] : Math.max(estimate.applyAsDouble(i), 1);
+      if (count == 0) {
+        double[] kept = new double[rows];
+        for (int i = 0; i < rows; i++) {
+          kept[i] = estimated(i);
+        }
+        heights = kept;
+        tree = buildTree(heights, rows);
+      } else {
+        resize(rows);
       }
-      heights = kept;
       count = rows;
-      tree = buildTree(heights, rows);
+      measuredFrom = rows;
+      measuredTo = 0;
       return;
     }
     boolean same = rows == count;
@@ -123,22 +131,26 @@ public final class RowHeights {
             "The key function of RowHeights returned null for row " + i);
       }
     }
-    Map<Object, Integer> oldIndex = HashMap.newHashMap(count);
-    for (int i = 0; i < count; i++) {
-      oldIndex.putIfAbsent(keys[i], i);
+    int offset = retainedOffset(nextKeys);
+    Map<Object, Integer> oldIndex = null;
+    if (offset < 0) {
+      oldIndex = HashMap.newHashMap(count);
+      for (int i = 0; i < count; i++) {
+        oldIndex.putIfAbsent(keys[i], i);
+      }
     }
     double[] kept = new double[rows];
     int[] nextMovedTo = new int[count];
     Arrays.fill(nextMovedTo, -1);
     for (int i = 0; i < rows; i++) {
-      Integer old = oldIndex.get(nextKeys[i]);
-      if (old != null) {
+      int old = oldIndex == null ? i - offset : oldIndex.getOrDefault(nextKeys[i], -1);
+      if (old >= 0 && old < count) {
         kept[i] = heights[old];
         if (nextMovedTo[old] < 0) {
           nextMovedTo[old] = i;
         }
       } else {
-        kept[i] = Math.max(estimate.applyAsDouble(i), 1);
+        kept[i] = estimated(i);
       }
     }
     if (scopeRows != null) {
@@ -154,16 +166,67 @@ public final class RowHeights {
     version++;
   }
 
+  /** Where all the old keys start after an append or prepend, or -1 for any other change. */
+  private int retainedOffset(Object[] nextKeys) {
+    int added = nextKeys.length - count;
+    if (added <= 0) {
+      return -1;
+    }
+    if (Arrays.equals(keys, 0, count, nextKeys, 0, count)) {
+      return 0;
+    }
+    return Arrays.equals(keys, 0, count, nextKeys, added, nextKeys.length) ? added : -1;
+  }
+
+  private double estimated(int row) {
+    return Math.max(estimate.applyAsDouble(row), 1);
+  }
+
+  private void resize(int rows) {
+    int capacity = heights.length;
+    if (rows > capacity) {
+      capacity = Math.clamp(capacity + capacity / 10L, rows, Integer.MAX_VALUE - 1);
+    } else if (rows <= capacity / 2) {
+      capacity = rows;
+    }
+    double[] kept = capacity == heights.length ? heights : Arrays.copyOf(heights, capacity);
+    for (int i = count; i < rows; i++) {
+      kept[i] = estimated(i);
+    }
+    heights = kept; // release the old heights before allocating a larger tree
+    if (tree.length != capacity + 1) {
+      tree = Arrays.copyOf(tree, capacity + 1);
+    }
+    // Adding measurement deltas can round differently than a fresh sum at a row boundary.
+    // Rebuild the measured range and its ancestors, then extend the tree with the new rows.
+    int retained = Math.min(count, rows);
+    for (int i = measuredFrom + 1; i > 0 && i <= retained; i += i < measuredTo ? 1 : i & -i) {
+      sumRange(tree, heights, i);
+    }
+    for (int i = count + 1; i <= rows; i++) {
+      sumRange(tree, heights, i);
+    }
+  }
+
   private static double[] buildTree(double[] heights, int rows) {
     double[] built = new double[rows + 1];
     for (int i = 1; i <= rows; i++) { // the tree in one pass
       built[i] += heights[i - 1];
-      int parent = i + (i & -i);
-      if (parent <= rows) {
-        built[parent] += built[i];
+      int step = i & -i;
+      if (step <= rows - i) {
+        built[i + step] += built[i];
       }
     }
     return built;
+  }
+
+  private static void sumRange(double[] tree, double[] heights, int i) {
+    // Sum the earlier ranges from left to right as buildTree does. For 8 they end at 4, 6 and 7.
+    double sum = 0;
+    for (int step = (i & -i) >>> 1; step > 0; step >>= 1) {
+      sum += tree[i - step];
+    }
+    tree[i] = sum + heights[i - 1];
   }
 
   /** Incremented each time {@link #count} updates the keyed rows, so a scroll offset moves once. */
@@ -223,6 +286,9 @@ public final class RowHeights {
 
   /** The height of a row: as measured, or as estimated before. */
   public double height(int row) {
+    if (row >= count) {
+      throw new ArrayIndexOutOfBoundsException(row);
+    }
     return heights[row];
   }
 
@@ -232,10 +298,14 @@ public final class RowHeights {
    * @return how much higher it is than before, negative when lower
    */
   double measured(int row, double height) {
-    double delta = height - heights[row];
+    double delta = height - height(row);
     if (delta != 0) {
       heights[row] = height;
-      for (int i = row + 1; i <= count; i += i & -i) {
+      if (key == null) {
+        measuredFrom = Math.min(measuredFrom, row);
+        measuredTo = Math.max(measuredTo, row + 1);
+      }
+      for (int i = row + 1; i > 0 && i <= count; i += i & -i) {
         tree[i] += delta;
       }
     }

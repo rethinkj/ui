@@ -5,6 +5,8 @@ import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.testing.Elements.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -51,6 +53,44 @@ class RowHeightsTest {
     }
     heights.count(10); // fewer rows keep their heights
     assertEquals(plain[3], heights.height(3));
+  }
+
+  @Test
+  void appendingAfterAShrinkKeepsOnlyTheMeasurementsOfRowsThatStayed() {
+    RowHeights heights = new RowHeights(i -> i < 2 ? 10.1 : 24);
+    heights.count(8);
+    heights.measured(6, 100);
+    heights.count(6);
+    assertThrows(IndexOutOfBoundsException.class, () -> heights.height(6));
+    heights.measured(0, 24);
+    heights.measured(1, 24);
+    heights.count(7);
+    assertEquals(4, heights.at(96), "the measurement deltas round just above 96");
+    assertEquals(24, heights.height(6));
+    heights.count(9);
+    assertEquals(192, heights.top(8));
+    assertEquals(216, heights.total());
+  }
+
+  @Test
+  void appendingRowsCanAlsoReorderRowsInTheMiddle() {
+    List<String> keys = new ArrayList<>(List.of("a", "b", "c"));
+    RowHeights heights = new RowHeights(i -> 10, keys::get, i -> 1);
+    heights.count(keys.size());
+    heights.measured(1, 30);
+    ScopeRows.Row second = heights.scopeRows().row(1);
+
+    keys.add("d");
+    heights.count(keys.size());
+    heights.measured(0, 20);
+    assertEquals(25, heights.moved(15), "five pixels into b before the append");
+
+    keys.add(1, keys.remove(2));
+    keys.add("e");
+    heights.count(keys.size());
+    assertEquals(35, heights.moved(25), "still five pixels into b");
+    assertEquals(30, heights.height(2));
+    assertSame(second, heights.scopeRows().row(2));
   }
 
   /** Row i is 20 + 10 * (i % 4) high, estimated at 25: a list 100 high in a window of 200. */
