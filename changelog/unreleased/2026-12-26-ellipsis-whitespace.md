@@ -1,0 +1,1 @@
+- `El.ellipsis()` lays out text with long runs of spaces faster, including space-padded table cells.

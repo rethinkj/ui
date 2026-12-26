@@ -1263,18 +1263,20 @@ public final class Text implements Measure {
     float room =
         placedWidth + SLACK - shaping.shape(ELLIPSIS, size, scale, features).width();
     BreakIterator chars = Graphemes.iterator(text);
-    List<Integer> fits = new ArrayList<>();
-    fits.add(span.from);
+    int fit = span.from;
     for (int b = chars.following(span.from);
         b != BreakIterator.DONE && b <= span.to;
         b = chars.next()) {
-      if (para.width(span.from, b) > room) {
+      // When the whole new grapheme trims away, the previous width still fits. Measuring
+      // again would scan the same trailing spaces at every boundary.
+      boolean sameWidth = fit > span.from && para.trimEnd(fit, b) == fit;
+      if (!sameWidth && para.width(span.from, b) > room) {
         break;
       }
-      fits.add(b);
+      fit = b;
     }
-    for (int i = fits.size() - 1; ; i--) {
-      String kept = text.substring(span.from, fits.get(i)).stripTrailing();
+    while (true) {
+      String kept = text.substring(span.from, fit).stripTrailing();
       // The ranges of the kept part stay; the ellipsis has the text's color and font.
       Para shortened =
           shape(kept + ELLIPSIS, para.spans, starts[span.paragraph] + span.from, kept.length());
@@ -1284,11 +1286,15 @@ public final class Text implements Measure {
         lineEnd[index] = shortened.pen(kept.length());
         return new Line(run, run.width(), baseline, shortened.colors, 0);
       }
-      if (i == 0) {
+      if (kept.isEmpty()) {
         lineShown[index] = span.from;
         lineEnd[index] = 0;
         return new Line(run.slice(0, 0), 0, baseline);
       }
+      // Every boundary back to the stripped end would shape the same string.
+      do {
+        fit = Math.max(span.from, chars.previous());
+      } while (fit >= span.from + kept.length());
     }
   }
 
@@ -2225,13 +2231,19 @@ public final class Text implements Measure {
       if (text.isEmpty() && hints != null) {
         return hints.emptyWidth;
       }
+      to = trimEnd(from, to);
+      return run.pen(glyphAt[to]) - run.pen(glyphAt[from]);
+    }
+
+    /** The end without trailing white space, keeping spaces with room or hints. */
+    private int trimEnd(int from, int to) {
       while (to > from
           && Character.isWhitespace(text.charAt(to - 1))
           && (hints == null || hints.beforeGap(to) == 0 && hints.afterGap(to - 1) == 0)
           && (roomGaps == null || roomGaps.beforeGap(to) == 0 && roomGaps.afterGap(to - 1) == 0)) {
         to--;
       }
-      return run.pen(glyphAt[to]) - run.pen(glyphAt[from]);
+      return to;
     }
 
     /** The x of position {@code at}, from the start of the glyphs. */
