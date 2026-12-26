@@ -2307,6 +2307,7 @@ public final class Scene {
     float clipRight = clipX + clipGet(glyphs, WIDTH);
     float clipBottom = clipY + clipGet(glyphs, HEIGHT);
     List<El> coloredRanges = null;
+    boolean ordered = true;
     if (!text.placeholderShown()) {
       for (El child : el.children()) {
         if (child.rangeFrom() >= 0
@@ -2316,6 +2317,8 @@ public final class Scene {
             && child.opacity() > 0) {
           if (coloredRanges == null) {
             coloredRanges = new ArrayList<>(1);
+          } else if (child.rangeFrom() < coloredRanges.getLast().rangeTo()) {
+            ordered = false;
           }
           coloredRanges.add(child);
         }
@@ -2323,6 +2326,7 @@ public final class Scene {
     }
     boolean drawn = color >>> 24 != 0 || text.highlighted() || coloredRanges != null;
     int shareOf = color; // the color `share` is for: a highlighter colors glyphs one by one
+    int firstRange = 0;
     List<Text.Line> lines = drawn ? text.lines() : List.of();
     for (int l = 0; l < lines.size(); l++) {
       Text.Line line = lines.get(l);
@@ -2332,11 +2336,21 @@ public final class Scene {
         int glyphColor = colors == null ? color : colors[i];
         if (coloredRanges != null) {
           int at = text.glyphOffset(l, i);
-          for (int r = coloredRanges.size() - 1; r >= 0; r--) {
+          int lastRange = coloredRanges.size() - 1;
+          if (ordered) {
+            // Clusters never go backward, so only the first range not yet past can match.
+            while (firstRange < lastRange && at >= coloredRanges.get(firstRange).rangeTo()) {
+              firstRange++;
+            }
+            lastRange = firstRange;
+          }
+          for (int r = lastRange; r >= firstRange; r--) {
             El range = coloredRanges.get(r);
             if (at >= range.rangeFrom() && at < range.rangeTo()) {
               // As its fill does, the range's opacity fades its color in over the parent's.
-              glyphColor = Colors.mix(glyphColor, range.rangeColor(), range.opacity());
+              glyphColor = range.opacity() == 1
+                  ? range.rangeColor()
+                  : Colors.mix(glyphColor, range.rangeColor(), range.opacity());
               break;
             }
           }
