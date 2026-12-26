@@ -204,6 +204,11 @@ public final class GridTable<T> {
       return value instanceof Enum<?> e ? e.getDeclaringClass() : value.getClass();
     }
 
+    private Predicate<T> filter(Filter filter) {
+      Predicate<V> test = filter.prepare(format);
+      return row -> test.test(get.apply(row));
+    }
+
     /** The cell's text: the value's in the format, null for NULL and for a row not loaded. */
     String text(int row) {
       V value = value(row);
@@ -452,8 +457,11 @@ public final class GridTable<T> {
     for (Filter f : filters) {
       Cells<T, ?> cells = typed(columns, f.column());
       if (cells != null) {
-        tests.add(row -> matches(f, cells, row));
+        tests.add(cells.filter(f));
       }
+    }
+    if (tests.size() == 1) {
+      return tests.getFirst();
     }
     return row -> {
       for (Predicate<T> test : tests) {
@@ -463,10 +471,6 @@ public final class GridTable<T> {
       }
       return true;
     };
-  }
-
-  private static <T, V> boolean matches(Filter f, Cells<T, V> cells, T row) {
-    return f.matches(cells.value(row), cells.format());
   }
 
   @SuppressWarnings("unchecked")

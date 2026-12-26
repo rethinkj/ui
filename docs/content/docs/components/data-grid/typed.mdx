@@ -49,6 +49,8 @@ Always pass withers and setters as method references (Java cannot distinguish a 
 | `table.filter(columns, filters)` | Builds a typed `Predicate<T>` matching header filters |
 | `filter.matches(value, format)` | Tests a single typed value against one filter |
 
+Build the predicate once per set of columns and filters, then reuse it for all rows. It parses comparison values once for formats such as `Format.DATE` and `Format.DECIMAL` and looks up multiple `OneOf` choices in a set. Custom parsers and `where(...)` checks still run for each value that needs them.
+
 ## Combining with `GridChanges`
 
 To stage typed edits until Commit (as in [DataBrowser](/docs/examples/data-browser)), wire each column's text through `column.cell(changes.cell(index))` and read typed pending changes with `changes.changes(table, columns)`:

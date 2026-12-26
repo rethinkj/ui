@@ -1,0 +1,1 @@
+- `GridTable.filter` scans large tables faster by reusing parsed values for built-in date and number comparisons and text ranges, and by looking up multiple selected values in a set.
