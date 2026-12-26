@@ -1,0 +1,1 @@
+- `GpuRenderer.render` returns the same pixels faster for offscreen images with translucent areas.
