@@ -313,6 +313,32 @@ class GridChangesTest {
     assertTrue(changes.anyIn(List.of(new Range(1, 0, 1, Range.ALL)), layout), "whole rows");
   }
 
+  @Test
+  void revertingSeveralRangesKeepsTheGapsAndRespectsHiddenColumns() {
+    GridChanges changes = new GridChanges(3, GridChangesTest::base);
+    DataGrid.Layout layout = new DataGrid.Layout(List.of("a", "b", "c"));
+    layout.hide(0);
+    changes.insert(2);
+    changes.set(1, 0, "hidden");
+    changes.set(2, 1, "gap");
+    var kept = changes.changes();
+    changes.set(
+        List.of(new CellValue(1, 1, "b"), new CellValue(1, 2, "c"), new CellValue(3, 0, null)));
+    var edited = changes.changes();
+
+    Range cells = new Range(0, 0, 1, 1);
+    Range whole = new Range(3, 0, 3, Range.ALL);
+    for (List<Range> ranges : List.of(
+        List.of(cells, whole),
+        List.of(whole, cells),
+        List.of(new Range(0, 0, 1, 0), new Range(1, 1, 1, 1), whole))) {
+      changes.revert(ranges, layout);
+      assertEquals(kept, changes.changes());
+      changes.undo();
+      assertEquals(edited, changes.changes());
+    }
+  }
+
   private static GridChanges.Rows rows(int[] keys) {
     return new GridChanges.Rows() {
       @Override

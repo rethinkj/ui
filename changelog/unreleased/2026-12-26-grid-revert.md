@@ -1,0 +1,1 @@
+- `GridChanges.revert` is faster when sorting splits a selection into many separate ranges of rows.

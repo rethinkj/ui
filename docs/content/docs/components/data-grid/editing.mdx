@@ -22,7 +22,8 @@ Apply staged changes when the user commits:
 - Store `GridChanges` and `DataGrid.Selection` in your app state.
 - Create `new GridChanges(count, (row, column) -> value)` (or pass a `GridChanges.Rows` with stable row keys if your app sorts or filters rows).
 - Wire column cells through `changes.cell(column)`, row count through `changes.rowCount()`, and pass `options().changes(changes)` to automatically enable editing, pasting, inserting/deleting rows, status highlights, and Ctrl+Z / Ctrl+Y undo/redo.
-- Read `changes.count()` for a badge like `"Commit (n)"`, iterate `changes.changes()` to save `UPDATE`/`INSERT`/`DELETE` operations, and call `changes.clear()` after saving or reverting.
+- Read `changes.count()` for a badge like `"Commit (n)"`, iterate `changes.changes()` to save `UPDATE`/`INSERT`/`DELETE` operations, and call `changes.clear()` after saving or to discard all changes.
+- To revert just the selection, pass `selection.ranges()` directly to `changes.revert`, even when sorting splits it into thousands of ranges. Pass the grid's `DataGrid.Layout` as the second argument if it has one.
 - Call `changes.error(row, column, message)` to highlight cells rejected by your database.
 
 Example headless script:

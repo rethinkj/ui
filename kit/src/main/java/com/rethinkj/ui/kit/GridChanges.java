@@ -15,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.RandomAccess;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -597,33 +598,79 @@ public final class GridChanges {
   }
 
   private void revert(List<Range> ranges, int[] shown) {
+    boolean ordered = canSearchByRow(ranges);
     List<Op> step = new ArrayList<>();
     for (int i = 0; i < this.shown.length; i++) {
-      revert(this.shown[i].id(), places[i], ranges, shown, step);
+      revert(this.shown[i].id(), places[i], ranges, ordered, shown, step);
     }
     for (long key : edits.keySet()) {
       int place = key < 0 ? -1 : rows.place(key);
       if (place >= 0) {
-        revert(key, place + newBeforePlace(place), ranges, shown, step);
+        revert(key, place + newBeforePlace(place), ranges, ordered, shown, step);
       }
     }
     apply(step);
   }
 
+  /** Sorting can split one selection into thousands of ranges in order, one per row at most. */
+  private boolean canSearchByRow(List<Range> ranges) {
+    if (edits.size() < 2 || !(ranges instanceof RandomAccess) || ranges.size() < 2) {
+      return false;
+    }
+    int bottom = -1;
+    for (Range range : ranges) {
+      if (range.top() <= bottom) {
+        return false;
+      }
+      bottom = range.bottom();
+    }
+    return true;
+  }
+
+  /** The only range that holds this row in row order, or null in a gap. */
+  private static Range rangeAt(List<Range> ranges, int row) {
+    int low = 0;
+    int high = ranges.size() - 1;
+    while (low <= high) {
+      int mid = (low + high) >>> 1;
+      Range range = ranges.get(mid);
+      if (row < range.top()) {
+        high = mid - 1;
+      } else if (row > range.bottom()) {
+        low = mid + 1;
+      } else {
+        return range;
+      }
+    }
+    return null;
+  }
+
   /** Adds to a step the reverts of the changed cells of a row that lie in the ranges. */
-  private void revert(long key, int row, List<Range> ranges, int[] shown, List<Op> step) {
+  private void revert(
+      long key, int row, List<Range> ranges, boolean ordered, int[] shown, List<Op> step) {
     Map<Integer, Object> values = edits.get(key);
     if (values == null) {
       return;
     }
+    Range range = ordered ? rangeAt(ranges, row) : null;
+    if (ordered && range == null) {
+      return;
+    }
     for (Map.Entry<Integer, Object> e : values.entrySet()) {
-      for (Range range : ranges) {
-        if (row >= range.top() && row <= range.bottom() && covers(range, e.getKey(), shown)) {
-          step.add(new Put(key, e.getKey(), e.getValue(), null));
-          break;
-        }
+      int column = e.getKey();
+      if (range != null ? covers(range, column, shown) : covers(ranges, row, column, shown)) {
+        step.add(new Put(key, column, e.getValue(), null));
       }
     }
+  }
+
+  private static boolean covers(List<Range> ranges, int row, int column, int[] shown) {
+    for (Range range : ranges) {
+      if (row >= range.top() && row <= range.bottom() && covers(range, column, shown)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
