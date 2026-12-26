@@ -1,0 +1,1 @@
+- Text fields respond faster to clicks and drags on lines with long right-to-left runs or many ligatures.

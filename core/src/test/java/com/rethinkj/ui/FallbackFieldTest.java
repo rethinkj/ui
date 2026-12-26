@@ -101,6 +101,18 @@ class FallbackFieldTest {
     assertEquals("a├├|b", show(app));
   }
 
+  @Test
+  void aLetterAndItsVowelMarkTakeOneCaretStepInsideARightToLeftRun() {
+    App<Model> app = start("e\u0301 א\u05B7ב");
+    Text text = text(app);
+    float left = text.x(3);
+    float middle = (left + text.x(6)) / 2;
+    assertEquals(left, text.x(4), "inside the first grapheme");
+    assertEquals(middle, text.x(5), "between the two letters");
+    Fields.press(app, CONTENT + middle, 22, 1, 0);
+    assertEquals("e\u0301 א\u05B7|ב", show(app));
+  }
+
   /**
    * Hebrew pasted into a field: shaped right to left, as one cluster. The caret moves through it
    * from its left edge in proportion to its letters, never outside the run, and nothing fails.
