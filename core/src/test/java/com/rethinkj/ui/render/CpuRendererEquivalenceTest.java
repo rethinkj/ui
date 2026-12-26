@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Examples;
 import com.rethinkj.ui.Image;
+import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.Shadow;
 import com.rethinkj.ui.layout.Flex;
 import com.rethinkj.ui.natives.Natives;
@@ -87,6 +88,17 @@ class CpuRendererEquivalenceTest {
         }
       }
     }
+  }
+
+  /** A shallow hairline's smoothed edge and a diagonal whose far end costs subpixel precision. */
+  @Test
+  void drawsDiagonalsAsBefore() {
+    El root = el().size(128, 32)
+        .segments(
+            new Segment(120.5f, 16.75f, 5.25f, 11.25f, 0.3f, 0x8060A5FA),
+            new Segment(1e20f, 1e20f, 20.5f, 6.5f, 2, 0xFFF97316));
+    Flex.layout(root, 128, 32);
+    assertSame("diagonals", Scene.of(root, 1.25f), 160, 40, 1.25f);
   }
 
   /** The shapes of {@code ShadowTest}, clipped by a rounded box or not. */
