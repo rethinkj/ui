@@ -129,6 +129,18 @@ class TextRenderTest {
   }
 
   @Test
+  void aLineDropsTheSpacesBeforeAnEllipsisEvenWhenItHasToBackUp() {
+    // In Inter Bold the prefix through the period plus the ellipsis measures 33 pixels when
+    // shaped separately, 33.25 together. Dropping the period leaves two more spaces to strip.
+    El label = El.text("e\u0301  .   Pending").font(Font.sansBold()).ellipsis().minSize(0, 0);
+    Headless.render(row().w(33).child(label), 48, 20, 1, PINNED);
+    GlyphRun run = label.text().lines().getFirst().glyphs();
+    assertEquals(2, run.count());
+    assertEquals(2, run.cluster(1), "the ellipsis follows the whole grapheme");
+    assertEquals(Font.sansBold().shape(Text.ELLIPSIS, 14, 1).glyph(0), run.glyph(1));
+  }
+
+  @Test
   void aBoxTooNarrowForTheEllipsisShowsNothingOfItsText() {
     El text = El.text("Window title").ellipsis().underline(0, 1).minSize(0, 0);
     Headless.render(row().w(0).child(text), 40, 20, 1, PINNED);
