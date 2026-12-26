@@ -1081,7 +1081,7 @@ public final class DataGrid {
     public <V> boolean matches(V cell, Format<V> format) {
       if (cell instanceof Comparable<?> && !(cell instanceof String)) {
         if (spec instanceof TextMatch(Kind kind, String value) && kind == Kind.EQUALS) {
-          return equal(cell, bound(format, value));
+          return matchesValue(cell, bound(format, value));
         }
         if (spec instanceof Between(String from, String to)) {
           return between(cell, format, bound(format, from), bound(format, to));
@@ -1099,7 +1099,7 @@ public final class DataGrid {
       if (format.canPrepareComparison()) {
         if (spec instanceof TextMatch(Kind kind, String value) && kind == Kind.EQUALS) {
           var want = bound(format, value);
-          return cell -> cell != null && equal(cell, want);
+          return cell -> cell != null && matchesValue(cell, want);
         }
         if (spec instanceof Between(String from, String to)) {
           var low = bound(format, from);
@@ -1129,7 +1129,7 @@ public final class DataGrid {
       return text.isBlank() ? null : format.parseText(text.strip());
     }
 
-    private static boolean equal(Object cell, Format.Parsed<?> want) {
+    private static boolean matchesValue(Object cell, Format.Parsed<?> want) {
       return want != null && want.valid() && compareValues(cell, want.value()) == 0;
     }
 
