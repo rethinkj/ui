@@ -25,6 +25,7 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -35,6 +36,7 @@ import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 import java.util.function.IntToLongFunction;
 import java.util.function.ObjLongConsumer;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -1070,34 +1072,72 @@ public final class DataGrid {
     }
 
     /**
-     * Whether a typed value passes, null for NULL, read as {@code format} writes it: a range, and
-     * equality of numbers, compare values where the filter's texts are values of the format and
-     * the values are {@link Comparable} ({@code 10.0} equals {@code 10}, {@code 9} is below
-     * {@code 10}); equality with a text that is no such value, blank included, passes nothing;
-     * text kinds and others look at the value's text, as {@link #matches(String)} does.
+     * Whether a typed value passes, null for NULL. For {@link Comparable} values other than
+     * strings, ranges and {@link Kind#EQUALS} compare values read with the format ({@code 10.0}
+     * equals {@code 10}, {@code 9} is below {@code 10}). Equality with an invalid or blank value
+     * passes nothing. A range with an invalid end, and all other filters, look at the value's
+     * text as {@link #matches(String)} does.
      */
     public <V> boolean matches(V cell, Format<V> format) {
-      if (cell == null || spec instanceof NullCheck) {
-        return matches(cell == null ? null : format.text(cell));
-      }
-      if (cell instanceof Comparable<?> && !(cell instanceof String)) { // text: whatever the case
-        switch (spec) {
-          case TextMatch(Kind kind, String value)
-          when kind == Kind.EQUALS -> {
-            // needs a value of the format: no open end here
-            Format.Parsed<V> want = value.isBlank() ? null : format.parseText(value.strip());
-            return want != null && want.valid() && compareValues(cell, want.value()) == 0;
-          }
-          case Between(String from, String to) -> {
-            Format.Parsed<V> low = from.isBlank() ? null : format.parseText(from.strip());
-            Format.Parsed<V> high = to.isBlank() ? null : format.parseText(to.strip());
-            if ((low == null || low.valid()) && (high == null || high.valid())) {
-              return (low == null || compareValues(cell, low.value()) >= 0)
-                  && (high == null || compareValues(cell, high.value()) <= 0);
-            }
-          }
-          default -> {}
+      if (cell instanceof Comparable<?> && !(cell instanceof String)) {
+        if (spec instanceof TextMatch(Kind kind, String value) && kind == Kind.EQUALS) {
+          return equal(cell, bound(format, value));
         }
+        if (spec instanceof Between(String from, String to)) {
+          return between(cell, format, bound(format, from), bound(format, to));
+        }
+      }
+      return matches(cell == null ? null : format.text(cell));
+    }
+
+    /** A table tests many rows with the same filter. Read its constants once where safe. */
+    <V> Predicate<V> prepare(Format<V> format) {
+      if (spec instanceof OneOf(List<String> values) && values.size() > 1) {
+        Set<String> choices = new HashSet<>(values);
+        return cell -> cell != null && choices.contains(format.text(cell));
+      }
+      if (format.canPrepareComparison()) {
+        if (spec instanceof TextMatch(Kind kind, String value) && kind == Kind.EQUALS) {
+          var want = bound(format, value);
+          return cell -> cell != null && equal(cell, want);
+        }
+        if (spec instanceof Between(String from, String to)) {
+          var low = bound(format, from);
+          var high = bound(format, to);
+          return cell -> cell != null && between(cell, format, low, high);
+        }
+      }
+      if (format.type() == DataType.TEXT && spec instanceof Between(String from, String to)) {
+        String low = from.strip();
+        String high = to.strip();
+        BigDecimal min = number(low);
+        BigDecimal max = number(high);
+        return cell -> {
+          if (cell == null) {
+            return false;
+          }
+          String text = format.text(cell).strip();
+          BigDecimal value = min == null && max == null ? null : number(text);
+          return (low.isEmpty() || compare(text, value, low, min) >= 0)
+              && (high.isEmpty() || compare(text, value, high, max) <= 0);
+        };
+      }
+      return cell -> matches(cell, format);
+    }
+
+    private static Format.Parsed<?> bound(Format<?> format, String text) {
+      return text.isBlank() ? null : format.parseText(text.strip());
+    }
+
+    private static boolean equal(Object cell, Format.Parsed<?> want) {
+      return want != null && want.valid() && compareValues(cell, want.value()) == 0;
+    }
+
+    private <V> boolean between(
+        V cell, Format<V> format, Format.Parsed<?> low, Format.Parsed<?> high) {
+      if ((low == null || low.valid()) && (high == null || high.valid())) {
+        return (low == null || compareValues(cell, low.value()) >= 0)
+            && (high == null || compareValues(cell, high.value()) <= 0);
       }
       return matches(format.text(cell));
     }
@@ -1108,10 +1148,24 @@ public final class DataGrid {
     }
 
     private static int compare(String a, String b) {
+      String text = a.strip();
+      String bound = b.strip();
+      BigDecimal value = number(text);
+      return compare(text, value, bound, value == null ? null : number(bound));
+    }
+
+    private static int compare(String text, BigDecimal value, String bound, BigDecimal limit) {
+      return value == null || limit == null ? text.compareTo(bound) : value.compareTo(limit);
+    }
+
+    private static BigDecimal number(String text) {
+      if (text.isEmpty()) {
+        return null;
+      }
       try {
-        return new java.math.BigDecimal(a.strip()).compareTo(new java.math.BigDecimal(b.strip()));
+        return new BigDecimal(text);
       } catch (NumberFormatException _) {
-        return a.strip().compareTo(b.strip()); // dates and times of ISO 8601 sort as text
+        return null;
       }
     }
 

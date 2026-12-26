@@ -532,6 +532,25 @@ public final class Format<T> {
   }
 
   /**
+   * A grid can read filter bounds once with these built-in parsers of comparable values.
+   * An {@link #optional} copy shares its parser. A {@link #where} check can change between rows.
+   */
+  boolean canPrepareComparison() {
+    Function<?, ?> parser = parse;
+    return parser == INTEGER.parse
+        || parser == LONG.parse
+        || parser == BIG_INTEGER.parse
+        || parser == DECIMAL.parse
+        || parser == DATE.parse
+        || parser == TIME.parse
+        || parser == DATE_TIME.parse
+        || parser == OFFSET_DATE_TIME.parse
+        || parser == BYTES.parse
+        || parser == DURATION.parse
+        || parser == BOOLEAN.parse;
+  }
+
+  /**
    * Whether typing may lead from {@code text} to a valid text: false for {@code 12a} in a number,
    * true for {@code 12.} and {@code -}, which are not valid yet. A field refuses an edit that
    * leaves a text this format does not allow, and keeps one it allows as a draft.

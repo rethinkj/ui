@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 
 /** Typed columns over rows of records and POJOs. */
@@ -274,8 +275,8 @@ class GridTableTest {
     assertEquals(
         13,
         s.items.stream()
-            .filter(
-                table.filter(columns, List.of(new Filter(4, new Filter.OneOf(List.of("game"))))))
+            .filter(table.filter(
+                columns, List.of(new Filter(4, new Filter.OneOf(List.of("game", "BOOK", "game"))))))
             .count());
     assertTrue(new Filter(2, new Filter.TextMatch(Filter.Kind.EQUALS, "10"))
         .matches(new BigDecimal("10.00"), Format.DECIMAL));
@@ -286,6 +287,40 @@ class GridTableTest {
         new Filter(1, new Filter.TextMatch(Filter.Kind.EQUALS, "ITEM"))
             .matches("item", Format.TEXT),
         "text compares whatever the case, as the text filter does");
+  }
+
+  private static <V> Predicate<V> filter(Format<V> format, Filter.Spec spec) {
+    GridTable<V> table = DataGrid.table(index -> null);
+    return table.filter(
+        List.of(table.column("value", 90, format, value -> value)), List.of(new Filter(0, spec)));
+  }
+
+  @Test
+  void tableFiltersCompareTypedValuesAndFallBackToTextForInvalidRanges() {
+    var since = filter(Format.DATE.optional(), new Filter.Between(" 2026-02-28 ", " "));
+    assertFalse(since.test(null));
+    assertFalse(since.test(LocalDate.of(2026, 2, 27)));
+    assertTrue(since.test(LocalDate.of(2026, 2, 28)));
+    assertTrue(filter(Format.DECIMAL, new Filter.TextMatch(Filter.Kind.EQUALS, " 10 "))
+        .test(new BigDecimal("10.00")));
+    assertFalse(
+        filter(Format.INTEGER, new Filter.TextMatch(Filter.Kind.EQUALS, " ")).test(0));
+    var fractional = filter(Format.INTEGER, new Filter.Between("9.5", "11"));
+    assertFalse(fractional.test(9));
+    assertTrue(fractional.test(10));
+    var mixed = filter(Format.TEXT, new Filter.Between(" ٩ ", "Z"));
+    assertTrue(mixed.test(" 10 "), "the lower end compares as a number");
+    assertFalse(mixed.test("٩٩"), "the upper end compares as text");
+  }
+
+  @Test
+  void aTableFilterChecksTheAppsConstraintWhenItTestsTheRow() {
+    List<Integer> allowed = new ArrayList<>();
+    var format = Format.INTEGER.where(allowed::contains, "Not allowed").optional();
+    var equal = filter(format, new Filter.TextMatch(Filter.Kind.EQUALS, "2"));
+    assertFalse(equal.test(2));
+    allowed.add(2);
+    assertTrue(equal.test(2));
   }
 
   record Named(int id, String name) {
