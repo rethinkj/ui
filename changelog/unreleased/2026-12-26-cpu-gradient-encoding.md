@@ -1,0 +1,1 @@
+- `CpuRenderer` runs faster and allocates less memory on images with many distinct colors, such as large diagonal and radial gradients. The RGBA bytes are unchanged.
