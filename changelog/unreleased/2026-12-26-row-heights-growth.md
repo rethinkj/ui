@@ -1,0 +1,1 @@
+- Repeatedly appending rows to a variable-height list with `El.rows` takes less time and allocates less memory. `RowHeights` extends the cached sums for lists without keys and skips building a lookup table when you append or prepend to a keyed list.
