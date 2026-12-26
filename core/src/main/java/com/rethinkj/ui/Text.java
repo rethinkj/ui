@@ -1180,7 +1180,7 @@ public final class Text implements Measure {
       if (visTo <= span.from) {
         continue;
       }
-      int pStart = para.offset;
+      int pStart = starts[span.paragraph];
       float base = lineX[l] - para.pen(span.from);
       float top = lineTop(l);
       for (int i = 0; i < sp.count; i++) {
@@ -1276,7 +1276,8 @@ public final class Text implements Measure {
     for (int i = fits.size() - 1; ; i--) {
       String kept = text.substring(span.from, fits.get(i)).stripTrailing();
       // The ranges of the kept part stay; the ellipsis has the text's color and font.
-      Para shortened = shape(kept + ELLIPSIS, para.spans, para.offset + span.from, kept.length());
+      Para shortened =
+          shape(kept + ELLIPSIS, para.spans, starts[span.paragraph] + span.from, kept.length());
       GlyphRun run = shortened.run;
       if (run.width() <= placedWidth + SLACK) {
         lineShown[index] = span.from + kept.length();
@@ -1476,7 +1477,7 @@ public final class Text implements Measure {
       }
       breaks = found.stream().mapToInt(Integer::intValue).toArray();
     }
-    return new Para(text, run, breaks, colors, spans, offset, lineHints, roomGaps);
+    return new Para(text, run, breaks, colors, spans, lineHints, roomGaps);
   }
 
   /** Resolves background-room ranges in {@code [offset, offset + limit)} onto cluster boundaries. */
@@ -2012,7 +2013,6 @@ public final class Text implements Measure {
     final GlyphRun run;
     final int[] colors; // per glyph, or null for the text's color
     final Spans spans; // what the highlighter said about it, or null
-    final int offset; // where the paragraph starts in the positions of spans
     final int[] glyphAt;
     final int[] breaks; // null without wrapping
     final Chunks chunks; // non-null only for a long non-wrapping line of a multi-line field
@@ -2021,6 +2021,7 @@ public final class Text implements Measure {
     float limit = Float.NaN; // the width rowStarts are for
     int[] rowStarts = {0};
     float[] rowWidths;
+    private int[] graphemeCounts;
 
     Para(
         String text,
@@ -2028,14 +2029,12 @@ public final class Text implements Measure {
         int[] breaks,
         int[] colors,
         Spans spans,
-        int offset,
         LineHints hints,
         RoomGaps roomGaps) {
       this.text = text;
       this.run = run;
       this.colors = colors;
       this.spans = spans;
-      this.offset = offset;
       this.chunks = null;
       this.hints = hints;
       this.roomGaps = roomGaps;
@@ -2064,7 +2063,6 @@ public final class Text implements Measure {
       this.run = of.run;
       this.colors = of.colors;
       this.spans = of.spans;
-      this.offset = of.offset;
       this.glyphAt = of.glyphAt;
       this.breaks = of.breaks;
       this.chunks = of.chunks;
@@ -2073,6 +2071,7 @@ public final class Text implements Measure {
       this.limit = of.limit;
       this.rowStarts = of.rowStarts;
       this.rowWidths = of.rowWidths;
+      this.graphemeCounts = of.graphemeCounts;
     }
 
     Para(String text, Spans spans, Chunks chunks) {
@@ -2080,7 +2079,6 @@ public final class Text implements Measure {
       this.run = null;
       this.colors = null;
       this.spans = spans;
-      this.offset = 0;
       this.glyphAt = null;
       this.breaks = null;
       this.chunks = chunks;
@@ -2252,10 +2250,32 @@ public final class Text implements Measure {
       int start = run.cluster(g - 1);
       int first = glyphAt[start];
       int end = g < run.count() ? run.cluster(g) : text.length();
-      int graphemes = graphemes(text, start, end);
+      int[] counts = graphemeCounts();
+      int total = counts[end] - counts[start];
+      int before = counts[at] - counts[start];
       float from = run.pen(first) + afterGap(start) + roomAfter(start);
       float to = run.pen(g) - beforeGap(end) - roomBefore(end);
-      return graphemes == 0 ? from : from + (to - from) * graphemes(text, start, at) / graphemes;
+      return total == 0 ? from : from + (to - from) * before / total;
+    }
+
+    /** The number of complete graphemes up to each UTF-16 offset, including inside a grapheme. */
+    private int[] graphemeCounts() {
+      if (graphemeCounts == null) {
+        // A press visits every caret stop. Count once, only for positions inside a cluster.
+        BreakIterator chars = Graphemes.iterator(text);
+        int[] counts = new int[text.length() + 1];
+        int next = chars.next();
+        int count = 0;
+        for (int i = 1; i < counts.length; i++) {
+          if (i == next) {
+            count++;
+            next = chars.next();
+          }
+          counts[i] = count;
+        }
+        graphemeCounts = counts;
+      }
+      return graphemeCounts;
     }
 
     /**
