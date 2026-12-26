@@ -1,0 +1,1 @@
+- Building a scene with translucent fills over an opaque background takes less CPU time and allocates less memory when there is no focus ring or the filled elements have no children.

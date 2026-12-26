@@ -1082,8 +1082,10 @@ public final class Scene {
         segment(segments.get(i), el, left, top, width, height, opacity, inner);
       }
       float content = contentBehind(el, opacity, behind);
-      int contentColor = contentBehindColor(el, opacity, behindColor);
       List<El> children = el.children();
+      // Only a descendant's inset focus ring can show this color in its gap.
+      int contentColor =
+          ring == null || children.isEmpty() ? 0 : contentBehindColor(el, opacity, behindColor);
       if (el.text() != null) {
         for (int i = 0; i < children.size(); i++) {
           El child = children.get(i);
