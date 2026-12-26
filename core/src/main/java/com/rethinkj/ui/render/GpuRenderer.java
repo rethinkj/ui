@@ -1184,9 +1184,14 @@ public final class GpuRenderer implements AutoCloseable {
     return straight(renderStored(scene, width, height, scale), width, height);
   }
 
-  /** The image of {@link #renderStored}, in sRGB with straight alpha. */
+  /**
+   * The image of {@link #renderStored}, in sRGB with straight alpha. A straight channel depends
+   * only on two bytes, the alpha and the stored channel. Keep the conversions this image uses,
+   * one table per translucent alpha it contains.
+   */
   static Pixels straight(byte[] stored, int width, int height) {
     byte[] rgba = new byte[width * height * 4];
+    byte[][] byAlpha = null;
     for (int y = 0; y < height; y++) {
       for (int x = 0; x < width; x++) {
         int from = y * bytesPerRow(width) + x * 4;
@@ -1195,16 +1200,35 @@ public final class GpuRenderer implements AutoCloseable {
         if (alpha == 0) {
           continue; // as the CPU renderer leaves it: all zero
         }
-        for (int c = 0; c < 3; c++) {
-          int value = stored[from + c] & 0xFF;
-          rgba[to + c] = alpha == 255
-              ? (byte) value
-              : (byte) CpuRenderer.encode(Math.clamp(Scene.linear(value) * 255.0 / alpha, 0, 1));
+        if (alpha == 255) {
+          System.arraycopy(stored, from, rgba, to, 4);
+          continue;
         }
+        if (byAlpha == null) {
+          byAlpha = new byte[256][];
+        }
+        byte[] channels = byAlpha[alpha];
+        if (channels == null) {
+          channels = new byte[256];
+          byAlpha[alpha] = channels;
+        }
+        rgba[to] = straightChannel(channels, alpha, stored[from] & 0xFF);
+        rgba[to + 1] = straightChannel(channels, alpha, stored[from + 1] & 0xFF);
+        rgba[to + 2] = straightChannel(channels, alpha, stored[from + 2] & 0xFF);
         rgba[to + 3] = (byte) alpha;
       }
     }
     return new Pixels(width, height, rgba);
+  }
+
+  /** Only zero stays zero when divided by alpha, so zero also marks an unused entry. */
+  private static byte straightChannel(byte[] channels, int alpha, int value) {
+    byte channel = channels[value];
+    if (channel == 0 && value != 0) {
+      channel = (byte) CpuRenderer.encode(Math.clamp(Scene.linear(value) * 255.0 / alpha, 0, 1));
+      channels[value] = channel;
+    }
+    return channel;
   }
 
   /**
