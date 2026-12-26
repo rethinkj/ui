@@ -3,6 +3,7 @@ package com.rethinkj.ui.render;
 import com.rethinkj.ui.Colors;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.text.Atlas;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -1894,15 +1895,53 @@ public final class CpuRenderer {
     // Every slot starts with the bits of 0.0, which encodes to 0.
     private final long[] keys = new long[1 << BITS];
     private final int[] values = new int[1 << BITS];
+    private int misses;
 
     int encode(double linear) {
+      // Avoid building the table for frames the exact cache already handles well.
+      if (misses >= keys.length) {
+        int value = Intervals.VALUES[(int) (linear * Intervals.COUNT)];
+        if (value >= 0) {
+          return value;
+        }
+      }
       long bits = Double.doubleToRawLongBits(linear);
       int slot = (int) ((bits * 0x9E3779B97F4A7C15L) >>> (64 - BITS));
       if (keys[slot] != bits) {
+        misses++;
         keys[slot] = bits;
         values[slot] = CpuRenderer.encode(linear);
       }
       return values[slot];
+    }
+
+    /**
+     * The rounded sRGB byte never decreases, so equal bytes at the ends of an interval hold
+     * throughout it. Split only where they differ. A single slot that still spans two bytes
+     * gets -1 to leave it to the exact cache. A power of two makes the index exact, with a slot
+     * of its own for 1. NaN indexes 0 and encodes to 0.
+     */
+    private static final class Intervals {
+      static final int COUNT = 1 << 14;
+      static final short[] VALUES = new short[COUNT + 1];
+
+      static {
+        VALUES[COUNT] = (short) CpuRenderer.encode(1);
+        fill(0, COUNT, CpuRenderer.encode(0), VALUES[COUNT]);
+      }
+
+      private static void fill(int from, int to, int left, int right) {
+        if (left == right) {
+          Arrays.fill(VALUES, from, to, (short) left);
+        } else if (to == from + 1) {
+          VALUES[from] = -1;
+        } else {
+          int mid = (from + to) / 2;
+          int value = CpuRenderer.encode((double) mid / COUNT);
+          fill(from, mid, left, value);
+          fill(mid, to, value, right);
+        }
+      }
     }
   }
 }
