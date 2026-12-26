@@ -1,0 +1,1 @@
+- Text fields with many colored `El.range` children draw faster when the ranges are in text order and do not overlap.

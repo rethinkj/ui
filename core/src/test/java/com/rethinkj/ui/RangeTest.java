@@ -3,6 +3,7 @@ package com.rethinkj.ui;
 import static com.rethinkj.ui.El.col;
 import static com.rethinkj.ui.El.el;
 import static com.rethinkj.ui.testing.Elements.find;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -112,6 +113,31 @@ class RangeTest {
     app.pointerUp(10 + 40, 10 + 9);
     app.frame();
     assertEquals(List.of("link"), pressed);
+  }
+
+  @Test
+  void theLastRangeColorsEachClusterOverTheFieldsOwnColor() {
+    String text = "a\u0301bcde"; // The first glyph takes two UTF-16 units.
+    int black = 0xFF000000;
+    int red = 0xFFFF0000;
+    int blue = 0xFF0000FF;
+    Highlighter expected = (line, state, out) -> {
+      out.color(2, 3, red).color(3, 5, Colors.mix(black, blue, 0.5));
+      return null;
+    };
+    byte[] pixels = Areas.start(text, f -> f.color(black).highlight(1, expected), 1)
+        .render()
+        .pixels()
+        .rgba();
+    for (int end : new int[] {3, 5}) { // The red range ends at the blue one or overlaps it.
+      App<?> app = Areas.start(
+          text,
+          f -> f.color(black)
+              .children(
+                  el().range(2, end).color(red), el().range(3, 5).color(blue).opacity(0.5f)),
+          1);
+      assertArrayEquals(pixels, app.render().pixels().rgba());
+    }
   }
 
   @Test

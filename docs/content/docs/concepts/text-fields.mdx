@@ -147,6 +147,7 @@ A read-only multi-line text field lets users select and copy paragraphs. To plac
 ```
 
 - The child receives clicks, hover and press styles (including `color(...)` to recolor the parent's glyphs inside the range), cursor shapes, and keyboard focus (Enter activates it) without passing clicks to the parent text field.
+- For a paragraph with many colored ranges, add them in text order without overlaps so the renderer can match them to glyphs in one pass.
 - Combine `fitLines()` (auto-height) and `skipTab()` on the text field so Tab jumps cleanly from link to link. [Markdown](/docs/components/markdown) uses this pattern.
 
 ## Field context menus (`FieldMenu`)
