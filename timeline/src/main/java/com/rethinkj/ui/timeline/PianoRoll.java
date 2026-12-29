@@ -456,7 +456,8 @@ public final class PianoRoll {
       };
       if (sign == 0
           || key.modifiers() != 0 && key.modifiers() != Key.SHIFT && key.modifiers() != Key.ALT) {
-        return input(state.scroll.topRow()).key(key);
+        // These commands use the selection, independent of the row under the pointer.
+        return input(0).key(key);
       }
       List<Note> selected =
           sequence.layout.selected(state.selected()).stream().map(sequence::at).toList();
