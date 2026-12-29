@@ -11,7 +11,7 @@ import com.rethinkj.ui.kit.Theme;
 import java.util.Objects;
 
 /**
- * The visible span of a {@link TimeViewport} in the context of its whole duration. Press outside
+ * The visible span of a {@link TimeViewport} in the context of its whole duration. Press away from
  * the window to center it there, drag it to pan, or drag an edge to zoom. Double-click to fit the
  * entire duration. Escape restores the original window during a drag.
  */
@@ -110,20 +110,20 @@ public final class OverviewBar {
         return;
       }
       double time = whole.time(x / width);
-      double start = time - original.start();
-      double end = original.end() - time;
       double tolerance = grip / width * whole.length();
-      // Leave space to grab even a window narrower than two grips.
-      if (start >= 0 && end >= 0) {
-        tolerance = Math.min(tolerance, original.length() / 4);
-      }
-      if (Math.min(Math.abs(start), Math.abs(end)) <= tolerance) {
-        part = Math.abs(start) <= Math.abs(end) ? Part.START : Part.END;
-      } else {
+      double offset = time - original.time(0.5);
+      double distance = Math.abs(offset);
+      double half = Math.max(original.length(), tolerance) / 2;
+      // The window can represent less than one pixel. Keep a grip around its center for
+      // panning, with a resize zone on either side of that grip.
+      if (distance > half + tolerance) {
         part = Part.WINDOW;
-        if (start < 0 || end < 0) {
-          viewport.pan(time - original.time(0.5));
-        }
+        viewport.pan(offset);
+      } else if (distance < Math.max(tolerance / 2, original.length() / 4)
+          || distance < half - tolerance) {
+        part = Part.WINDOW;
+      } else {
+        part = offset < 0 ? Part.START : Part.END;
       }
       pressed = viewport.visible();
     }
@@ -170,7 +170,7 @@ public final class OverviewBar {
         case "End" -> viewport.pan(whole.length());
         case "ArrowUp" -> viewport.zoom(2, original.time(0.5));
         case "ArrowDown" -> viewport.zoom(0.5, original.time(0.5));
-        case "0" -> viewport.show(whole);
+        case "0", "Numpad0" -> viewport.show(whole);
         default -> {
           return false;
         }

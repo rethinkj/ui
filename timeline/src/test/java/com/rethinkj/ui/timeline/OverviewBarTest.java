@@ -50,6 +50,23 @@ class OverviewBarTest {
   }
 
   @Test
+  void aWindowSmallerThanOnePixelCanStillBeGrabbedAndMoved() {
+    var app = open();
+    viewport.show(new TimeSpan(50, 50.1));
+    app.invalidate();
+    app.frame();
+    app.pointerDown(250, 10);
+    app.pointerMove(270, 10);
+    app.pointerUp(300, 10);
+    app.frame();
+    assertEquals(60, viewport.visible().start(), 1e-10);
+    assertEquals(0.1, viewport.visible().length(), 1e-10);
+    app.keyDown(new Key("Numpad0"));
+    app.frame();
+    assertEquals(new TimeSpan(0, 100), viewport.visible());
+  }
+
+  @Test
   void clickingOutsideRecentersAndTheKeyboardCanZoomAndFitWithoutAPointer() {
     var app = open();
     app.pointerDown(450, 10);
