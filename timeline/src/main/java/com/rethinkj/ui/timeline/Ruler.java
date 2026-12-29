@@ -162,7 +162,6 @@ public final class Ruler {
       TimeGrid grid,
       double position,
       DoubleConsumer seek) {
-    TimeSpan visible = viewport.visible();
     double[] last = {position};
     DoubleConsumer report = time -> {
       if (time != last[0]) {
@@ -174,14 +173,17 @@ public final class Ruler {
         .focusable()
         .focusRing(theme.accent().edge())
         .cursor(Cursor.EW_RESIZE)
-        .onPointerDown((clicks, modifiers, x, y) -> report.accept(
-            Axis.snapped(visible.time(x / scale.width()), modifiers, grid, viewport.duration())))
+        .onPointerDown((clicks, modifiers, x, y) -> report.accept(Axis.snapped(
+            viewport.visible().time(x / scale.width()), modifiers, grid, viewport.duration())))
         .onDragWithModifiers((drag, modifiers) -> {
           if (drag.phase() == Drag.Phase.CANCEL) {
             report.accept(position);
           } else if (drag.width() > 0) {
             report.accept(Axis.snapped(
-                visible.time(drag.x() / drag.width()), modifiers, grid, viewport.duration()));
+                viewport.visible().time(drag.x() / drag.width()),
+                modifiers,
+                grid,
+                viewport.duration()));
           }
         })
         .onKey(key -> move(key, viewport, grid, position, report));
@@ -203,8 +205,7 @@ public final class Ruler {
       }
     }
     next = Math.clamp(next, 0, viewport.duration());
-    TimeSpan visible = viewport.visible();
-    viewport.pan(next - Math.clamp(next, visible.start(), visible.end()));
+    viewport.reveal(next);
     report.accept(next);
     return true;
   }

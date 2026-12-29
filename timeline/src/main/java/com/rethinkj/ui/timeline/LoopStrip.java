@@ -19,6 +19,7 @@ final class LoopStrip {
     BODY
   }
 
+  private final TimeViewport viewport;
   private final TimeSpan visible;
   private final TimeSpan original;
   private final double duration;
@@ -31,6 +32,7 @@ final class LoopStrip {
 
   private LoopStrip(
       TimeViewport viewport, TimeGrid grid, TimeSpan loop, Consumer<TimeSpan> change, float grip) {
+    this.viewport = viewport;
     visible = viewport.visible();
     duration = viewport.duration();
     original = loop;
@@ -104,7 +106,7 @@ final class LoopStrip {
       anchor = visible.time((event.x() - event.dx()) / event.width());
       part = partAt(anchor, grip / event.width() * visible.length());
     }
-    double now = visible.time(event.x() / event.width());
+    double now = viewport.visible().time(event.x() / event.width());
     if (part == Part.NEW) {
       double fixed = Axis.snapped(anchor, modifiers, grid, duration);
       double end = Axis.snapped(now, modifiers, grid, duration);
@@ -151,8 +153,14 @@ final class LoopStrip {
       return false;
     }
     switch (key.name()) {
-      case "ArrowLeft" -> shift(original.start() - grid.step());
-      case "ArrowRight" -> shift(original.start() + grid.step());
+      case "ArrowLeft" -> {
+        shift(original.start() - grid.step());
+        viewport.reveal(last.start());
+      }
+      case "ArrowRight" -> {
+        shift(original.start() + grid.step());
+        viewport.reveal(last.end());
+      }
       case "Delete", "Backspace" -> report(null);
       default -> {
         return false;

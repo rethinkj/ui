@@ -103,6 +103,14 @@ record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
 
   private static double secondsInterval(double minimum) {
     double amount = Math.max(0.001, minimum);
+    if (amount > 5) {
+      for (int interval : new int[] {10, 15, 30, 60, 120, 300, 600, 900, 1800}) {
+        if (amount <= interval) {
+          return interval;
+        }
+      }
+      return 3600 * Math.pow(2, Math.ceil(Math.log(Math.max(1, amount / 3600)) / Math.log(2)));
+    }
     double power = Math.pow(10, Math.floor(Math.log10(amount)));
     if (amount <= power) {
       return power;
@@ -113,9 +121,22 @@ record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
     return amount <= 5 * power ? 5 * power : 10 * power;
   }
 
+  private static int secondParts(double major) {
+    if (major == 15 || major == 900) {
+      return 3;
+    }
+    if (major == 30 || major == 60 || major == 1800 || major == 3600) {
+      return 6;
+    }
+    if (major == 120 || major > 3600) {
+      return 4;
+    }
+    return 5;
+  }
+
   private int parts(double major) {
     if (beats == 0) {
-      return 5;
+      return secondParts(major);
     }
     if (major == 1) {
       return divisions <= 8 ? divisions : 1;

@@ -106,6 +106,30 @@ class RulerTest {
   }
 
   @Test
+  void dragsUseTheCurrentZoomAndVerticalScrollWithSidewaysDriftPassesThrough() {
+    var app = open();
+    float y = find(app, "scale").y() + 4;
+    app.pointerDown(80, y);
+    app.pointerMove(160, y);
+    app.wheel(160, y, 0, -160, Key.CONTROL);
+    app.frame();
+    app.wheel(160, y, 5, 80);
+    app.pointerMove(320, y);
+    app.pointerUp(320, y);
+    app.frame();
+    assertEquals(new TimeSpan(2, 10), viewport.visible());
+    assertEquals(6, position);
+    app.pointerDown(480, 8);
+    app.pointerMove(400, 8);
+    app.wheel(320, 8, 0, -160, Key.CONTROL);
+    app.frame();
+    app.pointerMove(480, 8);
+    app.pointerUp(480, 8);
+    app.frame();
+    assertEquals(new TimeSpan(4, 7), loop);
+  }
+
+  @Test
   void labelsAndSnappingStayInTimeUnitsAtBothEndsOfTheZoomRange() {
     assertEquals("2.1", beats.format(4));
     assertEquals("1.4.4", beats.format(3.75));
@@ -113,6 +137,8 @@ class RulerTest {
     assertEquals("1:00", seconds.format(59.9999));
     assertEquals("1:02.500", seconds.format(62.5));
     assertEquals(3.75, beats.snap(3.625));
+    var minutes = seconds.ticks(new TimeSpan(0, 600), 60);
+    assertEquals("1:00", minutes.get(6).label());
     TimeViewport samples = new TimeViewport(1L << 41);
     double end = samples.duration();
     samples.show(new TimeSpan(end - 16, end));

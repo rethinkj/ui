@@ -42,7 +42,9 @@ public final class TimeViewport {
     if (!Double.isFinite(amount)) {
       throw new IllegalArgumentException("Expected a finite distance");
     }
-    place(visible.start() + amount, visible.length());
+    if (amount != 0) {
+      place(visible.start() + amount, visible.length());
+    }
   }
 
   /**
@@ -61,7 +63,21 @@ public final class TimeViewport {
   private void place(double start, double length) {
     double span = Math.max(length, Math.ulp(duration));
     double left = Math.clamp(start, 0, duration - span);
-    visible = new TimeSpan(left, Math.min(duration, left + span));
+    // Pin the far edge. Adding the span back can fall short by one ulp.
+    visible =
+        new TimeSpan(left, left == duration - span ? duration : Math.min(duration, left + span));
+  }
+
+  /** Pans just enough to bring the given time into view. */
+  public void reveal(double time) {
+    if (!(time >= 0 && time <= duration)) {
+      throw new IllegalArgumentException("Expected a time inside the timeline");
+    }
+    if (time < visible.start()) {
+      place(time, visible.length());
+    } else if (time > visible.end()) {
+      visible = new TimeSpan(Math.min(Math.nextDown(time), time - visible.length()), time);
+    }
   }
 
   /** The most recent width of the ruler, in logical pixels, or zero before layout. */
@@ -96,8 +112,9 @@ public final class TimeViewport {
         zoom(Math.pow(2, Math.clamp(-dy / 160, -8, 8)), visible.time(x / widthNow));
         return true;
       }
-      if ((modifiers == 0 && dx != 0) || modifiers == Key.SHIFT) {
-        pan((dx != 0 ? dx : dy) / widthNow * visible.length());
+      boolean horizontal = Math.abs(dx) > Math.abs(dy);
+      if ((modifiers == 0 && horizontal) || modifiers == Key.SHIFT) {
+        pan((horizontal ? dx : dy) / widthNow * visible.length());
         return true;
       }
       return false;
