@@ -1,0 +1,9 @@
+# The same project and mixer in each theme.
+size 1440 856 scale 2
+frame
+snap studio-dark
+press role=button label="Light theme"
+frame
+advance 1
+frame
+snap studio-light

@@ -1,0 +1,51 @@
+---
+title: Studio
+description: A silent desktop studio with editable clips, automation, piano roll, velocity stems and a five-channel mixer.
+---
+
+Studio shares one timeline between an arrangement, a piano roll and a clip inspector. It generates sample data in memory and runs on the app's clock. You can try the editing gestures, transport and mixer without an audio device. The example produces no sound and keeps its changes only while open.
+
+<Shot src="examples/studio-{theme}" alt="Studio with three waveform tracks, an automation lane and a piano roll on the left, a selected clip and five channel strips on the right" />
+
+## Run it
+
+From the [repository root](/docs/get-started/from-source), run the following command.
+
+```sh
+mvn -q -pl examples -am compile exec:exec -Dexample=Studio
+```
+
+## What to try
+
+- Start the transport with **Play**. Seek on either [ruler](/docs/components/ruler) or change the tempo. Drag the [overview](/docs/components/overview-bar) to pan, or zoom around the pointer with Control and the wheel.
+- Drag above the arrangement to set a loop. The **Loop** switch remembers its range. During playback, seeking past the loop or placing a loop behind the playhead restarts it at the loop's beginning.
+- Move a [clip](/docs/components/clip-lane) between tracks or trim an end. The inspector follows the preview. This example stretches the displayed waveform to the edited length.
+- Double-click in the [piano roll](/docs/components/piano-roll) to add a note. Shift-click more notes and drag a velocity dot. Switch between sixteenth notes and sixteenth-note triplets without moving any notes.
+- Drag an [automation](/docs/components/automation-lane) point to change the level of Keys before its fader. Press H for a held value. Use Control+Z and Control+Y to undo or redo edits to clips, notes and automation.
+- Turn a pan knob, press **M** to mute a channel or use **S** to isolate it. The meters show simulated levels at the playhead, even while paused. Double-click a knob or fader to reset it.
+
+## One clock and one viewport
+
+Both editors receive the same [viewport](/api/com/rethinkj/ui/timeline/TimeViewport.html), grid, position and seek handler. All times are in ticks, with 960 ticks per quarter note. Equal header widths line up the lanes.
+
+```java snippet="studio-editors"
+```
+
+The example advances by the elapsed time between frames. The scheduled update wakes the view. A host with an audio engine can supply the transport position instead.
+
+```java snippet="studio-transport"
+```
+
+## Edits and meters
+
+A gesture can send many previews. Only the commit changes the stored clips or notes and adds one undo step.
+
+```java snippet="studio-edit"
+```
+
+Each strip pairs a [knob](/docs/components/knob) for pan with a [fader](/docs/components/fader) and a stereo [level meter](/docs/components/level-meter). The fader and meter use the same height and decibel scale.
+
+```java snippet="studio-strip"
+```
+
+See the [view](https://github.com/rethinkj/ui/blob/main/examples/src/main/java/com/rethinkj/ui/examples/Studio.java) and the [project state](https://github.com/rethinkj/ui/blob/main/examples/src/main/java/com/rethinkj/ui/examples/StudioSession.java) for the complete example.
