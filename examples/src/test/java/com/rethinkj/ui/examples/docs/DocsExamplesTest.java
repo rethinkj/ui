@@ -332,7 +332,7 @@ class DocsExamplesTest {
         "clip-patterns",
         new Example(t -> new App<>(new ClipPatterns(), ClipPatterns::view), 756, 68));
     all.put(
-        "piano-roll", new Example(t -> new App<>(new PianoRolls(), PianoRolls::view), 756, 328));
+        "piano-roll", new Example(t -> new App<>(new PianoRolls(), PianoRolls::view), 756, 412));
     all.put(
         "automation-lane",
         new Example(t -> new App<>(new Automation(), Automation::view), 650, 204));

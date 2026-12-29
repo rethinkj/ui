@@ -1,6 +1,7 @@
 package com.rethinkj.ui.timeline;
 
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.CANCEL;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.COMMIT;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.PREVIEW;
@@ -37,6 +38,10 @@ class PianoRollTest {
   }
 
   private App<PianoRollTest> open() {
+    return open(PianoRoll.options());
+  }
+
+  private App<PianoRollTest> open(PianoRoll.Options options) {
     NeedsText.assumeLoaded();
     var app = new App<>(
         this,
@@ -46,7 +51,7 @@ class PianoRollTest {
             notes,
             state,
             this::apply,
-            PianoRoll.options()
+            options
                 .playhead(position, time -> position = time)
                 .rowHeight(height)
                 .onAudition(heard::add)
@@ -146,6 +151,98 @@ class PianoRollTest {
     app.keyDown(new Key("ArrowRight"));
     app.frame();
     assertTrue(viewport.visible().overlaps(notes.get("upper").span()));
+  }
+
+  @Test
+  void germanVelocityHeadingFitsBesideTheLaneAndKeepsTheFullControlName() {
+    var app = open(PianoRoll.options().velocityLane(80));
+    app.provide(TimelineTexts.CURRENT, view -> new GermanTimelineTexts());
+    app.invalidate();
+    app.frame();
+    var lane = find(app, "velocity");
+    var caption =
+        find(app.tree(), item -> item.text() != null && item.text().string().equals("Anschlag"));
+    assertEquals("Anschlagstärke", lane.label());
+    assertTrue(x(app, caption) >= 0 && x(app, caption) + caption.width() <= x(app, lane));
+    assertTrue(find(app, "upper").dump().contains("Anschlagstärke 105"));
+  }
+
+  @Test
+  void velocityDragMovesAGroupTogetherWithOneCommitAndRestoresItOnEscape() {
+    state.select(Set.of("upper", "lower"));
+    var app = open(PianoRoll.options().velocityLane(141));
+    NoteSequence original = notes;
+    app.pointerDown(164, 200);
+    app.pointerMove(164, 150);
+    app.frame();
+    assertSame(original, notes);
+    assertEquals(PianoRoll.Action.VELOCITY, edits.getFirst().action());
+    assertEquals(
+        List.of(127, 106), edits.getFirst().after().stream().map(Note::velocity).toList());
+    assertTrue(find(app, "velocity").dump().contains("106 – 127"));
+    app.keyDown(new Key("Escape"));
+    app.pointerUp(164, 150);
+    app.frame();
+    assertSame(original, notes);
+    assertTrue(find(app, "velocity").dump().contains("84 – 105"));
+    app.pointerDown(164, 221);
+    app.pointerMove(164, 231);
+    app.pointerUp(164, 311);
+    app.frame();
+    assertEquals(
+        List.of(PREVIEW, CANCEL, PREVIEW, COMMIT),
+        edits.stream().map(PianoRoll.Edit::phase).toList());
+    assertEquals(new Note("upper", 72, new TimeSpan(2, 4), 21), notes.get("upper"));
+    assertEquals(0, notes.get("lower").velocity());
+  }
+
+  @Test
+  void velocityHitFollowsZoomAndCancelsIfTheNoteChangesElsewhere() {
+    var app = open(PianoRoll.options().velocityLane(141));
+    app.wheel(244, 230, 0, -160, Key.CONTROL);
+    app.frame();
+    assertEquals(new TimeSpan(2, 10), viewport.visible());
+    app.pointerDown(85, 221);
+    app.pointerUp(85, 221);
+    app.keyDown(new Key("ArrowUp"));
+    app.frame();
+    assertEquals(Set.of("lower"), state.selected());
+    assertEquals(new Note("lower", 65, new TimeSpan(2, 5), 85), notes.get("lower"));
+    app.pointerDown(85, 200, 1, Key.SHIFT);
+    app.pointerMove(85, 210);
+    app.frame();
+    assertEquals(Set.of("upper", "lower"), state.selected());
+    assertEquals(PREVIEW, edits.getLast().phase());
+    assertTrue(find(app, "velocity").dump().contains("75 – 95"));
+    notes = new NoteSequence(List.of(notes.get("upper").withVelocity(25), notes.get("lower")));
+    app.invalidate();
+    app.frame();
+    assertTrue(find(app, "velocity").dump().contains("25 – 85"));
+    app.pointerUp(85, 220);
+    app.frame();
+    assertEquals(CANCEL, edits.getLast().phase());
+    assertEquals(25, notes.get("upper").velocity());
+  }
+
+  @Test
+  void velocityPressEndsWhenSelectionOrNotesChangeBeforeMotion() {
+    var app = open(PianoRoll.options().velocityLane(141));
+    app.pointerDown(164, 200);
+    app.keyDown(new Key("Escape"));
+    app.pointerMove(164, 150);
+    app.pointerUp(164, 150);
+    app.frame();
+    assertTrue(state.selected().isEmpty());
+    assertTrue(edits.isEmpty());
+    app.pointerDown(164, 221);
+    app.frame();
+    notes = new NoteSequence(List.of(notes.get("upper")));
+    app.invalidate();
+    app.frame();
+    app.pointerMove(164, 160);
+    app.pointerUp(164, 160);
+    app.frame();
+    assertTrue(edits.isEmpty());
   }
 
   @Test

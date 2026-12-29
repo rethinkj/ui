@@ -1,0 +1,1 @@
+- `PianoRoll.options().velocityLane(height)` adds a velocity editor below the notes with shared selection, drag previews and keyboard edits.

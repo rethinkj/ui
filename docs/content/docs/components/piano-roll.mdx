@@ -5,7 +5,7 @@ description: A MIDI note editor with stable IDs, a piano keyboard, pitch and vel
 
 [`PianoRoll`](/api/com/rethinkj/ui/timeline/PianoRoll.html) in the optional `rethinkj-ui-timeline` module arranges notes by pitch and time. Give it the same [viewport and grid](/docs/components/ruler) as your arrangement. It fills its container and builds just the visible pitch rows and a buffer.
 
-<Shot src="examples/docs/piano-roll/view-{theme}" alt="A piano keyboard beside four bars of notes with three notes selected and a loop spanning two bars" />
+<Shot src="examples/docs/piano-roll/view-{theme}" alt="A piano keyboard beside four bars of notes with three selected notes, a two-bar loop and velocity stems below" />
 
 ## Example
 
@@ -22,6 +22,14 @@ A [`NoteSequence`](/api/com/rethinkj/ui/timeline/NoteSequence.html) indexes note
 - Double-click an empty spot for `onCreate`. Control+D calls `onDuplicate`. The app chooses new IDs. Press a piano key to call `onAudition` with its pitch. The host supplies any sound.
 
 As in [ClipLane](/docs/components/clip-lane), the view draws temporary changes. Use `sequence.apply(edit)` to store commits. A drag reports previews followed by one commit or cancellation. Keyboard edits commit directly. Pass a `null` edit handler for read-only notes.
+
+## Velocity
+
+Add `velocityLane(height)` to show a stem at each note's start. The lane follows the same horizontal zoom and selection as the grid. For notes that start together, grab the dot at the velocity you want to change.
+
+Drag a stem up or down. If its note is selected, all selected velocities move by the same amount until one reaches 0 or 127. Shift or Control toggles a note in the group. With focus in the velocity lane, Up and Down change velocity by one. Escape cancels a drag. The label shows the selected value or range, including the preview.
+
+For a long [translation](/docs/concepts/languages), override `TimelineTexts.velocityCaption()` with a short heading. The control and note descriptions keep the full name from `velocity()`.
 
 ## Navigation
 

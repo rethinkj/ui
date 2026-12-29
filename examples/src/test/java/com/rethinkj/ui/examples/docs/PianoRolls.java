@@ -32,6 +32,7 @@ final class PianoRolls {
         PianoRoll.options()
             .playhead(state.position, state::seek)
             .ruler(Ruler.options().loop(state.loop, state::setLoop))
+            .velocityLane(84)
             .onCreate(state::insert));
   }
 
