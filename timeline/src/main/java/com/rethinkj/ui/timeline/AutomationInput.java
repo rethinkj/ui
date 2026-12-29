@@ -178,7 +178,7 @@ final class AutomationInput {
     switch (key.name()) {
       case "Home" -> index = 0;
       case "End" -> index = lastIndex;
-      case "PageUp" -> index = Math.clamp(index - 1, 0, lastIndex);
+      case "PageUp" -> index = Math.clamp(index - 1L, 0, lastIndex);
       case "PageDown" -> index = index >= lastIndex ? lastIndex : index + 1;
       default -> {
         return index >= 0 && index < points.size() && edit(key, index);
