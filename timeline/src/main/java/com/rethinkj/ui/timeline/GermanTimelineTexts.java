@@ -18,6 +18,21 @@ public class GermanTimelineTexts implements TimelineTexts {
   }
 
   @Override
+  public String automation() {
+    return "Automation";
+  }
+
+  @Override
+  public String point(String time, boolean hold) {
+    return time + " · " + (hold ? "Halten" : "Linear");
+  }
+
+  @Override
+  public String percentage(double value) {
+    return TimelineTexts.super.percentage(value).replace('.', ',');
+  }
+
+  @Override
   public String interval(String start, String end) {
     return start + " – " + end;
   }

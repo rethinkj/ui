@@ -1,0 +1,31 @@
+el 0,0 650x204
+  el 12,12 626x16
+    text "Volume" 12,12 46x16
+    text "Lead" 66,13 28x15
+    el 102,20 477x0
+    text "-4.8 dB" 587,12 51x16
+  el 12,28 626x8
+  el 12,36 626x32
+    el #scale role=slider label="Playhead" 12,36 626x32 value="4.3"
+      text "1.1" 16,38 19x15
+      text "2.1" 120,38 19x15
+      text "3.1" 225,38 18x15
+      text "4.1" 329,38 19x15
+      text "5.1" 433,38 19x15
+      text "6.1" 538,38 18x15
+      el #playhead 376,36 2x32
+        el 373,36 8x8
+  el role=group label="Automation" 12,68 626x124
+    el 12,68 626x124
+    el 12,68 626x124
+      el #plot 12,75 626x110
+        el #point-0 role=slider label="1.2 · Linear" 34,161 8x8 value="-29.0 dB"
+        el #point-1 role=slider label="2.1 · Hold" 112,104 8x8 value="-4.8 dB"
+        el #point-2 role=slider label="2.4 · Linear" 191,141 8x8 value="-17.0 dB"
+        el #point-3 role=slider label="3.3 · Linear" 269,110 8x8 value="-6.6 dB"
+        el #point-4 role=slider label="4.1 · Linear" 321,126 8x8 value="-12.0 dB"
+        el #point-5 role=slider label="5.1 · Hold" 423,80 12x12 selected value="+2.4 dB"
+        el #point-6 role=slider label="5.4 · Linear" 504,132 8x8 value="-13.8 dB"
+        el #point-7 role=slider label="6.1 · Linear" 530,117 8x8 value="-9.1 dB"
+        el #point-8 role=slider label="6.4 · Linear" 608,165 8x8 value="-33.0 dB"
+    el #playhead 376,68 2x124
