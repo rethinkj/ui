@@ -72,7 +72,7 @@ public final class ValueRange {
 
   /** The position from 0 to 1, clamped to the ends. NaN goes to the minimum. */
   public double position(double value) {
-    if (!(value > min())) {
+    if (Double.isNaN(value) || value <= min()) {
       return 0;
     }
     if (value >= max()) {
@@ -88,7 +88,7 @@ public final class ValueRange {
 
   /** The value at a position from 0 to 1, clamped but not stepped. NaN goes to the minimum. */
   public double valueAt(double position) {
-    if (!(position > 0)) {
+    if (Double.isNaN(position) || position <= 0) {
       return min();
     }
     if (position >= 1) {
