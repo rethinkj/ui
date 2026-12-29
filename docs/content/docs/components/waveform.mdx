@@ -12,7 +12,7 @@ description: A signal overview that preserves short peaks and shows individual s
 
 ## Source and window
 
-[`Peaks.of(samples)`](/api/com/rethinkj/ui/kit/Waveform.Peaks.html) copies and indexes an array once. Use −1 to 1 for full scale. Nonfinite samples count as silence. Prepare a long recording off the UI thread. If the app already stores peaks, implement `Peaks` to fill both arrays from its cache. A read happens during the view build, so keep file access outside it.
+[`Peaks.of(samples)`](/api/com/rethinkj/ui/kit/Waveform.Peaks.html) copies and indexes an array once. Use −1 to 1 for full scale. Nonfinite samples count as silence. Prepare a long recording off the UI thread. If the app already stores peaks, implement `Peaks` to fill both arrays from its cache. A read happens during layout, so keep file access outside it.
 
 [`window(first, end)`](/api/com/rethinkj/ui/kit/Waveform.Options.html) includes the first frame and excludes the end. Use positions from zero through `peaks.frames()`. An empty interval shows the zero line. `gain(factor)` scales the displayed amplitude before clipping and `color(argb)` replaces the first chart color.
 
@@ -20,7 +20,7 @@ description: A signal overview that preserves short peaks and shows individual s
 
 Keep one [`Waveform.State`](/api/com/rethinkj/ui/kit/Waveform.State.html) per view. The drawing is reused until the source, window, column count, gain or style changes. Pass a new immutable source when samples change.
 
-The waveform fills its parent and measures its width with `onResize`. When replacing the state at the same size, give the view a new key. In virtual rows and with `Headless.render` without an app, use `Waveform.options().width(pixels)` to supply the logical width directly. The drawing uses up to one column per physical pixel, capped at 16,384 columns.
+The waveform fills its parent. Layout supplies its width, even in a virtual row. Set the size with `.w(...)` and `.h(...)` when the parent leaves it open. The drawing uses up to one column per physical pixel at the window's scale, capped at 16,384 columns.
 
 ## In a tree dump
 

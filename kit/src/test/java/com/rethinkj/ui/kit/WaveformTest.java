@@ -74,8 +74,10 @@ class WaveformTest {
     var app = new App<>(
         new Waveform.State(),
         state -> El.row()
+            .wFull()
+            .hFull()
             .child(Waveform.waveform(
-                peaks, state, Waveform.options().width(60).window(start[0], start[0] + 5000))));
+                peaks, state, Waveform.options().window(start[0], start[0] + 5000))));
     app.resize(60, 40, 2);
     app.frame();
     app.invalidate();

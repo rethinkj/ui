@@ -2,6 +2,7 @@ package com.rethinkj.ui.kit;
 
 import com.rethinkj.ui.Band;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Measure;
 import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.WindowState;
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ public final class Waveform {
      * Writes the minimum and maximum of each of the equally spaced columns in {@code [from, to)}.
      * Column boundaries round down to whole frames. Both arrays have one entry per column, with
      * at least one column and at most one per frame. A single frame's two readings are equal.
-     * Called during a view build, so read from memory without waiting for a file or a worker.
+     * Called during layout, so read from memory without waiting for a file or a worker.
      */
     void read(long from, long to, float[] low, float[] high);
 
@@ -48,7 +49,6 @@ public final class Waveform {
     private long to = -1;
     private double gain = 1;
     private Integer color;
-    private float width;
 
     private Options() {}
 
@@ -76,18 +76,6 @@ public final class Waveform {
       color = argb;
       return this;
     }
-
-    /**
-     * Sets the width in logical pixels where the caller already knows it, such as a clip inside
-     * a virtual row where {@link El#onResize} does not run. Otherwise the view measures itself.
-     */
-    public Options width(float pixels) {
-      if (!(pixels > 0 && Float.isFinite(pixels))) {
-        throw new IllegalArgumentException("Expected a positive finite width");
-      }
-      width = pixels;
-      return this;
-    }
   }
 
   /** Options for the full signal. */
@@ -95,9 +83,8 @@ public final class Waveform {
     return new Options();
   }
 
-  /** Remembers the measured width and the last drawing. Keep one per waveform in the app state. */
+  /** Caches the last drawing at the measured size. Keep one per waveform in the app state. */
   public static final class State {
-    private float width;
     private Peaks source;
     private long first;
     private long end;
@@ -107,10 +94,6 @@ public final class Waveform {
     private float stroke;
     private List<Band> bands = List.of();
     private List<Segment> lines = List.of();
-
-    private void size(float width, float height) {
-      this.width = width;
-    }
 
     private void draw(
         Peaks peaks, long from, long to, int count, double factor, int color, float weight) {
@@ -212,31 +195,39 @@ public final class Waveform {
         .role("img")
         .clip()
         .minSize(0, 0)
+        .wFull()
         .hFull()
         .segmentSpace(1, 1)
         .segments(
             new Segment(0, 0.5f, 1, 0.5f, theme.size().stroke(), theme.border().strong()));
-    float width;
-    if (options.width > 0) {
-      view.w(options.width).shrink(0);
-      width = options.width;
-    } else {
-      view.wFull().onResize(state::size);
-      width = state.width > 0 ? state.width : theme.size().field();
-    }
-    // No band is narrower than a pixel. Cap the work even for a very wide offscreen element.
-    int pixels = (int) Math.clamp(width * WindowState.CURRENT.get().scale(), 1, 16384);
-    int columns = (int) Math.min(pixels, end - options.from);
-    int ink = options.color == null ? theme.chart().color(0) : options.color;
-    state.draw(
-        peaks, options.from, end, columns, options.gain, ink, theme.size().stroke());
-    if (columns > 0) {
-      view.child(El.el()
-          .wFull()
-          .hFull()
-          .segmentSpace(columns, 1)
-          .bands(state.bands)
-          .segments(state.lines));
+    long from = options.from;
+    if (from < end) {
+      int ink = options.color == null ? theme.chart().color(0) : options.color;
+      double gain = options.gain;
+      float stroke = theme.size().stroke();
+      float scale = WindowState.CURRENT.get().scale();
+      El signal = El.el().wFull().hFull();
+      // The final layout knows the width even in a virtual row or a single headless frame.
+      signal.measure(new Measure() {
+        @Override
+        public Size measure(
+            float knownWidth, float knownHeight, float availableWidth, float availableHeight) {
+          return new Size(0, 0);
+        }
+
+        @Override
+        public void placed(float width, float height) {
+          if (width <= 0 || height <= 0) {
+            return;
+          }
+          // No band is narrower than a pixel. Bound the work for an oversized offscreen view.
+          int pixels = (int) Math.clamp(width * scale, 1, 16384);
+          int columns = (int) Math.min(pixels, end - from);
+          state.draw(peaks, from, end, columns, gain, ink, stroke);
+          signal.segmentSpace(columns, 1).bands(state.bands).segments(state.lines);
+        }
+      });
+      view.child(signal);
     }
     return view;
   }
