@@ -22,6 +22,15 @@ description: A shared time scale with a playhead, loop region, pointer-anchored 
 
 Keep all times in the same units. `TimeGrid.beats(4, 4)` counts four beats per bar with four divisions per beat. Time zero is the first beat of bar one. For a recording in seconds, use a grid such as `TimeGrid.seconds(0.01)` for hundredth-second edits. Both grids space labels to fit the view. Implement [`TimeGrid`](/api/com/rethinkj/ui/timeline/TimeGrid.html) for a different scale.
 
+## Musical ticks
+
+For a project measured in ticks, set the number of units per beat. With 960 ticks per quarter note (PPQ) in 4/4, sixteenths are 240 ticks apart and sixteenth-note triplets are 160 ticks apart.
+
+```java snippet="ruler-ticks"
+```
+
+Switching the grid leaves the viewport, playhead and existing edits in the same units. If a beat is an eighth note, use half the ticks per quarter. The grid formats time and snaps edits. Tempo conversion belongs to the app.
+
 ## Editing
 
 - Press or drag on the scale to seek. Arrow keys move one step. Home and End go to the ends of the timeline.

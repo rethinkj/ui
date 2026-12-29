@@ -204,8 +204,8 @@ public final class Ruler {
     }
     double next;
     switch (key.name()) {
-      case "ArrowLeft", "ArrowDown" -> next = position - grid.step();
-      case "ArrowRight", "ArrowUp" -> next = position + grid.step();
+      case "ArrowLeft", "ArrowDown" -> next = Axis.nudge(grid, position, -1);
+      case "ArrowRight", "ArrowUp" -> next = Axis.nudge(grid, position, 1);
       case "Home" -> next = 0;
       case "End" -> next = viewport.duration();
       default -> {

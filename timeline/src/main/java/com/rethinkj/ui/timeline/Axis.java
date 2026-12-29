@@ -1,5 +1,6 @@
 package com.rethinkj.ui.timeline;
 
+import com.rethinkj.ui.Drag;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
@@ -48,6 +49,33 @@ final class Axis {
       return time;
     }
     return Math.clamp(grid.snap(time), 0, duration);
+  }
+
+  /** Keep grid-aligned edits exact while preserving the offset of a free placement. */
+  static double nudge(TimeGrid grid, double time, int steps) {
+    double moved = time + steps * grid.step();
+    if (moved <= 0) {
+      return 0;
+    }
+    double nearest = grid.snap(moved);
+    double tolerance = 2 * Math.max(Math.ulp(time), Math.ulp(moved));
+    return Math.abs(moved - nearest) <= tolerance ? nearest : moved;
+  }
+
+  /** Keep the grab offset. Only the resulting time is bounded, as the pointer can go past an end. */
+  static double dragged(
+      TimeViewport viewport,
+      TimeGrid grid,
+      double original,
+      double anchor,
+      Drag event,
+      int modifiers) {
+    TimeSpan visible = viewport.visible();
+    double at = Math.fma(event.x() / event.width(), visible.length(), visible.start());
+    if (at == anchor) {
+      return original;
+    }
+    return snapped(original + (at - anchor), modifiers, grid, viewport.duration());
   }
 
   static List<TimeGrid.Tick> ticks(Theme theme, TimeViewport viewport, TimeGrid grid) {

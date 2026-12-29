@@ -8,7 +8,7 @@ import java.util.Objects;
 
 /**
  * The scale of a ruler and the snapping of edits. Time uses the app's units throughout. A beat
- * grid expects time in beats, a seconds grid in seconds. Neither runs a clock or converts tempo.
+ * grid can use beats or ticks, a seconds grid uses seconds. Neither runs a clock or converts tempo.
  * Implement this interface for a custom scale.
  */
 public interface TimeGrid {
@@ -42,10 +42,23 @@ public interface TimeGrid {
 
   /** Time in beats, with one-based bar and beat labels. Four divisions give a quarter-beat step. */
   static TimeGrid beats(int beatsPerBar, int divisions) {
+    return beats(beatsPerBar, divisions, 1);
+  }
+
+  /**
+   * A beat grid in the app's own units. For a clock of 960 ticks per quarter note in common
+   * time use 4 beats per bar, 960 units per beat and 4 divisions for sixteenths or 6 for
+   * sixteenth-note triplets. The viewport, edits and playhead all stay in ticks.
+   */
+  static TimeGrid beats(int beatsPerBar, int divisions, double unitsPerBeat) {
     if (beatsPerBar < 1 || divisions < 1) {
       throw new IllegalArgumentException("Expected positive beats per bar and divisions per beat");
     }
-    return new RegularGrid(1.0 / divisions, beatsPerBar, divisions);
+    if (!(unitsPerBeat / divisions > 0 && Double.isFinite(unitsPerBeat * beatsPerBar))) {
+      throw new IllegalArgumentException(
+          "Expected a finite positive scale for beats and divisions");
+    }
+    return new RegularGrid(unitsPerBeat / divisions, beatsPerBar, divisions, unitsPerBeat);
   }
 
   /** Time in seconds, labeled in minutes and seconds with millisecond precision. */
@@ -53,12 +66,12 @@ public interface TimeGrid {
     if (!(step > 0 && Double.isFinite(step))) {
       throw new IllegalArgumentException("Expected a positive finite step");
     }
-    return new RegularGrid(step, 0, 0);
+    return new RegularGrid(step, 0, 0, 0);
   }
 }
 
 /** A zero-based grid. The spacing of edits is independent of which ticks have room for labels. */
-record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
+record RegularGrid(double step, int beats, int divisions, double unitsPerBeat) implements TimeGrid {
   @Override
   public double snap(double time) {
     if (beats != 0 || !Double.isFinite(time)) {
@@ -79,7 +92,7 @@ record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
     if (beats == 0) {
       return texts.time(Math.round(time * 1000));
     }
-    long index = Math.round(time * divisions);
+    long index = Math.round(time / step);
     long beat = index / divisions;
     return texts.beat(beat / beats + 1, (int) (beat % beats) + 1, (int) (index % divisions) + 1);
   }
@@ -113,11 +126,12 @@ record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
     if (minimum <= step) {
       return step;
     }
-    if (minimum <= 1) {
-      return 1;
+    if (minimum <= unitsPerBeat) {
+      return unitsPerBeat;
     }
-    double bars = Math.max(1, minimum / beats);
-    return beats * Math.pow(2, Math.ceil(Math.log(bars) / Math.log(2)));
+    double bar = beats * unitsPerBeat;
+    double bars = Math.max(1, minimum / bar);
+    return bar * Math.pow(2, Math.ceil(Math.log(bars) / Math.log(2)));
   }
 
   private static double secondsInterval(double minimum) {
@@ -157,12 +171,12 @@ record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
     if (beats == 0) {
       return secondParts(major);
     }
-    if (major == 1) {
+    if (major == unitsPerBeat) {
       return divisions <= 8 ? divisions : 1;
     }
-    if (major == beats) {
+    if (major == beats * unitsPerBeat) {
       return beats <= 8 ? beats : 1;
     }
-    return major > beats ? 2 : 1;
+    return major > beats * unitsPerBeat ? 2 : 1;
   }
 }

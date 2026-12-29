@@ -130,6 +130,27 @@ class RulerTest {
   }
 
   @Test
+  void musicalTimeStaysInProjectTicksAcrossGridChangesAndDragOffsets() {
+    var straight = TimeGrid.beats(4, 4, 960);
+    var triplets = TimeGrid.beats(4, 6, 960);
+    assertEquals(240, straight.step());
+    assertEquals(160, triplets.step());
+    assertEquals("2.1", straight.format(3840));
+    assertEquals("2.1.2", triplets.format(4000));
+    assertEquals(4080, straight.snap(4000));
+    assertEquals(4000, triplets.snap(4000));
+    var ticks = triplets.ticks(new TimeSpan(3840, 7680), 400);
+    assertEquals(4000, ticks.get(1).time());
+    assertEquals("2.2", ticks.get(6).label());
+    var app = open();
+    app.pointerDown(154, 8);
+    app.pointerMove(-20, 8);
+    app.pointerUp(-20, 8);
+    app.frame();
+    assertEquals(new TimeSpan(0, 8), loop);
+  }
+
+  @Test
   void labelsAndSnappingStayInTimeUnitsAtBothEndsOfTheZoomRange() {
     assertEquals("2.1", beats.format(4));
     assertEquals("1.4.4", beats.format(3.75));
