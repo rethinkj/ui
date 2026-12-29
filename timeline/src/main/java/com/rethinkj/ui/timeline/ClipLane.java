@@ -84,6 +84,7 @@ public final class ClipLane {
   public static final class State {
     private Set<String> selected = Set.of();
     Edit preview;
+    ClipLayout current;
     Object pending;
     String narrow;
     TimeSpan marquee;
@@ -101,8 +102,9 @@ public final class ClipLane {
     }
 
     List<Clip> visible(ClipLayout layout, String track, TimeSpan window) {
+      current = layout;
       List<Clip> clips = layout.visible(track, window);
-      if (preview == null) {
+      if (preview == null || !layout.containsAll(preview.before())) {
         return clips;
       }
       List<Clip> drawn = new ArrayList<>(clips);
@@ -249,8 +251,7 @@ public final class ClipLane {
           .border(theme.size().stroke(), theme.accent().edge()));
     }
     if (onEdit != null) {
-      new ClipInput(viewport, grid, layout, row, state, onEdit, options)
-          .install(lane, theme, clips);
+      new ClipInput(viewport, grid, layout, row, state, onEdit, options).install(lane, theme);
     }
     return viewport.navigate(lane);
   }

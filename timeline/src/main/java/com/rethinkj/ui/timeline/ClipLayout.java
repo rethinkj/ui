@@ -121,6 +121,15 @@ public final class ClipLayout {
     return row;
   }
 
+  boolean containsAll(List<Clip> expected) {
+    for (Clip clip : expected) {
+      if (!clip.equals(byId.get(clip.id()))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   List<Clip> selected(Set<String> ids) {
     return ids.stream()
         .map(byId::get)

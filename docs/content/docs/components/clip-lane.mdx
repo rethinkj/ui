@@ -16,13 +16,13 @@ description: Move and trim clips on a shared time grid with multi-track selectio
 
 ## Selection and editing
 
-Click a clip to select it. Shift or Control toggles membership. Drag empty space across one or more tracks to select a range. Pass a set of IDs to `state.select` to change the selection from another view. `onSelection` reports changes from input.
+Click a clip to select it alone. Dragging a selected clip keeps the group together, even as the timeline scrolls. Shift or Control toggles membership. Drag empty space across one or more tracks to select a range. Pass a set of IDs to `state.select` to change the selection from another view. `onSelection` reports changes from input.
 
 - Drag a selection to move it in time or across tracks. Drag either edge to trim just that clip. Hold Alt to bypass snapping. Escape cancels a drag.
 - Arrow keys move the selection by a time step or a track. Delete or Backspace removes it.
 - Double-click a clip to call `onOpen` or empty space for `onCreate`. Control+D calls `onDuplicate`. These optional handlers let the app allocate IDs and manage its sources.
 
-The [edit handler](/api/com/rethinkj/ui/timeline/ClipLane.Edit.html) receives the originals and proposed replacements. The lane draws `PREVIEW` changes. A drag ends with one `COMMIT` or `CANCEL`, including cancellation when the final position equals the original. Keyboard commands commit directly. Record undo only on commit. `layout.apply(edit)` returns a new layout only for a commit. A `null` handler gives a read-only lane.
+The [edit handler](/api/com/rethinkj/ui/timeline/ClipLane.Edit.html) receives the originals and proposed replacements. The lane draws `PREVIEW` changes. A drag ends with one `COMMIT` or `CANCEL`, including cancellation when the final position equals the original. Replacing a dragged clip from another view cancels the pending edit. Keyboard commands commit directly. Record undo only on commit. `layout.apply(edit)` returns a new layout only for a commit. A `null` handler gives a read-only lane.
 
 ## Showing a waveform
 

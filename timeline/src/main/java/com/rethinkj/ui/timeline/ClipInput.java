@@ -58,7 +58,7 @@ final class ClipInput {
     this.options = options;
   }
 
-  void install(El lane, Theme theme, List<Clip> clips) {
+  void install(El lane, Theme theme) {
     float grip = theme.size().handle();
     capture.install(lane, this::drag, state.narrow == null ? null : this::release);
     lane.focusable()
@@ -69,11 +69,7 @@ final class ClipInput {
           state.narrow = null;
           if (lane.width() > 0) {
             anchor = viewport.visible().time(x / lane.width());
-            press(
-                clips,
-                clicks,
-                modifiers,
-                grip / lane.width() * viewport.visible().length());
+            press(clicks, modifiers, grip / lane.width() * viewport.visible().length());
           }
         })
         .onKey(this::key);
@@ -88,7 +84,9 @@ final class ClipInput {
     }
   }
 
-  private void press(List<Clip> clips, int clicks, int modifiers, double grip) {
+  private void press(int clicks, int modifiers, double grip) {
+    // A replacement press can cancel a preview without a build between the two events.
+    List<Clip> clips = layout.visible(layout.tracks().get(row), viewport.visible());
     initial = state.selected();
     boolean adding = (modifiers & (Key.SHIFT | Key.CONTROL)) != 0;
     extend = adding ? initial : Set.of();
@@ -100,6 +98,7 @@ final class ClipInput {
     }
     select(extend);
     if (clicks == 2 && options.create != null) {
+      state.pending = null;
       options.create.accept(
           layout.tracks().get(row), Axis.snapped(anchor, modifiers, grid, viewport.duration()));
     }
@@ -124,12 +123,16 @@ final class ClipInput {
     action = partAt(clip.span(), grip);
     before = action == MOVE ? layout.selected(state.selected()) : List.of(clip);
     if (clicks == 2 && options.open != null) {
+      state.pending = null;
+      state.narrow = null;
       options.open.accept(clip);
     }
   }
 
   private Action partAt(TimeSpan span, double grip) {
-    double edge = Math.min(grip, span.length() / 4);
+    TimeSpan visible = viewport.visible();
+    double length = Math.min(visible.end(), span.end()) - Math.max(visible.start(), span.start());
+    double edge = Math.min(grip, length / 4);
     if (span.start() >= viewport.visible().start() && anchor - span.start() <= edge) {
       return TRIM_START;
     }
@@ -153,13 +156,27 @@ final class ClipInput {
       return;
     }
     state.narrow = null;
+    if (stale()) {
+      state.pending = null;
+      if (state.preview != null) {
+        finish(before);
+      } else if (state.marquee != null) {
+        state.marquee = null;
+        select(initial);
+      }
+      return;
+    }
     if (event.phase() == Drag.Phase.CANCEL || event.phase() == Drag.Phase.END) {
       state.pending = null;
     }
     if (grabbed == null) {
       marquee(event);
-      return;
+    } else {
+      dragClip(event, modifiers);
     }
+  }
+
+  private void dragClip(Drag event, int modifiers) {
     if (event.phase() == Drag.Phase.CANCEL) {
       finish(before);
       return;
@@ -183,6 +200,13 @@ final class ClipInput {
       state.preview = new Edit(PREVIEW, action, before, after);
       edit.accept(state.preview);
     }
+  }
+
+  private boolean stale() {
+    ClipLayout current = state.current;
+    return current != layout
+        && (!current.tracks().equals(layout.tracks())
+            || before != null && !current.containsAll(before));
   }
 
   private void finish(List<Clip> after) {

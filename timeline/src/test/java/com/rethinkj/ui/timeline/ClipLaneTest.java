@@ -112,6 +112,23 @@ class ClipLaneTest {
   }
 
   @Test
+  void replacingTheModelCancelsAnOldDragAndAClippedSliverKeepsAMoveTarget() {
+    viewport.show(new TimeSpan(5.875, 15.875));
+    var app = open();
+    app.pointerDown(83, 60);
+    app.pointerMove(151, 60);
+    app.frame();
+    assertEquals(ClipLane.Action.MOVE, events.getFirst().action());
+    layout = new ClipLayout(layout.tracks(), List.of(layout.get("two")));
+    app.invalidate();
+    app.frame();
+    app.pointerUp(160, 60);
+    app.frame();
+    assertEquals(CANCEL, events.getLast().phase());
+    assertEquals(1, layout.clips().size());
+  }
+
+  @Test
   void trimmingEitherEdgePreservesTheOtherAndEscapeCancelsThePreview() {
     var app = open();
     ClipLayout original = layout;
