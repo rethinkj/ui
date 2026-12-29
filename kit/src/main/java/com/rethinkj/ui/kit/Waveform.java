@@ -158,7 +158,7 @@ public final class Waveform {
         if (top != 0.5f || bottom != 0.5f) {
           float extra = Math.max(0, minimum - (bottom - top)) / 2;
           spans.add(
-              new Band(i, top - extra, bottom + extra, i + 1, top - extra, bottom + extra, ink));
+              new Band(i, top - extra, bottom + extra, i + 1f, top - extra, bottom + extra, ink));
         }
         // Just above one frame per column, a column can contain a lone sample. Connect
         // disjoint spans so a one-frame impulse still reaches down to the surrounding signal.
