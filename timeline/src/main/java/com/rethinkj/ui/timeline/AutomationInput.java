@@ -103,9 +103,7 @@ final class AutomationInput {
       }
     } else if (event.width() > 0 && event.height() > 2 * inset) {
       Point original = points.get(grabbed);
-      double at = viewport.visible().time(event.x() / event.width());
-      double time =
-          Axis.snapped(original.time() + (at - grabTime), modifiers, grid, viewport.duration());
+      double time = Axis.dragged(viewport, grid, original.time(), grabTime, event, modifiers);
       double value = original.value() - event.dy() / (double) (event.height() - 2 * inset);
       Point next = bounded(grabbed, time, value, (modifiers & Key.ALT) != 0);
       if (!next.equals(last)) {
@@ -130,7 +128,8 @@ final class AutomationInput {
     if (index < points.size() && points.get(index).time() == time) {
       update(index, new Point(time, value, points.get(index).shape()));
     } else {
-      change.accept(curve.insert(index, new Point(time, value)));
+      var shape = index == 0 ? LINEAR : points.get(index - 1).shape();
+      change.accept(curve.insert(index, new Point(time, value, shape)));
     }
   }
 
@@ -139,12 +138,14 @@ final class AutomationInput {
     if (index > 0 && time <= points.get(index - 1).time()) {
       double previous = points.get(index - 1).time();
       double after = Math.nextUp(previous);
-      time = free ? after : Math.min(original.time(), Math.max(after, previous + grid.step()));
+      time =
+          free ? after : Math.min(original.time(), Math.max(after, Axis.nudge(grid, previous, 1)));
     }
     if (index + 1 < points.size() && time >= points.get(index + 1).time()) {
       double next = points.get(index + 1).time();
       double before = Math.nextDown(next);
-      time = free ? before : Math.max(original.time(), Math.min(before, next - grid.step()));
+      time =
+          free ? before : Math.max(original.time(), Math.min(before, Axis.nudge(grid, next, -1)));
     }
     return new Point(
         Math.clamp(time, 0, viewport.duration()), Math.clamp(value, 0, 1), original.shape());
@@ -190,8 +191,8 @@ final class AutomationInput {
     double time = point.time();
     double value = point.value();
     switch (key.name()) {
-      case "ArrowLeft" -> time -= grid.step();
-      case "ArrowRight" -> time += grid.step();
+      case "ArrowLeft" -> time = Axis.nudge(grid, time, -1);
+      case "ArrowRight" -> time = Axis.nudge(grid, time, 1);
       case "ArrowUp" -> value += 0.01;
       case "ArrowDown" -> value -= 0.01;
       case "H" -> {

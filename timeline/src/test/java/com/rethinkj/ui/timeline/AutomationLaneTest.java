@@ -83,20 +83,59 @@ class AutomationLaneTest {
   }
 
   @Test
+  void insertingInsideAHoldPreservesTheShapeAndArrowStepsStayOnDecimalTimes() {
+    var view = new TimeViewport(1);
+    curve = new AutomationCurve(List.of(new Point(0.2, 0.5, HOLD), new Point(0.8, 1)));
+    var app = new App<>(
+        view,
+        axis -> AutomationLane.automationLane(
+                axis, TimeGrid.seconds(0.1), selection, curve, updated -> curve = updated)
+            .h(114));
+    app.resize(500, 114, 1);
+    app.frame();
+    app.pointerDown(100, 57);
+    app.pointerUp(100, 57);
+    app.keyDown(new Key("ArrowRight"));
+    app.frame();
+    assertEquals(0.3, curve.points().getFirst().time());
+    app.pointerDown(150, 32, 2, 0);
+    app.pointerUp(150, 32);
+    app.keyDown(new Key("Insert"));
+    app.frame();
+    assertEquals(3, curve.points().size());
+    assertEquals(0.75, curve.valueAt(0.7));
+  }
+
+  @Test
+  void verticalDragsKeepFreeTimesAndTheGrabOffsetDoesNotBlockTheEnd() {
+    curve = new AutomationCurve(List.of(new Point(5.075, 0.5)));
+    var app = open();
+    app.pointerDown(209, 57);
+    app.pointerMove(209, 32);
+    app.frame();
+    assertEquals(new Point(5.075, 0.75), curve.points().getFirst());
+    app.pointerMove(680, 32);
+    app.pointerUp(680, 32);
+    app.frame();
+    assertEquals(new Point(16, 0.75), curve.points().getFirst());
+    assertEquals(Drag.Phase.END, events.getLast());
+  }
+
+  @Test
   void doublePressAddsOrUpdatesOnePointAndKeyboardEditsTheSelection() {
     var app = open();
     app.pointerDown(240, 32, 2, 0);
     app.pointerUp(240, 32);
     app.frame();
     assertEquals(2, selection.selected());
-    assertEquals(new Point(6, 0.75), curve.points().get(2));
+    assertEquals(new Point(6, 0.75, HOLD), curve.points().get(2));
     app.pointerDown(240, 57, 2, 0);
     app.pointerUp(240, 57);
     app.keyDown(new Key("ArrowRight"));
     app.keyDown(new Key("H"));
     app.frame();
     assertEquals(5, curve.points().size());
-    assertEquals(new Point(6.25, 0.5, HOLD), curve.points().get(2));
+    assertEquals(new Point(6.25, 0.5), curve.points().get(2));
     assertTrue(find(app, "point-2").dump().contains("selected"));
     app.keyDown(new Key("Delete"));
     app.frame();

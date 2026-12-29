@@ -18,9 +18,9 @@ Map the fraction to a parameter with the same `ValueRange` as a [Knob](/docs/com
 
 ## Editing
 
-Keep one `AutomationLane.State` per view. Its `selected()` is the point index or −1. Store each new curve the handler receives. A `null` handler gives a read-only lane.
+Keep one `AutomationLane.State` per view. Its `selected()` is the point index or −1. Store each new curve the handler receives. When another view inserts or removes points, update the selection index or clear it with `select(-1)`. A `null` handler gives a read-only lane.
 
-- Double-click open space to insert a point. At an existing time this updates its value. Click a point to select it, then drag to move it. Points stay between their neighbors. Alt bypasses snapping.
+- Double-click open space to insert a point. New points inherit the preceding shape. At an existing time a double-click updates the value. Click a point to select it, then drag to move it. Points stay between their neighbors. Alt bypasses snapping.
 - Home and End select the first and last points. Page Up and Page Down select the previous and next points. Left and Right move by one grid step. Up and Down adjust the value by one percentage point.
 - **H** switches the outgoing line between a ramp and a hold. Insert adds a point at the snapped center of the view. Delete or Backspace removes the selection.
 
