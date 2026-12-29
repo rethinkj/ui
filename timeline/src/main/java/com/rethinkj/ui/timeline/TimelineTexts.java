@@ -24,6 +24,25 @@ public interface TimelineTexts {
     return "Timeline";
   }
 
+  default String pianoRoll() {
+    return "Piano roll";
+  }
+
+  default String velocity() {
+    return "Velocity";
+  }
+
+  /** A note name with C4 at MIDI pitch 60. */
+  default String pitch(int number) {
+    return java.util.List.of("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+            .get(number % 12)
+        + (number / 12 - 1);
+  }
+
+  default String note(String name, String interval, int velocity) {
+    return name + " · " + interval + " · " + velocity() + " " + velocity;
+  }
+
   default String automation() {
     return "Automation";
   }

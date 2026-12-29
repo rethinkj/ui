@@ -1,0 +1,115 @@
+package com.rethinkj.ui.timeline;
+
+import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.timeline.ClipLane.Phase.CANCEL;
+import static com.rethinkj.ui.timeline.ClipLane.Phase.COMMIT;
+import static com.rethinkj.ui.timeline.ClipLane.Phase.PREVIEW;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.rethinkj.ui.App;
+import com.rethinkj.ui.Key;
+import com.rethinkj.ui.testing.NeedsText;
+import com.rethinkj.ui.timeline.NoteSequence.Note;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class PianoRollTest {
+  private final TimeViewport viewport = new TimeViewport(16);
+  private final PianoRoll.State state = new PianoRoll.State();
+  private NoteSequence notes = new NoteSequence(List.of(
+      new Note("upper", 72, new TimeSpan(2, 4), 105),
+      new Note("lower", 65, new TimeSpan(2, 5), 84)));
+  private final List<PianoRoll.Edit> edits = new ArrayList<>();
+  private final List<Integer> heard = new ArrayList<>();
+  private final List<Object> inserted = new ArrayList<>();
+  private float height = 20;
+
+  private void apply(PianoRoll.Edit edit) {
+    edits.add(edit);
+    notes = notes.apply(edit);
+  }
+
+  private App<PianoRollTest> open() {
+    NeedsText.assumeLoaded();
+    var app = new App<>(
+        this,
+        view -> PianoRoll.pianoRoll(
+            viewport,
+            TimeGrid.beats(4, 4),
+            notes,
+            state,
+            this::apply,
+            PianoRoll.options().rowHeight(height).onAudition(heard::add).onCreate((pitch, time) -> {
+              inserted.add(pitch);
+              inserted.add(time);
+            })));
+    app.resize(724, 312, 1);
+    app.frame();
+    return app;
+  }
+
+  @Test
+  void dragAndTransposeKeepNoteIdsIntervalsAndVelocity() {
+    state.select(Set.of("upper", "lower"));
+    var app = open();
+    NoteSequence original = notes;
+    app.pointerDown(199, 42);
+    app.pointerMove(238, 82);
+    app.frame();
+    assertSame(original, notes);
+    assertTrue(find(app, "upper").dump().contains("A#4"));
+    app.pointerUp(238, 82);
+    app.frame();
+    assertEquals(
+        List.of(PREVIEW, COMMIT), edits.stream().map(PianoRoll.Edit::phase).toList());
+    assertEquals(new Note("upper", 70, new TimeSpan(3, 5), 105), notes.get("upper"));
+    assertEquals(new Note("lower", 63, new TimeSpan(3, 6), 84), notes.get("lower"));
+    app.keyDown(new Key("ArrowUp", Key.SHIFT, false));
+    app.keyDown(new Key("ArrowDown", Key.ALT, false));
+    app.frame();
+    assertEquals(82, notes.get("upper").pitch());
+    assertEquals(75, notes.get("lower").pitch());
+    assertEquals(104, notes.get("upper").velocity());
+    assertEquals(83, notes.get("lower").velocity());
+  }
+
+  @Test
+  void changingVelocityInAnotherViewWhileTrimmingCancelsTheGesture() {
+    var app = open();
+    app.pointerDown(242, 42);
+    app.pointerMove(302, 42);
+    app.frame();
+    assertEquals(PianoRoll.Action.TRIM_END, edits.getFirst().action());
+    notes = new NoteSequence(List.of(notes.get("upper").withVelocity(25), notes.get("lower")));
+    app.invalidate();
+    app.frame();
+    app.pointerUp(342, 42);
+    app.frame();
+    assertEquals(CANCEL, edits.getLast().phase());
+    assertEquals(new Note("upper", 72, new TimeSpan(2, 4), 25), notes.get("upper"));
+  }
+
+  @Test
+  void keyboardAndGridStayAlignedAcrossVerticalZoomAndUseTheSamePitch() {
+    var app = open();
+    app.pointerDown(30, 102);
+    app.pointerUp(30, 102);
+    app.frame();
+    height = 30;
+    app.invalidate();
+    app.frame();
+    app.pointerDown(322, 137, 2, 0);
+    app.pointerUp(322, 137);
+    app.frame();
+    assertEquals(List.of(69), heard);
+    assertEquals(List.of(69, 6.0), inserted);
+    assertEquals("C4", TimelineTexts.ENGLISH.pitch(60));
+    assertEquals("H4", new GermanTimelineTexts().pitch(71));
+    assertThrows(IllegalArgumentException.class, () -> new Note("x", 128, new TimeSpan(0, 1), 100));
+  }
+}

@@ -1,0 +1,469 @@
+package com.rethinkj.ui.timeline;
+
+import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.El.el;
+import static com.rethinkj.ui.El.row;
+
+import com.rethinkj.ui.Colors;
+import com.rethinkj.ui.Cursor;
+import com.rethinkj.ui.El;
+import com.rethinkj.ui.Key;
+import com.rethinkj.ui.ScrollState;
+import com.rethinkj.ui.Segment;
+import com.rethinkj.ui.Style;
+import com.rethinkj.ui.kit.Label;
+import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.timeline.ClipLane.Phase;
+import com.rethinkj.ui.timeline.ClipLayout.Clip;
+import com.rethinkj.ui.timeline.NoteSequence.Note;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
+import java.util.function.IntConsumer;
+
+/**
+ * A note editor for the 128 MIDI pitches. Higher pitches are above lower ones. Notes share the
+ * time scale, selection gestures and trim handles of {@link ClipLane}. The application supplies
+ * notes and handles edits. No device or playback engine is needed.
+ */
+public final class PianoRoll {
+  private PianoRoll() {}
+
+  /** How the selection changes. */
+  public enum Action {
+    MOVE,
+    TRIM_START,
+    TRIM_END,
+    DELETE,
+    VELOCITY
+  }
+
+  /**
+   * An edit to existing notes, with matching IDs in the same order. Only a commit changes the
+   * sequence. Deletion leaves an empty result.
+   */
+  public record Edit(Phase phase, Action action, List<Note> before, List<Note> after) {
+    public Edit {
+      Objects.requireNonNull(phase, "phase");
+      Objects.requireNonNull(action, "action");
+      before = List.copyOf(before);
+      after = List.copyOf(after);
+      List<String> ids = before.stream().map(Note::id).toList();
+      if (ids.isEmpty() || ids.stream().distinct().count() != ids.size()) {
+        throw new IllegalArgumentException("Expected a selection of distinct notes");
+      }
+      List<String> expected = action == Action.DELETE ? List.of() : ids;
+      if (!expected.equals(after.stream().map(Note::id).toList())) {
+        throw new IllegalArgumentException("Unexpected note IDs in the edit");
+      }
+    }
+  }
+
+  /** Per-view selection, vertical scroll position and drag preview. */
+  public static final class State {
+    final ClipLane.State selection = new ClipLane.State();
+    private final ScrollState scroll = new ScrollState();
+    private int top = 72;
+    private float rowHeight;
+
+    /** IDs in the selection, independent of pitch and time. */
+    public Set<String> selected() {
+      return selection.selected();
+    }
+
+    /** Replaces the selection, for example from another editor. */
+    public void select(Set<String> ids) {
+      selection.select(ids);
+    }
+
+    /** Scrolls to put this pitch at the top on the next build, subject to the scroll limits. */
+    public void topPitch(int pitch) {
+      top = NoteSequence.checkPitch(pitch);
+    }
+
+    /** The pitch list's vertical scroll position. */
+    public ScrollState scroll() {
+      return scroll;
+    }
+
+    private void prepare(float height) {
+      if (top >= 0) {
+        scroll.scrollTo(0, (127 - top) * (double) height);
+        top = -1;
+      } else if (height != rowHeight) {
+        scroll.scrollTo(0, scroll.y() / rowHeight * height);
+      }
+      rowHeight = height;
+    }
+  }
+
+  /** Display, selection and host callbacks. */
+  public static final class Options {
+    private double position;
+    private DoubleConsumer seek;
+    private Ruler.Options ruler = Ruler.options();
+    private float height;
+    private Integer color;
+    private IntConsumer audition;
+    private Consumer<Set<String>> selection;
+    private BiConsumer<Integer, Double> create;
+    private Consumer<List<Note>> duplicate;
+
+    private Options() {}
+
+    /** Sets the playhead time and an optional seek handler. */
+    public Options playhead(double time, DoubleConsumer onSeek) {
+      position = time;
+      seek = onSeek;
+      return this;
+    }
+
+    /** Pass ruler options to share a loop with an arrangement. */
+    public Options ruler(Ruler.Options options) {
+      ruler = Objects.requireNonNull(options, "options");
+      return this;
+    }
+
+    /** Height per semitone in logical pixels. Changing it keeps the top pitch in view. */
+    public Options rowHeight(float pixels) {
+      if (!(pixels > 0 && Float.isFinite(pixels))) {
+        throw new IllegalArgumentException("Expected a finite positive row height");
+      }
+      height = pixels;
+      return this;
+    }
+
+    /** Note color as 0xAARRGGBB. Defaults to the first chart color. */
+    public Options color(int argb) {
+      color = argb;
+      return this;
+    }
+
+    /** Clicking a piano key requests a single audition of that pitch. */
+    public Options onAudition(IntConsumer handler) {
+      audition = handler;
+      return this;
+    }
+
+    /** Called with the selected IDs after a selection change from input. */
+    public Options onSelection(Consumer<Set<String>> handler) {
+      selection = handler;
+      return this;
+    }
+
+    /** Double-clicking an empty spot requests a new note at this pitch and time. */
+    public Options onCreate(BiConsumer<Integer, Double> handler) {
+      create = handler;
+      return this;
+    }
+
+    /** Control+D requests copies of the selection. The app supplies new IDs. */
+    public Options onDuplicate(Consumer<List<Note>> handler) {
+      duplicate = handler;
+      return this;
+    }
+  }
+
+  /** Default piano roll options. */
+  public static Options options() {
+    return new Options();
+  }
+
+  /** A piano roll with default {@link #options()}. */
+  public static El pianoRoll(
+      TimeViewport viewport,
+      TimeGrid grid,
+      NoteSequence sequence,
+      State state,
+      Consumer<Edit> onEdit) {
+    return pianoRoll(viewport, grid, sequence, state, onEdit, options());
+  }
+
+  /**
+   * @param viewport the part of the time axis to show
+   * @param grid the ruler's time grid and edit step
+   * @param sequence notes indexed by ID, pitch and time
+   * @param state selection and scrolling for this view
+   * @param onEdit receives previews, commits and cancellations, or null for a read-only sequence
+   * @param options appearance, playhead and host actions
+   */
+  public static El pianoRoll(
+      TimeViewport viewport,
+      TimeGrid grid,
+      NoteSequence sequence,
+      State state,
+      Consumer<Edit> onEdit,
+      Options options) {
+    Objects.requireNonNull(viewport, "viewport");
+    Objects.requireNonNull(grid, "grid");
+    Objects.requireNonNull(sequence, "sequence");
+    Objects.requireNonNull(state, "state");
+    Objects.requireNonNull(options, "options");
+    if (sequence.layout.end() > viewport.duration()) {
+      throw new IllegalArgumentException("Notes must be inside the timeline");
+    }
+    return new View(viewport, grid, sequence, state, onEdit, options).build();
+  }
+
+  private static final class View {
+    private final Theme theme = Theme.CURRENT.get();
+    private final TimelineTexts texts = TimelineTexts.CURRENT.get();
+    private final TimeViewport viewport;
+    private final TimeGrid grid;
+    private final NoteSequence sequence;
+    private final State state;
+    private final Consumer<Edit> edit;
+    private final Options options;
+    private final int ink;
+    private final List<Segment> subdivisions;
+
+    private View(
+        TimeViewport viewport,
+        TimeGrid grid,
+        NoteSequence sequence,
+        State state,
+        Consumer<Edit> edit,
+        Options options) {
+      this.viewport = viewport;
+      this.grid = grid;
+      this.sequence = sequence;
+      this.state = state;
+      this.edit = edit;
+      this.options = options;
+      ink = options.color == null ? theme.chart().color(0) : options.color;
+      subdivisions = subdivisions();
+    }
+
+    private List<Segment> subdivisions() {
+      TimeSpan visible = viewport.visible();
+      if (viewport.width() * grid.step() / visible.length() < theme.space().m()) {
+        return List.of();
+      }
+      int color = Colors.alpha(theme.border().divider(), theme.chart().area());
+      List<Segment> lines = new ArrayList<>();
+      for (TimeGrid.Tick tick : grid.ticks(visible, grid.step())) {
+        float x = (float) visible.position(tick.time());
+        lines.add(new Segment(x, 0, x, 1, theme.size().stroke(), color));
+      }
+      return List.copyOf(lines);
+    }
+
+    private El build() {
+      float height = options.height > 0 ? options.height : theme.size().controlSmall();
+      state.prepare(height);
+      float width = 3 * theme.size().control();
+      El corner = row()
+          .wFull()
+          .hFull()
+          .center()
+          .child(Label.label(Label.Variant.SMALL, texts.pianoRoll()).ellipsis());
+      El roll = Timeline.timeline(
+              viewport,
+              grid,
+              128,
+              this::track,
+              Timeline.options()
+                  .headers(width, corner)
+                  .trackHeight(height)
+                  .scroll(state.scroll)
+                  .playhead(options.position, options.seek)
+                  .ruler(options.ruler))
+          .label(texts.pianoRoll());
+      if (edit != null) {
+        roll.onKey(this::key);
+      }
+      return roll;
+    }
+
+    private Timeline.Track track(int row) {
+      int pitch = 127 - row;
+      String id = NoteSequence.pitchId(pitch);
+      boolean sharp = switch (pitch % 12) {
+        case 1, 3, 6, 8, 10 -> true;
+        default -> false;
+      };
+      El lane = el().wFull()
+          .hFull()
+          .clip()
+          .role("listbox")
+          .label(texts.pitch(pitch))
+          .fill(sharp ? theme.surface().input() : theme.surface().panel())
+          .segmentSpace(1, 1)
+          .segments(subdivisions)
+          .child(Axis.lines(theme, viewport, grid));
+      TimeSpan visible = viewport.visible();
+      List<Clip> notes = state.selection.visible(sequence.layout, id, visible);
+      for (Clip note : notes) {
+        lane.child(block(sequence.at(note), visible));
+      }
+      if (edit != null) {
+        install(lane, row);
+      }
+      return new Timeline.Track("pitch-" + pitch, pianoKey(pitch, sharp), lane);
+    }
+
+    private El pianoKey(int pitch, boolean sharp) {
+      int panel = theme.surface().panel();
+      int text = theme.text().primary();
+      boolean light = Colors.luminance(panel) > Colors.luminance(text);
+      int white = light ? panel : text;
+      int black = light ? text : panel;
+      String name = texts.pitch(pitch);
+      El key = row()
+          .wFull()
+          .hFull()
+          .clip()
+          .fill(white)
+          .label(name)
+          .role(options.audition == null ? "img" : "button");
+      El face = row()
+          .hFull()
+          .align(Style.Align.CENTER)
+          .justify(Style.Content.END)
+          .clip()
+          .padding(0, theme.space().m())
+          .fill(sharp ? black : white)
+          .child(Label.label(Label.Variant.SMALL, name)
+              .color(sharp ? white : black)
+              .ellipsis());
+      if (sharp) {
+        face.w(2 * theme.size().control())
+            .radius(0, theme.radius().small(), theme.radius().small(), 0);
+      } else {
+        face.wFull();
+      }
+      if (options.audition != null) {
+        key.cursor(Cursor.POINTER)
+            .focusable()
+            .focusRing(theme.accent().edge())
+            .onPress(() -> options.audition.accept(pitch));
+      }
+      return key.child(face);
+    }
+
+    private El block(Note note, TimeSpan visible) {
+      boolean selected = state.selected().contains(note.id());
+      int fill = Colors.mix(theme.surface().band(), ink, (1 + note.velocity() / 127.0) / 2);
+      String interval = texts.interval(
+          grid.format(note.span().start()), grid.format(note.span().end()));
+      El block = col()
+          .key(note.id())
+          .hFull()
+          .clip()
+          .inert()
+          .role("option")
+          .selected(selected)
+          .label(texts.pitch(note.pitch()))
+          .value(texts.note(texts.pitch(note.pitch()), interval, note.velocity()))
+          .padding(theme.size().stroke(), 0);
+      int color = selected ? theme.chart().color(1) : fill;
+      El face = row()
+          .wFull()
+          .grow(1)
+          .minSize(0, 0)
+          .clip()
+          .align(Style.Align.CENTER)
+          .radius(theme.radius().small())
+          .fill(color)
+          .border(theme.size().stroke(), selected ? theme.text().primary() : ink);
+      double width = (Math.min(note.span().end(), visible.end())
+              - Math.max(note.span().start(), visible.start()))
+          * viewport.width()
+          / visible.length();
+      if (width >= theme.size().controlLarge()
+          && state.rowHeight >= theme.size().step()) {
+        int textColor = theme.text().primary();
+        int panel = theme.surface().panel();
+        int text =
+            Colors.contrast(color, textColor) > Colors.contrast(color, panel) ? textColor : panel;
+        face.padding(0, theme.space().s())
+            .child(Label.label(Label.Variant.SMALL, texts.pitch(note.pitch()))
+                .color(text)
+                .ellipsis());
+      }
+      block.child(face);
+      return Axis.span(block, visible, note.span());
+    }
+
+    private void install(El lane, int row) {
+      ClipLane.Options input = ClipLane.options().onSelection(options.selection);
+      if (options.create != null) {
+        input.onCreate((pitch, time) -> options.create.accept(Integer.parseInt(pitch), time));
+      }
+      if (options.duplicate != null) {
+        input.onDuplicate(
+            clips -> options.duplicate.accept(clips.stream().map(sequence::at).toList()));
+      }
+      ClipLane.State selection = state.selection;
+      if (selection.marquee != null
+          && viewport.visible().overlaps(selection.marquee)
+          && row >= selection.firstRow
+          && row <= selection.lastRow) {
+        lane.child(Axis.span(el().inert().hFull(), viewport.visible(), selection.marquee)
+            .fill(theme.accent().selection())
+            .border(theme.size().stroke(), theme.accent().edge()));
+      }
+      new ClipInput(viewport, grid, sequence.layout, row, selection, this::changed, input)
+          .install(lane, theme);
+    }
+
+    private void changed(ClipLane.Edit change) {
+      Action action = switch (change.action()) {
+        case MOVE -> Action.MOVE;
+        case DELETE -> Action.DELETE;
+        case TRIM_START -> Action.TRIM_START;
+        case TRIM_END -> Action.TRIM_END;
+      };
+      edit.accept(new Edit(
+          change.phase(),
+          action,
+          change.before().stream().map(sequence::at).toList(),
+          change.after().stream().map(sequence::at).toList()));
+    }
+
+    private boolean key(Key key) {
+      if (state.selection.preview != null || state.selection.marquee != null) {
+        return false;
+      }
+      int sign = switch (key.name()) {
+        case "ArrowUp" -> 1;
+        case "ArrowDown" -> -1;
+        default -> 0;
+      };
+      if (sign == 0 || key.modifiers() != Key.SHIFT && key.modifiers() != Key.ALT) {
+        return false;
+      }
+      List<Note> selected =
+          sequence.layout.selected(state.selected()).stream().map(sequence::at).toList();
+      if (selected.isEmpty()) {
+        return false;
+      }
+      state.selection.pending = null;
+      state.selection.narrow = null;
+      adjust(selected, sign, key.modifiers() == Key.SHIFT);
+      return true;
+    }
+
+    private void adjust(List<Note> selected, int sign, boolean pitches) {
+      int delta = pitches ? sign * 12 : sign;
+      for (Note note : selected) {
+        int value = pitches ? note.pitch() : note.velocity();
+        delta = Math.clamp(delta, -value, 127 - value);
+      }
+      if (delta != 0) {
+        int amount = delta;
+        List<Note> next = selected.stream()
+            .map(note -> pitches
+                ? new Note(note.id(), note.pitch() + amount, note.span(), note.velocity())
+                : note.withVelocity(note.velocity() + amount))
+            .toList();
+        edit.accept(
+            new Edit(Phase.COMMIT, pitches ? Action.MOVE : Action.VELOCITY, selected, next));
+      }
+    }
+  }
+}
