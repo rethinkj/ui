@@ -122,6 +122,23 @@ class AutomationLaneTest {
   }
 
   @Test
+  void aFreeNeighborStopsASnappedDragAtTheLastMarkAndAFreeDragKeepsItsLine() {
+    curve = new AutomationCurve(List.of(new Point(4, 0.5), new Point(8.1, 1)));
+    var app = open();
+    app.pointerDown(160, 57);
+    app.pointerMove(360, 57);
+    app.frame();
+    assertEquals(8, curve.points().getFirst().time());
+    app.pointerMove(361, 57, Key.ALT);
+    app.frame();
+    assertEquals(Math.nextDown(8.1), curve.points().getFirst().time());
+    assertTrue(find(app, "plot").segments().stream()
+        .anyMatch(line -> line.x1() == line.x2() && line.y1() == 0.5f && line.y2() == 0));
+    app.pointerUp(361, 57);
+    app.frame();
+  }
+
+  @Test
   void doublePressAddsOrUpdatesOnePointAndKeyboardEditsTheSelection() {
     var app = open();
     app.pointerDown(240, 32, 2, 0);

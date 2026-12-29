@@ -137,18 +137,21 @@ final class AutomationInput {
     Point original = points.get(index);
     if (index > 0 && time <= points.get(index - 1).time()) {
       double previous = points.get(index - 1).time();
-      double after = Math.nextUp(previous);
-      time =
-          free ? after : Math.min(original.time(), Math.max(after, Axis.nudge(grid, previous, 1)));
+      double after = free ? Math.nextUp(previous) : adjacent(previous, 1);
+      time = after > previous ? Math.min(original.time(), after) : original.time();
     }
     if (index + 1 < points.size() && time >= points.get(index + 1).time()) {
       double next = points.get(index + 1).time();
-      double before = Math.nextDown(next);
-      time =
-          free ? before : Math.max(original.time(), Math.min(before, Axis.nudge(grid, next, -1)));
+      double before = free ? Math.nextDown(next) : adjacent(next, -1);
+      time = before < next ? Math.max(original.time(), before) : original.time();
     }
     return new Point(
         Math.clamp(time, 0, viewport.duration()), Math.clamp(value, 0, 1), original.shape());
+  }
+
+  private double adjacent(double time, int direction) {
+    double mark = grid.snap(time);
+    return (mark - time) * direction > 0 ? mark : Axis.nudge(grid, mark, direction);
   }
 
   private void update(int index, Point next) {

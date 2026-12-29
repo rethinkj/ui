@@ -183,7 +183,7 @@ public final class AutomationLane {
         }
         float x = (float) visible.position(point.time());
         float y = (float) (1 - point.value());
-        if (x > left) {
+        if (x > left || y != height) {
           connect(left, height, x, y, hold);
         }
         El grip = handle(point, i == selected, grid, format).key("point-" + i);
@@ -201,9 +201,14 @@ public final class AutomationLane {
     }
 
     private void connect(float x1, float y1, float x2, float y2, boolean hold) {
+      float stroke = theme.size().indicator();
+      // Two distinct times can share one layout coordinate. Keep their vertical transition.
+      if (x1 == x2) {
+        lines.add(new Segment(x1, y1, x2, y2, stroke, ink));
+        return;
+      }
       float end = hold ? y1 : y2;
       area.add(new Band(x1, y1, 1, x2, end, 1, fill));
-      float stroke = theme.size().indicator();
       lines.add(new Segment(x1, y1, x2, end, stroke, ink));
       if (hold && y1 != y2) {
         lines.add(new Segment(x2, y1, x2, y2, stroke, ink));
