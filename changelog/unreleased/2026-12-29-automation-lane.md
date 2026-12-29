@@ -1,0 +1,1 @@
+- `AutomationLane` in `rethinkj-ui-timeline` edits linear ramps and held values with grid snapping, keyboard controls and one undo gesture per drag.

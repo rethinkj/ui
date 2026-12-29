@@ -20,6 +20,18 @@ public interface TimelineTexts {
     return "Overview";
   }
 
+  default String automation() {
+    return "Automation";
+  }
+
+  default String point(String time, boolean hold) {
+    return time + " · " + (hold ? "Hold" : "Linear");
+  }
+
+  default String percentage(double value) {
+    return String.format(Locale.ROOT, "%.1f%%", value * 100);
+  }
+
   default String interval(String start, String end) {
     return start + " – " + end;
   }

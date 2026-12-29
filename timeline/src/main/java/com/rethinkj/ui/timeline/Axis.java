@@ -4,7 +4,9 @@ import com.rethinkj.ui.Drag;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
+import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.kit.Theme;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Positions shared by the ruler and its lanes. Layout never sees an offscreen time coordinate. */
@@ -76,6 +78,16 @@ final class Axis {
       return original;
     }
     return snapped(original + (at - anchor), modifiers, grid, viewport.duration());
+  }
+
+  static El lines(Theme theme, TimeViewport viewport, TimeGrid grid) {
+    List<Segment> marks = new ArrayList<>();
+    for (TimeGrid.Tick tick : ticks(theme, viewport, grid)) {
+      float x = (float) viewport.visible().position(tick.time());
+      int ink = tick.label() == null ? theme.border().divider() : theme.border().control();
+      marks.add(new Segment(x, 0, x, 1, theme.size().stroke(), ink));
+    }
+    return El.el().inert().absolute(0, 0).wFull().hFull().segmentSpace(1, 1).segments(marks);
   }
 
   static List<TimeGrid.Tick> ticks(Theme theme, TimeViewport viewport, TimeGrid grid) {
