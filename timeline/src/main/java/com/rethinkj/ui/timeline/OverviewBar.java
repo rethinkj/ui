@@ -8,6 +8,7 @@ import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.Len;
 import com.rethinkj.ui.kit.Theme;
+import java.util.Objects;
 
 /**
  * The visible span of a {@link TimeViewport} in the context of its whole duration. Press outside
@@ -29,6 +30,8 @@ public final class OverviewBar {
    *     and takes no input.
    */
   public static El overviewBar(TimeViewport viewport, TimeGrid grid, El preview) {
+    Objects.requireNonNull(viewport, "viewport");
+    Objects.requireNonNull(grid, "grid");
     Theme theme = Theme.CURRENT.get();
     TimeSpan whole = new TimeSpan(0, viewport.duration());
     TimeSpan visible = viewport.visible();
@@ -97,6 +100,9 @@ public final class OverviewBar {
     }
 
     private void press(double x, float width, int clicks) {
+      if (!(width > 0)) {
+        return;
+      }
       if (clicks == 2) {
         part = Part.WINDOW;
         pressed = whole;
@@ -127,7 +133,7 @@ public final class OverviewBar {
         viewport.show(original);
         return;
       }
-      if (!(event.width() > 0)) {
+      if (pressed == null || !(event.width() > 0)) {
         return;
       }
       double delta = event.dx() / (double) event.width() * whole.length();
