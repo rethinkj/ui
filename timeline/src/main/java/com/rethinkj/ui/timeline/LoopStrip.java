@@ -102,7 +102,7 @@ final class LoopStrip {
     if (!(event.width() > 0)) {
       return;
     }
-    if (event.phase() == Drag.Phase.START) {
+    if (part == null) {
       anchor = visible.time((event.x() - event.dx()) / event.width());
       part = partAt(anchor, grip / event.width() * visible.length());
     }

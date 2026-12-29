@@ -134,6 +134,7 @@ class RulerTest {
     assertEquals("2.1", beats.format(4));
     assertEquals("1.4.4", beats.format(3.75));
     var seconds = TimeGrid.seconds(0.01);
+    assertEquals(1.01, seconds.snap(1.005));
     assertEquals("1:00", seconds.format(59.9999));
     assertEquals("1:02.500", seconds.format(62.5));
     assertEquals(3.75, beats.snap(3.625));

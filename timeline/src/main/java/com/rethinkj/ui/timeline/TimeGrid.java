@@ -1,5 +1,7 @@
 package com.rethinkj.ui.timeline;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -57,6 +59,20 @@ public interface TimeGrid {
 
 /** A zero-based grid. The spacing of edits is independent of which ticks have room for labels. */
 record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
+  @Override
+  public double snap(double time) {
+    if (beats != 0 || !Double.isFinite(time)) {
+      return TimeGrid.super.snap(time);
+    }
+    // A decimal tie such as 0.15 / 0.1 can land just below one and a half in binary.
+    BigDecimal increment = BigDecimal.valueOf(step);
+    RoundingMode rounding = time < 0 ? RoundingMode.HALF_DOWN : RoundingMode.HALF_UP;
+    return BigDecimal.valueOf(time)
+        .divide(increment, 0, rounding)
+        .multiply(increment)
+        .doubleValue();
+  }
+
   @Override
   public String format(double time) {
     TimelineTexts texts = TimelineTexts.CURRENT.get();
