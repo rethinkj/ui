@@ -77,9 +77,14 @@ class TimelineTest {
             8,
             index -> new Timeline.Track(
                 "track-" + index, El.el().h(index == 0 ? 50 : 20), El.el().h(index == 0 ? 20 : 70)),
-            Timeline.options().headers(100, null).trackHeights(heights).playhead(5, null)));
+            Timeline.options()
+                .headers(100, El.el().h(72))
+                .trackHeights(heights)
+                .playhead(5, null)));
     app.resize(600, 240, 1);
     app.frame();
+    El scale = find(app, "scale");
+    assertEquals(y(app, find(app, "tracks")), y(app, scale) + scale.height());
     assertEquals(50, heights.height(0));
     assertEquals(70, heights.height(1));
     assertEquals(120, find(app, "track-2").y() - find(app, "track-0").y());

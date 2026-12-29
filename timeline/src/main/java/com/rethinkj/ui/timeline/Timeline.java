@@ -8,6 +8,7 @@ import com.rethinkj.ui.Drop;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.RowHeights;
 import com.rethinkj.ui.ScrollState;
+import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.Theme;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -151,7 +152,7 @@ public final class Timeline {
         .shrink(0)
         .fill(theme.surface().band())
         .child(corner)
-        .child(col().grow(1).minSize(0, 0).child(ruler));
+        .child(col().grow(1).minSize(0, 0).justify(Style.Content.END).child(ruler));
     El tracks = col().key("tracks").role("list").wFull().hFull().scrollbars(theme.scrollbars());
     if (options.scroll != null) {
       tracks.scrollState(options.scroll);
