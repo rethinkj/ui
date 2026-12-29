@@ -99,7 +99,7 @@ public final class OverviewBar {
     }
 
     private void press(double x, float width, int clicks) {
-      if (!(width > 0)) {
+      if (width <= 0 || !Float.isFinite(width)) {
         return;
       }
       original = viewport.visible();
@@ -136,7 +136,7 @@ public final class OverviewBar {
         viewport.show(original);
         return;
       }
-      if (!(event.width() > 0)) {
+      if (event.width() <= 0 || !Float.isFinite(event.width())) {
         return;
       }
       double delta = event.dx() / (double) event.width() * whole.length();
