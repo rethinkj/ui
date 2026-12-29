@@ -1354,7 +1354,7 @@ public final class App<S> {
     if (d.payload != null) {
       drop(d, now, over(place, outside), place.x(), place.y());
     }
-    d.handler.accept(new Drag(
+    Drag event = new Drag(
         now,
         dx,
         dy,
@@ -1368,7 +1368,12 @@ public final class App<S> {
         place.window() == null ? Float.NaN : place.y(),
         place.outsideAll(),
         left ? Float.NaN : d.shownWidth,
-        left ? Float.NaN : d.shownHeight));
+        left ? Float.NaN : d.shownHeight);
+    if (d.handler instanceof El.DragHandler handler) {
+      handler.drag(event, hover.modifiers());
+    } else {
+      d.handler.accept(event);
+    }
     handled = true;
     return true;
   }

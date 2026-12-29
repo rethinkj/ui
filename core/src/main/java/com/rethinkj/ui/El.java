@@ -252,6 +252,19 @@ public final class El {
     void press(int clicks, int modifiers, double x, double y);
   }
 
+  /** A drag handler that also reads the modifiers held at each step. */
+  @FunctionalInterface
+  public interface DragHandler extends Consumer<Drag> {
+    /** The step and the held modifiers, a combination of the bits in {@link Key}. */
+    void drag(Drag step, int modifiers);
+
+    /** A step given directly to the consumer, without modifiers. */
+    @Override
+    default void accept(Drag step) {
+      drag(step, 0);
+    }
+  }
+
   /**
    * Told how the wheel turned over an element, as {@link #onWheel} is: by {@code deltaX} and {@code
    * deltaY} in logical pixels, positive towards the end as {@link App#wheel(float, float, float,
@@ -4091,6 +4104,15 @@ public final class El {
   public El onDrag(Consumer<Drag> handler) {
     handlers().onDrag = handler;
     return this;
+  }
+
+  /**
+   * Like {@link #onDrag(Consumer)}, with the modifiers held at each step, so a drag can change
+   * speed when the user holds Shift. Moves and keys update the modifiers in input order. The
+   * release or cancellation gets the latest ones. Replaces any previous drag handler.
+   */
+  public El onDragWithModifiers(DragHandler handler) {
+    return onDrag(handler);
   }
 
   /**

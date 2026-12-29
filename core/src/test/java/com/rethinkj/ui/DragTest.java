@@ -129,6 +129,30 @@ class DragTest {
   }
 
   @Test
+  void aDragSeesModifierChangesBetweenMovesAndBeforeReleaseOrCancel() {
+    List<Integer> held = new ArrayList<>();
+    App<List<Integer>> app = new App<>(
+        held,
+        log -> el().wFull().hFull().onDragWithModifiers((step, modifiers) -> log.add(modifiers)));
+    app.resize(100, 100, 1);
+    app.frame();
+    app.pointerDown(10, 10);
+    app.pointerMove(20, 10, Key.SHIFT);
+    app.pointerMove(30, 10, Key.SHIFT | Key.CONTROL);
+    app.keyUp(new Key("Shift", Key.CONTROL, false));
+    app.pointerUp(30, 10);
+    app.frame();
+    assertEquals(List.of(Key.SHIFT, Key.SHIFT | Key.CONTROL, Key.CONTROL), held);
+
+    held.clear();
+    app.pointerDown(30, 10);
+    app.pointerMove(40, 10);
+    app.keyDown(new Key("Escape", Key.ALT, false));
+    app.frame();
+    assertEquals(List.of(0, Key.ALT), held);
+  }
+
+  @Test
   void aDragIsCancelledWhenItsElementLeavesTheTree() {
     App<Bar> app = bar();
     Bar bar = app.state();

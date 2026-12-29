@@ -24,6 +24,7 @@ Attach event handlers to [`El`](/api/com/rethinkj/ui/El.html) when building cust
 | `onSecondaryPress((x, y) -> …)` | Opens a context menu or handles a right-click. The point is in window coordinates |
 | `onPointerDown(...)` | Runs on primary button down, before release. It can select a cell while an ancestor still handles a drag |
 | `onDrag(drag -> …)` | Starts after the pointer moves more than 4 logical pixels along either axis while the primary button is down |
+| `onDragWithModifiers((drag, modifiers) -> …)` | Also gives the modifier keys held at each step, including release and cancellation |
 | `onPointerMove((x, y) -> …)` | Runs whenever the point under the pointer changes on this element (or a child), with the point inside the element, and once with `NaN, NaN` when the pointer leaves |
 | `cursor(Cursor)` | Sets the mouse cursor shape on hover: `DEFAULT`, `POINTER`, `TEXT`, `CROSSHAIR`, `NOT_ALLOWED`, `EW_RESIZE`, `NS_RESIZE`, `NWSE_RESIZE`, or `NESW_RESIZE` |
 
@@ -37,7 +38,7 @@ The innermost element with `onPress` or `onDrag` owns the press. A child with on
 ```java snippet="drag-handlers"
 ```
 
-A [`Drag`](/api/com/rethinkj/ui/Drag.html) provides a phase (`START`, `MOVE`, `END`, `CANCEL`), distance from the start (`dx`, `dy`), and the current content coordinates (`x`, `y`). Pressing **Escape** cancels an active drag.
+A [`Drag`](/api/com/rethinkj/ui/Drag.html) provides a phase (`START`, `MOVE`, `END`, `CANCEL`), distance from the start (`dx`, `dy`), and the current content coordinates (`x`, `y`). The example uses the difference between successive distances so pressing or releasing **Shift** changes the speed without moving the knob. Pointer moves and key events update the modifiers in order. **Escape** cancels an active drag and the example restores the starting position.
 
 For a crosshair or another pointer indicator, use `onPointerMove`. It reports logical pixels from the top left of the element's border box, including in virtual rows. While a press or drag holds the pointer, updates wait until release. A hover look can still cause a rebuild even if there is no move handler.
 
