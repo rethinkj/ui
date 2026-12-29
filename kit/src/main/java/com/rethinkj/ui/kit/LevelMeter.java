@@ -94,9 +94,21 @@ public final class LevelMeter {
       }
     }
 
-    /** A snapshot for the view. Reading it does not change the state. */
+    /** A snapshot on the default scale, with silence below -60 dB. */
     public Channel channel(String label) {
-      return new Channel(label, level, peak, clipped);
+      return channel(label, DEFAULT);
+    }
+
+    /**
+     * A snapshot for the view. Readings below the scale's minimum show as silence. Taking a
+     * snapshot leaves the state intact, so another meter can show a different scale.
+     */
+    public Channel channel(String label, ValueRange scale) {
+      return new Channel(
+          label,
+          level < scale.min() ? Double.NEGATIVE_INFINITY : level,
+          peak < scale.min() ? Double.NEGATIVE_INFINITY : peak,
+          clipped);
     }
 
     /** Clears only the clip indicator. */

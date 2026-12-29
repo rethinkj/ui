@@ -18,16 +18,16 @@ el 0,0 400x306
               el #thumb 65,96 28x20
                 el 66,105 26x2
           el role=group 109,49 18x200
-            el #channel-0 role=meter label="Left" 109,49 8x200 value="-10 dB"
+            el #channel-0 role=meter label="Left" 109,49 8x200 value="-10.0 dB"
               el #clip 109,49 8x5
               el #track 109,59 8x180
                 el 109,59 8x180
-                el #peak 109,113 8x2 value="-5 dB"
-            el #channel-1 role=meter label="Right" 119,49 8x200 value="-8 dB"
+                el #peak 109,113 8x2 value="-5.0 dB"
+            el #channel-1 role=meter label="Right" 119,49 8x200 value="-8.0 dB"
               el #clip 119,49 8x5
               el #track 119,59 8x180
                 el 119,59 8x180
-                el #peak 119,108 8x2 value="-4 dB"
+                el #peak 119,108 8x2 value="-4.0 dB"
       el 151,29 98x220
         text "Bass" 185,29 30x16
         el 151,49 98x200
@@ -45,14 +45,14 @@ el 0,0 400x306
               el #thumb 187,117 28x20
                 el 188,126 26x2
           el role=group 231,49 18x200
-            el #channel-0 role=meter label="Left" 231,49 8x200 value="-18 dB"
+            el #channel-0 role=meter label="Left" 231,49 8x200 value="-18.0 dB"
               el #clip 231,49 8x5
               el #track 231,59 8x180
-                el #peak 231,138 8x2 value="-10 dB"
-            el #channel-1 role=meter label="Right" 241,49 8x200 value="-21 dB"
+                el #peak 231,138 8x2 value="-10.0 dB"
+            el #channel-1 role=meter label="Right" 241,49 8x200 value="-21.0 dB"
               el #clip 241,49 8x5
               el #track 241,59 8x180
-                el #peak 241,143 8x2 value="-11 dB"
+                el #peak 241,143 8x2 value="-11.0 dB"
       el 273,29 98x220
         text "Output" 301,29 42x16
         el 273,49 98x200
@@ -85,6 +85,6 @@ el 0,0 400x306
       el role=group 68,265 245x8
         el #channel-0 role=meter label="Input" 68,265 245x8 value="-15.8 dB"
           el #track 78,265 225x8
-            el #peak 251,265 2x8 value="-2 dB"
+            el #peak 251,265 2x8 value="-2.0 dB"
           el #clip 308,265 5x8
       text "-15.8 dB" 321,261 50x16

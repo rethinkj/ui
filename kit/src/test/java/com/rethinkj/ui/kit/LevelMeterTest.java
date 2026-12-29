@@ -35,6 +35,12 @@ class LevelMeterTest {
     app.frame();
     assertFalse(app.tree().dump().contains("invalid"));
     assertEquals(new LevelMeter.Channel("L", -14, -2, false), hold.channel("L"));
+    hold.update(Double.NEGATIVE_INFINITY, 5);
+    assertEquals(Double.NEGATIVE_INFINITY, hold.channel("L").level());
+    assertEquals(-74, hold.channel("L", ValueRange.linear(-96, 0, 1)).level());
+    app.invalidate();
+    app.frame();
+    assertTrue(app.tree().dump().contains("−∞ dB"));
     assertThrows(IllegalArgumentException.class, () -> hold.update(0, -1));
   }
 
@@ -51,6 +57,10 @@ class LevelMeterTest {
     app.resize(240, 40, 1);
     app.frame();
     assertTrue(find(app, "track").bands().isEmpty());
+    level[0] = -17.28394612;
+    app.invalidate();
+    app.frame();
+    assertTrue(app.tree().dump().contains("-17.3 dB"));
     level[0] = -3;
     app.invalidate();
     app.frame();

@@ -1235,10 +1235,13 @@ public interface Texts {
     return "Marker";
   }
 
-  /** A signal level in a {@link LevelMeter}. */
+  /** A signal level in a {@link LevelMeter}, rounded to a tenth of a decibel. */
   default String decibels(double level) {
-    return (Double.isNaN(level) || level == Double.NEGATIVE_INFINITY ? "−∞" : Ticks.plain(level))
-        + " dB";
+    if (!Double.isFinite(level)) {
+      return level > 0 ? "+∞ dB" : "−∞ dB";
+    }
+    double rounded = Math.rint(level * 10) / 10;
+    return (rounded == 0 ? 0.0 : rounded) + " dB";
   }
 
   /** A {@link LevelMeter} that resets the clip indicators when pressed. */
