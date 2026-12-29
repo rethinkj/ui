@@ -140,8 +140,8 @@ public final class OverviewBar {
         return;
       }
       double delta = event.dx() / (double) event.width() * whole.length();
-      double minimum = Math.min(
-          pressed.length(), Math.max(Math.ulp(whole.end()), whole.length() / event.width()));
+      double resolution = Math.min(pressed.length(), Math.ulp(whole.end()));
+      double minimum = Math.clamp(whole.length() / event.width(), resolution, pressed.length());
       switch (part) {
         case WINDOW -> {
           viewport.show(pressed);
