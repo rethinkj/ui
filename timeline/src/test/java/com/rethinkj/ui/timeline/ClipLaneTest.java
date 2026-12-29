@@ -272,7 +272,7 @@ class ClipLaneTest {
   }
 
   @Test
-  void overviewShowsAMoveBetweenTracksAndLeavesTheDrawingPassive() {
+  void aNarrowClipMovesBetweenTracksAndCanCancelATrimAfterZoomingIn() {
     Clip narrow = new Clip("one", "a", new TimeSpan(2, 2.15), "Intro");
     layout = new ClipLayout(layout.tracks(), List.of(narrow, layout.get("two")));
     List<List<Clip>> painted = new ArrayList<>();
@@ -306,11 +306,24 @@ class ClipLaneTest {
     app.pointerUp(203, 120);
     app.frame();
     assertEquals(moved, layout.get("one"));
+
+    // One pixel inside the six-pixel clip grabs its start, even without a visible grip.
+    app.pointerDown(201, 120);
+    app.pointerMove(181, 120);
+    app.frame();
+    assertEquals(ClipLane.Action.TRIM_START, events.getLast().action());
+    assertEquals(2.5, events.getLast().after().getFirst().span().start());
     options.overview(null);
+    viewport.zoom(2, 3);
     app.invalidate();
     app.frame();
     assertTrue(find(app, "one").dump().contains("role=option label=\"Intro\""));
     assertTrue(find(app, "one").dump().contains("#detail "));
+    app.keyDown(new Key("Escape"));
+    app.pointerUp(181, 120);
+    app.frame();
+    assertEquals(CANCEL, events.getLast().phase());
+    assertEquals(moved, layout.get("one"));
     app.keyDown(new Key("ArrowRight"));
     app.frame();
     assertEquals(3.25, layout.get("one").span().start());
