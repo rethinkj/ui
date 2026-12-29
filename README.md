@@ -27,7 +27,7 @@ Choose the modules you need from the Maven group `com.rethinkj.ui`. Dependencies
 | A code editor or diff view | `rethinkj-ui-editor` (includes kit) |
 | Syntax highlighting | [Language modules](https://ui.rethinkj.com/docs/components/code-editor/languages) for SQL, JSON, Java or JavaScript and TypeScript |
 | A canvas, routed diagram or Git history | `rethinkj-ui-diagram` (includes kit) |
-| A time ruler and a shared view of a recording | `rethinkj-ui-timeline` (includes kit) |
+| A time ruler, multitrack arrangement, automation or piano roll like [Studio](https://ui.rethinkj.com/docs/examples/studio) | `rethinkj-ui-timeline` (includes kit) |
 | SVG images and icons | `rethinkj-ui-svg` (includes core) |
 
 The Java code uses only `java.base` from the JDK. For a typical kit app, add `rethinkj-ui-fonts`, `rethinkj-ui-icons` and either `rethinkj-ui-natives-linux-x64` or `rethinkj-ui-natives-windows-x64` at runtime. On the classpath, run Java with `--enable-native-access=ALL-UNNAMED`. See [Platforms and native libraries](https://ui.rethinkj.com/docs/reference/platforms) for module-path flags and Linux requirements.
