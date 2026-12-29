@@ -136,6 +136,11 @@ class KnobTest {
     app.keyDown(new Key("PageDown"));
     app.frame();
     assertEquals(-12.5f, gain[0]);
+
+    float linear = (float) Math.pow(10, -6.0 / 20);
+    double decibels = 20 * Math.log10(linear);
+    assertEquals(-5.9, range.move(decibels, 1));
+    assertEquals(-6.1, range.move(decibels, -1));
   }
 
   @Test

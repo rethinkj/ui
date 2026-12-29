@@ -16,7 +16,7 @@ Drag up to increase or down to decrease. Hold **Shift** at any point for one ten
 
 ## Scale and display
 
-[`ValueRange.linear(min, max, step)`](/api/com/rethinkj/ui/kit/ValueRange.html) spaces equal changes equally. For a tapered scale, use `ValueRange.stops(step, values…)`. Each pair of adjacent values gets the same travel. Steps count from the minimum in value units. Both ends are reachable. Use `origin(value)` to change the reset value from the minimum.
+[`ValueRange.linear(min, max, step)`](/api/com/rethinkj/ui/kit/ValueRange.html) spaces equal changes equally. For a tapered scale, use `ValueRange.stops(step, values…)`. Each pair of adjacent values gets the same travel. Steps count from the minimum in value units. If the app rounds a value, keys count from the nearest step or end. Both ends are reachable. Use `origin(value)` to change the reset value from the minimum.
 
 [`Knob.options()`](/api/com/rethinkj/ui/kit/Knob.Options.html) adds tick marks with `ticks()`, a smaller dial with `compact()`, and a formatted value with `readout(format)`. The readout reserves space for the current text and both ends. Put a label above it like this.
 

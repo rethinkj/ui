@@ -10,7 +10,8 @@ import java.util.Arrays;
  * two stops gives each interval the same room, with linear interpolation inside it.
  *
  * <p>The step is in value units, counted from the minimum. Both ends are reachable even when
- * the last interval is shorter than a step. The origin is the reset value and where a knob's
+ * the last interval is shorter than a step. Keys count from the nearest step or end, so
+ * rounding the value in the app does not lose a step. The origin is where a knob's
  * fill begins. It defaults to the minimum.
  */
 public final class ValueRange {
@@ -113,13 +114,10 @@ public final class ValueRange {
   }
 
   double move(double value, int steps) {
-    // The app may store a float or convert units on the way back. Treat a rounded step as
-    // that step, or a key can keep reporting the very same value. Preserve a short last step.
-    BigDecimal nearest = grid(value, RoundingMode.HALF_UP);
-    double tolerance = Math.min(step / 4, Math.ulp((float) value));
-    BigDecimal start = value != max() && Math.abs(nearest.doubleValue() - value) <= tolerance
-        ? nearest
-        : grid(value, steps > 0 ? RoundingMode.FLOOR : RoundingMode.CEILING);
+    // Count the top as a step even when the last step is short. Use the same nearest
+    // step as a drag, including after a round trip through another unit or a float.
+    double at = snap(value);
+    BigDecimal start = grid(at, at == max() ? RoundingMode.CEILING : RoundingMode.HALF_UP);
     double next =
         start.add(BigDecimal.valueOf(step).multiply(BigDecimal.valueOf(steps))).doubleValue();
     return Math.clamp(next, min(), max());
