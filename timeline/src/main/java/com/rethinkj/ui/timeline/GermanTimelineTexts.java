@@ -18,6 +18,11 @@ public class GermanTimelineTexts implements TimelineTexts {
   }
 
   @Override
+  public String timeline() {
+    return "Zeitleiste";
+  }
+
+  @Override
   public String automation() {
     return "Automation";
   }

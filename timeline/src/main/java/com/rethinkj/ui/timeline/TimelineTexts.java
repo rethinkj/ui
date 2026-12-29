@@ -20,6 +20,10 @@ public interface TimelineTexts {
     return "Overview";
   }
 
+  default String timeline() {
+    return "Timeline";
+  }
+
   default String automation() {
     return "Automation";
   }
