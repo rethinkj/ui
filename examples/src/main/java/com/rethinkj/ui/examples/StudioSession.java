@@ -58,6 +58,7 @@ final class StudioSession {
   private int tempo = tempoField;
   double position = 10.5 * PPQ;
   TimeSpan loop = span(4, 16);
+  private TimeSpan savedLoop;
   ClipLayout layout;
   NoteSequence sequence;
   AutomationCurve curve;
@@ -158,16 +159,22 @@ final class StudioSession {
   }
 
   void toggleLoop() {
-    setLoop(loop == null ? viewport.visible() : null);
+    if (loop == null) {
+      loop = savedLoop == null ? viewport.visible() : savedLoop;
+    } else {
+      savedLoop = loop;
+      loop = null;
+    }
   }
 
   void setLoop(TimeSpan span) {
     loop = span;
+    savedLoop = null;
   }
 
   // docs:start studio-transport
   void seek(double ticks) {
-    position = ticks;
+    position = playing && loop != null && ticks >= loop.end() ? loop.start() : ticks;
     lastTime = app.time();
   }
 

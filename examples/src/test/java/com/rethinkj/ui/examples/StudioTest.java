@@ -30,6 +30,10 @@ class StudioTest {
     Script.run("""
         size 960 720
         frame
+        press role=switch label="Loop"
+        frame
+        press role=switch label="Loop"
+        frame
         press role=button label="Play"
         frame
         advance 3.75
@@ -41,6 +45,7 @@ class StudioTest {
         wheel #velocity 0 -160 control
         frame
         """, app, out);
+    assertEquals(new TimeSpan(4 * PPQ, 16 * PPQ), state.loop);
     assertEquals(6 * PPQ, state.position);
     assertFalse(state.playing);
     assertEquals(160, state.grid().step());
@@ -67,6 +72,15 @@ class StudioTest {
             .map(line -> line.substring(0, line.indexOf(',')).strip())
             .distinct()
             .count());
+    Script.run("""
+        press role=button label="Play"
+        frame
+        press 420,140
+        frame
+        advance 0.5
+        frame
+        """, app, out);
+    assertEquals(4.75 * PPQ, state.position);
   }
 
   @Test
