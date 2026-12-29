@@ -1,7 +1,6 @@
 package com.rethinkj.ui.kit;
 
 import static com.rethinkj.ui.El.el;
-import static com.rethinkj.ui.kit.Theme.over;
 
 import com.rethinkj.ui.Drag;
 import com.rethinkj.ui.El;
@@ -128,15 +127,9 @@ public final class Knob {
     if (!enabled) {
       return knob;
     }
-    cap.shadow(theme.elevation().control());
-    knob.whenHovered(
-            e -> cap.fill(over(theme.surface().raised(), theme.surface().hover()))
-                .shadow(theme.elevation().controlHover()))
-        .whenPressed(e ->
-            cap.fill(over(theme.surface().raised(), theme.surface().pressed())).shadow(List.of()));
     return new ValueControl(
             shown, range, onChange, options.gesture, drag -> theme.size().field())
-        .bind(knob, theme);
+        .bind(knob, theme, cap);
   }
 
   private static El ring(float side, float inset, float width, int color) {

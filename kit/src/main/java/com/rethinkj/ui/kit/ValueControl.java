@@ -1,10 +1,14 @@
 package com.rethinkj.ui.kit;
 
+import static com.rethinkj.ui.kit.Theme.over;
+
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.Drag;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
+import com.rethinkj.ui.Len;
 import com.rethinkj.ui.Style;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
@@ -55,7 +59,7 @@ final class ValueControl {
     if (!enabled) {
       label.color(theme.text().disabled());
     }
-    return El.col()
+    El wrapped = El.col()
         .role("slider")
         .value(text)
         .disabled(!enabled)
@@ -67,14 +71,23 @@ final class ValueControl {
             .minSize((float) Math.ceil(width), 0)
             .textAlign(Style.Align.CENTER)
             .shrink(0));
+    wrapped.style().width = Len.FIT_CONTENT;
+    return wrapped;
   }
 
   private static El label(String text) {
     return Label.label(Label.Variant.STRONG, text).fontFeatures("+tnum");
   }
 
-  El bind(El control, Theme theme) {
+  El bind(El control, Theme theme, El handle) {
+    handle.shadow(theme.elevation().control());
     return control
+        .whenHovered(e -> handle
+            .fill(over(theme.surface().raised(), theme.surface().hover()))
+            .shadow(theme.elevation().controlHover()))
+        .whenPressed(e -> handle
+            .fill(over(theme.surface().raised(), theme.surface().pressed()))
+            .shadow(List.of()))
         .focusable()
         .focusRing(theme.accent().edge())
         .focusRingGap(theme.size().ringGap())
@@ -102,7 +115,7 @@ final class ValueControl {
       if (length > 0) {
         double speed = (modifiers & Key.SHIFT) == 0 ? 1 : 0.1;
         // Keep sub-step movement across events, even when Shift changes halfway through.
-        position = Math.clamp(position + (previous - event.dy()) * speed / length, 0, 1);
+        position += (previous - event.dy()) * speed / length;
         report(range.snap(range.valueAt(position)));
       }
       previous = event.dy();

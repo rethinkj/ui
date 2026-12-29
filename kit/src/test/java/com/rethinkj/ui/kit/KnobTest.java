@@ -96,6 +96,26 @@ class KnobTest {
   }
 
   @Test
+  void arrowKeysKeepAdvancingWhenTheAppStoresTheGainAsAFloat() {
+    float[] gain = {-12};
+    ValueRange range = ValueRange.linear(-60, 6, 0.1);
+    var app = new App<>(
+        gain,
+        state -> El.col().child(Knob.knob(state[0], range, value -> state[0] = (float) value)));
+    app.resize(200, 100, 1);
+    app.frame();
+    app.keyDown(new Key("Tab"));
+    for (int i = 0; i < 5; i++) {
+      app.keyDown(new Key("ArrowUp"));
+    }
+    app.frame();
+    assertEquals(-11.5f, gain[0]);
+    app.keyDown(new Key("PageDown"));
+    app.frame();
+    assertEquals(-12.5f, gain[0]);
+  }
+
+  @Test
   void aTaperGivesTheSameTravelToEachIntervalAndBothEndsRemainReachable() {
     double[] stops = {-60, -12, 0, 6};
     ValueRange scale = ValueRange.stops(5, stops).origin(0);

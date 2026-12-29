@@ -113,7 +113,13 @@ public final class ValueRange {
   }
 
   double move(double value, int steps) {
-    BigDecimal start = grid(value, steps > 0 ? RoundingMode.FLOOR : RoundingMode.CEILING);
+    // The app may store a float or convert units on the way back. Treat a rounded step as
+    // that step, or a key can keep reporting the very same value. Preserve a short last step.
+    BigDecimal nearest = grid(value, RoundingMode.HALF_UP);
+    double tolerance = Math.min(step / 4, Math.ulp((float) value));
+    BigDecimal start = value != max() && Math.abs(nearest.doubleValue() - value) <= tolerance
+        ? nearest
+        : grid(value, steps > 0 ? RoundingMode.FLOOR : RoundingMode.CEILING);
     double next =
         start.add(BigDecimal.valueOf(step).multiply(BigDecimal.valueOf(steps))).doubleValue();
     return Math.clamp(next, min(), max());
