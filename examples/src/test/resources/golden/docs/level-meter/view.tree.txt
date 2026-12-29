@@ -84,7 +84,7 @@ el 0,0 400x306
       text "Input" 29,261 31x16
       el role=group 68,265 245x8
         el #channel-0 role=meter label="Input" 68,265 245x8 value="-15.8 dB"
-          el #track 78,265 225x8
-            el #peak 251,265 2x8 value="-2.0 dB"
+          el #track 68,265 235x8
+            el #peak 249,265 2x8 value="-2.0 dB"
           el #clip 308,265 5x8
       text "-15.8 dB" 321,261 50x16

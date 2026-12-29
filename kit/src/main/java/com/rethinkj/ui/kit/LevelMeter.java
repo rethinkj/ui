@@ -74,7 +74,8 @@ public final class LevelMeter {
 
     /**
      * Advances by the time since the last update, then takes a new reading. Pass negative
-     * infinity between readings to let the display fall. A positive infinity clips at 0 dB.
+     * infinity between readings to let the display fall. A positive infinity uses the default
+     * ceiling of +6 dB so the bar can fall again.
      */
     public void update(double decibels, double elapsedSeconds) {
       if (!(elapsedSeconds >= 0 && Double.isFinite(elapsedSeconds))) {
@@ -82,7 +83,7 @@ public final class LevelMeter {
       }
       double reading = Double.isNaN(decibels) ? Double.NEGATIVE_INFINITY : decibels;
       if (reading == Double.POSITIVE_INFINITY) {
-        reading = 0;
+        reading = DEFAULT.max();
       }
       clipped |= reading >= 0;
       level = Math.max(reading, level - fall * elapsedSeconds);
@@ -180,10 +181,12 @@ public final class LevelMeter {
     Texts texts = Texts.CURRENT.get();
     float gap = theme.space().xs();
     float breadth = channels.size() * (theme.space().m() + gap) - gap;
+    float least = channels.size() * (theme.size().indicator() + gap) - gap;
     float length = theme.size().field();
     boolean horizontal = options.horizontal;
     El meter = (horizontal ? col().size(length, breadth) : row().size(breadth, length))
         .role("group")
+        .minSize(horizontal ? 0 : least, horizontal ? least : 0)
         .gap(gap)
         .radius(theme.radius().small());
     int index = 0;
@@ -247,7 +250,7 @@ public final class LevelMeter {
         .minSize(0, 0)
         .gap(inset - lampSize);
     return horizontal
-        ? bar.padding(0, 0, 0, inset).children(track, lamp.shrink(0))
+        ? bar.children(track, lamp.shrink(0))
         : bar.padding(0, 0, inset, 0).children(lamp.shrink(0), track);
   }
 
