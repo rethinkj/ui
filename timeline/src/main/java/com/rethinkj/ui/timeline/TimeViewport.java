@@ -106,7 +106,7 @@ public final class TimeViewport {
     Objects.requireNonNull(lane, "lane");
     return lane.onWheel((dx, dy, modifiers, x, y) -> {
       double widthNow = lane.width();
-      if (!(widthNow > 0)) {
+      if (widthNow <= 0 || !Double.isFinite(widthNow)) {
         return false;
       }
       if (modifiers == Key.CONTROL && dy != 0) {

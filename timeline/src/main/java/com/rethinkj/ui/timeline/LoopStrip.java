@@ -99,7 +99,7 @@ final class LoopStrip {
       report(original);
       return;
     }
-    if (!(event.width() > 0)) {
+    if (event.width() <= 0 || !Float.isFinite(event.width())) {
       return;
     }
     if (part == null) {
@@ -107,23 +107,30 @@ final class LoopStrip {
       part = partAt(anchor, grip / event.width() * visible.length());
     }
     double now = viewport.visible().time(event.x() / event.width());
-    if (part == Part.NEW) {
-      double fixed = Axis.snapped(anchor, modifiers, grid, duration);
-      double end = Axis.snapped(now, modifiers, grid, duration);
-      report(fixed == end ? original : new TimeSpan(Math.min(fixed, end), Math.max(fixed, end)));
-      return;
+    switch (part) {
+      case NEW -> {
+        double fixed = Axis.snapped(anchor, modifiers, grid, duration);
+        double end = Axis.snapped(now, modifiers, grid, duration);
+        report(fixed == end ? original : new TimeSpan(Math.min(fixed, end), Math.max(fixed, end)));
+      }
+      case BODY -> shift(dragged(original.start(), now, modifiers));
+      case START -> {
+        double minimum = Math.min(grid.step(), original.length());
+        double start = dragged(original.start(), now, modifiers);
+        set(Math.min(start, original.end() - minimum), original.end());
+      }
+      case END -> {
+        double minimum = Math.min(grid.step(), original.length());
+        double end = dragged(original.end(), now, modifiers);
+        double earliest = Math.min(original.end(), original.start() + minimum);
+        set(original.start(), Math.clamp(end, earliest, duration));
+      }
     }
+  }
+
+  private double dragged(double edge, double now, int modifiers) {
     // Keep the distance between the pointer and the grabbed edge, even on a wide grip.
-    double edge = part == Part.END ? original.end() : original.start();
-    double next = Axis.snapped(edge + (now - anchor), modifiers, grid, duration);
-    double minimum = Math.min(grid.step(), original.length());
-    if (part == Part.BODY) {
-      shift(next);
-    } else if (part == Part.START) {
-      set(Math.min(next, original.end() - minimum), original.end());
-    } else {
-      set(original.start(), Math.min(duration, Math.max(next, original.start() + minimum)));
-    }
+    return Axis.snapped(edge + (now - anchor), modifiers, grid, duration);
   }
 
   private Part partAt(double at, double tolerance) {
