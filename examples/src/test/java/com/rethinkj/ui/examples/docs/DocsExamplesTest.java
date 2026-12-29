@@ -94,6 +94,7 @@ class DocsExamplesTest {
       Map.entry("slider-options", List.of("view")),
       Map.entry("knob", List.of("view")),
       Map.entry("fader", List.of("view")),
+      Map.entry("level-meter", List.of("view")),
       Map.entry("choices", List.of("view")),
       Map.entry("growing-text-area", List.of("view")),
       Map.entry("password-caps-lock", List.of("view")),
@@ -221,6 +222,7 @@ class DocsExamplesTest {
     controls(all, "slider-options", Controls::sliderOptions, 284, 48);
     all.put("knob", new Example(t -> new App<>(new Knobs(), Knobs::view), 480, 145));
     all.put("fader", new Example(t -> new App<>(new Faders(), Faders::view), 430, 293));
+    all.put("level-meter", new Example(t -> new App<>(new Levels(), Levels::view), 400, 306));
     controls(all, "swatches", Controls::swatches, 460, 140);
     controls(all, "hue-button", Controls::huePickerButton, 460, 140);
     controls(all, "color-picker", Controls::colorPicker, 280, 300);

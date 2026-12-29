@@ -1297,6 +1297,16 @@ public class GermanTexts implements Texts {
   }
 
   @Override
+  public String decibels(double level) {
+    return Texts.super.decibels(level).replace('.', ',');
+  }
+
+  @Override
+  public String clearClipping() {
+    return "Übersteuerungsanzeigen zurücksetzen";
+  }
+
+  @Override
   public String heatmapCell(String row, String column) {
     return row + ", " + column;
   }

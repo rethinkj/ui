@@ -1,0 +1,90 @@
+el 0,0 400x306
+  el 12,12 376x282
+    el 29,29 342x220
+      el 29,29 98x220
+        text "Drums" 58,29 40x16
+        el 29,49 98x200
+          el role=slider label="Drums" 29,49 72x200 value="-3.4"
+            el 29,59 24x180
+              text "-60" 30,232 23x15
+              text "-30" 30,202 23x15
+              text "-18" 30,172 23x15
+              text "-12" 30,142 23x15
+              text "-6" 38,112 15x15
+              text "0" 45,82 8x15
+              text "6" 45,52 8x15
+            el 57,59 44x180
+              el 76,56 6x186
+              el #thumb 65,96 28x20
+                el 66,105 26x2
+          el role=group 109,49 18x200
+            el #channel-0 role=meter label="Left" 109,49 8x200 value="-10 dB"
+              el #clip 109,49 8x5
+              el #track 109,59 8x180
+                el 109,59 8x180
+                el #peak 109,113 8x2 value="-5 dB"
+            el #channel-1 role=meter label="Right" 119,49 8x200 value="-8 dB"
+              el #clip 119,49 8x5
+              el #track 119,59 8x180
+                el 119,59 8x180
+                el #peak 119,108 8x2 value="-4 dB"
+      el 151,29 98x220
+        text "Bass" 185,29 30x16
+        el 151,49 98x200
+          el role=slider label="Bass" 151,49 72x200 value="-7.5"
+            el 151,59 24x180
+              text "-60" 152,232 23x15
+              text "-30" 152,202 23x15
+              text "-18" 152,172 23x15
+              text "-12" 152,142 23x15
+              text "-6" 160,112 15x15
+              text "0" 167,82 8x15
+              text "6" 167,52 8x15
+            el 179,59 44x180
+              el 198,56 6x186
+              el #thumb 187,117 28x20
+                el 188,126 26x2
+          el role=group 231,49 18x200
+            el #channel-0 role=meter label="Left" 231,49 8x200 value="-18 dB"
+              el #clip 231,49 8x5
+              el #track 231,59 8x180
+                el #peak 231,138 8x2 value="-10 dB"
+            el #channel-1 role=meter label="Right" 241,49 8x200 value="-21 dB"
+              el #clip 241,49 8x5
+              el #track 241,59 8x180
+                el #peak 241,143 8x2 value="-11 dB"
+      el 273,29 98x220
+        text "Output" 301,29 42x16
+        el 273,49 98x200
+          el role=slider label="Output" 273,49 72x200 value="0"
+            el 273,59 24x180
+              text "-60" 274,232 23x15
+              text "-30" 274,202 23x15
+              text "-18" 274,172 23x15
+              text "-12" 274,142 23x15
+              text "-6" 282,112 15x15
+              text "0" 289,82 8x15
+              text "6" 289,52 8x15
+            el 301,59 44x180
+              el 320,56 6x186
+              el #thumb 309,79 28x20
+                el 310,88 26x2
+          el role=button label="Clear clip indicators" 353,49 18x200
+            el #channel-0 role=meter label="Left" 353,49 8x200 invalid value="-2.5 dB"
+              el #clip 353,49 8x5
+              el #track 353,59 8x180
+                el 353,59 8x180
+                el #peak 353,83 8x2 value="1.1 dB"
+            el #channel-1 role=meter label="Right" 363,49 8x200 value="-4.8 dB"
+              el #clip 363,49 8x5
+              el #track 363,59 8x180
+                el 363,59 8x180
+                el #peak 363,91 8x2 value="-0.5 dB"
+    el 29,261 342x16
+      text "Input" 29,261 31x16
+      el role=group 68,265 245x8
+        el #channel-0 role=meter label="Input" 68,265 245x8 value="-15.8 dB"
+          el #track 78,265 225x8
+            el #peak 251,265 2x8 value="-2 dB"
+          el #clip 308,265 5x8
+      text "-15.8 dB" 321,261 50x16

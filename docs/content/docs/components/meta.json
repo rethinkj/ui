@@ -83,6 +83,7 @@
     "metric",
     "heatmap",
     "meter",
+    "level-meter",
     "scatter-chart",
     "bar-chart",
     "histogram",

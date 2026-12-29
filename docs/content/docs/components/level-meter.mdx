@@ -1,0 +1,35 @@
+---
+title: LevelMeter
+description: Live signal levels with peak hold, three color zones and clip indicators.
+---
+
+[`LevelMeter`](/api/com/rethinkj/ui/kit/LevelMeter.html) draws a bar for each signal channel. Its fill tracks the level, a thin line marks the held peak, and a separate light shows clipping. The display follows the readings you pass on each build.
+
+<Shot src="examples/docs/level-meter/view-{theme}" alt="Three faders with stereo levels, peak marks and a lit clip indicator on the left output channel, plus a horizontal input meter" />
+
+```java snippet="level-meter"
+```
+
+Pass a [`Channel`](/api/com/rethinkj/ui/kit/LevelMeter.Channel.html) per bar. Use decibels for the level and peak, negative infinity for silence and `Double.NaN` to omit the peak mark. The two-argument constructor lights the indicator at or above 0 dB. With four arguments, the app decides when it lights and when to clear it.
+
+## Display
+
+The default scale runs through −60, −30, −18, −12, −6, 0 and +6 dB, with equal space between adjacent stops. Color changes at −12 and −3 dB. Use [`scale(range, warning, hot)`](/api/com/rethinkj/ui/kit/LevelMeter.Options.html) for a different scale or thresholds. Give a vertical meter and a [Fader](/docs/components/fader) without a readout the same range and height to line them up.
+
+Use `horizontal()` for bars growing to the right, and `segmented()` for short strips. Set the length with `.h(...)` for vertical bars or `.w(...)` for horizontal ones.
+
+## Hold and decay
+
+Keep one [`PeakHold`](/api/com/rethinkj/ui/kit/LevelMeter.PeakHold.html) per channel on the UI thread, or supply your own held peaks. The example holds a peak for 1.2 seconds, then drops it by 20 dB per second.
+
+```java snippet="level-hold"
+```
+
+Call `update` from a handler with the latest reading and the seconds since the last update, including during silence. The meter starts no timer. A peak at or above 0 dB stays flagged until `clearClip()`. Pass a reset handler to `onResetClip` to turn the whole meter into one button, reachable with **Tab** and activated by **Space**, **Enter** or a click.
+
+## In a tree dump
+
+Each channel has `role=meter` and the current level as its `value`. A clipped channel is `invalid`.
+
+```text file="examples/src/test/resources/golden/docs/level-meter/view.tree.txt" start="role=meter" count="5"
+```

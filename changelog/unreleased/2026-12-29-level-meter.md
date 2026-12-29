@@ -1,0 +1,1 @@
+- Added `LevelMeter` for vertical or horizontal signal levels, with optional peak hold, decay and resettable clip indicators.

@@ -1235,6 +1235,17 @@ public interface Texts {
     return "Marker";
   }
 
+  /** A signal level in a {@link LevelMeter}. */
+  default String decibels(double level) {
+    return (Double.isNaN(level) || level == Double.NEGATIVE_INFINITY ? "−∞" : Ticks.plain(level))
+        + " dB";
+  }
+
+  /** A {@link LevelMeter} that resets the clip indicators when pressed. */
+  default String clearClipping() {
+    return "Clear clip indicators";
+  }
+
   // Charts
 
   /** The row and column of a {@link Heatmap} cell in its tooltip and tree label. */
