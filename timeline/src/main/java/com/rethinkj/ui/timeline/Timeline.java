@@ -6,7 +6,6 @@ import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.Drop;
 import com.rethinkj.ui.El;
-import com.rethinkj.ui.Key;
 import com.rethinkj.ui.RowHeights;
 import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Style;
@@ -15,7 +14,6 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.IntFunction;
-import java.util.function.Predicate;
 
 /**
  * A pinned {@link Ruler} and a virtual list of tracks with a shared playhead. The track builder
@@ -47,8 +45,7 @@ public final class Timeline {
     private float height;
     private RowHeights heights;
     private ScrollState scroll;
-    private int reveal = -1;
-    private Predicate<Key> commands;
+    private Consumer<El> editor;
     private double position;
     private DoubleConsumer seek;
     private Ruler.Options ruler = Ruler.options();
@@ -89,15 +86,9 @@ public final class Timeline {
       return this;
     }
 
-    /** Scrolls just enough to show this track when the index changes. See {@link El#revealRow}. */
-    public Options revealTrack(int index) {
-      reveal = index;
-      return this;
-    }
-
-    // Keep an editor's keyboard shortcuts on the tracks, outside the ruler's focus path.
-    Options trackKeys(Predicate<Key> handler) {
-      commands = handler;
+    // Editors share keyboard commands across virtual rows, outside the ruler's focus path.
+    Options trackEditor(Consumer<El> configure) {
+      editor = configure;
       return this;
     }
 
@@ -169,13 +160,7 @@ public final class Timeline {
         .fill(theme.surface().band())
         .child(corner)
         .child(col().grow(1).minSize(0, 0).justify(Style.Content.END).child(ruler));
-    El tracks = col()
-        .key("tracks")
-        .role("list")
-        .wFull()
-        .hFull()
-        .scrollbars(theme.scrollbars())
-        .revealRow(options.reveal);
+    El tracks = col().key("tracks").role("list").wFull().hFull().scrollbars(theme.scrollbars());
     if (options.scroll != null) {
       tracks.scrollState(options.scroll);
     }
@@ -195,8 +180,8 @@ public final class Timeline {
       tracks.rows(count, height, index -> build.apply(index).h(height));
     }
     El body = col().wFull().grow(1).minSize(0, 0).clip().child(tracks);
-    if (options.commands != null) {
-      body.focusable().focusRing(theme.accent().edge()).onKey(options.commands);
+    if (options.editor != null) {
+      options.editor.accept(tracks);
     }
     El line = Axis.playhead(theme, viewport.visible(), options.position);
     if (line != null) {

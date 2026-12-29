@@ -119,6 +119,36 @@ class PianoRollTest {
   }
 
   @Test
+  void pagingTheGridAndRepeatingATransposeRevealTheNewNote() {
+    var app = open();
+    NoteSequence original = notes;
+    app.pointerDown(199, 42);
+    app.pointerUp(199, 42);
+    app.keyDown(new Key("PageDown"));
+    app.frame();
+    assertTrue(state.scroll().topRow() > 55);
+    app.keyDown(new Key("ArrowUp"));
+    app.frame();
+    assertEquals(54, state.scroll().topRow());
+    notes = original;
+    viewport.show(new TimeSpan(8, 16));
+    app.invalidate();
+    app.keyDown(new Key("End"));
+    app.frame();
+    assertTrue(state.scroll().topRow() > 100);
+    app.keyDown(new Key("ArrowUp"));
+    app.frame();
+    assertEquals(73, notes.get("upper").pitch());
+    assertEquals(54, state.scroll().topRow());
+    assertEquals(2, viewport.visible().start());
+    viewport.show(new TimeSpan(0, 2));
+    app.invalidate();
+    app.keyDown(new Key("ArrowRight"));
+    app.frame();
+    assertTrue(viewport.visible().overlaps(notes.get("upper").span()));
+  }
+
+  @Test
   void changingVelocityInAnotherViewWhileTrimmingCancelsTheGesture() {
     var app = open();
     app.pointerDown(242, 42);

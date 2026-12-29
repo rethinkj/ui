@@ -355,7 +355,7 @@ final class ClipInput {
     }
     if (!selected.equals(after)) {
       if (after.stream().noneMatch(clip -> viewport.visible().overlaps(clip.span()))) {
-        viewport.reveal(after.getFirst().span().start());
+        viewport.revealBlock(after.getFirst().span());
       }
       edit.accept(new Edit(COMMIT, MOVE, selected, after));
     }

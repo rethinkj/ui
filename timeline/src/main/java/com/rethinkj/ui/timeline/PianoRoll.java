@@ -68,7 +68,8 @@ public final class PianoRoll {
     final ClipLane.State selection = new ClipLane.State();
     private final ScrollState scroll = new ScrollState();
     private int top = 72;
-    private int reveal = -1;
+    private int reveal;
+    private Object revealKey;
     private float rowHeight;
 
     /** IDs in the selection, independent of pitch and time. */
@@ -84,7 +85,7 @@ public final class PianoRoll {
     /** Scrolls to put this pitch at the top on the next build, subject to the scroll limits. */
     public void topPitch(int pitch) {
       top = NoteSequence.checkPitch(pitch);
-      reveal = -1;
+      revealKey = null;
     }
 
     /** The pitch list's vertical scroll position. */
@@ -274,11 +275,16 @@ public final class PianoRoll {
                   .headers(width, corner)
                   .trackHeight(height)
                   .scroll(state.scroll)
-                  .revealTrack(state.reveal)
-                  .trackKeys(edit == null ? null : this::key)
+                  .trackEditor(edit == null ? null : this::configureTracks)
                   .playhead(options.position, options.seek)
                   .ruler(options.ruler))
           .label(texts.pianoRoll());
+    }
+
+    private void configureTracks(El tracks) {
+      tracks
+          .onKey(this::key)
+          .reveal(state.revealKey, 0, state.reveal * state.rowHeight, 0, state.rowHeight);
     }
 
     private Timeline.Track track(int row) {
@@ -421,6 +427,7 @@ public final class PianoRoll {
             .fill(theme.accent().selection())
             .border(theme.size().stroke(), theme.accent().edge()));
       }
+      lane.focusable().focusRing(theme.accent().edge());
       input(row).installPointer(lane, theme);
     }
 
@@ -479,6 +486,10 @@ public final class PianoRoll {
               ? next.stream().mapToInt(Note::pitch).max().orElseThrow()
               : next.stream().mapToInt(Note::pitch).min().orElseThrow();
           state.reveal = 127 - edge;
+          state.revealKey = new Object();
+          if (next.stream().noneMatch(note -> viewport.visible().overlaps(note.span()))) {
+            viewport.revealBlock(next.getFirst().span());
+          }
         }
         edit.accept(
             new Edit(Phase.COMMIT, pitches ? Action.MOVE : Action.VELOCITY, selected, next));
