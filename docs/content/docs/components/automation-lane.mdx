@@ -24,4 +24,4 @@ Keep one `AutomationLane.State` per view. Its `selected()` is the point index or
 - Home and End select the first and last points. Page Up and Page Down select the previous and next points. Left and Right move by one grid step. Up and Down adjust the value by one percentage point.
 - **H** switches the outgoing line between a ramp and a hold. Insert adds a point at the snapped center of the view. Delete or Backspace removes the selection.
 
-Use [`onGesture`](/api/com/rethinkj/ui/timeline/AutomationLane.Options.html) for one undo entry per drag. It reports `START` before changes and `END` after the last one. Escape restores the original curve before `CANCEL`. Clicks and keyboard edits report only the change.
+Use [`onGesture`](/api/com/rethinkj/ui/timeline/AutomationLane.Options.html) for one undo entry per drag. It reports `START` before changes and `END` after the last one. Escape restores the original curve before `CANCEL`. If another view replaces the curve during a drag, the next drag step reports `CANCEL` and keeps the new curve. Clicks and keyboard edits report only the change.

@@ -1,0 +1,1 @@
+- `AutomationLane` no longer restores a deleted point or overwrites a newer curve when a pending drag continues after another edit.
