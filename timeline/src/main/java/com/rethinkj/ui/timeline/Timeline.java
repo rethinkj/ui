@@ -226,9 +226,9 @@ public final class Timeline {
   }
 
   private static TrackDrop target(String track, El lane, TimeViewport viewport, Drop event) {
-    double time = event.phase() == Drop.Phase.LEAVE || !(lane.width() > 0)
-        ? Double.NaN
-        : viewport.visible().time(event.x() / lane.width());
+    double time = event.phase() != Drop.Phase.LEAVE && lane.width() > 0
+        ? viewport.visible().time(event.x() / lane.width())
+        : Double.NaN;
     return new TrackDrop(track, time, event);
   }
 }
