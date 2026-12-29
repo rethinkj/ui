@@ -65,6 +65,7 @@
     "number-field",
     "slider",
     "knob",
+    "fader",
     "form",
     "format",
     "condition-builder",

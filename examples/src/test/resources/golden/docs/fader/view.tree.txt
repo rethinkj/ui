@@ -1,0 +1,71 @@
+el 0,0 430x293
+  el 12,12 406x270
+    el 29,29 372x236
+      el 29,29 84x236
+        text "Drums" 51,29 40x16
+        el role=slider label="Drums" 35,53 72x212 value="-3.4 dB"
+          el 35,53 72x192
+            el 35,63 24x172
+              text "-60" 36,228 23x15
+              text "-30" 36,199 23x15
+              text "-18" 36,170 23x15
+              text "-12" 36,142 23x15
+              text "-6" 44,113 15x15
+              text "0" 51,84 8x15
+              text "6" 51,56 8x15
+            el 63,63 44x172
+              el 82,60 6x178
+              el #thumb 71,98 28x20
+                el 72,107 26x2
+          text "-3.4 dB" 42,249 58x16
+      el 125,29 84x236
+        text "Bass" 152,29 30x16
+        el role=slider label="Bass" 131,53 72x212 value="-7.5 dB"
+          el 131,53 72x192
+            el 131,63 24x172
+              text "-60" 132,228 23x15
+              text "-30" 132,199 23x15
+              text "-18" 132,170 23x15
+              text "-12" 132,142 23x15
+              text "-6" 140,113 15x15
+              text "0" 147,84 8x15
+              text "6" 147,56 8x15
+            el 159,63 44x172
+              el 178,60 6x178
+              el #thumb 167,118 28x20
+                el 168,127 26x2
+          text "-7.5 dB" 138,249 58x16
+      el 221,29 84x236
+        text "Vocals" 242,29 42x16
+        el role=slider label="Vocals" 227,53 72x212 value="+0.0 dB"
+          el 227,53 72x192
+            el 227,63 24x172
+              text "-60" 228,228 23x15
+              text "-30" 228,199 23x15
+              text "-18" 228,170 23x15
+              text "-12" 228,142 23x15
+              text "-6" 236,113 15x15
+              text "0" 243,84 8x15
+              text "6" 243,56 8x15
+            el 255,63 44x172
+              el 274,60 6x178
+              el #thumb 263,82 28x20
+                el 264,91 26x2
+          text "+0.0 dB" 234,249 58x16
+      el 317,29 84x236
+        text "Effects" 338,29 42x16
+        el role=slider label="Effects" 323,53 72x212 value="-16.8 dB"
+          el 323,53 72x192
+            el 323,63 24x172
+              text "-60" 324,228 23x15
+              text "-30" 324,199 23x15
+              text "-18" 324,170 23x15
+              text "-12" 324,142 23x15
+              text "-6" 332,113 15x15
+              text "0" 339,84 8x15
+              text "6" 339,56 8x15
+            el 351,63 44x172
+              el 370,60 6x178
+              el #thumb 359,162 28x20
+                el 360,171 26x2
+          text "-16.8 dB" 330,249 58x16

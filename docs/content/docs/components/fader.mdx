@@ -1,0 +1,30 @@
+---
+title: Fader
+description: A vertical slider for decimal values with a marked reset point and an optional scale.
+---
+
+[`Fader`](/api/com/rethinkj/ui/kit/Fader.html) moves a thumb along a vertical track. The line on the thumb marks the value and the longer colored ticks mark the reset point. Drag anywhere on the control. A click leaves the setting alone.
+
+<Shot src="examples/docs/fader/view-{theme}" alt="Four vertical faders with gain scales from -60 to +6 dB, a blue mark at zero and the current value under each track" />
+
+```java snippet="fader"
+```
+
+Every pair of adjacent stops in [`ValueRange.stops`](/api/com/rethinkj/ui/kit/ValueRange.html) gets the same distance. Here the last 6 dB have as much room as the first 30. The step stays at 0.1 dB throughout. Use `ValueRange.linear(min, max, step)` for a uniform scale.
+
+## Options
+
+Use [`Fader.options()`](/api/com/rethinkj/ui/kit/Fader.Options.html) to add `scale()` for a label at every stop or `scale(format)` for custom labels. Give the fader enough height with `.h(...)` or `.hFull()` for a line per label and the optional `readout(format)` below. The readout reserves room for the value and both ends.
+
+## Input
+
+Drag up to increase the value. Hold **Shift** for fine adjustment at one tenth the speed. **Escape** restores the starting value. Double-click or press **Delete** to reset to the range's origin. As on a [Knob](/docs/components/knob), **Arrows** move one step, **Page Up** and **Page Down** move ten, and **Home** and **End** go to the ends. Use `onGesture(handler)` to group a drag's changes for undo.
+
+Pass a null change handler or a read-only [`Prop<Double>`](/docs/concepts/editing#components-that-take-a-prop) to disable the fader.
+
+## In a tree dump
+
+A fader has `role=slider` and the readout as its `value`, or a plain number without a readout. Its handle is `#thumb`.
+
+```text file="examples/src/test/resources/golden/docs/fader/view.tree.txt" start="role=slider" count="1"
+```
