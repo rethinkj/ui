@@ -199,6 +199,7 @@ class DocsExamplesTest {
       Map.entry("chat-composer", List.of("view")),
       Map.entry("image", List.of("view")),
       Map.entry("canvas", List.of("view")),
+      Map.entry("ruler", List.of("view")),
       Map.entry("canvas-arrange", List.of("view")),
       Map.entry("canvas-edges", List.of("view")),
       Map.entry("canvas-areas", List.of("view")),
@@ -318,6 +319,7 @@ class DocsExamplesTest {
     layouts(all, "rail", Layouts::rail, 560, 260);
     layouts(all, "rail-states", Layouts::railStates, 320, 290);
     all.put("canvas", new Example(t -> new App<>(new Diagrams(), Diagrams::view), 560, 280));
+    all.put("ruler", new Example(t -> new App<>(new Rulers(), Rulers::view), 650, 156));
     all.put(
         "canvas-arrange", new Example(t -> new App<>(new Arranging(), Arranging::view), 560, 300));
     all.put(

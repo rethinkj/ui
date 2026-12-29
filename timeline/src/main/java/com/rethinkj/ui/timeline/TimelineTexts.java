@@ -1,0 +1,33 @@
+package com.rethinkj.ui.timeline;
+
+import com.rethinkj.ui.Context;
+import java.util.Locale;
+
+/** The labels and time formats of the timeline, in English unless the app supplies another language. */
+public interface TimelineTexts {
+  TimelineTexts ENGLISH = new TimelineTexts() {};
+  Context<TimelineTexts> CURRENT = new Context<>(ENGLISH);
+
+  default String playhead() {
+    return "Playhead";
+  }
+
+  default String loop() {
+    return "Loop";
+  }
+
+  default String interval(String start, String end) {
+    return start + " – " + end;
+  }
+
+  /** The one-based bar, beat and subdivision, omitting the first subdivision. */
+  default String beat(long bar, int beat, int division) {
+    return bar + "." + beat + (division > 1 ? "." + division : "");
+  }
+
+  /** A time in minutes and seconds, with milliseconds where needed. */
+  default String time(long millis) {
+    String base = String.format(Locale.ROOT, "%d:%02d", millis / 60000, millis / 1000 % 60);
+    return millis % 1000 == 0 ? base : base + String.format(Locale.ROOT, ".%03d", millis % 1000);
+  }
+}

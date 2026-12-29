@@ -1,0 +1,35 @@
+el 0,0 650x156
+  el 12,12 626x68
+    el 12,12 626x16
+      text "Bars and beats" 12,12 92x16
+      el 104,20 498x0
+      text "3.3.2" 602,12 36x16
+    el 12,32 626x48
+      el #loop role=group label="Loop" 12,32 626x16 value="2.1 – 5.1"
+        el #region 116,32 313x16
+          el 116,34 4x14
+          el 425,34 4x14
+      el #scale role=slider label="Playhead" 12,48 626x32 value="3.3.2"
+        text "1.1" 16,50 19x15
+        text "2.1" 120,50 19x15
+        text "3.1" 225,50 18x15
+        text "4.1" 329,50 19x15
+        text "5.1" 433,50 19x15
+        text "6.1" 538,50 18x15
+        el #playhead 279,48 2x32
+          el 276,48 8x8
+  el 12,92 626x52
+    el 12,92 626x16
+      text "Minutes and seconds" 12,92 132x16
+      el 144,100 436x0
+      text "1:03.750" 580,92 58x16
+    el 12,112 626x32
+      el #scale role=slider label="Playhead" 12,112 626x32 value="1:03.750"
+        text "0:56" 68,114 27x15
+        text "0:58" 173,114 26x15
+        text "1:00" 277,114 26x15
+        text "1:02" 381,114 27x15
+        text "1:04" 486,114 26x15
+        text "1:06" 590,114 26x15
+        el #playhead 467,112 2x32
+          el 464,112 8x8

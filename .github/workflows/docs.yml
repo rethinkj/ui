@@ -1,5 +1,6 @@
-# Builds the documentation site (docs/) and the Javadoc of core, kit, editor, the languages and
-# diagram (at /api/) and, on the default branch, publishes both to GitHub Pages at ui.rethinkj.com.
+# Builds the documentation site (docs/) and the Javadoc of core, kit, editor, the languages,
+# diagram, timeline and svg (at /api/). The default branch publishes both to GitHub Pages
+# at ui.rethinkj.com.
 # Elsewhere it only builds, so that a pull request shows a broken page early.
 name: Docs
 
@@ -20,6 +21,7 @@ on:
       - 'editor/src/main/**'
       - 'languages/*/src/main/**'
       - 'diagram/src/main/**'
+      - 'timeline/src/main/**'
       - 'svg/src/main/**'
       - 'pom.xml'
       - 'core/pom.xml'
@@ -27,6 +29,7 @@ on:
       - 'editor/pom.xml'
       - 'languages/**/pom.xml'
       - 'diagram/pom.xml'
+      - 'timeline/pom.xml'
       - 'svg/pom.xml'
       - '.github/workflows/docs.yml'
       - '.github/maven-settings.xml'
@@ -46,6 +49,7 @@ on:
       - 'editor/src/main/**'
       - 'languages/*/src/main/**'
       - 'diagram/src/main/**'
+      - 'timeline/src/main/**'
       - 'svg/src/main/**'
       - 'pom.xml'
       - 'core/pom.xml'
@@ -53,6 +57,7 @@ on:
       - 'editor/pom.xml'
       - 'languages/**/pom.xml'
       - 'diagram/pom.xml'
+      - 'timeline/pom.xml'
       - 'svg/pom.xml'
       - '.github/workflows/docs.yml'
       - '.github/maven-settings.xml'
@@ -96,7 +101,7 @@ jobs:
       - name: Javadoc
         working-directory: .
         run: |
-          mvn -B -ntp -P '!natives-linux-x64' -pl core,kit,editor,languages/java,languages/javascript,languages/json,languages/sql,diagram,svg -am javadoc:aggregate
+          mvn -B -ntp -P '!natives-linux-x64' -pl core,kit,editor,languages/java,languages/javascript,languages/json,languages/sql,diagram,timeline,svg -am javadoc:aggregate
           mkdir -p docs/public/api
           cp -R target/reports/apidocs/. docs/public/api/
       - run: npm run build
