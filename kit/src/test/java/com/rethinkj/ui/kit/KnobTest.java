@@ -96,6 +96,29 @@ class KnobTest {
   }
 
   @Test
+  void reversingAtAnEndRespondsImmediatelyAndTheTransportKeepsItsShortcuts() {
+    List<String> keys = new ArrayList<>();
+    double[] value = {90};
+    var app = new App<>(
+        value,
+        state -> El.col()
+            .onKey(key -> keys.add(key.name()))
+            .child(Knob.knob(state[0], ValueRange.linear(0, 100, 1), next -> state[0] = next)));
+    app.resize(200, 200, 1);
+    app.frame();
+    app.pointerDown(20, 20);
+    app.pointerMove(20, -180);
+    app.pointerUp(20, -160);
+    app.frame();
+    assertEquals(90, value[0]);
+    app.keyDown(new Key("Space"));
+    app.keyDown(new Key("Enter"));
+    app.frame();
+    assertEquals(List.of("Space", "Enter"), keys);
+    assertEquals(90, value[0]);
+  }
+
+  @Test
   void arrowKeysKeepAdvancingWhenTheAppStoresTheGainAsAFloat() {
     float[] gain = {-12};
     ValueRange range = ValueRange.linear(-60, 6, 0.1);

@@ -16,7 +16,7 @@ import java.util.function.ToDoubleFunction;
 
 /** Relative adjustment of a stepped value. The handler from pointer down owns the whole drag. */
 final class ValueControl {
-  private final double start;
+  private double start;
   private final ValueRange range;
   private final DoubleConsumer change;
   private final Consumer<Drag.Phase> gesture;
@@ -92,9 +92,11 @@ final class ValueControl {
         .focusRing(theme.accent().edge())
         .focusRingGap(theme.size().ringGap())
         .cursor(Cursor.NS_RESIZE)
-        .onPress(clicks -> {
+        // A press handler would also consume Space and Enter intended for the surrounding view.
+        .onPointerDown((clicks, modifiers) -> {
           if (clicks == 2) {
             report(range.origin());
+            start = range.origin();
           }
         })
         .onKey(this::key)
@@ -109,13 +111,14 @@ final class ValueControl {
       notifyGesture(Drag.Phase.START);
     }
     if (event.phase() == Drag.Phase.CANCEL) {
-      report(start);
+      // Another input, such as a key, may have edited the value since the last movement.
+      change.accept(start);
     } else if (event.dy() != previous) {
       double length = travel.applyAsDouble(event);
       if (length > 0) {
         double speed = (modifiers & Key.SHIFT) == 0 ? 1 : 0.1;
         // Keep sub-step movement across events, even when Shift changes halfway through.
-        position += (previous - event.dy()) * speed / length;
+        position = Math.clamp(position + (previous - event.dy()) * speed / length, 0, 1);
         report(range.snap(range.valueAt(position)));
       }
       previous = event.dy();
