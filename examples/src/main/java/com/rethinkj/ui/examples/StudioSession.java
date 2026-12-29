@@ -29,7 +29,7 @@ import java.util.function.Consumer;
 
 /** The silent project in Studio. The transport runs on the app's clock, including in scripts. */
 final class StudioSession {
-  static final int PPQ = 960;
+  static final double PPQ = 960;
   static final int SLOWEST = 40;
   static final int FASTEST = 240;
   static final List<String> TRACKS = List.of("Drums", "Bass", "Air");
@@ -118,10 +118,11 @@ final class StudioSession {
     Random random = new Random(id.hashCode());
     float[] signal = new float[8192];
     for (int i = 0; i < signal.length; i++) {
+      int pulse = i / 1024;
       double age = (i % 1024) / 1024.0;
       double level = switch (track) {
         case 0 -> Math.exp(-7 * age) + 0.24 * Math.exp(-12 * (age % 0.25));
-        case 1 -> (0.18 + Math.sin(age * Math.PI) * 0.7) * (i / 1024 % 3 == 2 ? 0.38 : 1);
+        case 1 -> (0.18 + Math.sin(age * Math.PI) * 0.7) * (pulse % 3 == 2 ? 0.38 : 1);
         default -> 0.06 + 0.82 * Math.pow(Math.sin(i * 0.0007), 2);
       };
       signal[i] = (float) Math.clamp((random.nextDouble() * 2 - 1) * level, -1, 1);

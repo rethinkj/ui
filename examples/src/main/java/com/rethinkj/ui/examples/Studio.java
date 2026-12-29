@@ -239,7 +239,7 @@ public final class Studio {
     List<Band> marks = new ArrayList<>();
     for (Clip clip : state.layout.clips()) {
       int track = TRACKS.indexOf(clip.track());
-      float top = track * 4 + 1;
+      float top = track * 4f + 1;
       marks.add(new Band(
           (float) clip.span().start(),
           top,
@@ -249,7 +249,7 @@ public final class Studio {
           top + 3,
           color(track)));
     }
-    El map = el().segmentSpace((float) state.viewport.duration(), TRACKS.size() * 4 + 1)
+    El map = el().segmentSpace((float) state.viewport.duration(), TRACKS.size() * 4f + 1)
         .bands(marks);
     return row()
         .wFull()
