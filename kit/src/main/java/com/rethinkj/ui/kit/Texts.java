@@ -1235,6 +1235,20 @@ public interface Texts {
     return "Marker";
   }
 
+  /** A signal level in a {@link LevelMeter}, rounded to a tenth of a decibel. */
+  default String decibels(double level) {
+    if (!Double.isFinite(level)) {
+      return level > 0 ? "+∞ dB" : "−∞ dB";
+    }
+    double rounded = Math.rint(level * 10) / 10;
+    return (rounded == 0 ? 0.0 : rounded) + " dB";
+  }
+
+  /** A {@link LevelMeter} that resets the clip indicators when pressed. */
+  default String clearClipping() {
+    return "Clear clip indicators";
+  }
+
   // Charts
 
   /** The row and column of a {@link Heatmap} cell in its tooltip and tree label. */
