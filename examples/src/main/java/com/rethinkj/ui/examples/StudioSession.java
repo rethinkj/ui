@@ -160,7 +160,7 @@ final class StudioSession {
 
   void toggleLoop() {
     if (loop == null) {
-      loop = savedLoop == null ? viewport.visible() : savedLoop;
+      setLoop(savedLoop == null ? viewport.visible() : savedLoop);
     } else {
       savedLoop = loop;
       loop = null;
@@ -170,6 +170,9 @@ final class StudioSession {
   void setLoop(TimeSpan span) {
     loop = span;
     savedLoop = null;
+    if (playing && span != null && position >= span.end()) {
+      seek(span.start());
+    }
   }
 
   // docs:start studio-transport

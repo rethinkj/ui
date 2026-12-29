@@ -81,6 +81,12 @@ class StudioTest {
         frame
         """, app, out);
     assertEquals(4.75 * PPQ, state.position);
+    state.setLoop(new TimeSpan(PPQ, 3 * PPQ));
+    assertEquals(PPQ, state.position);
+    state.toggleLoop();
+    state.seek(9 * PPQ);
+    state.toggleLoop();
+    assertEquals(PPQ, state.position);
   }
 
   @Test
