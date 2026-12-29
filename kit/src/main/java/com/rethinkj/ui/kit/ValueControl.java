@@ -24,6 +24,7 @@ final class ValueControl {
   private double last;
   private double position;
   private float previous;
+  private boolean followTrack;
 
   ValueControl(
       double value,
@@ -79,6 +80,12 @@ final class ValueControl {
     return Label.label(Label.Variant.STRONG, text).fontFeatures("+tnum");
   }
 
+  /** A thumb keeps its offset from the pointer even past an end, until fine adjustment. */
+  ValueControl followTrack() {
+    followTrack = true;
+    return this;
+  }
+
   El bind(El control, Theme theme, El handle) {
     handle.shadow(theme.elevation().control());
     return control
@@ -116,15 +123,26 @@ final class ValueControl {
     } else if (event.dy() != previous) {
       double length = travel.applyAsDouble(event);
       if (length > 0) {
-        double speed = (modifiers & Key.SHIFT) == 0 ? 1 : 0.1;
-        // Keep sub-step movement across events, even when Shift changes halfway through.
-        position = Math.clamp(position + (previous - event.dy()) * speed / length, 0, 1);
+        move((previous - event.dy()) / length, (modifiers & Key.SHIFT) != 0);
         report(range.snap(range.valueAt(position)));
       }
       previous = event.dy();
     }
     if (event.phase() == Drag.Phase.END || event.phase() == Drag.Phase.CANCEL) {
       notifyGesture(event.phase());
+    }
+  }
+
+  private void move(double distance, boolean fine) {
+    // Keep sub-step movement across events. On entering fine mode, start at the visible
+    // position so the user never has to retrace an overshoot at a tenth of the speed.
+    if (fine) {
+      position = Math.clamp(position, 0, 1) + distance / 10;
+    } else {
+      position += distance;
+    }
+    if (fine || !followTrack) {
+      position = Math.clamp(position, 0, 1);
     }
   }
 

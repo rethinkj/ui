@@ -133,6 +133,7 @@ public final class Fader {
             drag -> Float.isNaN(drag.height())
                 ? rail.height()
                 : drag.height() - (fader.height() - rail.height()))
+        .followTrack()
         .bind(fader, theme, thumb);
   }
 

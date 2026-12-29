@@ -7,12 +7,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Key;
 import com.rethinkj.ui.testing.NeedsText;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class FaderTest {
+  @Test
+  void fineAdjustmentStartsAtTheThumbAfterDraggingBeyondTheTrack() {
+    double[] gain = {50};
+    var app = new App<>(
+        gain,
+        state -> El.row()
+            .child(Fader.fader(state[0], ValueRange.linear(0, 100, 1), value -> state[0] = value)
+                .h(200)));
+    app.resize(100, 240, 1);
+    app.frame();
+    app.pointerDown(20, 100);
+    app.pointerMove(20, -80);
+    app.frame();
+    assertEquals(100, gain[0]);
+    app.pointerMove(20, 100, Key.SHIFT);
+    app.pointerUp(20, 100);
+    app.frame();
+    assertEquals(90, gain[0]);
+  }
+
   @Test
   void theThumbFollowsThePointerOnTheTaperAndKeepsItsGrabPositionPastAnEnd() {
     NeedsText.assumeLoaded();
