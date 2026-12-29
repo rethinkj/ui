@@ -53,8 +53,7 @@ class OverviewBarTest {
   void aWindowSmallerThanOnePixelCanStillBeGrabbedAndMoved() {
     var app = open();
     viewport.show(new TimeSpan(50, 50.1));
-    app.invalidate();
-    app.frame();
+    // A follow-playhead update can change the window between the frame and the press.
     app.pointerDown(250, 10);
     app.pointerMove(270, 10);
     app.pointerUp(300, 10);

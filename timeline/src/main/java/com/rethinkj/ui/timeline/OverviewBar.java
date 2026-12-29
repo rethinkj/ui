@@ -60,7 +60,7 @@ public final class OverviewBar {
         .border(theme.size().indicator(), theme.accent().edge()));
     bar.child(grip(theme, whole.position(visible.start())));
     bar.child(grip(theme, whole.position(visible.end())));
-    Input input = new Input(viewport, whole, visible, theme.size().handle());
+    Input input = new Input(viewport, whole, theme.size().handle());
     return bar.onPointerDown((clicks, modifiers, x, y) -> input.press(x, bar.width(), clicks))
         .onDrag(input::drag)
         .onKey(key -> input.key(key, grid.step()));
@@ -87,15 +87,14 @@ public final class OverviewBar {
   private static final class Input {
     private final TimeViewport viewport;
     private final TimeSpan whole;
-    private final TimeSpan original;
+    private TimeSpan original;
     private final float grip;
     private Part part;
     private TimeSpan pressed;
 
-    private Input(TimeViewport viewport, TimeSpan whole, TimeSpan visible, float grip) {
+    private Input(TimeViewport viewport, TimeSpan whole, float grip) {
       this.viewport = viewport;
       this.whole = whole;
-      original = visible;
       this.grip = grip;
     }
 
@@ -103,6 +102,7 @@ public final class OverviewBar {
       if (!(width > 0)) {
         return;
       }
+      original = viewport.visible();
       if (clicks == 2) {
         part = Part.WINDOW;
         pressed = whole;
@@ -129,11 +129,14 @@ public final class OverviewBar {
     }
 
     private void drag(Drag event) {
+      if (pressed == null) {
+        return;
+      }
       if (event.phase() == Drag.Phase.CANCEL) {
         viewport.show(original);
         return;
       }
-      if (pressed == null || !(event.width() > 0)) {
+      if (!(event.width() > 0)) {
         return;
       }
       double delta = event.dx() / (double) event.width() * whole.length();
@@ -168,8 +171,8 @@ public final class OverviewBar {
         case "ArrowRight" -> viewport.pan(step);
         case "Home" -> viewport.pan(-whole.length());
         case "End" -> viewport.pan(whole.length());
-        case "ArrowUp" -> viewport.zoom(2, original.time(0.5));
-        case "ArrowDown" -> viewport.zoom(0.5, original.time(0.5));
+        case "ArrowUp" -> viewport.zoom(2, viewport.visible().time(0.5));
+        case "ArrowDown" -> viewport.zoom(0.5, viewport.visible().time(0.5));
         case "0", "Numpad0" -> viewport.show(whole);
         default -> {
           return false;
