@@ -24,7 +24,7 @@ final class AutomationInput {
   private int grabbed = -1;
   private double grabTime;
   private float inset;
-  private Point last;
+  private AutomationCurve expected;
 
   AutomationInput(
       TimeViewport viewport,
@@ -37,6 +37,7 @@ final class AutomationInput {
     this.grid = grid;
     this.state = state;
     this.curve = curve;
+    expected = curve;
     points = curve.points();
     this.change = change;
     this.gesture = gesture;
@@ -61,9 +62,7 @@ final class AutomationInput {
     grabTime = viewport.visible().time(x / width);
     grabbed = nearest(x, y, width, height);
     state.select(grabbed);
-    if (grabbed >= 0) {
-      last = points.get(grabbed);
-    } else if (clicks == 2) {
+    if (grabbed < 0 && clicks == 2) {
       double value = Math.clamp(1 - (y - inset) / height, 0, 1);
       add(Axis.snapped(grabTime, modifiers, grid, viewport.duration()), value);
     }
@@ -94,29 +93,42 @@ final class AutomationInput {
     if (grabbed < 0) {
       return;
     }
+    // The press owns this handler through release, even if a different edit rebuilt the lane.
+    if (!expected.equals(state.current) || !state.dragging && state.selected() != grabbed) {
+      grabbed = -1;
+      if (state.dragging) {
+        notifyGesture(Drag.Phase.CANCEL);
+      }
+      return;
+    }
     if (event.phase() == Drag.Phase.START) {
       notifyGesture(Drag.Phase.START);
     }
     if (event.phase() == Drag.Phase.CANCEL) {
-      if (!points.get(grabbed).equals(last)) {
+      if (expected != curve) {
         change.accept(curve);
       }
     } else if (event.width() > 0 && event.height() > 2 * inset) {
-      Point original = points.get(grabbed);
-      double time = Axis.dragged(viewport, grid, original.time(), grabTime, event, modifiers);
-      double value = original.value() - event.dy() / (double) (event.height() - 2 * inset);
-      Point next = bounded(grabbed, time, value, (modifiers & Key.ALT) != 0);
-      if (!next.equals(last)) {
-        last = next;
-        change.accept(next.equals(original) ? curve : curve.replace(grabbed, next));
-      }
+      move(event, modifiers);
     }
     if (event.phase() == Drag.Phase.END || event.phase() == Drag.Phase.CANCEL) {
       notifyGesture(event.phase());
     }
   }
 
+  private void move(Drag event, int modifiers) {
+    Point original = points.get(grabbed);
+    double time = Axis.dragged(viewport, grid, original.time(), grabTime, event, modifiers);
+    double value = original.value() - event.dy() / (double) (event.height() - 2 * inset);
+    Point next = bounded(grabbed, time, value, (modifiers & Key.ALT) != 0);
+    if (!next.equals(expected.points().get(grabbed))) {
+      expected = next.equals(original) ? curve : curve.replace(grabbed, next);
+      change.accept(expected);
+    }
+  }
+
   private void notifyGesture(Drag.Phase phase) {
+    state.dragging = phase == Drag.Phase.START;
     if (gesture != null) {
       gesture.accept(phase);
     }
@@ -161,7 +173,7 @@ final class AutomationInput {
   }
 
   private boolean key(Key key) {
-    if (key.modifiers() != 0) {
+    if (state.dragging || key.modifiers() != 0) {
       return false;
     }
     if (key.name().equals("Insert")) {

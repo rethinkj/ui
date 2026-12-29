@@ -83,6 +83,36 @@ class AutomationLaneTest {
   }
 
   @Test
+  void deletingAPressedPointDisarmsTheDrag() {
+    var app = open();
+    app.pointerDown(160, 57);
+    app.keyDown(new Key("Delete"));
+    app.pointerMove(205, 43);
+    app.pointerUp(205, 43);
+    app.frame();
+    assertEquals(List.of(new Point(0, 0), new Point(8, 1), new Point(16, 0)), curve.points());
+    assertEquals(List.of(curve), events);
+  }
+
+  @Test
+  void replacingTheCurveCancelsADragWithoutRestoringTheOldPoints() {
+    var app = open();
+    app.pointerDown(160, 57);
+    app.pointerMove(200, 32);
+    app.frame();
+    AutomationCurve preview = curve;
+    AutomationCurve other = new AutomationCurve(List.of(new Point(4, 0.9)));
+    curve = other;
+    app.invalidate();
+    app.frame();
+    app.pointerMove(235, 44);
+    app.pointerUp(260, 42);
+    app.frame();
+    assertSame(other, curve);
+    assertEquals(List.of(Drag.Phase.START, preview, Drag.Phase.CANCEL), events);
+  }
+
+  @Test
   void insertingInsideAHoldPreservesTheShapeAndArrowStepsStayOnDecimalTimes() {
     var view = new TimeViewport(1);
     curve = new AutomationCurve(List.of(new Point(0.2, 0.5, HOLD), new Point(0.8, 1)));

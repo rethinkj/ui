@@ -28,6 +28,8 @@ public final class AutomationLane {
   /** The selected point in one view. Keep this in the app state alongside the curve. */
   public static final class State {
     private int selected = -1;
+    AutomationCurve current;
+    boolean dragging;
 
     /** The selected index, or -1 for no selection. */
     public int selected() {
@@ -75,7 +77,8 @@ public final class AutomationLane {
 
     /**
      * Brackets point drags with START and END or CANCEL, for example to group undo. Canceling
-     * restores the original curve before reporting CANCEL. Single edits need no bracket.
+     * with Escape restores the original curve before reporting CANCEL. If another view has
+     * replaced the curve, the drag reports CANCEL without overwriting it. Single edits need no bracket.
      */
     public Options onGesture(Consumer<Drag.Phase> handler) {
       gesture = handler;
@@ -122,6 +125,7 @@ public final class AutomationLane {
         || !curve.points().isEmpty() && curve.points().getLast().time() > viewport.duration()) {
       throw new IllegalArgumentException("Playhead and points must be inside the timeline");
     }
+    state.current = onChange == null ? null : curve;
     Theme theme = Theme.CURRENT.get();
     TimeSpan visible = viewport.visible();
     float inset = theme.size().handle();
