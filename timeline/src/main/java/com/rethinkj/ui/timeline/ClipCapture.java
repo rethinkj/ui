@@ -32,16 +32,14 @@ final class ClipCapture {
     return tracks == null ? El.el().wFull().hFull().child(lane) : lane;
   }
 
-  void install(El lane, El.DragHandler drag, Runnable release) {
+  El install(El lane, El.DragHandler drag) {
     El owner = tracks == null ? lane : tracks;
     if (tracks == null) {
       owner.onDragWithModifiers(drag);
     } else {
       owner.onDragWithModifiers(this::drag);
     }
-    if (release != null) {
-      owner.onPress(release);
-    }
+    return owner;
   }
 
   void capture(El.DragHandler handler) {

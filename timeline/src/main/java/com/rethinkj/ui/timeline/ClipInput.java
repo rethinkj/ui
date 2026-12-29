@@ -61,10 +61,10 @@ final class ClipInput {
 
   El install(El lane, Theme theme) {
     float grip = theme.size().handle();
-    capture.install(lane, this::drag, state.narrow == null ? null : this::release);
+    El owner = capture.install(lane, this::drag);
     if (state.narrow != null) {
-      // Releasing over another control can skip the matching press handler.
-      lane.onAnyPointerDown(() -> state.narrow = null);
+      // The next press may come after a missed release and after this row has scrolled away.
+      owner.onPress(this::release).onAnyPointerDown(() -> state.narrow = null);
     }
     lane.onPointerDown((clicks, modifiers, x, y) -> {
       capture.capture(this::drag);

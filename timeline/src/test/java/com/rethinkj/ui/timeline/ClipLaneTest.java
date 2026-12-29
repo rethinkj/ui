@@ -36,20 +36,20 @@ class ClipLaneTest {
   }
 
   private App<ClipLaneTest> open() {
-    return open(0);
+    return open(0, 0);
   }
 
-  private App<ClipLaneTest> open(int leading) {
+  private App<ClipLaneTest> open(int leading, int trailing) {
     NeedsText.assumeLoaded();
     var app = new App<>(
         this,
         view -> Timeline.timeline(
             viewport,
             grid,
-            leading + layout.tracks().size(),
+            leading + layout.tracks().size() + trailing,
             index -> {
-              if (index < leading) {
-                return new Timeline.Track("tempo", El.el(), El.el());
+              if (index < leading || index >= leading + layout.tracks().size()) {
+                return new Timeline.Track("extra-" + index, El.el(), El.el());
               }
               String track = layout.tracks().get(index - leading);
               El lane = ClipLane.clipLane(viewport, grid, layout, track, state, this::apply);
@@ -63,7 +63,7 @@ class ClipLaneTest {
 
   @Test
   void aLeadingTempoRowDoesNotOffsetClipDragsOrRangeSelection() {
-    var app = open(1);
+    var app = open(1, 0);
     app.pointerDown(240, 120);
     app.pointerMove(280, 120);
     app.pointerUp(280, 120);
@@ -116,10 +116,13 @@ class ClipLaneTest {
   @Test
   void aMissedReleaseCannotMakeTheNextHeaderClickCollapseTheGroup() {
     state.select(Set.of("one", "two"));
-    var app = open();
+    var app = open(0, 40);
     app.pointerDown(240, 33);
     app.pointerUp(240, 30);
     app.frame();
+    app.wheel(250, 90, 0, 1800);
+    app.frame();
+    assertTrue(app.tree().dump().contains("#extra-30 "));
     app.pointerDown(40, 60);
     app.pointerUp(40, 60);
     app.frame();
