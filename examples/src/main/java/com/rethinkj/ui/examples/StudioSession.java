@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** The silent project in Studio. The transport runs on the app's clock, including in scripts. */
 final class StudioSession {
@@ -165,6 +166,17 @@ final class StudioSession {
       savedLoop = loop;
       loop = null;
     }
+  }
+
+  Consumer<TimeSpan> loopEditor() {
+    // A canceled drag in an empty strip reports null to the original handler.
+    TimeSpan disabled = savedLoop;
+    return span -> {
+      setLoop(span);
+      if (span == null) {
+        savedLoop = disabled;
+      }
+    };
   }
 
   void setLoop(TimeSpan span) {

@@ -206,7 +206,7 @@ public final class Studio {
             .headers(header, caption("Tracks"))
             .trackHeight(72)
             .playhead(state.position, state::seek)
-            .ruler(Ruler.options().loop(state.loop, state::setLoop)));
+            .ruler(Ruler.options().loop(state.loop, state.loopEditor())));
     El piano = PianoRoll.pianoRoll(
         state.viewport,
         grid,

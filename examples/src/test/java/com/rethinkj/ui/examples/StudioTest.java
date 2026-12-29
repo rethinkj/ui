@@ -32,6 +32,12 @@ class StudioTest {
         frame
         press role=switch label="Loop"
         frame
+        down 174,116
+        move 310,116
+        frame
+        key Escape
+        up 310,116
+        frame
         press role=switch label="Loop"
         frame
         press role=button label="Play"
