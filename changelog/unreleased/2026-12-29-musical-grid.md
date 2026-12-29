@@ -1,0 +1,1 @@
+- `TimeGrid.beats` accepts units per beat for projects measured in musical ticks. Ruler and loop edits keep decimal grid steps aligned and let a grabbed edge reach the end of the project.

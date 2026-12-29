@@ -106,31 +106,26 @@ final class LoopStrip {
       anchor = visible.time((event.x() - event.dx()) / event.width());
       part = partAt(anchor, grip / event.width() * visible.length());
     }
-    double now = viewport.visible().time(event.x() / event.width());
     switch (part) {
       case NEW -> {
+        double now = viewport.visible().time(event.x() / event.width());
         double fixed = Axis.snapped(anchor, modifiers, grid, duration);
         double end = Axis.snapped(now, modifiers, grid, duration);
         report(fixed == end ? original : new TimeSpan(Math.min(fixed, end), Math.max(fixed, end)));
       }
-      case BODY -> shift(dragged(original.start(), now, modifiers));
+      case BODY -> shift(Axis.dragged(viewport, grid, original.start(), anchor, event, modifiers));
       case START -> {
         double minimum = Math.min(grid.step(), original.length());
-        double start = dragged(original.start(), now, modifiers);
+        double start = Axis.dragged(viewport, grid, original.start(), anchor, event, modifiers);
         set(Math.min(start, original.end() - minimum), original.end());
       }
       case END -> {
         double minimum = Math.min(grid.step(), original.length());
-        double end = dragged(original.end(), now, modifiers);
+        double end = Axis.dragged(viewport, grid, original.end(), anchor, event, modifiers);
         double earliest = Math.min(original.end(), original.start() + minimum);
         set(original.start(), Math.clamp(end, earliest, duration));
       }
     }
-  }
-
-  private double dragged(double edge, double now, int modifiers) {
-    // Keep the distance between the pointer and the grabbed edge, even on a wide grip.
-    return Axis.snapped(edge + (now - anchor), modifiers, grid, duration);
   }
 
   private Part partAt(double at, double tolerance) {
@@ -161,11 +156,11 @@ final class LoopStrip {
     }
     switch (key.name()) {
       case "ArrowLeft" -> {
-        shift(original.start() - grid.step());
+        shift(Axis.nudge(grid, original.start(), -1));
         viewport.reveal(last.start());
       }
       case "ArrowRight" -> {
-        shift(original.start() + grid.step());
+        shift(Axis.nudge(grid, original.start(), 1));
         viewport.reveal(last.end());
       }
       case "Delete", "Backspace" -> report(null);

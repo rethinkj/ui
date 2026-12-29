@@ -35,6 +35,14 @@ final class Rulers {
   }
   // docs:end ruler
 
+  // docs:start ruler-ticks
+  static TimeGrid sixteenths(boolean triplets) {
+    int ticksPerQuarter = 960;
+    int divisions = triplets ? 6 : 4;
+    return TimeGrid.beats(4, divisions, ticksPerQuarter);
+  }
+  // docs:end ruler-ticks
+
   final TimeViewport recording = new TimeViewport(120);
   final TimeGrid seconds = TimeGrid.seconds(0.01);
   double elapsed = 63.75;
