@@ -86,39 +86,33 @@ public final class Waveform {
   /** Caches the last drawing at the measured size. Keep one per waveform in the app state. */
   public static final class State {
     private Peaks source;
-    private long first;
-    private long end;
-    private int columns;
+
+    private record Window(long from, long to, int columns, float height) {}
+
+    private Window window;
     private double gain;
     private int ink;
     private float stroke;
     private List<Band> bands = List.of();
     private List<Segment> lines = List.of();
 
-    private void draw(
-        Peaks peaks, long from, long to, int count, double factor, int color, float weight) {
+    private void draw(Peaks peaks, Window view, double factor, int color, float weight) {
       if (source == peaks
-          && first == from
-          && end == to
-          && columns == count
+          && view.equals(window)
           && gain == factor
           && ink == color
           && stroke == weight) {
         return;
       }
-      float[] low = new float[count];
-      float[] high = new float[count];
-      if (count > 0) {
-        peaks.read(from, to, low, high);
-      }
+      float[] low = new float[view.columns()];
+      float[] high = new float[view.columns()];
+      peaks.read(view.from(), view.to(), low, high);
       source = peaks;
-      first = from;
-      end = to;
-      columns = count;
+      window = view;
       gain = factor;
       ink = color;
       stroke = weight;
-      if (count == to - from) {
+      if (view.columns() == view.to() - view.from()) {
         lines = samples(low);
         bands = List.of();
       } else {
@@ -132,24 +126,27 @@ public final class Waveform {
     }
 
     private List<Segment> samples(float[] values) {
-      if (columns == 0) {
-        return List.of();
-      }
+      int columns = values.length;
       if (columns == 1) {
         float at = y(values[0]);
         return List.of(new Segment(0, at, 1, at, stroke, ink));
       }
-      List<Segment> trace = new ArrayList<>(columns - 1);
+      List<Segment> trace = new ArrayList<>(columns + 1);
       float previous = y(values[0]);
+      // Extend the terminal samples to the window edges without reading past a trim.
+      trace.add(new Segment(0, previous, 0.5f, previous, stroke, ink));
       for (int i = 1; i < columns; i++) {
         float next = y(values[i]);
         trace.add(new Segment(i - 0.5f, previous, i + 0.5f, next, stroke, ink));
         previous = next;
       }
+      trace.add(new Segment(columns - 0.5f, previous, columns, previous, stroke, ink));
       return List.copyOf(trace);
     }
 
     private void envelope(float[] low, float[] high) {
+      int columns = low.length;
+      float minimum = Math.min(1, stroke / window.height());
       List<Band> spans = new ArrayList<>(columns);
       List<Segment> joins = new ArrayList<>();
       float previousTop = 0;
@@ -157,10 +154,11 @@ public final class Waveform {
       for (int i = 0; i < columns; i++) {
         float top = y(high[i]);
         float bottom = y(low[i]);
-        if (top != bottom) {
-          spans.add(new Band(i, top, bottom, i + 1, top, bottom, ink));
-        } else if (top != 0.5f) {
-          joins.add(new Segment(i, top, i + 1, top, stroke, ink));
+        // Preserve the weight of the trace when the extrema are less than a stroke apart.
+        if (top != 0.5f || bottom != 0.5f) {
+          float extra = Math.max(0, minimum - (bottom - top)) / 2;
+          spans.add(
+              new Band(i, top - extra, bottom + extra, i + 1, top - extra, bottom + extra, ink));
         }
         // Just above one frame per column, a column can contain a lone sample. Connect
         // disjoint spans so a one-frame impulse still reaches down to the surrounding signal.
@@ -185,6 +183,8 @@ public final class Waveform {
   /** The signal in the chosen frame window. An empty interval shows just the zero line. */
   public static El waveform(Peaks peaks, State state, Options options) {
     Objects.requireNonNull(peaks, "peaks");
+    Objects.requireNonNull(state, "state");
+    Objects.requireNonNull(options, "options");
     Theme theme = Theme.CURRENT.get();
     long frames = peaks.frames();
     long end = options.to < 0 ? frames : options.to;
@@ -223,7 +223,7 @@ public final class Waveform {
           // No band is narrower than a pixel. Bound the work for an oversized offscreen view.
           int pixels = (int) Math.clamp(width * scale, 1, 16384);
           int columns = (int) Math.min(pixels, end - from);
-          state.draw(peaks, from, end, columns, gain, ink, stroke);
+          state.draw(peaks, new State.Window(from, end, columns, height), gain, ink, stroke);
           signal.segmentSpace(columns, 1).bands(state.bands).segments(state.lines);
         }
       });

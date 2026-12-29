@@ -3,7 +3,7 @@ title: Waveform
 description: A signal overview that preserves short peaks and shows individual samples when zoomed in.
 ---
 
-[`Waveform`](/api/com/rethinkj/ui/kit/Waveform.html) draws one channel with silence at the center. Each column spans its lowest and highest samples. Where there is room for each frame, a line connects individual samples. Stack two views with the same window and separate states for stereo.
+[`Waveform`](/api/com/rethinkj/ui/kit/Waveform.html) draws one channel with silence at the center. Each column spans its lowest and highest samples, with a minimum thickness of one stroke. Where there is room for each frame, a line connects individual samples. Stack two views with the same window and separate states for stereo.
 
 <Shot src="examples/docs/waveform/view-{theme}" alt="A 48,000-frame signal with eight transients, and 128 samples at the start of the fifth transient" />
 
@@ -18,7 +18,7 @@ description: A signal overview that preserves short peaks and shows individual s
 
 ## Sizing and updates
 
-Keep one [`Waveform.State`](/api/com/rethinkj/ui/kit/Waveform.State.html) per view. The drawing is reused until the source, window, column count, gain or style changes. Pass a new immutable source when samples change.
+Keep one [`Waveform.State`](/api/com/rethinkj/ui/kit/Waveform.State.html) per view. The drawing is reused until the source, window, column count, height, gain or style changes. Pass a new immutable source when samples change.
 
 The waveform fills its parent. Layout supplies its width, even in a virtual row. Set the size with `.w(...)` and `.h(...)` when the parent leaves it open. The drawing uses up to one column per physical pixel at the window's scale, capped at 16,384 columns.
 

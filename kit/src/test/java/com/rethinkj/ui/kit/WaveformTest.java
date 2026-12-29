@@ -52,6 +52,28 @@ class WaveformTest {
   }
 
   @Test
+  void nearlyLevelSignalsStayVisibleAcrossTheWholeWindowAtEveryHeight() {
+    float[] samples = new float[128];
+    for (int i = 0; i < samples.length; i++) {
+      samples[i] = i % 2 == 0 ? 0.499f : 0.501f;
+    }
+    var peaks = Waveform.Peaks.of(samples);
+    var app = new App<>(new Waveform.State(), state -> Waveform.waveform(peaks, state));
+    for (int width : new int[] {32, 512}) {
+      for (int height : new int[] {84, 40}) {
+        app.resize(width, height, 1);
+        app.frame();
+        Pixels pixels = app.render().pixels();
+        for (int x = 0; x < width; x++) {
+          int above = pixels.argb(x, height / 4 - 1) >>> 24;
+          int below = pixels.argb(x, height / 4) >>> 24;
+          assertTrue(above + below >= 220, "faint trace at column " + x);
+        }
+      }
+    }
+  }
+
+  @Test
   void movingThroughALongSignalOnlyReadsTheVisibleColumnsAndReusesAnUnchangedDrawing() {
     long first = 5_000_000_000L;
     long[] start = {first};
