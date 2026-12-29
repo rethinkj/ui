@@ -18,6 +18,7 @@ import com.rethinkj.ui.timeline.ClipLayout.Clip;
 import com.rethinkj.ui.timeline.NoteSequence.Note;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -71,6 +72,12 @@ public final class PianoRoll {
     private int reveal;
     private Object revealKey;
     private float rowHeight;
+    NoteSequence current;
+    Map<Note, Note> velocities = Map.of();
+
+    Note drawn(Note note) {
+      return velocities.getOrDefault(note, note);
+    }
 
     /** IDs in the selection, independent of pitch and time. */
     public Set<String> selected() {
@@ -111,6 +118,7 @@ public final class PianoRoll {
     private Ruler.Options ruler = Ruler.options();
     private float height;
     private Integer color;
+    private float velocity;
     private IntConsumer audition;
     private Consumer<Set<String>> selection;
     private BiConsumer<Integer, Double> create;
@@ -137,6 +145,15 @@ public final class PianoRoll {
         throw new IllegalArgumentException("Expected a finite positive row height");
       }
       height = pixels;
+      return this;
+    }
+
+    /** Adds a velocity editor of the given height below the pitch rows. */
+    public Options velocityLane(float pixels) {
+      if (!(pixels > 0 && Float.isFinite(pixels))) {
+        throw new IllegalArgumentException("Expected a finite positive velocity lane height");
+      }
+      velocity = pixels;
       return this;
     }
 
@@ -259,6 +276,7 @@ public final class PianoRoll {
 
     private El build() {
       float height = options.height > 0 ? options.height : theme.size().controlSmall();
+      state.current = sequence;
       state.prepare(height);
       float width = 3 * theme.size().control();
       El corner = row()
@@ -266,7 +284,7 @@ public final class PianoRoll {
           .hFull()
           .center()
           .child(Label.label(Label.Variant.SMALL, texts.pianoRoll()).ellipsis());
-      return Timeline.timeline(
+      El roll = Timeline.timeline(
               viewport,
               grid,
               128,
@@ -279,11 +297,28 @@ public final class PianoRoll {
                   .playhead(options.position, options.seek)
                   .ruler(options.ruler))
           .label(texts.pianoRoll());
+      if (options.velocity == 0) {
+        return roll;
+      }
+      PianoVelocity velocity =
+          new PianoVelocity(viewport, sequence, state, edit, options.selection);
+      float laneHeight = Math.max(options.velocity, theme.size().controlSmall());
+      El strip = velocity.strip(grid, width, laneHeight, options.position, ink);
+      if (edit != null) {
+        strip.onKey(key -> command(key, true));
+      }
+      return col()
+          .wFull()
+          .hFull()
+          .minSize(0, 0)
+          .clip()
+          .child(col().wFull().grow(1).basis(0).minSize(0, 0).clip().child(roll))
+          .child(strip);
     }
 
     private void configureTracks(El tracks) {
       tracks
-          .onKey(this::key)
+          .onKey(key -> command(key, false))
           .reveal(state.revealKey, 0, state.reveal * state.rowHeight, 0, state.rowHeight);
     }
 
@@ -306,7 +341,7 @@ public final class PianoRoll {
       TimeSpan visible = viewport.visible();
       List<Clip> notes = state.selection.visible(sequence.layout, id, visible);
       for (Clip note : notes) {
-        lane.child(block(sequence.at(note), visible));
+        lane.child(block(state.drawn(sequence.at(note)), visible));
       }
       if (edit != null) {
         install(lane, row);
@@ -445,8 +480,10 @@ public final class PianoRoll {
           change.after().stream().map(sequence::at).toList()));
     }
 
-    private boolean key(Key key) {
-      if (state.selection.preview != null || state.selection.marquee != null) {
+    private boolean command(Key key, boolean velocity) {
+      if (state.selection.preview != null
+          || state.selection.marquee != null
+          || !state.velocities.isEmpty()) {
         return false;
       }
       int sign = switch (key.name()) {
@@ -466,35 +503,38 @@ public final class PianoRoll {
       }
       state.selection.pending = null;
       state.selection.narrow = null;
-      adjust(selected, key.modifiers() == Key.SHIFT ? sign * 12 : sign, key.modifiers() != Key.ALT);
+      boolean transpose = key.modifiers() == Key.SHIFT || key.modifiers() == 0 && !velocity;
+      adjust(selected, key.modifiers() == Key.SHIFT ? sign * 12 : sign, transpose);
       return true;
     }
 
     private void adjust(List<Note> selected, int delta, boolean pitches) {
-      for (Note note : selected) {
-        int value = pitches ? note.pitch() : note.velocity();
-        delta = Math.clamp(delta, -value, 127 - value);
+      List<Note> next =
+          pitches ? transpose(selected, delta) : PianoVelocity.shifted(selected, delta);
+      if (next.equals(selected)) {
+        return;
       }
-      if (delta != 0) {
-        int amount = delta;
-        List<Note> next = selected.stream()
-            .map(note -> pitches
-                ? new Note(note.id(), note.pitch() + amount, note.span(), note.velocity())
-                : note.withVelocity(note.velocity() + amount))
-            .toList();
-        if (pitches) {
-          int edge = amount > 0
-              ? next.stream().mapToInt(Note::pitch).max().orElseThrow()
-              : next.stream().mapToInt(Note::pitch).min().orElseThrow();
-          state.reveal = 127 - edge;
-          state.revealKey = new Object();
-          if (next.stream().noneMatch(note -> viewport.visible().overlaps(note.span()))) {
-            viewport.revealBlock(next.getFirst().span());
-          }
+      if (pitches) {
+        int edge = delta > 0
+            ? next.stream().mapToInt(Note::pitch).max().orElseThrow()
+            : next.stream().mapToInt(Note::pitch).min().orElseThrow();
+        state.reveal = 127 - edge;
+        state.revealKey = new Object();
+        if (next.stream().noneMatch(note -> viewport.visible().overlaps(note.span()))) {
+          viewport.revealBlock(next.getFirst().span());
         }
-        edit.accept(
-            new Edit(Phase.COMMIT, pitches ? Action.MOVE : Action.VELOCITY, selected, next));
       }
+      edit.accept(new Edit(Phase.COMMIT, pitches ? Action.MOVE : Action.VELOCITY, selected, next));
+    }
+
+    private static List<Note> transpose(List<Note> notes, int steps) {
+      for (Note note : notes) {
+        steps = Math.clamp(steps, -note.pitch(), 127 - note.pitch());
+      }
+      int by = steps;
+      return notes.stream()
+          .map(note -> new Note(note.id(), note.pitch() + by, note.span(), note.velocity()))
+          .toList();
     }
   }
 }
