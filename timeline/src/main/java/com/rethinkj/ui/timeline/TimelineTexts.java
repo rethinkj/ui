@@ -24,6 +24,11 @@ public interface TimelineTexts {
     return "Timeline";
   }
 
+  /** Visible clips in a track overview and how many of them are selected. */
+  default String clipOverview(int visible, int selected) {
+    return visible + (visible == 1 ? " clip" : " clips") + " · " + selected + " selected";
+  }
+
   default String pianoRoll() {
     return "Piano roll";
   }

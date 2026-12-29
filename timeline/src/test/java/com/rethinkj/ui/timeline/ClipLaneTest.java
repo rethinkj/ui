@@ -1,5 +1,6 @@
 package com.rethinkj.ui.timeline;
 
+import static com.rethinkj.ui.testing.Elements.find;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.CANCEL;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.COMMIT;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.PREVIEW;
@@ -26,6 +27,7 @@ class ClipLaneTest {
   private final TimeViewport viewport = new TimeViewport(16);
   private final TimeGrid grid = TimeGrid.beats(4, 4);
   private final ClipLane.State state = new ClipLane.State();
+  private final ClipLane.Options options = ClipLane.options();
   private final List<Edit> events = new ArrayList<>();
   private ClipLayout layout = new ClipLayout(
       List.of("a", "b", "c"),
@@ -55,7 +57,8 @@ class ClipLaneTest {
                 return new Timeline.Track("extra-" + index, El.el(), El.el());
               }
               String track = layout.tracks().get(index - leading);
-              El lane = ClipLane.clipLane(viewport, grid, layout, track, state, this::apply);
+              El lane =
+                  ClipLane.clipLane(viewport, grid, layout, track, state, this::apply, options);
               return new Timeline.Track(track, El.el(), lane);
             },
             Timeline.options().trackHeight(60).headers(80, null)));
@@ -266,6 +269,78 @@ class ClipLaneTest {
     app.pointerUp(288, 20);
     app.frame();
     assertEquals(new TimeSpan(2.25, 7.25), layout.get("one").span());
+  }
+
+  @Test
+  void overviewShowsAMoveBetweenTracksAndLeavesTheDrawingPassive() {
+    Clip narrow = new Clip("one", "a", new TimeSpan(2, 2.15), "Intro");
+    layout = new ClipLayout(layout.tracks(), List.of(narrow, layout.get("two")));
+    List<List<Clip>> painted = new ArrayList<>();
+    options.body((clip, slice) -> El.el().key("detail")).overview((clips, window, selected) -> {
+      assertEquals(viewport.visible(), window);
+      assertEquals(state.selected(), selected);
+      painted.add(clips);
+      return El.el().key("overview").focusable().onPointerDown((clicks, modifiers) -> {
+        throw new AssertionError("Overview took a press");
+      });
+    });
+    var app = open();
+    assertFalse(app.tree().dump().contains("role=option"));
+    assertFalse(app.tree().dump().contains("#detail "));
+    assertEquals(640, find(app, "overview").width());
+    assertEquals(60, find(app, "overview").height());
+    app.pointerDown(163, 60);
+    app.pointerMove(203, 120);
+    app.frame();
+    assertSame(narrow, layout.get("one"));
+    assertEquals(ClipLane.Action.MOVE, events.getFirst().action());
+    Clip moved = events.getLast().after().getFirst();
+    assertEquals("b", moved.track());
+    assertEquals(3, moved.span().start());
+    assertTrue(find(app, "a").dump().contains("0 clips · 0 selected"));
+    assertTrue(find(app, "b").dump().contains("2 clips · 1 selected"));
+    List<Clip> preview =
+        painted.stream().filter(row -> row.contains(moved)).findFirst().orElseThrow();
+    assertEquals(List.of(layout.get("two"), moved), preview);
+    assertThrows(UnsupportedOperationException.class, preview::clear);
+    app.pointerUp(203, 120);
+    app.frame();
+    assertEquals(moved, layout.get("one"));
+    options.overview(null);
+    app.invalidate();
+    app.frame();
+    assertTrue(find(app, "one").dump().contains("role=option label=\"Intro\""));
+    assertTrue(find(app, "one").dump().contains("#detail "));
+    app.keyDown(new Key("ArrowRight"));
+    app.frame();
+    assertEquals(3.25, layout.get("one").span().start());
+  }
+
+  @Test
+  void overviewKeepsMarqueeCommandsAndDoubleClicksEvenOnEmptyTracks() {
+    List<Clip> duplicated = new ArrayList<>();
+    List<Clip> opened = new ArrayList<>();
+    List<String> created = new ArrayList<>();
+    options
+        .overview((clips, window, selected) -> null)
+        .onDuplicate(duplicated::addAll)
+        .onOpen(opened::add)
+        .onCreate((track, time) -> created.add(track + " " + time));
+    var app = open();
+    app.pointerDown(100, 50);
+    app.pointerMove(410, 120);
+    app.pointerUp(410, 120);
+    app.keyDown(new Key("D", Key.CONTROL, false));
+    app.frame();
+    assertEquals(layout.clips(), duplicated);
+    app.pointerDown(240, 60, 2, 0);
+    app.pointerUp(240, 60);
+    app.pointerDown(280, 180, 2, 0);
+    app.pointerUp(280, 180);
+    app.frame();
+    assertEquals(List.of(layout.get("one")), opened);
+    assertEquals(List.of("c 5.0"), created);
+    assertTrue(events.isEmpty());
   }
 
   @Test

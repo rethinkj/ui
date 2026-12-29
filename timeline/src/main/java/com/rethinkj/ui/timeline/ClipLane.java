@@ -81,6 +81,18 @@ public final class ClipLane {
     El build(Clip clip, TimeSpan visible);
   }
 
+  /** One passive drawing for an entire track, for example when clips are a few pixels wide. */
+  @FunctionalInterface
+  public interface Overview {
+    /**
+     * @param clips visible clips in painting order, including drag previews, with their full spans
+     * @param window the visible interval in project time
+     * @param selected selected clip IDs across all tracks
+     * @return a drawing to fill the lane, or null to leave just the grid
+     */
+    El build(List<Clip> clips, TimeSpan window, Set<String> selected);
+  }
+
   /** Selection and the current preview for one set of lanes. */
   public static final class State {
     private Set<String> selected = Set.of();
@@ -129,6 +141,7 @@ public final class ClipLane {
     private ToIntFunction<Clip> color;
     private Content content;
     private boolean fullBody;
+    private Overview overview;
     RowHeights heights;
     Consumer<Set<String>> selection;
     BiConsumer<String, Double> create;
@@ -162,6 +175,17 @@ public final class ClipLane {
     public Options body(Content body) {
       content = body;
       fullBody = body != null;
+      return this;
+    }
+
+    /**
+     * Draws the visible clips together, including selection. The lane keeps its input and
+     * selection rectangle, but omits individual clip elements, titles and grips. The drawing
+     * gets read-only snapshots, even for an empty lane. Pass null to resume per-clip drawing
+     * with the configured colors and content.
+     */
+    public Options overview(Overview overview) {
+      this.overview = overview;
       return this;
     }
 
@@ -248,18 +272,22 @@ public final class ClipLane {
         .child(Axis.lines(theme, viewport, grid));
     TimeSpan visible = viewport.visible();
     List<Clip> clips = state.visible(layout, track, visible);
-    for (Clip clip : clips) {
-      boolean selected = state.selected.contains(clip.id());
-      int ink = options.color == null ? theme.chart().color(row) : options.color.applyAsInt(clip);
-      El frame = block(theme, clip, visible, ink, selected, options)
-          .value(TimelineTexts.CURRENT
-              .get()
-              .interval(
-                  grid.format(clip.span().start()), grid.format(clip.span().end())));
-      if (onEdit != null) {
-        grips(theme, frame, clip.span(), visible, selected);
+    if (options.overview != null) {
+      overview(lane, options.overview, clips, visible, state.selected());
+    } else {
+      for (Clip clip : clips) {
+        boolean selected = state.selected.contains(clip.id());
+        int ink = options.color == null ? theme.chart().color(row) : options.color.applyAsInt(clip);
+        El frame = block(theme, clip, visible, ink, selected, options)
+            .value(TimelineTexts.CURRENT
+                .get()
+                .interval(
+                    grid.format(clip.span().start()), grid.format(clip.span().end())));
+        if (onEdit != null) {
+          grips(theme, frame, clip.span(), visible, selected);
+        }
+        lane.child(frame);
       }
-      lane.child(frame);
     }
     if (state.marquee != null
         && visible.overlaps(state.marquee)
@@ -274,6 +302,21 @@ public final class ClipLane {
           new ClipInput(viewport, grid, layout, row, state, onEdit, options).install(lane, theme);
     }
     return viewport.navigate(lane);
+  }
+
+  private static void overview(
+      El lane, Overview overview, List<Clip> clips, TimeSpan window, Set<String> selected) {
+    int count = 0;
+    for (Clip clip : clips) {
+      if (selected.contains(clip.id())) {
+        count++;
+      }
+    }
+    lane.role("group").value(TimelineTexts.CURRENT.get().clipOverview(clips.size(), count));
+    El drawing = overview.build(List.copyOf(clips), window, selected);
+    if (drawing != null) {
+      lane.child(drawing.inert().absolute(0, 0).wFull().hFull());
+    }
   }
 
   static void grips(Theme theme, El frame, TimeSpan span, TimeSpan visible, boolean selected) {
