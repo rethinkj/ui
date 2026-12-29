@@ -5,9 +5,9 @@ import java.math.RoundingMode;
 import java.util.Arrays;
 
 /**
- * An immutable scale for a {@link Knob}. The app keeps values in its own units, such as a gain
- * from -60 to 6. The positions from 0 to 1 cover the control's travel. A scale with more than
- * two stops gives each interval the same room, with linear interpolation inside it.
+ * An immutable scale for a {@link Knob} or {@link Fader}. The app keeps values in its own units,
+ * such as a gain from -60 to 6. The positions from 0 to 1 cover the control's travel. A scale
+ * with more than two stops gives each interval the same room, with linear interpolation inside it.
  *
  * <p>The step is in value units, counted from the minimum. Both ends are reachable even when
  * the last interval is shorter than a step. Keys count from the nearest step or end, so
@@ -52,6 +52,10 @@ public final class ValueRange {
       throw new IllegalArgumentException("Origin outside the range: " + value);
     }
     return new ValueRange(stops, step, value);
+  }
+
+  double[] stops() {
+    return stops.clone();
   }
 
   public double min() {
