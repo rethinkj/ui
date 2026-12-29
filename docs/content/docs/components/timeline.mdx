@@ -1,0 +1,27 @@
+---
+title: Timeline
+description: A virtual track list with pinned headers, a shared time ruler and a playhead spanning all tracks.
+---
+
+[`Timeline`](/api/com/rethinkj/ui/timeline/Timeline.html) in the optional `rethinkj-ui-timeline` module puts a fixed [Ruler](/docs/components/ruler) above a scrolling set of tracks. The track builder supplies a header and a lane for each visible row and a small buffer. Both can contain any elements.
+
+<Shot src="examples/docs/timeline/view-{theme}" alt="Three parameter tracks with headers, one ruler, a loop and a shared vertical playhead" />
+
+## Example
+
+Here the app keeps a curve and a selection for each parameter. The header shows its current value. The lane is an [AutomationLane](/docs/components/automation-lane) on the same axis.
+
+```java snippet="timeline"
+```
+
+## Tracks
+
+Give each [`Track`](/api/com/rethinkj/ui/timeline/Timeline.Track.html) a stable, distinct key. Build fresh elements on each call and keep control state in your model. The timeline fills its container. Use the same `TimeViewport` for all lanes and let the timeline draw the playhead.
+
+- `headers(width, corner)` sets the header column width and the area to the left of the ruler.
+- `trackHeight(height)` sets a fixed row height. For mixed heights, use `trackHeights(heights)` with a persistent [`RowHeights`](/api/com/rethinkj/ui/RowHeights.html). Give the header or lane a height or content that determines it. The taller side sets the height.
+- `scroll(state)` accepts a [`ScrollState`](/api/com/rethinkj/ui/ScrollState.html) for the list. Pan and zoom over a lane as you would over the ruler.
+
+## Dropping onto a track
+
+Use [`onDrop` or `onFileDrop`](/api/com/rethinkj/ui/timeline/Timeline.Options.html) for in-app or external drags. A [`TrackDrop`](/api/com/rethinkj/ui/timeline/Timeline.TrackDrop.html) carries the track key, the unsnapped time under the pointer and the original [drop event](/api/com/rethinkj/ui/Drop.html). Use `OVER` for feedback, clear it on `LEAVE` (where the time is NaN) and take the payload on `DROP`. Nested drop targets get the first chance to handle the drag.

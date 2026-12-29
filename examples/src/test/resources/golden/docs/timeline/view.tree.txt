@@ -1,0 +1,83 @@
+el role=group label="Timeline" 0,0 712x264
+  el 0,0 712x48
+    el #header 0,0 136x48
+      el 0,0 135x48
+        text "Parameters" 12,16 111x16
+    el 136,0 576x48
+      el 136,0 576x48
+        el #loop role=group label="Loop" 136,0 576x16 value="2.1 – 5.1"
+          el #region 232,0 288x16
+            el 232,2 4x14
+            el 516,2 4x14
+        el #scale role=slider label="Playhead" 136,16 576x32 value="3.2.3"
+          text "1.1" 140,18 19x15
+          text "2.1" 236,18 19x15
+          text "3.1" 332,18 19x15
+          text "4.1" 428,18 19x15
+          text "5.1" 524,18 19x15
+          text "6.1" 620,18 19x15
+          el #playhead 363,16 2x32
+            el 360,16 8x8
+  el 0,48 712x216
+    el #tracks role=list 0,48 712x216 rows 0-2/3
+      el #Volume role=listitem 0,48 712x72 pos=1/3
+        el #header 0,48 136x72
+          el 0,48 135x72
+            el 12,68 4x32
+            el 24,66 46x36
+              text "Volume" 24,66 46x16
+              text "56%" 24,86 46x16
+        el #lane 136,48 576x72
+          el role=group label="Automation" 136,48 576x72
+            el 136,48 576x72
+            el 136,48 576x72
+              el #plot 136,55 576x58
+                el #point-0 role=slider label="1.2 · Linear" 156,103 8x8 value="10.0%"
+                el #point-1 role=slider label="2.1 · Hold" 228,66 8x8 value="74.0%"
+                el #point-2 role=slider label="3.1 · Linear" 324,87 8x8 value="38.0%"
+                el #point-3 role=slider label="4.1 · Linear" 420,60 8x8 value="85.0%"
+                el #point-4 role=slider label="5.1 · Linear" 516,65 8x8 value="76.0%"
+                el #point-5 role=slider label="6.3 · Linear" 660,96 8x8 value="22.0%"
+        el 0,48 712x72
+      el #Cutoff role=listitem 0,120 712x72 pos=2/3
+        el #header 0,120 136x72
+          el 0,120 135x72
+            el 12,140 4x32
+            el 24,138 39x36
+              text "Cutoff" 24,138 39x16
+              text "60%" 24,158 39x16
+        el #lane 136,120 576x72
+          el role=group label="Automation" 136,120 576x72
+            el 136,120 576x72
+            el 136,120 576x72
+              el #plot 136,127 576x58
+                el #point-0 role=slider label="1.2 · Linear" 156,135 8x8 value="80.0%"
+                el #point-1 role=slider label="2.2 · Linear" 252,164 8x8 value="30.0%"
+                el #point-2 role=slider label="3.1 · Linear" 324,155 8x8 value="45.0%"
+                el #point-3 role=slider label="3.4 · Linear" 396,138 8x8 value="75.0%"
+                el #point-4 role=slider label="4.4 · Linear" 492,164 8x8 value="29.0%"
+                el #point-5 role=slider label="5.4 · Linear" 588,152 8x8 value="50.0%"
+                el #point-6 role=slider label="6.4 · Linear" 684,129 8x8 value="89.0%"
+        el 0,120 712x72
+      el #Delay send role=listitem 0,192 712x72 pos=3/3
+        el #header 0,192 136x72
+          el 0,192 135x72
+            el 12,212 4x32
+            el 24,210 69x36
+              text "Delay send" 24,210 69x16
+              text "55%" 24,230 69x16
+        el #lane 136,192 576x72
+          el role=group label="Automation" 136,192 576x72
+            el 136,192 576x72
+            el 136,192 576x72
+              el #plot 136,199 576x58
+                el #point-0 role=slider label="1.3 · Hold" 180,245 8x8 value="14.0%"
+                el #point-1 role=slider label="2.3 · Hold" 276,221 8x8 value="55.0%"
+                el #point-2 role=slider label="3.3 · Hold" 372,205 8x8 value="83.0%"
+                el #point-3 role=slider label="4.3 · Hold" 468,234 8x8 value="33.0%"
+                el #point-4 role=slider label="5.4 · Linear" 588,217 8x8 value="62.0%"
+                el #point-5 role=slider label="6.3 · Linear" 660,244 8x8 value="15.0%"
+        el 0,192 712x72
+    el 0,48 712x216
+      el 136,48 576x216
+        el #playhead 363,48 2x216
