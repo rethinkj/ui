@@ -1,0 +1,126 @@
+el role=group label="Timeline" 0,0 756x282
+  el 0,0 756x48
+    el #header 0,0 108x48
+      el 0,0 107x48
+        text "Tracks" 12,16 83x16
+    el 108,0 648x48
+      el 108,0 648x48
+        el #loop role=group label="Loop" 108,0 648x16 value="3.1 – 5.1"
+          el #region 324,0 216x16
+            el 324,2 4x14
+            el 536,2 4x14
+        el #scale role=slider label="Playhead" 108,16 648x32 value="3.3.3"
+          text "1.1" 112,18 19x15
+          text "2.1" 220,18 19x15
+          text "3.1" 328,18 19x15
+          text "4.1" 436,18 19x15
+          text "5.1" 544,18 19x15
+          text "6.1" 652,18 19x15
+          el #playhead 391,16 2x32
+            el 388,16 8x8
+  el 0,48 756x234
+    el #tracks role=list 0,48 756x234 rows 0-2/3
+      el #Drums role=listitem 0,48 756x78 pos=1/3
+        el #header 0,48 108x78
+          el 0,48 107x78
+            el 12,71 4x32
+            text "Drums" 24,79 41x16
+        el #lane 108,48 648x78
+          el role=listbox label="Drums" 108,48 648x78
+            el 108,48 648x78
+            el #beat role=option label="Break" 108,48 216x78 value="1.1 – 3.1"
+              el 108,50 216x74
+                el 109,51 214x19
+                  text "Break" 113,53 32x15
+                el 109,70 214x53
+                  el role=img 109,70 214x53
+                    el 109,70 214x53
+              el 108,48 7x78
+              el 317,48 7x78
+            el #fill role=option label="Fill" 324,48 108x78 value="3.1 – 4.1"
+              el 324,50 108x74
+                el 325,51 106x19
+                  text "Fill" 329,53 16x15
+                el 325,70 106x53
+                  el role=img 325,70 106x53
+                    el 325,70 106x53
+              el 324,48 7x78
+              el 425,48 7x78
+            el #return role=option label="Break 2" 486,48 243x78 value="4.3 – 6.4"
+              el 486,50 243x74
+                el 487,51 241x19
+                  text "Break 2" 491,53 43x15
+                el 487,70 241x53
+                  el role=img 487,70 241x53
+                    el 487,70 241x53
+              el 486,48 7x78
+              el 722,48 7x78
+        el 0,48 756x78
+      el #Bass role=listitem 0,126 756x78 pos=2/3
+        el #header 0,126 108x78
+          el 0,126 107x78
+            el 12,149 4x32
+            text "Bass" 24,157 30x16
+        el #lane 108,126 648x78
+          el role=listbox label="Bass" 108,126 648x78
+            el 108,126 648x78
+            el #low role=option label="Sub" 216,126 216x78 value="2.1 – 4.1"
+              el 216,128 216x74
+                el 217,129 214x19
+                  text "Sub" 221,131 22x15
+                el 217,148 214x53
+                  el role=img 217,148 214x53
+                    el 217,148 214x53
+              el 216,126 7x78
+              el 425,126 7x78
+            el #rise role=option label="Drive" 432,126 216x78 value="4.1 – 6.1"
+              el 432,128 216x74
+                el 433,129 214x19
+                  text "Drive" 437,131 30x15
+                el 433,148 214x53
+                  el role=img 433,148 214x53
+                    el 433,148 214x53
+              el 432,126 7x78
+              el 641,126 7x78
+        el 0,126 756x78
+      el #Lead role=listitem 0,204 756x78 pos=3/3
+        el #header 0,204 108x78
+          el 0,204 107x78
+            el 12,227 4x32
+            text "Lead" 24,235 30x16
+        el #lane 108,204 648x78
+          el role=listbox label="Lead" 108,204 648x78
+            el 108,204 648x78
+            el #theme role=option label="Intro" 162,204 108x78 value="1.3 – 2.3"
+              el 162,206 108x74
+                el 163,207 106x19
+                  text "Intro" 167,209 26x15
+                el 163,226 106x53
+                  el role=img 163,226 106x53
+                    el 163,226 106x53
+              el 162,204 7x78
+              el 263,204 7x78
+            el #take role=option label="Take 1" 324,204 216x78 selected value="3.1 – 5.1"
+              el 324,206 216x74
+                el 325,207 214x19
+                  text "Take 1" 329,209 35x15
+                el 325,226 214x53
+                  el role=img 325,226 214x53
+                    el 325,226 214x53
+              el 324,204 7x78
+                el 327,237 2x12
+              el 533,204 7x78
+                el 536,237 2x12
+            el #tail role=option label="Tail" 594,204 108x78 value="5.3 – 6.3"
+              el 594,206 108x74
+                el 595,207 106x19
+                  text "Tail" 599,209 20x15
+                el 595,226 106x53
+                  el role=img 595,226 106x53
+                    el 595,226 106x53
+              el 594,204 7x78
+              el 695,204 7x78
+        el 0,204 756x78
+    el 0,48 756x234
+      el 108,48 648x234
+        el #playhead 391,48 2x234

@@ -1,0 +1,327 @@
+package com.rethinkj.ui.timeline;
+
+import static com.rethinkj.ui.El.col;
+import static com.rethinkj.ui.El.el;
+
+import com.rethinkj.ui.Colors;
+import com.rethinkj.ui.Cursor;
+import com.rethinkj.ui.El;
+import com.rethinkj.ui.Len;
+import com.rethinkj.ui.RowHeights;
+import com.rethinkj.ui.Style;
+import com.rethinkj.ui.kit.Label;
+import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.timeline.ClipLayout.Clip;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
+/**
+ * One track of selectable clips. Use one {@link ClipLayout} and one {@link State} across the
+ * tracks of a {@link Timeline}. The app owns the committed clips and their source material.
+ */
+public final class ClipLane {
+  private ClipLane() {}
+
+  /** An edit in a drag or a single keyboard command. */
+  public enum Phase {
+    /** A temporary change drawn by the lane. Leave the app's model untouched. */
+    PREVIEW,
+    /** The one final change. The app can store it and record an undo step. */
+    COMMIT,
+    /** The drag ended without a change. Discard its preview. */
+    CANCEL
+  }
+
+  /** Which part of the clips is changing. */
+  public enum Action {
+    MOVE,
+    TRIM_START,
+    TRIM_END,
+    DELETE
+  }
+
+  /**
+   * The original and proposed clips, with matching IDs in the same order. Deletion gives an
+   * empty result. Canceling returns the originals. Preview and commit use the same time units
+   * as the viewport.
+   */
+  public record Edit(Phase phase, Action action, List<Clip> before, List<Clip> after) {
+    public Edit {
+      Objects.requireNonNull(phase, "phase");
+      Objects.requireNonNull(action, "action");
+      before = List.copyOf(before);
+      after = List.copyOf(after);
+      if (before.isEmpty() || after.size() != (action == Action.DELETE ? 0 : before.size())) {
+        throw new IllegalArgumentException("Expected matching clips for the edit");
+      }
+      Set<String> ids = new HashSet<>();
+      for (int i = 0; i < before.size(); i++) {
+        String id = before.get(i).id();
+        if (!ids.add(id) || !after.isEmpty() && !id.equals(after.get(i).id())) {
+          throw new IllegalArgumentException("Expected unique matching clip IDs");
+        }
+      }
+    }
+  }
+
+  /** Additional content below a clip name, built only for the visible part of a clip. */
+  @FunctionalInterface
+  public interface Content {
+    /**
+     * @param clip the clip as drawn, including a drag preview
+     * @param visible the intersection of its span with the viewport, in project time
+     * @return the drawing to fill that interval, or null for none
+     */
+    El build(Clip clip, TimeSpan visible);
+  }
+
+  /** Selection and the current preview for one set of lanes. */
+  public static final class State {
+    private Set<String> selected = Set.of();
+    Edit preview;
+    TimeSpan marquee;
+    int firstRow;
+    int lastRow;
+
+    /** IDs in the selection, independent of track order or labels. */
+    public Set<String> selected() {
+      return selected;
+    }
+
+    /** Replaces the selection, for example from another view. */
+    public void select(Set<String> ids) {
+      selected = Set.copyOf(ids);
+    }
+
+    List<Clip> visible(ClipLayout layout, String track, TimeSpan window) {
+      List<Clip> clips = layout.visible(track, window);
+      if (preview == null) {
+        return clips;
+      }
+      List<Clip> drawn = new ArrayList<>(clips);
+      Set<String> moving = new HashSet<>();
+      for (Clip clip : preview.before()) {
+        moving.add(clip.id());
+      }
+      drawn.removeIf(clip -> moving.contains(clip.id()));
+      for (Clip clip : preview.after()) {
+        if (clip.track().equals(track) && window.overlaps(clip.span())) {
+          drawn.add(clip);
+        }
+      }
+      return drawn;
+    }
+  }
+
+  /** Appearance and additional actions. */
+  public static final class Options {
+    Integer color;
+    Content content;
+    RowHeights heights;
+    Consumer<Set<String>> selection;
+    BiConsumer<String, Double> create;
+    Consumer<List<Clip>> duplicate;
+    Consumer<Clip> open;
+
+    private Options() {}
+
+    /** A track color as 0xAARRGGBB. Defaults to a chart color for the track's index. */
+    public Options color(int argb) {
+      color = argb;
+      return this;
+    }
+
+    /** Optional passive content, for example the visible part of a waveform. */
+    public Options content(Content content) {
+      this.content = content;
+      return this;
+    }
+
+    /** For variable-height tracks, pass the same row heights as the timeline. */
+    public Options trackHeights(RowHeights heights) {
+      this.heights = heights;
+      return this;
+    }
+
+    /** Called after input changes the selected IDs. */
+    public Options onSelection(Consumer<Set<String>> handler) {
+      selection = handler;
+      return this;
+    }
+
+    /** Double-clicking an empty spot asks the app for a new clip at this track ID and time. */
+    public Options onCreate(BiConsumer<String, Double> handler) {
+      create = handler;
+      return this;
+    }
+
+    /** Control+D requests copies of the selection. The app chooses fresh IDs and placement. */
+    public Options onDuplicate(Consumer<List<Clip>> handler) {
+      duplicate = handler;
+      return this;
+    }
+
+    /** Double-clicking a clip opens it in the app. */
+    public Options onOpen(Consumer<Clip> handler) {
+      open = handler;
+      return this;
+    }
+  }
+
+  /** Default lane options. */
+  public static Options options() {
+    return new Options();
+  }
+
+  /** A lane with default {@link #options()}. */
+  public static El clipLane(
+      TimeViewport viewport,
+      TimeGrid grid,
+      ClipLayout layout,
+      String track,
+      State state,
+      Consumer<Edit> onEdit) {
+    return clipLane(viewport, grid, layout, track, state, onEdit, options());
+  }
+
+  /**
+   * @param viewport the part of the time axis to show
+   * @param grid the time grid for snapping
+   * @param layout the tracks in display order and all their clips
+   * @param track the track ID to draw
+   * @param state selection and drag state shared by all tracks
+   * @param onEdit the edit handler, or null for a read-only lane
+   * @param options appearance, content and optional actions
+   */
+  public static El clipLane(
+      TimeViewport viewport,
+      TimeGrid grid,
+      ClipLayout layout,
+      String track,
+      State state,
+      Consumer<Edit> onEdit,
+      Options options) {
+    Objects.requireNonNull(viewport, "viewport");
+    Objects.requireNonNull(grid, "grid");
+    Objects.requireNonNull(layout, "layout");
+    Objects.requireNonNull(state, "state");
+    Objects.requireNonNull(options, "options");
+    if (layout.end() > viewport.duration()) {
+      throw new IllegalArgumentException("Clips must be inside the timeline");
+    }
+    int row = layout.row(track);
+    Theme theme = Theme.CURRENT.get();
+    int ink = options.color == null ? theme.chart().color(row) : options.color;
+    El lane = el().wFull()
+        .hFull()
+        .clip()
+        .role("listbox")
+        .label(track)
+        .fill(theme.surface().input())
+        .child(Axis.lines(theme, viewport, grid));
+    TimeSpan visible = viewport.visible();
+    List<Clip> clips = state.visible(layout, track, visible);
+    for (Clip clip : clips) {
+      boolean selected = state.selected.contains(clip.id());
+      El frame = block(theme, clip, visible, ink, selected, options.content)
+          .value(TimelineTexts.CURRENT
+              .get()
+              .interval(
+                  grid.format(clip.span().start()), grid.format(clip.span().end())));
+      if (onEdit != null) {
+        grips(theme, frame, clip.span(), visible, selected);
+      }
+      lane.child(frame);
+    }
+    if (state.marquee != null
+        && visible.overlaps(state.marquee)
+        && row >= state.firstRow
+        && row <= state.lastRow) {
+      lane.child(Axis.span(el().inert().hFull(), visible, state.marquee)
+          .fill(theme.accent().selection())
+          .border(theme.size().stroke(), theme.accent().edge()));
+    }
+    if (onEdit != null) {
+      new ClipInput(viewport, grid, layout, row, state, onEdit, options)
+          .install(lane, theme, clips);
+    }
+    return viewport.navigate(lane);
+  }
+
+  private static void grips(
+      Theme theme, El frame, TimeSpan span, TimeSpan visible, boolean selected) {
+    if (span.start() >= visible.start()) {
+      frame.child(grip(theme, false, selected));
+    }
+    if (span.end() <= visible.end()) {
+      frame.child(grip(theme, true, selected));
+    }
+  }
+
+  private static El grip(Theme theme, boolean right, boolean selected) {
+    El grip = el().w(theme.size().handle()).hFull().center().cursor(Cursor.EW_RESIZE);
+    grip.style().position = Style.Position.ABSOLUTE;
+    grip.style().top = Len.ZERO;
+    grip.style().maxWidth = Len.percent(0.25f);
+    if (right) {
+      grip.style().right = Len.ZERO;
+    } else {
+      grip.style().left = Len.ZERO;
+    }
+    if (selected) {
+      grip.child(el().w(theme.size().indicator())
+          .h(theme.space().l())
+          .radius(theme.radius().small())
+          .fill(theme.text().primary()));
+    }
+    return grip;
+  }
+
+  private static El block(
+      Theme theme, Clip clip, TimeSpan visible, int color, boolean selected, Content content) {
+    float gap = theme.space().xs();
+    int fill = Colors.mix(theme.surface().panel(), color, theme.chart().area());
+    El frame = Axis.span(
+        col()
+            .key(clip.id())
+            .role("option")
+            .label(clip.label())
+            .selected(selected)
+            .clip()
+            .hFull()
+            .padding(gap, 0),
+        visible,
+        clip.span());
+    El tile = col()
+        .inert()
+        .wFull()
+        .grow(1)
+        .minSize(0, 0)
+        .clip()
+        .fill(fill)
+        .radius(theme.radius().small())
+        .border(theme.size().stroke(), selected ? theme.text().primary() : color);
+    tile.child(el().wFull()
+        .padding(gap, theme.space().s())
+        .clip()
+        .fill(selected ? color : theme.surface().band())
+        .child(Label.label(Label.Variant.SMALL, clip.label())
+            .ellipsis()
+            .color(selected ? theme.surface().panel() : theme.text().primary())));
+    if (content != null) {
+      TimeSpan slice = new TimeSpan(
+          Math.max(visible.start(), clip.span().start()),
+          Math.min(visible.end(), clip.span().end()));
+      El drawing = content.build(clip, slice);
+      if (drawing != null) {
+        tile.child(col().wFull().grow(1).minSize(0, 0).clip().child(drawing));
+      }
+    }
+    return frame.child(tile);
+  }
+}
