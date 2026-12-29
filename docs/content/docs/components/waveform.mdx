@@ -1,0 +1,30 @@
+---
+title: Waveform
+description: A signal overview that preserves short peaks and shows individual samples when zoomed in.
+---
+
+[`Waveform`](/api/com/rethinkj/ui/kit/Waveform.html) draws one channel with silence at the center. Each column spans its lowest and highest samples, with a minimum thickness of one stroke. Where there is room for each frame, a line connects individual samples. Stack two views with the same window and separate states for stereo.
+
+<Shot src="examples/docs/waveform/view-{theme}" alt="A 48,000-frame signal with eight transients, and 128 samples at the start of the fifth transient" />
+
+```java snippet="waveform"
+```
+
+## Source and window
+
+[`Peaks.of(samples)`](/api/com/rethinkj/ui/kit/Waveform.Peaks.html) copies and indexes an array once. Use −1 to 1 for full scale. Nonfinite samples count as silence. Prepare a long recording off the UI thread. If the app already stores peaks, implement `Peaks` to fill both arrays from its cache. A read happens during layout, so keep file access outside it.
+
+[`window(first, end)`](/api/com/rethinkj/ui/kit/Waveform.Options.html) includes the first frame and excludes the end. Use positions from zero through `peaks.frames()`. An empty interval shows the zero line. `gain(factor)` scales the displayed amplitude before clipping and `color(argb)` replaces the first chart color.
+
+## Sizing and updates
+
+Keep one [`Waveform.State`](/api/com/rethinkj/ui/kit/Waveform.State.html) per view. The drawing is reused until the source, window, column count, height, gain or style changes. Pass a new immutable source when samples change.
+
+The waveform fills its parent. Layout supplies its width, even in a virtual row. Set the size with `.w(...)` and `.h(...)` when the parent leaves it open. The drawing uses up to one column per physical pixel at the window's scale, capped at 16,384 columns.
+
+## In a tree dump
+
+The waveform has `role=img` and the supplied label. It takes no input.
+
+```text file="examples/src/test/resources/golden/docs/waveform/view.tree.txt" start="role=img" count="1"
+```

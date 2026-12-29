@@ -84,6 +84,7 @@
     "heatmap",
     "meter",
     "level-meter",
+    "waveform",
     "scatter-chart",
     "bar-chart",
     "histogram",

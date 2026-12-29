@@ -1,0 +1,14 @@
+el 0,0 576x274
+  el 12,12 552x250
+    el 29,29 518x16
+      text "Transients" 29,29 65x16
+      el 94,37 369x0
+      text "48,000 frames" 463,30 84x15
+    el role=img label="Full signal" 29,57 518x84
+      el 29,57 518x84
+    el 29,153 518x16
+      text "Attack" 29,153 40x16
+      el 69,161 351x0
+      text "Frames 24,000–24,127" 420,154 127x15
+    el role=img label="Detail" 29,181 518x64
+      el 29,181 518x64
