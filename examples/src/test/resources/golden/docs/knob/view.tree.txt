@@ -1,0 +1,43 @@
+el 0,0 480x145
+  el 12,12 456x122
+    el 29,29 422x88
+      el 29,29 78x88
+        text "Gain" 54,29 28x16
+        el role=slider label="Gain" 39,49 58x68 value="+4.0 dB"
+          el 44,49 48x48
+            el 48,53 40x40
+            el 48,53 40x40
+            el 52,57 32x32
+          text "+4.0 dB" 39,101 58x16
+      el 115,29 78x88
+        text "Pan" 142,29 24x16
+        el role=slider label="Pan" 130,49 48x68 value="42 L"
+          el 130,49 48x48
+            el 134,53 40x40
+            el 134,53 40x40
+            el 138,57 32x32
+          text "42 L" 135,101 38x16
+      el 201,29 78x88
+        text "Width" 222,29 36x16
+        el role=slider label="Width" 216,49 48x68 value="100%"
+          el 216,49 48x48
+            el 220,53 40x40
+            el 220,53 40x40
+            el 224,57 32x32
+          text "100%" 221,101 39x16
+      el 287,29 78x88
+        text "Send" 310,29 32x16
+        el role=slider label="Send" 302,49 48x68 value="83%"
+          el 302,49 48x48
+            el 302,49 48x48
+            el 302,49 48x48
+            el 308,55 36x36
+          text "83%" 307,101 39x16
+      el 373,29 78x88
+        text "Mix" 401,29 22x16
+        el role=slider label="Mix" 388,49 48x68 value="36%"
+          el 388,49 48x48
+            el 388,49 48x48
+            el 388,49 48x48
+            el 394,55 36x36
+          text "36%" 393,101 39x16

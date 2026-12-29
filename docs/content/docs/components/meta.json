@@ -64,6 +64,7 @@
     "date-range-picker",
     "number-field",
     "slider",
+    "knob",
     "form",
     "format",
     "condition-builder",

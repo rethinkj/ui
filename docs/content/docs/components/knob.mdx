@@ -1,0 +1,33 @@
+---
+title: Knob
+description: A rotary control for decimal values with a reset point, fine dragging and an optional readout.
+---
+
+Use [`Knob`](/api/com/rethinkj/ui/kit/Knob.html) to adjust a value in a small space. Its pointer shows the current value. The arc starts at the reset value, so a pan control shows both the direction and the distance from center.
+
+<Shot src="examples/docs/knob/view-{theme}" alt="Gain, pan and width knobs with ticks and center origins, followed by send and mix knobs filled from the minimum" />
+
+```java snippet="knob"
+```
+
+Drag up to increase or down to decrease. Hold **Shift** at any point for one tenth the speed. A click leaves the value alone. Double-click or press **Delete** to reset. **Escape** cancels a drag and restores the starting value.
+
+**Arrows** move one step, **Page Up** and **Page Down** move ten, and **Home** and **End** go to the ends. A null change handler or a read-only [`Prop<Double>`](/docs/concepts/editing#components-that-take-a-prop) disables the knob.
+
+## Scale and display
+
+[`ValueRange.linear(min, max, step)`](/api/com/rethinkj/ui/kit/ValueRange.html) spaces equal changes equally. For a tapered scale, use `ValueRange.stops(step, values…)`. Each pair of adjacent values gets the same travel. Steps count from the minimum in value units. If the app rounds a value, keys count from the nearest step or end. Both ends are reachable. Use `origin(value)` to change the reset value from the minimum.
+
+[`Knob.options()`](/api/com/rethinkj/ui/kit/Knob.Options.html) adds tick marks with `ticks()`, a smaller dial with `compact()`, and a formatted value with `readout(format)`. The readout reserves space for the current text and both ends. Put a label above it like this.
+
+```java snippet="knob-caption"
+```
+
+To group changes for undo, `onGesture(handler)` receives `START` before the first change and `END` after the last, or `CANCEL` after restoring the old value. Keyboard and reset actions are single changes.
+
+## In a tree dump
+
+A knob has `role=slider` and the readout as its `value`, or a plain number without a readout.
+
+```text file="examples/src/test/resources/golden/docs/knob/view.tree.txt" start="role=slider" count="1"
+```
