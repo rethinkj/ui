@@ -26,8 +26,10 @@ class PianoRollTest {
       new Note("lower", 65, new TimeSpan(2, 5), 84)));
   private final List<PianoRoll.Edit> edits = new ArrayList<>();
   private final List<Integer> heard = new ArrayList<>();
+  private final List<Note> duplicated = new ArrayList<>();
   private final List<Object> inserted = new ArrayList<>();
   private float height = 20;
+  private double position;
 
   private void apply(PianoRoll.Edit edit) {
     edits.add(edit);
@@ -44,10 +46,15 @@ class PianoRollTest {
             notes,
             state,
             this::apply,
-            PianoRoll.options().rowHeight(height).onAudition(heard::add).onCreate((pitch, time) -> {
-              inserted.add(pitch);
-              inserted.add(time);
-            })));
+            PianoRoll.options()
+                .playhead(position, time -> position = time)
+                .rowHeight(height)
+                .onAudition(heard::add)
+                .onDuplicate(duplicated::addAll)
+                .onCreate((pitch, time) -> {
+                  inserted.add(pitch);
+                  inserted.add(time);
+                })));
     app.resize(724, 312, 1);
     app.frame();
     return app;
@@ -76,6 +83,39 @@ class PianoRollTest {
     assertEquals(75, notes.get("lower").pitch());
     assertEquals(104, notes.get("upper").velocity());
     assertEquals(83, notes.get("lower").velocity());
+    assertEquals(45, state.scroll().topRow());
+  }
+
+  @Test
+  void keysFollowTheSelectionAcrossAuditionAndScrolling() {
+    state.select(Set.of("upper"));
+    var app = open();
+    app.pointerDown(164, 16);
+    app.pointerUp(164, 16);
+    app.keyDown(new Key("ArrowUp", Key.SHIFT, false));
+    app.keyDown(new Key("Delete"));
+    app.frame();
+    assertEquals(2, position);
+    assertTrue(edits.isEmpty());
+    app.pointerDown(30, 82);
+    app.pointerUp(30, 82);
+    app.keyDown(new Key("ArrowUp"));
+    app.keyDown(new Key("D", Key.CONTROL, false));
+    app.frame();
+    assertEquals(List.of(70), heard);
+    assertEquals(73, notes.get("upper").pitch());
+    assertEquals(List.of(notes.get("upper")), duplicated);
+    assertEquals(54, state.scroll().topRow());
+    app.wheel(250, 180, 0, 900);
+    app.frame();
+    assertTrue(state.scroll().topRow() > 80);
+    app.keyDown(new Key("ArrowDown", Key.SHIFT, false));
+    app.frame();
+    assertEquals(61, notes.get("upper").pitch());
+    assertEquals(66, state.scroll().topRow());
+    app.keyDown(new Key("Delete"));
+    app.frame();
+    assertEquals(List.of(notes.get("lower")), notes.notes());
   }
 
   @Test

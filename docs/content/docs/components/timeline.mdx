@@ -20,7 +20,7 @@ Give each [`Track`](/api/com/rethinkj/ui/timeline/Timeline.Track.html) a stable,
 
 - `headers(width, corner)` sets the header column width and the area to the left of the ruler.
 - `trackHeight(height)` sets a fixed row height. For mixed heights, use `trackHeights(heights)` with a persistent [`RowHeights`](/api/com/rethinkj/ui/RowHeights.html). Give the header or lane a height or content that determines it. The taller side sets the height.
-- `scroll(state)` accepts a [`ScrollState`](/api/com/rethinkj/ui/ScrollState.html) for the list. Pan and zoom over a lane as you would over the ruler.
+- `scroll(state)` accepts a [`ScrollState`](/api/com/rethinkj/ui/ScrollState.html) for the list. Use `revealTrack(index)` to scroll a track into view when the index changes. Pan and zoom over a lane as you would over the ruler.
 
 ## Dropping onto a track
 

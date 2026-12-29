@@ -276,8 +276,7 @@ public final class ClipLane {
     return viewport.navigate(lane);
   }
 
-  private static void grips(
-      Theme theme, El frame, TimeSpan span, TimeSpan visible, boolean selected) {
+  static void grips(Theme theme, El frame, TimeSpan span, TimeSpan visible, boolean selected) {
     if (span.start() >= visible.start()) {
       frame.child(grip(theme, false, selected));
     }

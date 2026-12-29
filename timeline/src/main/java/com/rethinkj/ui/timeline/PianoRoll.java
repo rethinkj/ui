@@ -68,6 +68,7 @@ public final class PianoRoll {
     final ClipLane.State selection = new ClipLane.State();
     private final ScrollState scroll = new ScrollState();
     private int top = 72;
+    private int reveal = -1;
     private float rowHeight;
 
     /** IDs in the selection, independent of pitch and time. */
@@ -83,6 +84,7 @@ public final class PianoRoll {
     /** Scrolls to put this pitch at the top on the next build, subject to the scroll limits. */
     public void topPitch(int pitch) {
       top = NoteSequence.checkPitch(pitch);
+      reveal = -1;
     }
 
     /** The pitch list's vertical scroll position. */
@@ -220,6 +222,7 @@ public final class PianoRoll {
     private final Options options;
     private final int ink;
     private final List<Segment> subdivisions;
+    private final ClipLane.Options actions;
 
     private View(
         TimeViewport viewport,
@@ -236,6 +239,7 @@ public final class PianoRoll {
       this.options = options;
       ink = options.color == null ? theme.chart().color(0) : options.color;
       subdivisions = subdivisions();
+      actions = actions();
     }
 
     private List<Segment> subdivisions() {
@@ -261,7 +265,7 @@ public final class PianoRoll {
           .hFull()
           .center()
           .child(Label.label(Label.Variant.SMALL, texts.pianoRoll()).ellipsis());
-      El roll = Timeline.timeline(
+      return Timeline.timeline(
               viewport,
               grid,
               128,
@@ -270,13 +274,11 @@ public final class PianoRoll {
                   .headers(width, corner)
                   .trackHeight(height)
                   .scroll(state.scroll)
+                  .revealTrack(state.reveal)
+                  .trackKeys(edit == null ? null : this::key)
                   .playhead(options.position, options.seek)
                   .ruler(options.ruler))
           .label(texts.pianoRoll());
-      if (edit != null) {
-        roll.onKey(this::key);
-      }
-      return roll;
     }
 
     private Timeline.Track track(int row) {
@@ -347,21 +349,21 @@ public final class PianoRoll {
 
     private El block(Note note, TimeSpan visible) {
       boolean selected = state.selected().contains(note.id());
-      int fill = Colors.mix(theme.surface().band(), ink, (1 + note.velocity() / 127.0) / 2);
+      int accent = selected ? theme.chart().color(1) : ink;
+      int color = Colors.mix(theme.surface().band(), accent, (1 + note.velocity() / 127.0) / 2);
       String interval = texts.interval(
           grid.format(note.span().start()), grid.format(note.span().end()));
       El block = col()
           .key(note.id())
           .hFull()
           .clip()
-          .inert()
           .role("option")
           .selected(selected)
           .label(texts.pitch(note.pitch()))
           .value(texts.note(texts.pitch(note.pitch()), interval, note.velocity()))
           .padding(theme.size().stroke(), 0);
-      int color = selected ? theme.chart().color(1) : fill;
       El face = row()
+          .inert()
           .wFull()
           .grow(1)
           .minSize(0, 0)
@@ -386,10 +388,13 @@ public final class PianoRoll {
                 .ellipsis());
       }
       block.child(face);
+      if (edit != null) {
+        ClipLane.grips(theme, block, note.span(), visible, false);
+      }
       return Axis.span(block, visible, note.span());
     }
 
-    private void install(El lane, int row) {
+    private ClipLane.Options actions() {
       ClipLane.Options input = ClipLane.options().onSelection(options.selection);
       if (options.create != null) {
         input.onCreate((pitch, time) -> options.create.accept(Integer.parseInt(pitch), time));
@@ -398,6 +403,15 @@ public final class PianoRoll {
         input.onDuplicate(
             clips -> options.duplicate.accept(clips.stream().map(sequence::at).toList()));
       }
+      return input;
+    }
+
+    private ClipInput input(int row) {
+      return new ClipInput(
+          viewport, grid, sequence.layout, row, state.selection, this::changed, actions);
+    }
+
+    private void install(El lane, int row) {
       ClipLane.State selection = state.selection;
       if (selection.marquee != null
           && viewport.visible().overlaps(selection.marquee)
@@ -407,8 +421,7 @@ public final class PianoRoll {
             .fill(theme.accent().selection())
             .border(theme.size().stroke(), theme.accent().edge()));
       }
-      new ClipInput(viewport, grid, sequence.layout, row, selection, this::changed, input)
-          .install(lane, theme);
+      input(row).installPointer(lane, theme);
     }
 
     private void changed(ClipLane.Edit change) {
@@ -434,8 +447,9 @@ public final class PianoRoll {
         case "ArrowDown" -> -1;
         default -> 0;
       };
-      if (sign == 0 || key.modifiers() != Key.SHIFT && key.modifiers() != Key.ALT) {
-        return false;
+      if (sign == 0
+          || key.modifiers() != 0 && key.modifiers() != Key.SHIFT && key.modifiers() != Key.ALT) {
+        return input(state.scroll.topRow()).key(key);
       }
       List<Note> selected =
           sequence.layout.selected(state.selected()).stream().map(sequence::at).toList();
@@ -444,12 +458,11 @@ public final class PianoRoll {
       }
       state.selection.pending = null;
       state.selection.narrow = null;
-      adjust(selected, sign, key.modifiers() == Key.SHIFT);
+      adjust(selected, key.modifiers() == Key.SHIFT ? sign * 12 : sign, key.modifiers() != Key.ALT);
       return true;
     }
 
-    private void adjust(List<Note> selected, int sign, boolean pitches) {
-      int delta = pitches ? sign * 12 : sign;
+    private void adjust(List<Note> selected, int delta, boolean pitches) {
       for (Note note : selected) {
         int value = pitches ? note.pitch() : note.velocity();
         delta = Math.clamp(delta, -value, 127 - value);
@@ -461,6 +474,12 @@ public final class PianoRoll {
                 ? new Note(note.id(), note.pitch() + amount, note.span(), note.velocity())
                 : note.withVelocity(note.velocity() + amount))
             .toList();
+        if (pitches) {
+          int edge = amount > 0
+              ? next.stream().mapToInt(Note::pitch).max().orElseThrow()
+              : next.stream().mapToInt(Note::pitch).min().orElseThrow();
+          state.reveal = 127 - edge;
+        }
         edit.accept(
             new Edit(Phase.COMMIT, pitches ? Action.MOVE : Action.VELOCITY, selected, next));
       }

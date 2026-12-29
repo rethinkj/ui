@@ -12,13 +12,13 @@ description: A MIDI note editor with stable IDs, a piano keyboard, pitch and vel
 ```java snippet="piano-roll"
 ```
 
-A [`NoteSequence`](/api/com/rethinkj/ui/timeline/NoteSequence.html) indexes notes by unique ID. Each [note](/api/com/rethinkj/ui/timeline/NoteSequence.Note.html) has a time span and a pitch and velocity from 0 to 127. Middle C is pitch 60 (C4). Longer blocks show the pitch name, and the tree dump includes the ID, time, pitch and velocity.
+A [`NoteSequence`](/api/com/rethinkj/ui/timeline/NoteSequence.html) indexes notes by unique ID. Each [note](/api/com/rethinkj/ui/timeline/NoteSequence.Note.html) has a time span and a pitch and velocity from 0 to 127. Middle C is pitch 60 (C4). Color intensity shows velocity, including on selected notes. Longer blocks show the pitch name, and the tree dump includes the ID, time, pitch and velocity.
 
 ## Input
 
 - Click to select a note. Shift or Control toggles membership. Drag empty space across pitches to select a range. Call `state.select(ids)` from another view and use `onSelection` to follow changes from input.
-- Drag notes to change pitch and time together. Drag an edge to trim. Hold Alt to bypass snapping. Escape cancels the gesture.
-- Left and Right move one grid step. Up and Down move one semitone. Hold Shift to transpose by up to an octave or Alt to change velocity by one. A group stops together at the range limits. Delete or Backspace removes the selection.
+- Drag notes to change pitch and time together. The cursor changes at the ends. Drag an edge to trim. Hold Alt to bypass snapping. Escape cancels the gesture.
+- Left and Right move one grid step. Up and Down move one semitone and scroll the new pitch into view. Hold Shift to transpose by up to an octave or Alt to change velocity by one. A group stops together at the range limits. Delete or Backspace removes the selection.
 - Double-click an empty spot for `onCreate`. Control+D calls `onDuplicate`. The app chooses new IDs. Press a piano key to call `onAudition` with its pitch. The host supplies any sound.
 
 As in [ClipLane](/docs/components/clip-lane), the view draws temporary changes. Use `sequence.apply(edit)` to store commits. A drag reports previews followed by one commit or cancellation. Keyboard edits commit directly. Pass a `null` edit handler for read-only notes.
