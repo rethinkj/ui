@@ -195,7 +195,7 @@ final class Concepts {
         .fill(theme.accent().color())
         .absolute(state.knob, 0)
         .cursor(Cursor.EW_RESIZE)
-        .onDrag(state::dragKnob);
+        .onDragWithModifiers(state::dragKnob);
     El track = el().w(200).h(24).child(knob);
     // docs:end drag
     return Frame.of(counter, track);
@@ -217,10 +217,21 @@ final class Concepts {
   // docs:end input-handlers
 
   // docs:start drag-handlers
-  void dragKnob(Drag drag) {
-    if (drag.phase() == Drag.Phase.MOVE) {
-      knob = Math.clamp(knob + drag.dx(), 0, 176);
+  private float start;
+  private float previous;
+
+  void dragKnob(Drag drag, int modifiers) {
+    if (drag.phase() == Drag.Phase.CANCEL) {
+      knob = start;
+      return;
     }
+    if (drag.phase() == Drag.Phase.START) {
+      start = knob;
+      previous = 0;
+    }
+    float speed = (modifiers & Key.SHIFT) == 0 ? 1 : 0.1f;
+    knob = Math.clamp(knob + (drag.dx() - previous) * speed, 0, 176);
+    previous = drag.dx();
   }
   // docs:end drag-handlers
 

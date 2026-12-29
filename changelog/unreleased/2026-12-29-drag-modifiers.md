@@ -1,0 +1,1 @@
+- `El.onDragWithModifiers` reports the modifier keys held at each drag step, so users can switch to fine adjustments with Shift while dragging.
