@@ -64,6 +64,7 @@ final class PianoVelocity {
   }
 
   El strip(TimeGrid grid, float width, float height, double playhead, int color) {
+    float available = Math.max(0, width - 2 * theme.space().s());
     El label = col()
         .w(width)
         .hFull()
@@ -73,10 +74,14 @@ final class PianoVelocity {
         .gap(theme.space().s())
         .fill(theme.surface().band())
         .border(0, theme.size().stroke(), 0, 0, theme.border().divider())
-        .child(Label.label(Label.Variant.SMALL, texts.velocity()).ellipsis());
+        .child(Label.label(Label.Variant.SMALL, texts.velocityCaption())
+            .maxSize(available, Float.POSITIVE_INFINITY)
+            .ellipsis());
     String value = value();
     if (!value.isEmpty()) {
-      label.child(Label.label(Label.Variant.MONO, value).ellipsis());
+      label.child(Label.label(Label.Variant.MONO, value)
+          .maxSize(available, Float.POSITIVE_INFINITY)
+          .ellipsis());
     }
     El bar = el().key("velocity")
         .grow(1)

@@ -29,6 +29,8 @@ Add `velocityLane(height)` to show a stem at each note's start. The lane follows
 
 Drag a stem up or down. If its note is selected, all selected velocities move by the same amount until one reaches 0 or 127. Shift or Control toggles a note in the group. With focus in the velocity lane, Up and Down change velocity by one. Escape cancels a drag. The label shows the selected value or range, including the preview.
 
+For a long [translation](/docs/concepts/languages), override `TimelineTexts.velocityCaption()` with a short heading. The control and note descriptions keep the full name from `velocity()`.
+
 ## Navigation
 
 Scroll vertically to see other pitches. Use `state.topPitch(pitch)` to position the view and `options().rowHeight(pixels)` to set the vertical scale. The top pitch stays in place when the scale changes, subject to the scroll limits. Use the same wheel gestures as on the [Ruler](/docs/components/ruler) to pan and zoom in time.

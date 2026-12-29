@@ -33,6 +33,11 @@ public class GermanTimelineTexts implements TimelineTexts {
   }
 
   @Override
+  public String velocityCaption() {
+    return "Anschlag";
+  }
+
+  @Override
   public String pitch(int number) {
     return TimelineTexts.super.pitch(number).replace('B', 'H');
   }

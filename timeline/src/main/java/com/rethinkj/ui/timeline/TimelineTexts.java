@@ -32,6 +32,11 @@ public interface TimelineTexts {
     return "Velocity";
   }
 
+  /** The short heading beside the velocity lane. Notes and the control keep the full name. */
+  default String velocityCaption() {
+    return velocity();
+  }
+
   /** A note name with C4 at MIDI pitch 60. */
   default String pitch(int number) {
     return java.util.List.of("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")

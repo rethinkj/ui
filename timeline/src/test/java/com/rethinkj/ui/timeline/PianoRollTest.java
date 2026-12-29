@@ -1,6 +1,7 @@
 package com.rethinkj.ui.timeline;
 
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.x;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.CANCEL;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.COMMIT;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.PREVIEW;
@@ -150,6 +151,20 @@ class PianoRollTest {
     app.keyDown(new Key("ArrowRight"));
     app.frame();
     assertTrue(viewport.visible().overlaps(notes.get("upper").span()));
+  }
+
+  @Test
+  void germanVelocityHeadingFitsBesideTheLaneAndKeepsTheFullControlName() {
+    var app = open(PianoRoll.options().velocityLane(80));
+    app.provide(TimelineTexts.CURRENT, view -> new GermanTimelineTexts());
+    app.invalidate();
+    app.frame();
+    var lane = find(app, "velocity");
+    var caption =
+        find(app.tree(), item -> item.text() != null && item.text().string().equals("Anschlag"));
+    assertEquals("Anschlagstärke", lane.label());
+    assertTrue(x(app, caption) >= 0 && x(app, caption) + caption.width() <= x(app, lane));
+    assertTrue(find(app, "upper").dump().contains("Anschlagstärke 105"));
   }
 
   @Test
