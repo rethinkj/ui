@@ -1,0 +1,175 @@
+package com.rethinkj.ui.timeline;
+
+import static com.rethinkj.ui.El.el;
+
+import com.rethinkj.ui.Cursor;
+import com.rethinkj.ui.Drag;
+import com.rethinkj.ui.El;
+import com.rethinkj.ui.Key;
+import com.rethinkj.ui.Len;
+import com.rethinkj.ui.kit.Theme;
+
+/**
+ * The visible span of a {@link TimeViewport} in the context of its whole duration. Press outside
+ * the window to center it there, drag it to pan, or drag an edge to zoom. Double-click to fit the
+ * entire duration. Escape restores the original window during a drag.
+ */
+public final class OverviewBar {
+  private OverviewBar() {}
+
+  /** An overview without a background drawing. */
+  public static El overviewBar(TimeViewport viewport, TimeGrid grid) {
+    return overviewBar(viewport, grid, null);
+  }
+
+  /**
+   * @param viewport the same state as the ruler and its lanes
+   * @param grid formats the endpoints and sets the distance of an arrow-key step
+   * @param preview optional content for the full duration, such as a waveform. It fills the bar
+   *     and takes no input.
+   */
+  public static El overviewBar(TimeViewport viewport, TimeGrid grid, El preview) {
+    Theme theme = Theme.CURRENT.get();
+    TimeSpan whole = new TimeSpan(0, viewport.duration());
+    TimeSpan visible = viewport.visible();
+    TimelineTexts texts = TimelineTexts.CURRENT.get();
+    El bar = el().wFull()
+        .h(theme.size().controlLarge())
+        .shrink(0)
+        .clip()
+        .fill(theme.surface().input())
+        .role("scrollbar")
+        .label(texts.overview())
+        .value(texts.interval(grid.format(visible.start()), grid.format(visible.end())))
+        .cursor(Cursor.EW_RESIZE)
+        .focusable()
+        .focusRing(theme.accent().edge());
+    if (preview != null) {
+      bar.child(preview.absolute(0, 0).wFull().hFull().inert());
+    }
+    if (visible.start() > 0) {
+      bar.child(shade(theme, whole, 0, visible.start()));
+    }
+    if (visible.end() < whole.end()) {
+      bar.child(shade(theme, whole, visible.end(), whole.end()));
+    }
+    bar.child(Axis.span(el().key("window").hFull(), whole, visible)
+        .border(theme.size().indicator(), theme.accent().edge()));
+    bar.child(grip(theme, whole.position(visible.start())));
+    bar.child(grip(theme, whole.position(visible.end())));
+    Input input = new Input(viewport, whole, visible, theme.size().handle());
+    return bar.onPointerDown((clicks, modifiers, x, y) -> input.press(x, bar.width(), clicks))
+        .onDrag(input::drag)
+        .onKey(key -> input.key(key, grid.step()));
+  }
+
+  private static El shade(Theme theme, TimeSpan whole, double start, double end) {
+    return Axis.span(el().hFull(), whole, new TimeSpan(start, end))
+        .fill(theme.surface().scrim());
+  }
+
+  private static El grip(Theme theme, double share) {
+    float width = theme.space().s();
+    El grip = Axis.at(el().absolute(0, 0).w(width).hFull().fill(theme.accent().edge()), share);
+    grip.style().marginLeft = Len.px(-width * (float) share);
+    return grip;
+  }
+
+  private enum Part {
+    START,
+    WINDOW,
+    END
+  }
+
+  private static final class Input {
+    private final TimeViewport viewport;
+    private final TimeSpan whole;
+    private final TimeSpan original;
+    private final float grip;
+    private Part part;
+    private TimeSpan pressed;
+
+    private Input(TimeViewport viewport, TimeSpan whole, TimeSpan visible, float grip) {
+      this.viewport = viewport;
+      this.whole = whole;
+      original = visible;
+      this.grip = grip;
+    }
+
+    private void press(double x, float width, int clicks) {
+      if (clicks == 2) {
+        part = Part.WINDOW;
+        pressed = whole;
+        viewport.show(whole);
+        return;
+      }
+      double time = whole.time(x / width);
+      double start = time - original.start();
+      double end = original.end() - time;
+      double tolerance = grip / width * whole.length();
+      // Leave space to grab even a window narrower than two grips.
+      if (start >= 0 && end >= 0) {
+        tolerance = Math.min(tolerance, original.length() / 4);
+      }
+      if (Math.min(Math.abs(start), Math.abs(end)) <= tolerance) {
+        part = Math.abs(start) <= Math.abs(end) ? Part.START : Part.END;
+      } else {
+        part = Part.WINDOW;
+        if (start < 0 || end < 0) {
+          viewport.pan(time - original.time(0.5));
+        }
+      }
+      pressed = viewport.visible();
+    }
+
+    private void drag(Drag event) {
+      if (event.phase() == Drag.Phase.CANCEL) {
+        viewport.show(original);
+        return;
+      }
+      if (!(event.width() > 0)) {
+        return;
+      }
+      double delta = event.dx() / (double) event.width() * whole.length();
+      double minimum = Math.min(
+          pressed.length(), Math.max(Math.ulp(whole.end()), whole.length() / event.width()));
+      switch (part) {
+        case WINDOW -> {
+          viewport.show(pressed);
+          viewport.pan(delta);
+        }
+        case START ->
+          viewport.show(new TimeSpan(
+              Math.clamp(
+                  pressed.start() + delta, 0, Math.max(pressed.start(), pressed.end() - minimum)),
+              pressed.end()));
+        case END ->
+          viewport.show(new TimeSpan(
+              pressed.start(),
+              Math.clamp(
+                  pressed.end() + delta,
+                  Math.min(pressed.end(), pressed.start() + minimum),
+                  whole.end())));
+      }
+    }
+
+    private boolean key(Key key, double step) {
+      if (key.modifiers() != 0) {
+        return false;
+      }
+      switch (key.name()) {
+        case "ArrowLeft" -> viewport.pan(-step);
+        case "ArrowRight" -> viewport.pan(step);
+        case "Home" -> viewport.pan(-whole.length());
+        case "End" -> viewport.pan(whole.length());
+        case "ArrowUp" -> viewport.zoom(2, original.time(0.5));
+        case "ArrowDown" -> viewport.zoom(0.5, original.time(0.5));
+        case "0" -> viewport.show(whole);
+        default -> {
+          return false;
+        }
+      }
+      return true;
+    }
+  }
+}

@@ -1,0 +1,25 @@
+el 0,0 650x120
+  el 12,12 626x16
+    text "Arrangement" 12,12 81x16
+    el 93,20 473x0
+    text "9.1 – 17.1" 566,12 72x16
+  el 12,36 626x72
+    el role=scrollbar label="Overview" 12,36 626x32 value="9.1 – 17.1"
+      el 12,36 626x32
+      el 12,36 157x32
+      el 325,36 313x32
+      el #window 169,36 156x32
+      el 168,36 4x32
+      el 323,36 4x32
+    el 12,76 626x32
+      el #scale role=slider label="Playhead" 12,76 626x32 value="13.3"
+        text "9.1" 16,78 19x15
+        text "10.1" 94,78 27x15
+        text "11.1" 173,78 26x15
+        text "12.1" 251,78 26x15
+        text "13.1" 329,78 27x15
+        text "14.1" 407,78 27x15
+        text "15.1" 486,78 26x15
+        text "16.1" 564,78 26x15
+        el #playhead 363,76 2x32
+          el 360,76 8x8
