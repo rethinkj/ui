@@ -4,13 +4,16 @@ import static com.rethinkj.ui.timeline.ClipLane.Phase.CANCEL;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.COMMIT;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.PREVIEW;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
+import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
+import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.timeline.ClipLane.Edit;
 import com.rethinkj.ui.timeline.ClipLayout.Clip;
@@ -218,6 +221,51 @@ class ClipLaneTest {
     app.frame();
     assertTrue(layout.clips().isEmpty());
     assertTrue(state.selected().isEmpty());
+  }
+
+  @Test
+  void customBodyKeepsTheLaneInChargeOfInputAndTheFullLabel() {
+    NeedsText.assumeLoaded();
+    var app = new App<>(
+        state,
+        selection -> ClipLane.clipLane(
+            viewport,
+            grid,
+            layout,
+            "a",
+            selection,
+            this::apply,
+            ClipLane.options()
+                .color(clip -> Theme.CURRENT.get().chart().color(layout.row(clip.track())))
+                .body((clip, slice) -> El.el()
+                    .wFull()
+                    .hFull()
+                    .key("custom")
+                    .focusable()
+                    .onPress(() -> {
+                      throw new AssertionError("The clip body took a press");
+                    }))));
+    app.resize(640, 40, 1);
+    app.frame();
+    app.pointerDown(160, 20);
+    app.pointerUp(160, 20);
+    app.frame();
+    String tree = app.tree().dump();
+    assertTrue(tree.contains("#one role=option label=\"Intro\""));
+    assertTrue(tree.contains("#custom "));
+    assertFalse(tree.contains("text \"Intro\""));
+    assertEquals(Set.of("one"), state.selected());
+    app.keyDown(new Key("ArrowRight"));
+    app.frame();
+    assertEquals(new TimeSpan(2.25, 6.25), layout.get("one").span());
+    app.pointerMove(248, 20);
+    app.frame();
+    assertEquals(Cursor.EW_RESIZE, app.cursor());
+    app.pointerDown(248, 20);
+    app.pointerMove(288, 20);
+    app.pointerUp(288, 20);
+    app.frame();
+    assertEquals(new TimeSpan(2.25, 7.25), layout.get("one").span());
   }
 
   @Test

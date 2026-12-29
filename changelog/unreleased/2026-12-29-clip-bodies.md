@@ -1,0 +1,1 @@
+- `ClipLane` accepts a color per clip and a custom body in place of its built-in title and content, keeping selection, trimming and keyboard controls.

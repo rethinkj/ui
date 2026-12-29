@@ -202,6 +202,7 @@ class DocsExamplesTest {
       Map.entry("ruler", List.of("view")),
       Map.entry("timeline", List.of("view")),
       Map.entry("clip-lane", List.of("view")),
+      Map.entry("clip-patterns", List.of("view")),
       Map.entry("automation-lane", List.of("view")),
       Map.entry("overview-bar", List.of("view")),
       Map.entry("canvas-arrange", List.of("view")),
@@ -326,6 +327,9 @@ class DocsExamplesTest {
     all.put("ruler", new Example(t -> new App<>(new Rulers(), Rulers::view), 650, 156));
     all.put("timeline", new Example(t -> new App<>(new Timelines(), Timelines::view), 712, 264));
     all.put("clip-lane", new Example(t -> new App<>(new Clips(), Clips::view), 756, 282));
+    all.put(
+        "clip-patterns",
+        new Example(t -> new App<>(new ClipPatterns(), ClipPatterns::view), 756, 68));
     all.put(
         "automation-lane",
         new Example(t -> new App<>(new Automation(), Automation::view), 650, 204));
