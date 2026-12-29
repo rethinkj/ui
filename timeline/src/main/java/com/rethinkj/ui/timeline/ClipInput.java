@@ -11,7 +11,6 @@ import static com.rethinkj.ui.timeline.ClipLane.Phase.PREVIEW;
 import com.rethinkj.ui.Drag;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
-import com.rethinkj.ui.RowHeights;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.timeline.ClipLane.Action;
 import com.rethinkj.ui.timeline.ClipLane.Edit;
@@ -33,6 +32,8 @@ final class ClipInput {
   private final State state;
   private final Consumer<Edit> edit;
   private final Options options;
+  private final ClipCapture capture = ClipCapture.CURRENT.get();
+  private final Object token = new Object();
   private Set<String> initial;
   private Set<String> extend;
   private double anchor;
@@ -59,9 +60,13 @@ final class ClipInput {
 
   void install(El lane, Theme theme, List<Clip> clips) {
     float grip = theme.size().handle();
+    capture.install(lane, this::drag, state.narrow == null ? null : this::release);
     lane.focusable()
         .focusRing(theme.accent().edge())
         .onPointerDown((clicks, modifiers, x, y) -> {
+          capture.capture(this::drag);
+          state.pending = token;
+          state.narrow = null;
           if (lane.width() > 0) {
             anchor = viewport.visible().time(x / lane.width());
             press(
@@ -71,8 +76,16 @@ final class ClipInput {
                 grip / lane.width() * viewport.visible().length());
           }
         })
-        .onDragWithModifiers(this::drag)
         .onKey(this::key);
+  }
+
+  private void release() {
+    String id = state.narrow;
+    state.pending = null;
+    state.narrow = null;
+    if (id != null && layout.get(id) != null) {
+      select(Set.of(id));
+    }
   }
 
   private void press(List<Clip> clips, int clicks, int modifiers, double grip) {
@@ -104,6 +117,8 @@ final class ClipInput {
       select(ids);
     } else if (!initial.contains(clip.id())) {
       select(Set.of(clip.id()));
+    } else if (initial.size() > 1) {
+      state.narrow = clip.id();
     }
     grabbed = clip;
     action = partAt(clip.span(), grip);
@@ -134,8 +149,12 @@ final class ClipInput {
   }
 
   private void drag(Drag event, int modifiers) {
-    if (initial == null) {
+    if (initial == null || state.pending != token) {
       return;
+    }
+    state.narrow = null;
+    if (event.phase() == Drag.Phase.CANCEL || event.phase() == Drag.Phase.END) {
+      state.pending = null;
     }
     if (grabbed == null) {
       marquee(event);
@@ -145,7 +164,7 @@ final class ClipInput {
       finish(before);
       return;
     }
-    if (!(event.width() > 0 && event.height() > 0)) {
+    if (!Double.isFinite(capture.fraction(event)) || event.height() <= 0) {
       if (event.phase() == Drag.Phase.END) {
         finish(before);
       }
@@ -153,7 +172,8 @@ final class ClipInput {
     }
     TimeSpan span = grabbed.span();
     double reference = action == TRIM_END ? span.end() : span.start();
-    double time = Axis.dragged(viewport, grid, reference, anchor, event, modifiers);
+    double time =
+        Axis.dragged(viewport, grid, reference, anchor, capture.fraction(event), modifiers);
     List<Clip> after = action == MOVE
         ? move(before, time - reference, rowAt(event) - row)
         : List.of(trim(grabbed, time, action));
@@ -171,12 +191,7 @@ final class ClipInput {
   }
 
   private int rowAt(Drag event) {
-    RowHeights heights = options.heights;
-    int count = layout.tracks().size();
-    if (heights != null && heights.count() == count) {
-      return Math.clamp(heights.at(heights.top(row) + event.y()), 0, count - 1);
-    }
-    return Math.clamp((long) Math.floor(event.y() / event.height()) + row, 0, count - 1);
+    return capture.row(event, row, layout.tracks().size(), options.heights);
   }
 
   private void marquee(Drag event) {
@@ -185,11 +200,11 @@ final class ClipInput {
       select(initial);
       return;
     }
-    if (event.width() > 0 && event.height() > 0) {
+    if (Double.isFinite(capture.fraction(event)) && event.height() > 0) {
       int other = rowAt(event);
       state.firstRow = Math.min(row, other);
       state.lastRow = Math.max(row, other);
-      double end = viewport.visible().time(event.x() / event.width());
+      double end = viewport.visible().time(capture.fraction(event));
       state.marquee =
           end == anchor ? null : new TimeSpan(Math.min(anchor, end), Math.max(anchor, end));
       select(inMarquee());
@@ -248,6 +263,15 @@ final class ClipInput {
     if (state.preview != null || state.marquee != null) {
       return false;
     }
+    boolean handled = handleKey(key);
+    if (handled) {
+      state.pending = null;
+      state.narrow = null;
+    }
+    return handled;
+  }
+
+  private boolean handleKey(Key key) {
     List<Clip> selected = layout.selected(state.selected());
     if (key.modifiers() == Key.CONTROL
         && key.name().equals("D")
@@ -287,7 +311,9 @@ final class ClipInput {
       }
     }
     if (!selected.equals(after)) {
-      viewport.reveal(after.getFirst().span().start());
+      if (after.stream().noneMatch(clip -> viewport.visible().overlaps(clip.span()))) {
+        viewport.reveal(after.getFirst().span().start());
+      }
       edit.accept(new Edit(COMMIT, MOVE, selected, after));
     }
     return true;

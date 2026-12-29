@@ -42,7 +42,7 @@ class ClipLaneTest {
         view -> Timeline.timeline(
             viewport,
             grid,
-            3,
+            layout.tracks().size(),
             index -> {
               String track = layout.tracks().get(index);
               El lane = ClipLane.clipLane(viewport, grid, layout, track, state, this::apply);
@@ -71,6 +71,44 @@ class ClipLaneTest {
     assertEquals(new Clip("one", "b", new TimeSpan(4, 8), "Intro"), layout.get("one"));
     assertEquals(new Clip("two", "c", new TimeSpan(9, 11), "Intro"), layout.get("two"));
     assertEquals(Set.of("one", "two"), state.selected());
+  }
+
+  @Test
+  void aClickNarrowsAGroupAndAKeyEditDisarmsThePendingDrag() {
+    state.select(Set.of("one", "two"));
+    var app = open();
+    app.pointerDown(240, 60);
+    app.pointerUp(240, 60);
+    app.frame();
+    assertEquals(Set.of("one"), state.selected());
+    app.pointerDown(240, 60);
+    app.keyDown(new Key("Delete"));
+    app.pointerMove(280, 120);
+    app.pointerUp(280, 120);
+    app.frame();
+    assertEquals(List.of("two"), layout.clips().stream().map(Clip::id).toList());
+    assertEquals(1, events.size());
+    assertEquals(ClipLane.Action.DELETE, events.getFirst().action());
+  }
+
+  @Test
+  void aDragSurvivesScrollingTheOriginalTrackOutOfTheVirtualList() {
+    List<String> tracks =
+        java.util.stream.IntStream.range(0, 100).mapToObj(i -> "track-" + i).toList();
+    layout = new ClipLayout(
+        tracks, List.of(new Clip("clip", tracks.getFirst(), new TimeSpan(2, 6), "Intro")));
+    var app = open();
+    app.pointerDown(240, 60);
+    app.pointerMove(260, 60);
+    app.frame();
+    app.wheel(250, 90, 0, 1800);
+    app.frame();
+    assertTrue(app.tree().dump().contains("#track-30 "));
+    app.pointerMove(280, 120);
+    app.pointerUp(280, 120);
+    app.frame();
+    assertEquals(new Clip("clip", "track-31", new TimeSpan(3, 7), "Intro"), layout.get("clip"));
+    assertEquals(COMMIT, events.getLast().phase());
   }
 
   @Test

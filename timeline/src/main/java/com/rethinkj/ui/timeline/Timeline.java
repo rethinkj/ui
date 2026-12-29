@@ -159,8 +159,14 @@ public final class Timeline {
     }
     Consumer<TrackDrop> files = options.files;
     Consumer<TrackDrop> drop = options.drop;
-    IntFunction<El> build =
-        index -> build(theme, viewport, builder.apply(index), width, drop, files);
+    ClipCapture capture = new ClipCapture(tracks, width, height, options.heights);
+    IntFunction<El> build = index -> build(
+        theme,
+        viewport,
+        ClipCapture.CURRENT.with(capture, () -> builder.apply(index)),
+        width,
+        drop,
+        files);
     if (options.heights != null) {
       tracks.rows(count, options.heights, build);
     } else {

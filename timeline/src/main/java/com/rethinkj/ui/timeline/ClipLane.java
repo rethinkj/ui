@@ -84,6 +84,8 @@ public final class ClipLane {
   public static final class State {
     private Set<String> selected = Set.of();
     Edit preview;
+    Object pending;
+    String narrow;
     TimeSpan marquee;
     int firstRow;
     int lastRow;

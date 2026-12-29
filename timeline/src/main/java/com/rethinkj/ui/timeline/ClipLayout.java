@@ -122,7 +122,13 @@ public final class ClipLayout {
   }
 
   List<Clip> selected(Set<String> ids) {
-    return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+    return ids.stream()
+        .map(byId::get)
+        .filter(Objects::nonNull)
+        .sorted(Comparator.comparingDouble((Clip clip) -> clip.span().start())
+            .thenComparingInt(clip -> row(clip.track()))
+            .thenComparing(Clip::id))
+        .toList();
   }
 
   private static final class Row {
