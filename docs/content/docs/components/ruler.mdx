@@ -30,6 +30,6 @@ Keep all times in the same units. `TimeGrid.beats(4, 4)` counts four beats per b
 
 ## Navigation
 
-Scroll mostly horizontally or hold Shift and use the wheel to pan. Control and the wheel zoom around the pointer. To move the view from code, call `show`, `pan`, `reveal`, or `zoom` on the [`TimeViewport`](/api/com/rethinkj/ui/timeline/TimeViewport.html). A [`TimeSpan`](/api/com/rethinkj/ui/timeline/TimeSpan.html) includes its start and excludes its end.
+Scroll mostly horizontally or hold Shift and use the wheel to pan. Control and the wheel zoom around the pointer. To move the view from code, call `show`, `pan`, `reveal`, or `zoom` on the [`TimeViewport`](/api/com/rethinkj/ui/timeline/TimeViewport.html). For a view of the entire project, add an [OverviewBar](/docs/components/overview-bar). A [`TimeSpan`](/api/com/rethinkj/ui/timeline/TimeSpan.html) includes its start and excludes its end.
 
 The [`Ruler`](/api/com/rethinkj/ui/timeline/Ruler.html) reports its width after layout. Give the ruler and its lanes the same width. For custom lanes, map a time to a fraction of that width with `viewport.visible().position(time)`, and a fraction back with `viewport.visible().time(fraction)`. Call `viewport.navigate(lane)` to share the wheel controls.

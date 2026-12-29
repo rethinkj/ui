@@ -200,6 +200,7 @@ class DocsExamplesTest {
       Map.entry("image", List.of("view")),
       Map.entry("canvas", List.of("view")),
       Map.entry("ruler", List.of("view")),
+      Map.entry("overview-bar", List.of("view")),
       Map.entry("canvas-arrange", List.of("view")),
       Map.entry("canvas-edges", List.of("view")),
       Map.entry("canvas-areas", List.of("view")),
@@ -320,6 +321,8 @@ class DocsExamplesTest {
     layouts(all, "rail-states", Layouts::railStates, 320, 290);
     all.put("canvas", new Example(t -> new App<>(new Diagrams(), Diagrams::view), 560, 280));
     all.put("ruler", new Example(t -> new App<>(new Rulers(), Rulers::view), 650, 156));
+    all.put(
+        "overview-bar", new Example(t -> new App<>(new Overviews(), Overviews::view), 650, 120));
     all.put(
         "canvas-arrange", new Example(t -> new App<>(new Arranging(), Arranging::view), 560, 300));
     all.put(

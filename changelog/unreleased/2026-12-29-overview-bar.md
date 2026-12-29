@@ -1,0 +1,1 @@
+- `OverviewBar` in `rethinkj-ui-timeline` lets users pan and zoom the visible window over a preview of an entire project.

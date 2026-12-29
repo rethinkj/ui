@@ -1,0 +1,19 @@
+---
+title: OverviewBar
+description: See the whole project and move or resize its visible window over a preview.
+---
+
+[`OverviewBar`](/api/com/rethinkj/ui/timeline/OverviewBar.html) shows where the visible part of a [Ruler](/docs/components/ruler) lies in the full duration. It shares the same `TimeViewport` and `TimeGrid` in the optional `rethinkj-ui-timeline` module.
+
+<Shot src="examples/docs/overview-bar/view-{theme}" alt="Four tracks in miniature with bars nine through sixteen highlighted and the matching ruler below" />
+
+```java snippet="overview-bar"
+```
+
+Pass a preview of the full duration, such as a drawing of the tracks or a waveform. It fills the bar and takes no input. Omit the third argument for a plain background. The overview can be a different width from the ruler.
+
+## Navigation
+
+- Drag the window to pan or press away from its edges to center the view there. Drag an edge to zoom. Even when the window shrinks below a pixel, you can drag its center to pan. Escape cancels a drag.
+- Left and Right move one grid step. Home and End go to the ends. Up and Down zoom around the center.
+- Double-click or press **0** to fit the entire duration.

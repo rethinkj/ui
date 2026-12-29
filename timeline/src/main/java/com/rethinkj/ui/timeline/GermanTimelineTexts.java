@@ -13,6 +13,11 @@ public class GermanTimelineTexts implements TimelineTexts {
   }
 
   @Override
+  public String overview() {
+    return "Übersicht";
+  }
+
+  @Override
   public String interval(String start, String end) {
     return start + " – " + end;
   }

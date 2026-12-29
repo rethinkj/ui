@@ -16,6 +16,10 @@ public interface TimelineTexts {
     return "Loop";
   }
 
+  default String overview() {
+    return "Overview";
+  }
+
   default String interval(String start, String end) {
     return start + " – " + end;
   }
