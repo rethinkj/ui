@@ -1,0 +1,37 @@
+---
+title: ClipLane
+description: Move and trim clips on a shared time grid with multi-track selection, previews and one commit per drag.
+---
+
+[`ClipLane`](/api/com/rethinkj/ui/timeline/ClipLane.html) draws one track of an arrangement in the optional `rethinkj-ui-timeline` module. Use a lane for each row in a [Timeline](/docs/components/timeline). Give the lanes the same viewport, grid, clip layout and selection.
+
+<Shot src="examples/docs/clip-lane/view-{theme}" alt="Eight waveform clips on three tracks. The selected take has trim handles at both ends." />
+
+## Example
+
+```java snippet="clip-lane"
+```
+
+[`ClipLayout`](/api/com/rethinkj/ui/timeline/ClipLayout.html) indexes clips by track and time. Build its tracks as consecutive rows in display order. Other lanes, such as a tempo lane, can go above or below the group. Clip IDs must be unique across the layout. Keep IDs stable when moving a clip or renaming a track. The timeline supplies its row heights automatically. For standalone lanes with variable heights, share the same `RowHeights` through `ClipLane.options().trackHeights(...)`.
+
+## Selection and editing
+
+Click a clip to select it alone. Dragging a selected clip keeps the group together, even as the timeline scrolls. Shift or Control toggles membership. Drag empty space across one or more tracks to select a range. Pass a set of IDs to `state.select` to change the selection from another view. `onSelection` reports changes from input.
+
+- Drag a selection to move it in time or across tracks. Drag either edge to trim just that clip. Hold Alt to bypass snapping. Escape cancels a drag.
+- Arrow keys move the selection by a time step or a track. Delete or Backspace removes it.
+- Double-click a clip to call `onOpen` or empty space for `onCreate`. Control+D calls `onDuplicate`. These optional handlers let the app allocate IDs and manage its sources.
+
+The [edit handler](/api/com/rethinkj/ui/timeline/ClipLane.Edit.html) receives the originals and proposed replacements. The lane draws `PREVIEW` changes. A drag ends with one `COMMIT` or `CANCEL`, including cancellation when the final position equals the original. Replacing a dragged clip from another view cancels the pending edit. Keyboard commands commit directly. Record undo only on commit. `layout.apply(edit)` returns a new layout only for a commit. A `null` handler gives a read-only lane.
+
+## Showing a waveform
+
+The content builder receives the clip as drawn and its visible interval in project time. It runs only for visible clips. The example fits the entire signal to the clip length and reads the relevant [Waveform](/docs/components/waveform) frames. For a source with a fixed rate, keep its start offset in the app and adjust it by the change in start time on a left trim.
+
+```java snippet="clip-waveform"
+```
+
+Each clip is an option in the tree dump with its ID as the key.
+
+```text file="examples/src/test/resources/golden/docs/clip-lane/view.tree.txt" start="role=option" count="1"
+```

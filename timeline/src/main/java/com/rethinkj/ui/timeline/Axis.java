@@ -72,8 +72,18 @@ final class Axis {
       double anchor,
       Drag event,
       int modifiers) {
+    return dragged(viewport, grid, original, anchor, event.x() / event.width(), modifiers);
+  }
+
+  static double dragged(
+      TimeViewport viewport,
+      TimeGrid grid,
+      double original,
+      double anchor,
+      double fraction,
+      int modifiers) {
     TimeSpan visible = viewport.visible();
-    double at = Math.fma(event.x() / event.width(), visible.length(), visible.start());
+    double at = Math.fma(fraction, visible.length(), visible.start());
     if (at == anchor) {
       return original;
     }
