@@ -38,6 +38,7 @@ final class PianoVelocity {
   private final Consumer<Set<String>> selection;
   private final float inset = theme.size().handle();
   private final List<Note> visible = new ArrayList<>();
+  private final Object token = new Object();
   private List<Note> before = List.of();
   private List<Note> last;
 
@@ -107,7 +108,18 @@ final class PianoVelocity {
           .onPointerDown((clicks, modifiers, x, y) -> press(bar, modifiers, x, y))
           .onDrag(this::drag);
     }
-    return row().wFull().h(height).shrink(0).clip().child(label).child(viewport.navigate(bar));
+    return row()
+        .wFull()
+        .h(height)
+        .shrink(0)
+        .clip()
+        .child(label)
+        .child(viewport.navigate(bar))
+        .child(el().inert()
+            .absolute(0, 0)
+            .wFull()
+            .h(theme.size().stroke())
+            .fill(theme.border().divider()));
   }
 
   private String value() {
@@ -141,6 +153,7 @@ final class PianoVelocity {
   }
 
   private void press(El bar, int modifiers, double x, double y) {
+    state.selection.pending = null;
     Note hit = nearest(bar, x, y);
     if (hit == null) {
       select(Set.of());
@@ -158,6 +171,7 @@ final class PianoVelocity {
       select(Set.of(hit.id()));
     }
     before = selected();
+    state.selection.pending = token;
   }
 
   private Note nearest(El bar, double x, double y) {
@@ -192,20 +206,17 @@ final class PianoVelocity {
   }
 
   private void drag(Drag event) {
-    if (before.isEmpty()) {
+    if (before.isEmpty() || state.selection.pending != token) {
       return;
     }
     if (event.phase() == Drag.Phase.CANCEL || event.height() <= 2 * inset || stale()) {
-      state.velocities = Map.of();
-      edit.accept(new Edit(CANCEL, VELOCITY, before, before));
-      before = List.of();
+      finish(before);
       return;
     }
     int delta = Math.round(-event.dy() * 127 / (event.height() - 2 * inset));
     List<Note> after = shifted(before, delta);
     if (event.phase() == Drag.Phase.END) {
-      state.velocities = Map.of();
-      edit.accept(new Edit(before.equals(after) ? CANCEL : COMMIT, VELOCITY, before, after));
+      finish(after);
     } else if (!after.equals(last)) {
       last = after;
       Map<Note, Note> preview = new HashMap<>();
@@ -217,9 +228,19 @@ final class PianoVelocity {
     }
   }
 
+  private void finish(List<Note> after) {
+    state.selection.pending = null;
+    state.velocities = Map.of();
+    state.velocityStale = false;
+    if (last != null) {
+      edit.accept(new Edit(before.equals(after) ? CANCEL : COMMIT, VELOCITY, before, after));
+    }
+  }
+
   private boolean stale() {
-    return state.current != sequence
-        && before.stream().anyMatch(note -> !note.equals(state.current.get(note.id())));
+    return state.velocityStale
+        || state.current != sequence
+            && before.stream().anyMatch(note -> !note.equals(state.current.get(note.id())));
   }
 
   static List<Note> shifted(List<Note> notes, int delta) {

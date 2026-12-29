@@ -74,9 +74,10 @@ public final class PianoRoll {
     private float rowHeight;
     NoteSequence current;
     Map<Note, Note> velocities = Map.of();
+    boolean velocityStale;
 
     Note drawn(Note note) {
-      return velocities.getOrDefault(note, note);
+      return velocityStale ? note : velocities.getOrDefault(note, note);
     }
 
     /** IDs in the selection, independent of pitch and time. */
@@ -100,7 +101,13 @@ public final class PianoRoll {
       return scroll;
     }
 
-    private void prepare(float height) {
+    private void prepare(NoteSequence sequence, float height) {
+      if (current != sequence) {
+        // A chord is one edit. Hide the whole preview if any of its notes has changed.
+        velocityStale |=
+            velocities.keySet().stream().anyMatch(note -> !note.equals(sequence.get(note.id())));
+        current = sequence;
+      }
       if (top >= 0) {
         scroll.scrollTo(0, (127 - top) * (double) height);
         top = -1;
@@ -276,8 +283,7 @@ public final class PianoRoll {
 
     private El build() {
       float height = options.height > 0 ? options.height : theme.size().controlSmall();
-      state.current = sequence;
-      state.prepare(height);
+      state.prepare(sequence, height);
       float width = 3 * theme.size().control();
       El corner = row()
           .wFull()

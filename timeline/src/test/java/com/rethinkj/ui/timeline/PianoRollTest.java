@@ -193,19 +193,41 @@ class PianoRollTest {
     app.frame();
     assertEquals(Set.of("lower"), state.selected());
     assertEquals(new Note("lower", 65, new TimeSpan(2, 5), 85), notes.get("lower"));
-    app.pointerDown(85, 200);
+    app.pointerDown(85, 200, 1, Key.SHIFT);
     app.pointerMove(85, 210);
     app.frame();
-    assertEquals(Set.of("upper"), state.selected());
+    assertEquals(Set.of("upper", "lower"), state.selected());
     assertEquals(PREVIEW, edits.getLast().phase());
+    assertTrue(find(app, "velocity").dump().contains("75 – 95"));
     notes = new NoteSequence(List.of(notes.get("upper").withVelocity(25), notes.get("lower")));
     app.invalidate();
     app.frame();
-    assertTrue(find(app, "velocity").dump().contains("25"));
+    assertTrue(find(app, "velocity").dump().contains("25 – 85"));
     app.pointerUp(85, 220);
     app.frame();
     assertEquals(CANCEL, edits.getLast().phase());
     assertEquals(25, notes.get("upper").velocity());
+  }
+
+  @Test
+  void velocityPressEndsWhenSelectionOrNotesChangeBeforeMotion() {
+    var app = open(PianoRoll.options().velocityLane(141));
+    app.pointerDown(164, 200);
+    app.keyDown(new Key("Escape"));
+    app.pointerMove(164, 150);
+    app.pointerUp(164, 150);
+    app.frame();
+    assertTrue(state.selected().isEmpty());
+    assertTrue(edits.isEmpty());
+    app.pointerDown(164, 221);
+    app.frame();
+    notes = new NoteSequence(List.of(notes.get("upper")));
+    app.invalidate();
+    app.frame();
+    app.pointerMove(164, 160);
+    app.pointerUp(164, 160);
+    app.frame();
+    assertTrue(edits.isEmpty());
   }
 
   @Test
