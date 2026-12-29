@@ -24,6 +24,17 @@ Click a clip to select it alone. Dragging a selected clip keeps the group togeth
 
 The [edit handler](/api/com/rethinkj/ui/timeline/ClipLane.Edit.html) receives the originals and proposed replacements. The lane draws `PREVIEW` changes. A drag ends with one `COMMIT` or `CANCEL`, including cancellation when the final position equals the original. Replacing a dragged clip from another view cancels the pending edit. Keyboard commands commit directly. Record undo only on commit. `layout.apply(edit)` returns a new layout only for a commit. A `null` handler gives a read-only lane.
 
+## Compact clips and pattern colors
+
+Use `color(argb)` for the whole track or `color(clip -> ...)` to choose a color per visible clip. The callback sees the proposed track and span during a drag. Use the ID to keep the same color across moves.
+
+<Shot src="examples/docs/clip-patterns/view-{theme}" alt="A compact lane with six colored clips. The shortest titles end in an ellipsis and the selected pattern has two trim handles." />
+
+`body` gives a drawing the entire area inside the frame. `content` keeps the standard title and fills only the area below it. The last of the two calls wins. Both drawings are passive. The lane still handles selection, dragging, trimming and keys, and keeps the full name in the tree.
+
+```java snippet="clip-patterns"
+```
+
 ## Showing a waveform
 
 The content builder receives the clip as drawn and its visible interval in project time. It runs only for visible clips. The example fits the entire signal to the clip length and reads the relevant [Waveform](/docs/components/waveform) frames. For a source with a fixed rate, keep its start offset in the app and adjust it by the change in start time on a left trim.

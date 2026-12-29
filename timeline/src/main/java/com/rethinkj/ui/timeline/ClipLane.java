@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 
 /**
  * One track of selectable clips. Use one {@link ClipLayout} and one {@link State} across the
@@ -69,7 +70,7 @@ public final class ClipLane {
     }
   }
 
-  /** Additional content below a clip name, built only for the visible part of a clip. */
+  /** Passive content for the visible part of a clip, below the title or in the entire frame. */
   @FunctionalInterface
   public interface Content {
     /**
@@ -125,8 +126,9 @@ public final class ClipLane {
 
   /** Appearance and additional actions. */
   public static final class Options {
-    Integer color;
-    Content content;
+    private ToIntFunction<Clip> color;
+    private Content content;
+    private boolean fullBody;
     RowHeights heights;
     Consumer<Set<String>> selection;
     BiConsumer<String, Double> create;
@@ -137,13 +139,29 @@ public final class ClipLane {
 
     /** A track color as 0xAARRGGBB. Defaults to a chart color for the track's index. */
     public Options color(int argb) {
-      color = argb;
+      return color(clip -> argb);
+    }
+
+    /** A color per visible clip as 0xAARRGGBB. Receives the clip as drawn, including a preview. */
+    public Options color(ToIntFunction<Clip> color) {
+      this.color = Objects.requireNonNull(color, "color");
       return this;
     }
 
-    /** Optional passive content, for example the visible part of a waveform. */
+    /** Optional content below the standard title. Replaces a previous {@link #body}. */
     public Options content(Content content) {
       this.content = content;
+      fullBody = false;
+      return this;
+    }
+
+    /**
+     * Replaces the standard title and content with a passive drawing inside the frame. The lane
+     * keeps the label, selection border, trim handles and input. Pass null for the standard title.
+     */
+    public Options body(Content body) {
+      content = body;
+      fullBody = body != null;
       return this;
     }
 
@@ -221,7 +239,6 @@ public final class ClipLane {
     }
     int row = layout.row(track);
     Theme theme = Theme.CURRENT.get();
-    int ink = options.color == null ? theme.chart().color(row) : options.color;
     El lane = el().wFull()
         .hFull()
         .clip()
@@ -233,7 +250,8 @@ public final class ClipLane {
     List<Clip> clips = state.visible(layout, track, visible);
     for (Clip clip : clips) {
       boolean selected = state.selected.contains(clip.id());
-      El frame = block(theme, clip, visible, ink, selected, options.content)
+      int ink = options.color == null ? theme.chart().color(row) : options.color.applyAsInt(clip);
+      El frame = block(theme, clip, visible, ink, selected, options)
           .value(TimelineTexts.CURRENT
               .get()
               .interval(
@@ -288,7 +306,7 @@ public final class ClipLane {
   }
 
   private static El block(
-      Theme theme, Clip clip, TimeSpan visible, int color, boolean selected, Content content) {
+      Theme theme, Clip clip, TimeSpan visible, int color, boolean selected, Options options) {
     float gap = theme.space().xs();
     int fill = Colors.mix(theme.surface().panel(), color, theme.chart().area());
     El frame = Axis.span(
@@ -311,18 +329,27 @@ public final class ClipLane {
         .fill(fill)
         .radius(theme.radius().small())
         .border(theme.size().stroke(), selected ? theme.text().primary() : color);
-    tile.child(el().wFull()
-        .padding(gap, theme.space().s())
-        .clip()
-        .fill(selected ? color : theme.surface().band())
-        .child(Label.label(Label.Variant.SMALL, clip.label())
-            .ellipsis()
-            .color(selected ? theme.surface().panel() : theme.text().primary())));
-    if (content != null) {
+    if (!options.fullBody) {
+      int background = selected ? color : theme.surface().band();
+      int primary = theme.text().primary();
+      int panel = theme.surface().panel();
+      int text = Colors.contrast(background, primary) > Colors.contrast(background, panel)
+          ? primary
+          : panel;
+      tile.child(el().wFull()
+          .padding(gap, theme.space().s())
+          .clip()
+          .fill(background)
+          .child(Label.label(Label.Variant.SMALL, clip.label())
+              .minSize(0, 0)
+              .ellipsis()
+              .color(text)));
+    }
+    if (options.content != null) {
       TimeSpan slice = new TimeSpan(
           Math.max(visible.start(), clip.span().start()),
           Math.min(visible.end(), clip.span().end()));
-      El drawing = content.build(clip, slice);
+      El drawing = options.content.build(clip, slice);
       if (drawing != null) {
         tile.child(col().wFull().grow(1).minSize(0, 0).clip().child(drawing));
       }
