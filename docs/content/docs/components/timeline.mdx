@@ -16,7 +16,7 @@ Here the app keeps a curve and a selection for each parameter. The header shows 
 
 ## Tracks
 
-Give each [`Track`](/api/com/rethinkj/ui/timeline/Timeline.Track.html) a stable, distinct key. Build fresh elements on each call and keep control state in your model. The timeline fills its container. Use the same `TimeViewport` for all lanes and let the timeline draw the playhead.
+Give each [`Track`](/api/com/rethinkj/ui/timeline/Timeline.Track.html) a stable, distinct key. Build fresh elements on each call and keep control state in your model. The timeline fills its container. If you replace the viewport at the same size, give the timeline a new key so the ruler reports its width again. Use the same `TimeViewport` for all lanes and let the timeline draw the playhead.
 
 - `headers(width, corner)` sets the header column width and the area to the left of the ruler.
 - `trackHeight(height)` sets a fixed row height. For mixed heights, use `trackHeights(heights)` with a persistent [`RowHeights`](/api/com/rethinkj/ui/RowHeights.html). Give the header or lane a height or content that determines it. The taller side sets the height.
