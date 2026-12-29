@@ -1,0 +1,35 @@
+---
+title: Ruler
+description: A shared time scale with a playhead, loop region, pointer-anchored zoom, and snapping to beats or seconds.
+---
+
+`Ruler.ruler` shows a playhead on a time scale. Give it a `TimeViewport` to share with the tracks below it, a `TimeGrid` for the labels and snap points, and the current position. It lives in the optional `rethinkj-ui-timeline` module.
+
+```xml
+<dependency>
+  <groupId>com.rethinkj.ui</groupId>
+  <artifactId>rethinkj-ui-timeline</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+<Shot src="examples/docs/ruler/view-{theme}" alt="A ruler in bars and beats with a loop from bar two to bar five, and another in minutes and seconds" />
+
+## Example
+
+```java snippet="ruler"
+```
+
+Keep all times in the same units. `TimeGrid.beats(4, 4)` counts four beats per bar with four divisions per beat. Time zero is the first beat of bar one. For a recording in seconds, use a grid such as `TimeGrid.seconds(0.01)` for hundredth-second edits. Both grids space labels to fit the view. Implement [`TimeGrid`](/api/com/rethinkj/ui/timeline/TimeGrid.html) for a different scale.
+
+## Editing
+
+- Press or drag on the scale to seek. Arrow keys move one step. Home and End go to the ends of the timeline.
+- Use `options().loop(span, onChange)` to add a loop strip. Drag in empty space to set a loop, inside it to move it, or at an end to trim it. Trimming keeps at least one step, or the original length if shorter. Left and Right move the loop. Delete clears it and reports `null`. Enter creates a loop in an empty strip spanning the visible range.
+- Hold Alt to bypass snapping. Escape restores the value at the start of a drag. A `null` handler makes the corresponding control read-only.
+
+## Navigation
+
+Scroll mostly horizontally or hold Shift and use the wheel to pan. Control and the wheel zoom around the pointer. To move the view from code, call `show`, `pan`, `reveal`, or `zoom` on the [`TimeViewport`](/api/com/rethinkj/ui/timeline/TimeViewport.html). A [`TimeSpan`](/api/com/rethinkj/ui/timeline/TimeSpan.html) includes its start and excludes its end.
+
+The [`Ruler`](/api/com/rethinkj/ui/timeline/Ruler.html) reports its width after layout. Give the ruler and its lanes the same width. For custom lanes, map a time to a fraction of that width with `viewport.visible().position(time)`, and a fraction back with `viewport.visible().time(fraction)`. Call `viewport.navigate(lane)` to share the wheel controls.

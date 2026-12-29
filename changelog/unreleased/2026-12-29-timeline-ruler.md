@@ -1,0 +1,1 @@
+- The optional `rethinkj-ui-timeline` module adds a `Ruler` with a playhead and editable loop, a shared `TimeViewport` for zooming and panning, and `TimeGrid` scales in beats or seconds.
