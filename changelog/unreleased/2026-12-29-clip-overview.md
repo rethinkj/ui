@@ -1,0 +1,1 @@
+- `ClipLane.options().overview(...)` draws all visible clips on a track together at low zoom while retaining selection, dragging, trimming and keyboard commands.

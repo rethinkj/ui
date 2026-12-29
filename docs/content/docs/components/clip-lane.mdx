@@ -35,6 +35,19 @@ Use `color(argb)` for the whole track or `color(clip -> ...)` to choose a color 
 ```java snippet="clip-patterns"
 ```
 
+## Dense tracks
+
+When many clips fit on screen, use [`overview`](/api/com/rethinkj/ui/timeline/ClipLane.Overview.html) to draw them together. This example switches below 12 pixels per beat. Control and the wheel zoom back to individual clips.
+
+<Shot src="examples/docs/clip-overview/view-{theme}" alt="Five tracks of small colored clips with six selected clips across the bass and keys tracks" />
+
+```java snippet="clip-overview"
+```
+
+The callback gets the visible clips in painting order, including drag previews, the entire time window and the selected IDs across all tracks. The collections are read-only. Clips can extend beyond the window, so clamp both ends when drawing. The drawing fills the lane above the grid. Return `null` to draw no clips.
+
+The lane keeps hit testing, the selection rectangle, keyboard commands and double-click actions. The drawing supplies colors and selection highlights. There are no individual clip elements or visible grips in this mode. You can still trim by dragging an edge. The tree shows the track name and counts of visible and selected clips. Use `overview(null)` to restore the individual elements, their labels and any configured `body` or `content`.
+
 ## Showing a waveform
 
 The content builder receives the clip as drawn and its visible interval in project time. It runs only for visible clips. The example fits the entire signal to the clip length and reads the relevant [Waveform](/docs/components/waveform) frames. For a source with a fixed rate, keep its start offset in the app and adjust it by the change in start time on a left trim.
@@ -42,7 +55,7 @@ The content builder receives the clip as drawn and its visible interval in proje
 ```java snippet="clip-waveform"
 ```
 
-Each clip is an option in the tree dump with its ID as the key.
+In the detailed view, each clip is an option in the tree dump with its ID as the key.
 
 ```text file="examples/src/test/resources/golden/docs/clip-lane/view.tree.txt" start="role=option" count="1"
 ```

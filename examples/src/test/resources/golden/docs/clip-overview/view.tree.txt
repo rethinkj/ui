@@ -1,0 +1,71 @@
+el role=group label="Timeline" 0,0 756x212
+  el 0,0 756x32
+    el #header 0,0 96x32
+    el 96,0 660x32
+      el 96,0 660x32
+        el #scale role=img label="Playhead" 96,0 660x32 value="19.2.3"
+          text "1.1" 100,2 19x15
+          text "5.1" 183,2 18x15
+          text "9.1" 265,2 19x15
+          text "13.1" 348,2 26x15
+          text "17.1" 430,2 27x15
+          text "21.1" 513,2 26x15
+          text "25.1" 595,2 27x15
+          text "29.1" 678,2 26x15
+          el #playhead 474,0 2x32
+            el 471,0 8x8
+  el 0,32 756x180
+    el #tracks role=list 0,32 756x180 rows 0-4/5
+      el #Drums role=listitem 0,32 756x36 pos=1/5
+        el #header 0,32 96x36
+          el 0,32 95x36
+            el 0,32 4x36
+            text "Drums" 12,42 41x16
+        el #lane 96,32 660x36
+          el role=group label="Drums" 96,32 660x36 value="104 clips · 0 selected"
+            el 96,32 660x36
+            el 96,32 660x36
+        el 0,32 756x36
+      el #Hats role=listitem 0,68 756x36 pos=2/5
+        el #header 0,68 96x36
+          el 0,68 95x36
+            el 0,68 4x36
+            text "Hats" 12,78 28x16
+        el #lane 96,68 660x36
+          el role=group label="Hats" 96,68 660x36 value="80 clips · 0 selected"
+            el 96,68 660x36
+            el 96,68 660x36
+        el 0,68 756x36
+      el #Bass role=listitem 0,104 756x36 pos=3/5
+        el #header 0,104 96x36
+          el 0,104 95x36
+            el 0,104 4x36
+            text "Bass" 12,114 30x16
+        el #lane 96,104 660x36
+          el role=group label="Bass" 96,104 660x36 value="48 clips · 4 selected"
+            el 96,104 660x36
+            el 96,104 660x36
+        el 0,104 756x36
+      el #Keys role=listitem 0,140 756x36 pos=4/5
+        el #header 0,140 96x36
+          el 0,140 95x36
+            el 0,140 4x36
+            text "Keys" 12,150 30x16
+        el #lane 96,140 660x36
+          el role=group label="Keys" 96,140 660x36 value="22 clips · 2 selected"
+            el 96,140 660x36
+            el 96,140 660x36
+        el 0,140 756x36
+      el #Pads role=listitem 0,176 756x36 pos=5/5
+        el #header 0,176 96x36
+          el 0,176 95x36
+            el 0,176 4x36
+            text "Pads" 12,186 31x16
+        el #lane 96,176 660x36
+          el role=group label="Pads" 96,176 660x36 value="9 clips · 0 selected"
+            el 96,176 660x36
+            el 96,176 660x36
+        el 0,176 756x36
+    el 0,32 756x180
+      el 96,32 660x180
+        el #playhead 474,32 2x180

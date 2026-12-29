@@ -23,6 +23,11 @@ public class GermanTimelineTexts implements TimelineTexts {
   }
 
   @Override
+  public String clipOverview(int visible, int selected) {
+    return visible + (visible == 1 ? " Clip" : " Clips") + " · " + selected + " ausgewählt";
+  }
+
+  @Override
   public String pianoRoll() {
     return "Pianorolle";
   }
