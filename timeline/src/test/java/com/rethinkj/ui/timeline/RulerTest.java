@@ -139,6 +139,8 @@ class RulerTest {
     assertEquals(3.75, beats.snap(3.625));
     var minutes = seconds.ticks(new TimeSpan(0, 600), 60);
     assertEquals("1:00", minutes.get(6).label());
+    assertEquals(0.07, seconds.ticks(new TimeSpan(0.07, 0.2), 0.05).getFirst().time());
+    assertThrows(IllegalArgumentException.class, () -> viewport.visible().time(Double.NaN));
     TimeViewport samples = new TimeViewport(1L << 41);
     double end = samples.duration();
     samples.show(new TimeSpan(end - 16, end));

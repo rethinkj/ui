@@ -2,6 +2,7 @@ package com.rethinkj.ui.timeline;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The scale of a ruler and the snapping of edits. Time uses the app's units throughout. A beat
@@ -69,6 +70,7 @@ record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
 
   @Override
   public List<Tick> ticks(TimeSpan visible, double spacing) {
+    Objects.requireNonNull(visible, "visible");
     if (!(spacing > 0 && Double.isFinite(spacing))) {
       throw new IllegalArgumentException("Expected a positive finite spacing");
     }
@@ -77,8 +79,9 @@ record RegularGrid(double step, int beats, int divisions) implements TimeGrid {
     double major = beats == 0 ? secondsInterval(minimum) : beatInterval(minimum);
     int parts = parts(major);
     double unit = major / parts;
-    double first = Math.ceil(visible.start() / unit);
-    int count = (int) Math.ceil(visible.length() / unit);
+    // Dividing a tick at the left edge can round its index slightly upward.
+    double first = Math.floor(visible.start() / unit);
+    int count = (int) Math.ceil(visible.length() / unit) + 1;
     List<Tick> ticks = new ArrayList<>();
     for (int i = 0; i <= count; i++) {
       double index = first + i;

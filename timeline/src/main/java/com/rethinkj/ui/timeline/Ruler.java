@@ -16,6 +16,7 @@ import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Theme;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 
@@ -76,6 +77,9 @@ public final class Ruler {
       double position,
       DoubleConsumer onSeek,
       Options options) {
+    Objects.requireNonNull(viewport, "viewport");
+    Objects.requireNonNull(grid, "grid");
+    Objects.requireNonNull(options, "options");
     if (!(position >= 0 && position <= viewport.duration())
         || options.loop != null && options.loop.end() > viewport.duration()) {
       throw new IllegalArgumentException("Playhead and loop must be inside the timeline");
@@ -173,8 +177,12 @@ public final class Ruler {
         .focusable()
         .focusRing(theme.accent().edge())
         .cursor(Cursor.EW_RESIZE)
-        .onPointerDown((clicks, modifiers, x, y) -> report.accept(Axis.snapped(
-            viewport.visible().time(x / scale.width()), modifiers, grid, viewport.duration())))
+        .onPointerDown((clicks, modifiers, x, y) -> {
+          if (scale.width() > 0) {
+            report.accept(Axis.snapped(
+                viewport.visible().time(x / scale.width()), modifiers, grid, viewport.duration()));
+          }
+        })
         .onDragWithModifiers((drag, modifiers) -> {
           if (drag.phase() == Drag.Phase.CANCEL) {
             report.accept(position);

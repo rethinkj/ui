@@ -31,6 +31,7 @@ public final class TimeViewport {
 
   /** Shows this part of the time axis. */
   public void show(TimeSpan span) {
+    Objects.requireNonNull(span, "span");
     if (span.end() > duration) {
       throw new IllegalArgumentException("The view extends past the end of the timeline");
     }

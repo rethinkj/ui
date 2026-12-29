@@ -1,5 +1,7 @@
 package com.rethinkj.ui.timeline;
 
+import java.util.Objects;
+
 /**
  * An interval on a time axis, from a nonnegative start up to, but excluding, the end. Use the
  * same units throughout a view, for example seconds, frames or beats.
@@ -17,6 +19,7 @@ public record TimeSpan(double start, double end) {
 
   /** Whether any part of the interval lies inside the other. Touching ends do not overlap. */
   public boolean overlaps(TimeSpan other) {
+    Objects.requireNonNull(other, "other");
     return start < other.end && other.start < end;
   }
 
@@ -27,6 +30,9 @@ public record TimeSpan(double start, double end) {
 
   /** The time at a fraction of this span, clamped to its ends. */
   public double time(double fraction) {
+    if (Double.isNaN(fraction)) {
+      throw new IllegalArgumentException("Expected a time fraction");
+    }
     if (fraction <= 0) {
       return start;
     }
