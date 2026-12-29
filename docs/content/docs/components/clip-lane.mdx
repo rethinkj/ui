@@ -12,7 +12,7 @@ description: Move and trim clips on a shared time grid with multi-track selectio
 ```java snippet="clip-lane"
 ```
 
-[`ClipLayout`](/api/com/rethinkj/ui/timeline/ClipLayout.html) indexes clips by track and time. Give it track IDs in display order. Clip IDs must be unique across the layout. Keep IDs stable when moving a clip or renaming a track. When using variable row heights, pass the timeline's `RowHeights` to `ClipLane.options().trackHeights(...)` too.
+[`ClipLayout`](/api/com/rethinkj/ui/timeline/ClipLayout.html) indexes clips by track and time. Build its tracks as consecutive rows in display order. Other lanes, such as a tempo lane, can go above or below the group. Clip IDs must be unique across the layout. Keep IDs stable when moving a clip or renaming a track. The timeline supplies its row heights automatically. For standalone lanes with variable heights, share the same `RowHeights` through `ClipLane.options().trackHeights(...)`.
 
 ## Selection and editing
 

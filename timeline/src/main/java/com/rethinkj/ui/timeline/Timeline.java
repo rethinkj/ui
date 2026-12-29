@@ -163,7 +163,7 @@ public final class Timeline {
     IntFunction<El> build = index -> build(
         theme,
         viewport,
-        ClipCapture.CURRENT.with(capture, () -> builder.apply(index)),
+        ClipCapture.CURRENT.with(new ClipCapture.Row(capture, index), () -> builder.apply(index)),
         width,
         drop,
         files);

@@ -32,7 +32,8 @@ final class ClipInput {
   private final State state;
   private final Consumer<Edit> edit;
   private final Options options;
-  private final ClipCapture capture = ClipCapture.CURRENT.get();
+  private final ClipCapture.Row placement = ClipCapture.CURRENT.get();
+  private final ClipCapture capture = placement.capture();
   private final Object token = new Object();
   private Set<String> initial;
   private Set<String> extend;
@@ -215,7 +216,7 @@ final class ClipInput {
   }
 
   private int rowAt(Drag event) {
-    return capture.row(event, row, layout.tracks().size(), options.heights);
+    return capture.row(event, placement.index(), row, layout.tracks().size(), options.heights);
   }
 
   private void marquee(Drag event) {

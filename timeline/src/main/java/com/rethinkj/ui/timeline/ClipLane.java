@@ -146,7 +146,7 @@ public final class ClipLane {
       return this;
     }
 
-    /** For variable-height tracks, pass the same row heights as the timeline. */
+    /** For standalone lanes with variable heights. A Timeline supplies its own row heights. */
     public Options trackHeights(RowHeights heights) {
       this.heights = heights;
       return this;

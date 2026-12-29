@@ -36,15 +36,22 @@ class ClipLaneTest {
   }
 
   private App<ClipLaneTest> open() {
+    return open(0);
+  }
+
+  private App<ClipLaneTest> open(int leading) {
     NeedsText.assumeLoaded();
     var app = new App<>(
         this,
         view -> Timeline.timeline(
             viewport,
             grid,
-            layout.tracks().size(),
+            leading + layout.tracks().size(),
             index -> {
-              String track = layout.tracks().get(index);
+              if (index < leading) {
+                return new Timeline.Track("tempo", El.el(), El.el());
+              }
+              String track = layout.tracks().get(index - leading);
               El lane = ClipLane.clipLane(viewport, grid, layout, track, state, this::apply);
               return new Timeline.Track(track, El.el(), lane);
             },
@@ -52,6 +59,21 @@ class ClipLaneTest {
     app.resize(720, 212, 1);
     app.frame();
     return app;
+  }
+
+  @Test
+  void aLeadingTempoRowDoesNotOffsetClipDragsOrRangeSelection() {
+    var app = open(1);
+    app.pointerDown(240, 120);
+    app.pointerMove(280, 120);
+    app.pointerUp(280, 120);
+    app.frame();
+    assertEquals(new Clip("one", "a", new TimeSpan(3, 7), "Intro"), layout.get("one"));
+    app.pointerDown(110, 110);
+    app.pointerMove(450, 130);
+    app.pointerUp(450, 130);
+    app.frame();
+    assertEquals(Set.of("one"), state.selected());
   }
 
   @Test

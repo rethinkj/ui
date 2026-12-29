@@ -10,7 +10,9 @@ import com.rethinkj.ui.RowHeights;
  * and it stays in the tree when the original track scrolls out of the virtual list.
  */
 final class ClipCapture {
-  static final Context<ClipCapture> CURRENT = new Context<>(new ClipCapture(null, 0, 0, null));
+  record Row(ClipCapture capture, int index) {}
+
+  static final Context<Row> CURRENT = new Context<>(new Row(new ClipCapture(null, 0, 0, null), 0));
 
   private final El tracks;
   private final float header;
@@ -53,13 +55,15 @@ final class ClipCapture {
     return event.width() > header ? (event.x() - header) / (event.width() - header) : Double.NaN;
   }
 
-  int row(Drag event, int origin, int count, RowHeights standalone) {
-    RowHeights sizes = tracks == null ? standalone : heights;
-    if (sizes != null && sizes.count() == count) {
-      double base = tracks == null ? sizes.top(origin) : 0;
-      return Math.clamp(sizes.at(base + event.y()), 0, count - 1);
+  int row(Drag event, int pressed, int origin, int count, RowHeights standalone) {
+    if (tracks != null) {
+      // Other lanes can precede this group of clip tracks in the timeline.
+      int target = heights == null ? (int) Math.floor(event.y() / height) : heights.at(event.y());
+      return Math.clamp((long) origin + target - pressed, 0, count - 1);
     }
-    double position = tracks == null ? origin + event.y() / event.height() : event.y() / height;
-    return Math.clamp((int) Math.floor(position), 0, count - 1);
+    if (standalone != null && standalone.count() == count) {
+      return Math.clamp(standalone.at(standalone.top(origin) + event.y()), 0, count - 1);
+    }
+    return Math.clamp((int) Math.floor(origin + event.y() / event.height()), 0, count - 1);
   }
 }
