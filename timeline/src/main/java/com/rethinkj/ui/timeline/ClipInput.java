@@ -59,20 +59,26 @@ final class ClipInput {
     this.options = options;
   }
 
-  void install(El lane, Theme theme) {
+  El install(El lane, Theme theme) {
     float grip = theme.size().handle();
     capture.install(lane, this::drag, state.narrow == null ? null : this::release);
-    lane.focusable()
+    if (state.narrow != null) {
+      // Releasing over another control can skip the matching press handler.
+      lane.onAnyPointerDown(() -> state.narrow = null);
+    }
+    lane.onPointerDown((clicks, modifiers, x, y) -> {
+      capture.capture(this::drag);
+      state.pending = token;
+      state.narrow = null;
+      if (lane.width() > 0) {
+        anchor = viewport.visible().time(x / lane.width());
+        press(clicks, modifiers, grip / lane.width() * viewport.visible().length());
+      }
+    });
+    return capture
+        .keyboardTarget(lane)
+        .focusable()
         .focusRing(theme.accent().edge())
-        .onPointerDown((clicks, modifiers, x, y) -> {
-          capture.capture(this::drag);
-          state.pending = token;
-          state.narrow = null;
-          if (lane.width() > 0) {
-            anchor = viewport.visible().time(x / lane.width());
-            press(clicks, modifiers, grip / lane.width() * viewport.visible().length());
-          }
-        })
         .onKey(this::key);
   }
 
@@ -163,7 +169,7 @@ final class ClipInput {
         finish(before);
       } else if (state.marquee != null) {
         state.marquee = null;
-        select(initial);
+        select(surviving(initial));
       }
       return;
     }
@@ -222,7 +228,7 @@ final class ClipInput {
   private void marquee(Drag event) {
     if (event.phase() == Drag.Phase.CANCEL) {
       state.marquee = null;
-      select(initial);
+      select(surviving(initial));
       return;
     }
     if (Double.isFinite(capture.fraction(event)) && event.height() > 0) {
@@ -239,11 +245,19 @@ final class ClipInput {
     }
   }
 
+  private Set<String> surviving(Set<String> original) {
+    Set<String> ids = new HashSet<>(original);
+    if (state.current != layout) {
+      ids.removeIf(id -> state.current.get(id) == null);
+    }
+    return ids;
+  }
+
   private Set<String> inMarquee() {
-    Set<String> ids = new HashSet<>(extend);
+    Set<String> ids = surviving(extend);
     if (state.marquee != null) {
       for (int i = state.firstRow; i <= state.lastRow; i++) {
-        for (Clip clip : layout.visible(layout.tracks().get(i), state.marquee)) {
+        for (Clip clip : state.current.visible(state.current.tracks().get(i), state.marquee)) {
           ids.add(clip.id());
         }
       }

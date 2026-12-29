@@ -99,6 +99,7 @@ public final class ClipLane {
     /** Replaces the selection, for example from another view. */
     public void select(Set<String> ids) {
       selected = Set.copyOf(ids);
+      narrow = null;
     }
 
     List<Clip> visible(ClipLayout layout, String track, TimeSpan window) {
@@ -251,7 +252,8 @@ public final class ClipLane {
           .border(theme.size().stroke(), theme.accent().edge()));
     }
     if (onEdit != null) {
-      new ClipInput(viewport, grid, layout, row, state, onEdit, options).install(lane, theme);
+      lane =
+          new ClipInput(viewport, grid, layout, row, state, onEdit, options).install(lane, theme);
     }
     return viewport.navigate(lane);
   }

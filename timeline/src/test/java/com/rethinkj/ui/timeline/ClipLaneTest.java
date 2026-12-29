@@ -114,6 +114,35 @@ class ClipLaneTest {
   }
 
   @Test
+  void aMissedReleaseCannotMakeTheNextHeaderClickCollapseTheGroup() {
+    state.select(Set.of("one", "two"));
+    var app = open();
+    app.pointerDown(240, 33);
+    app.pointerUp(240, 30);
+    app.frame();
+    app.pointerDown(40, 60);
+    app.pointerUp(40, 60);
+    app.frame();
+    assertEquals(Set.of("one", "two"), state.selected());
+  }
+
+  @Test
+  void marqueeSelectsTheCurrentClipsAfterAConcurrentEdit() {
+    var app = open();
+    app.pointerDown(100, 50);
+    app.pointerMove(410, 120);
+    app.frame();
+    assertEquals(Set.of("one", "two"), state.selected());
+    layout = new ClipLayout(
+        layout.tracks(), List.of(new Clip("new", "a", new TimeSpan(3, 5), "New take")));
+    app.invalidate();
+    app.frame();
+    app.pointerUp(410, 120);
+    app.frame();
+    assertEquals(Set.of("new"), state.selected());
+  }
+
+  @Test
   void aDragSurvivesScrollingTheOriginalTrackOutOfTheVirtualList() {
     List<String> tracks =
         java.util.stream.IntStream.range(0, 100).mapToObj(i -> "track-" + i).toList();

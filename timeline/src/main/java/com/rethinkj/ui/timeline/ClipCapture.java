@@ -27,6 +27,11 @@ final class ClipCapture {
     this.heights = heights;
   }
 
+  El keyboardTarget(El lane) {
+    // A standalone lane owns the pointer release. Keep Enter and Space off that handler.
+    return tracks == null ? El.el().wFull().hFull().child(lane) : lane;
+  }
+
   void install(El lane, El.DragHandler drag, Runnable release) {
     El owner = tracks == null ? lane : tracks;
     if (tracks == null) {
