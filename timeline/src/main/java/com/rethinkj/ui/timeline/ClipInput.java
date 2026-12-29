@@ -60,6 +60,15 @@ final class ClipInput {
   }
 
   El install(El lane, Theme theme) {
+    installPointer(lane, theme);
+    return capture
+        .keyboardTarget(lane)
+        .focusable()
+        .focusRing(theme.accent().edge())
+        .onKey(this::key);
+  }
+
+  void installPointer(El lane, Theme theme) {
     float grip = theme.size().handle();
     El owner = capture.install(lane, this::drag);
     if (state.narrow != null) {
@@ -75,11 +84,6 @@ final class ClipInput {
         press(clicks, modifiers, grip / lane.width() * viewport.visible().length());
       }
     });
-    return capture
-        .keyboardTarget(lane)
-        .focusable()
-        .focusRing(theme.accent().edge())
-        .onKey(this::key);
   }
 
   private void release() {
@@ -298,7 +302,7 @@ final class ClipInput {
         clip.track(), new TimeSpan(span.start(), Math.clamp(time, earliest, viewport.duration())));
   }
 
-  private boolean key(Key key) {
+  boolean key(Key key) {
     if (state.preview != null || state.marquee != null) {
       return false;
     }
@@ -351,7 +355,7 @@ final class ClipInput {
     }
     if (!selected.equals(after)) {
       if (after.stream().noneMatch(clip -> viewport.visible().overlaps(clip.span()))) {
-        viewport.reveal(after.getFirst().span().start());
+        viewport.revealBlock(after.getFirst().span());
       }
       edit.accept(new Edit(COMMIT, MOVE, selected, after));
     }

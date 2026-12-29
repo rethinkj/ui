@@ -23,6 +23,26 @@ public class GermanTimelineTexts implements TimelineTexts {
   }
 
   @Override
+  public String pianoRoll() {
+    return "Pianorolle";
+  }
+
+  @Override
+  public String velocity() {
+    return "Anschlagstärke";
+  }
+
+  @Override
+  public String pitch(int number) {
+    return TimelineTexts.super.pitch(number).replace('B', 'H');
+  }
+
+  @Override
+  public String note(String name, String interval, int velocity) {
+    return TimelineTexts.super.note(name, interval, velocity);
+  }
+
+  @Override
   public String automation() {
     return "Automation";
   }

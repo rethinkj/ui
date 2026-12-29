@@ -81,6 +81,15 @@ public final class TimeViewport {
     }
   }
 
+  /** Show an offscreen block. A start exactly at the viewport's right edge is still invisible. */
+  void revealBlock(TimeSpan span) {
+    if (span.start() >= visible.end() && span.length() < visible.length()) {
+      reveal(span.end());
+    } else if (!visible.overlaps(span)) {
+      place(span.start(), visible.length());
+    }
+  }
+
   /** The most recent width of the ruler, in logical pixels, or zero before layout. */
   public float width() {
     return width;

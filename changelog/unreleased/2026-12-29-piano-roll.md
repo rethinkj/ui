@@ -1,0 +1,1 @@
+- `PianoRoll` and `NoteSequence` in `rethinkj-ui-timeline` add note selection, moves, trims, transposition, velocity edits and an audition callback across 128 MIDI pitches.
