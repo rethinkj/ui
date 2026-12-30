@@ -3,6 +3,7 @@ package com.rethinkj.ui.timeline;
 import static com.rethinkj.ui.testing.Elements.find;
 import static com.rethinkj.ui.testing.Elements.y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
@@ -19,6 +20,85 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class TimelineTest {
+  private static App<TimeViewport> playlist(int count, TimeViewport viewport, ScrollState tracks) {
+    NeedsText.assumeLoaded();
+    var app = new App<>(
+        viewport,
+        view -> Timeline.timeline(
+            view,
+            TimeGrid.beats(4, 4),
+            count,
+            index -> new Timeline.Track(
+                "track-" + index, El.el().hFull(), view.navigate(El.el().wFull().hFull())),
+            Timeline.options()
+                .headers(120, null)
+                .trackHeight(50)
+                .playlistWheel(tracks, 3)
+                .ruler(Ruler.options().loop(null, null))));
+    app.resize(760, 248, 1);
+    app.frame();
+    return app;
+  }
+
+  @Test
+  void playlistWheelSharesTheTimeAxisAndAcceptsBothFormsOfShiftWheel() {
+    var viewport = new TimeViewport(64);
+    viewport.show(new TimeSpan(8, 24));
+    var tracks = new ScrollState();
+    var app = playlist(100, viewport, tracks);
+    app.wheel(280, 100, 1, 80); // a lane with its own navigation
+    app.wheel(280, 32, 0, 80); // scale
+    app.wheel(280, 8, 0, 80); // loop strip
+    app.frame();
+    assertEquals(new TimeSpan(14, 30), viewport.visible());
+    assertEquals(0, tracks.y());
+
+    app.wheel(280, 100, -80, 0, Key.SHIFT); // clamped at the top
+    app.wheel(280, 100, 80, 0, Key.SHIFT); // window
+    app.wheel(280, 32, 0, 60, Key.SHIFT); // script
+    app.wheel(280, 8, 40, 0, Key.SHIFT);
+    app.wheel(80, 100, 0, 50); // track header
+    app.frame();
+    assertEquals(230, tracks.y());
+    assertEquals(new TimeSpan(14, 30), viewport.visible());
+  }
+
+  @Test
+  void playlistWheelZoomExcludesHeadersAndStopsAtTheMinimumEvenBelowTheTracks() {
+    var viewport = new TimeViewport(64);
+    viewport.show(new TimeSpan(8, 24));
+    var app = playlist(1, viewport, new ScrollState());
+    app.wheel(280, 180, 0, 80);
+    app.wheel(280, 180, 0, -160, Key.CONTROL);
+    app.frame();
+    assertEquals(new TimeSpan(12, 20), viewport.visible());
+    app.wheel(280, 60, 0, -640, Key.CONTROL);
+    app.wheel(280, 8, 0, -160, Key.CONTROL);
+    app.frame();
+    assertEquals(new TimeSpan(13.25, 16.25), viewport.visible());
+
+    viewport.show(new TimeSpan(10, 11));
+    app.wheel(280, 32, 0, -160, Key.CONTROL);
+    app.frame();
+    assertEquals(new TimeSpan(10, 11), viewport.visible(), "a shorter view stays put");
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> Timeline.options().playlistWheel(new ScrollState(), Double.NaN));
+  }
+
+  @Test
+  void aFractionalZoomLimitStaysPutAtLargeOffsets() {
+    double end = 1L << 41;
+    var viewport = new TimeViewport(end);
+    viewport.show(new TimeSpan(end - 16, end));
+    viewport.wheelZoom(-1600, 0.25, 0.2);
+    TimeSpan atLimit = viewport.visible();
+    assertTrue(atLimit.length() >= 0.2);
+    assertEquals(0.2, atLimit.length(), Math.ulp(end));
+    viewport.wheelZoom(-1600, 0.75, 0.2);
+    assertEquals(atLimit, viewport.visible());
+  }
+
   @Test
   void headersAndDropsStayWithVirtualTracksAndHorizontalZoomExcludesTheHeader() {
     NeedsText.assumeLoaded();

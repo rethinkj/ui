@@ -1,5 +1,6 @@
 package com.rethinkj.ui.timeline;
 
+import com.rethinkj.ui.Context;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
 import java.util.Objects;
@@ -10,6 +11,8 @@ import java.util.Objects;
  * resolution the layout stays as wide as the window.
  */
 public final class TimeViewport {
+  // A playlist handles the wheel across the full width, including any lanes built later as rows.
+  final Context<Boolean> wheelOnTimeline = new Context<>(false);
   private final double duration;
   private TimeSpan visible;
   private float width;
@@ -53,12 +56,30 @@ public final class TimeViewport {
    * an end gets in the way. A factor of two shows half as much time.
    */
   public void zoom(double factor, double anchor) {
+    zoom(factor, anchor, 0);
+  }
+
+  private void zoom(double factor, double anchor, double minimumSpan) {
     if (!(factor > 0 && Double.isFinite(factor) && Double.isFinite(anchor))) {
       throw new IllegalArgumentException("Expected a positive zoom factor and finite anchor");
     }
+    // At the limit the rounded endpoints can be one ulp farther apart. Keep them fixed.
+    if (factor > 1
+        && minimumSpan > 0
+        && visible.length() - minimumSpan <= Math.ulp(visible.end())) {
+      return;
+    }
     double at = Math.clamp(anchor, visible.start(), visible.end());
-    double length = Math.clamp(visible.length() / factor, Math.ulp(duration), duration);
+    double floor = Math.min(visible.length(), minimumSpan);
+    double length =
+        Math.clamp(visible.length() / factor, Math.max(Math.ulp(duration), floor), duration);
     place(at - visible.position(at) * length, length);
+    // At a large offset, adding a fractional span can round the end just inside the limit.
+    if (visible.length() < floor) {
+      visible = visible.end() == duration
+          ? new TimeSpan(Math.nextDown(visible.start()), duration)
+          : new TimeSpan(visible.start(), Math.nextUp(visible.end()));
+    }
   }
 
   private void place(double start, double length) {
@@ -109,17 +130,21 @@ public final class TimeViewport {
   /**
    * Installs the ruler's wheel controls on a lane of the same width. Control and the wheel zoom
    * about the pointer. Horizontal scrolling and Shift with the wheel pan. Plain vertical scrolling
-   * remains available to the surrounding list.
+   * remains available to the surrounding list. In a {@link Timeline.Options#playlistWheel(com.rethinkj.ui.ScrollState)
+   * playlist}, the timeline handles navigation across all lanes that use this viewport.
    */
   public El navigate(El lane) {
     Objects.requireNonNull(lane, "lane");
+    if (wheelOnTimeline.get()) {
+      return lane;
+    }
     return lane.onWheel((dx, dy, modifiers, x, y) -> {
       double widthNow = lane.width();
       if (widthNow <= 0 || !Double.isFinite(widthNow)) {
         return false;
       }
       if (modifiers == Key.CONTROL && dy != 0) {
-        zoom(Math.pow(2, Math.clamp(-dy / 160, -8, 8)), visible.time(x / widthNow));
+        wheelZoom(dy, x / widthNow, 0);
         return true;
       }
       boolean horizontal = Math.abs(dx) > Math.abs(dy);
@@ -129,5 +154,9 @@ public final class TimeViewport {
       }
       return false;
     });
+  }
+
+  void wheelZoom(double delta, double fraction, double minimumSpan) {
+    zoom(Math.pow(2, Math.clamp(-delta / 160, -8, 8)), visible.time(fraction), minimumSpan);
   }
 }
