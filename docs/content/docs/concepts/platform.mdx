@@ -137,3 +137,7 @@ In a [script](/docs/testing/scripts#system-dialogs-and-file-drops), queue a `dia
 ## Clipboard
 
 `app.clipboard()` returns the system clipboard in desktop windows and an in-memory clipboard in headless scripts.
+
+Call [`app.clipboard().readFiles()`](/api/com/rethinkj/ui/Clipboard.html#readFiles()) to get the absolute paths of local files and folders in clipboard order. On Linux it reads `text/uri-list`, then `x-special/gnome-copied-files` if the first list has no usable paths. It skips malformed entries and remote addresses, and ignores lists larger than 1 MiB. Windows and the in-memory clipboard return an empty list.
+
+Reading the paths leaves the clipboard and files untouched, even after a cut. Text fields still paste text only.

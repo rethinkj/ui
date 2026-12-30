@@ -15,6 +15,8 @@ import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandle;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Handwritten bindings for the part of SDL 3 that the window uses, written against SDL 3.4.
@@ -400,6 +402,9 @@ final class Sdl {
       FunctionDescriptor.of(JAVA_BOOLEAN, ADDRESS);
   /** {@code char *SDL_GetClipboardText(void)}, which the caller frees with SDL_free */
   static final FunctionDescriptor SDL_GET_CLIPBOARD_TEXT = FunctionDescriptor.of(ADDRESS);
+  /** {@code void *SDL_GetClipboardData(const char *, size_t *)}, freed with SDL_free. */
+  static final FunctionDescriptor SDL_GET_CLIPBOARD_DATA =
+      FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS);
   /** {@code bool SDL_OpenURL(const char *url)} */
   static final FunctionDescriptor SDL_OPEN_URL = FunctionDescriptor.of(JAVA_BOOLEAN, ADDRESS);
 
@@ -608,6 +613,8 @@ final class Sdl {
         bind("SDL_SetClipboardText", SDL_SET_CLIPBOARD_TEXT);
     static final MethodHandle GET_CLIPBOARD_TEXT =
         bind("SDL_GetClipboardText", SDL_GET_CLIPBOARD_TEXT);
+    static final MethodHandle GET_CLIPBOARD_DATA =
+        bind("SDL_GetClipboardData", SDL_GET_CLIPBOARD_DATA);
     static final MethodHandle OPEN_URL = bind("SDL_OpenURL", SDL_OPEN_URL);
     static final MethodHandle GET_APP_METADATA_PROPERTY =
         bind("SDL_GetAppMetadataProperty", SDL_GET_APP_METADATA_PROPERTY);
@@ -1238,6 +1245,36 @@ final class Sdl {
       }
     } catch (Throwable t) {
       throw failed(t);
+    }
+  }
+
+  /** A UTF-8 file list. Unlike plain text, the payload may have no terminating zero. */
+  static String getClipboardData(String mimeType) {
+    try (Arena arena = Arena.ofConfined()) {
+      MemorySegment size = arena.allocate(JAVA_LONG);
+      MemorySegment data = (MemorySegment)
+          Desktop.GET_CLIPBOARD_DATA.invokeExact(arena.allocateFrom(mimeType), size);
+      return data.equals(MemorySegment.NULL) ? "" : decodeAndFreeClipboardData(data, size);
+    } catch (Throwable t) {
+      throw failed(t);
+    }
+  }
+
+  private static String decodeAndFreeClipboardData(MemorySegment data, MemorySegment size)
+      throws Throwable {
+    try {
+      long length = size.get(JAVA_LONG, 0);
+      if (length <= 0 || length > 1024 * 1024) {
+        return "";
+      }
+      return StandardCharsets.UTF_8
+          .newDecoder()
+          .decode(data.reinterpret(length).asByteBuffer())
+          .toString();
+    } catch (CharacterCodingException _) {
+      return "";
+    } finally {
+      H.FREE.invokeExact(data);
     }
   }
 
