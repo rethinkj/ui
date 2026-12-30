@@ -46,7 +46,7 @@ final class BackdropDamage {
   static boolean worthSaving(Scene scene, int width, int height, float scale) {
     Scene.Backdrop scrim = scene.backdrop();
     double window = (double) width * height;
-    double vertices = (long) SOFTWARE_VERTEX_COST * scene.count();
+    double vertices = (double) SOFTWARE_VERTEX_COST * scene.count();
     double pixels = scrim == null ? 2 * window + vertices * MAX_AREAS : window / 3 + vertices;
     double remainingArea = Math.max(MIN_PAINTED_PIXELS, pixels) / ((double) scale * scale);
     float right = width / scale;
