@@ -32,8 +32,19 @@ public final class Fader {
     private DoubleFunction<String> scale;
     private DoubleFunction<String> readout;
     private Consumer<Drag.Phase> gesture;
+    private boolean coalesce;
 
     private Options() {}
+
+    /**
+     * Reports at most one value per run of consecutive drag moves in a frame. Every movement
+     * still counts, including reversals and fine adjustments with Shift. Other input and queued tasks end
+     * a run. Leave this off to record every change, for example for automation.
+     */
+    public Options coalesceDragChanges() {
+      coalesce = true;
+      return this;
+    }
 
     /** Labels the scale stops alongside the track with plain numbers. */
     public Options scale() {
@@ -134,7 +145,7 @@ public final class Fader {
                 ? rail.height()
                 : drag.height() - (fader.height() - rail.height()))
         .followTrack()
-        .bind(fader, theme, thumb);
+        .bind(fader, theme, thumb, options.coalesce);
   }
 
   private static El thumb(Theme theme, float width, float height, boolean enabled) {

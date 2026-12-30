@@ -25,6 +25,7 @@ final class ValueControl {
   private double position;
   private float previous;
   private boolean followTrack;
+  private boolean pending;
 
   ValueControl(
       double value,
@@ -86,7 +87,10 @@ final class ValueControl {
     return this;
   }
 
-  El bind(El control, Theme theme, El handle) {
+  El bind(El control, Theme theme, El handle, boolean coalesce) {
+    if (coalesce) {
+      control.coalesceDragMoves(this::accumulate);
+    }
     handle.shadow(theme.elevation().control());
     return control
         .whenHovered(e -> handle
@@ -115,22 +119,32 @@ final class ValueControl {
       last = start;
       position = range.position(start);
       previous = 0;
+      pending = false;
       notifyGesture(Drag.Phase.START);
     }
     if (event.phase() == Drag.Phase.CANCEL) {
       // Another input, such as a key, may have edited the value since the last movement.
       change.accept(start);
-    } else if (event.dy() != previous) {
-      double length = travel.applyAsDouble(event);
-      if (length > 0) {
-        move((previous - event.dy()) / length, (modifiers & Key.SHIFT) != 0);
-        report(range.snap(range.valueAt(position)));
-      }
-      previous = event.dy();
+    } else {
+      accumulate(event, modifiers);
+      // Even if this last move was horizontal, an earlier move may have changed the value.
+      flush();
     }
     if (event.phase() == Drag.Phase.END || event.phase() == Drag.Phase.CANCEL) {
       notifyGesture(event.phase());
     }
+  }
+
+  private void accumulate(Drag event, int modifiers) {
+    if (event.dy() == previous) {
+      return;
+    }
+    double length = travel.applyAsDouble(event);
+    if (length > 0) {
+      move((previous - event.dy()) / length, (modifiers & Key.SHIFT) != 0);
+      remember(range.snap(range.valueAt(position)));
+    }
+    previous = event.dy();
   }
 
   private void move(double distance, boolean fine) {
@@ -172,9 +186,21 @@ final class ValueControl {
   }
 
   private void report(double value) {
+    remember(value);
+    flush();
+  }
+
+  private void remember(double value) {
     if (value != last) {
       last = value;
-      change.accept(value);
+      pending = true;
+    }
+  }
+
+  private void flush() {
+    if (pending) {
+      pending = false;
+      change.accept(last);
     }
   }
 }

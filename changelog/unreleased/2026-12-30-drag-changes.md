@@ -1,0 +1,1 @@
+- `Knob` and `Fader` can report one value per run of drag moves with `coalesceDragChanges()`. Custom controls can use `El.coalesceDragMoves(DragHandler)` to track intermediate moves without rebuilding the view between them.

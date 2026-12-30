@@ -34,8 +34,19 @@ public final class Knob {
     private boolean compact;
     private DoubleFunction<String> readout;
     private Consumer<Drag.Phase> gesture;
+    private boolean coalesce;
 
     private Options() {}
+
+    /**
+     * Reports at most one value per run of consecutive drag moves in a frame. Every movement
+     * still counts, including reversals and fine adjustments with Shift. Other input and queued tasks end
+     * a run. Leave this off to record every change, for example for automation.
+     */
+    public Options coalesceDragChanges() {
+      coalesce = true;
+      return this;
+    }
 
     /** Shows twelve equal divisions around the dial. They do not change the step. */
     public Options ticks() {
@@ -129,7 +140,7 @@ public final class Knob {
     }
     return new ValueControl(
             shown, range, onChange, options.gesture, drag -> theme.size().field())
-        .bind(knob, theme, cap);
+        .bind(knob, theme, cap, options.coalesce);
   }
 
   private static El ring(float side, float inset, float width, int color) {

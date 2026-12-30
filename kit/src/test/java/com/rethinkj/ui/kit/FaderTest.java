@@ -15,6 +15,29 @@ import org.junit.jupiter.api.Test;
 
 class FaderTest {
   @Test
+  void groupedChangesApplyFineMovementFromTheLimitAndKeepTheRelease() {
+    List<Double> changes = new ArrayList<>();
+    var app = new App<>(
+        changes,
+        log -> El.row()
+            .child(Fader.fader(
+                    log.isEmpty() ? 50 : log.getLast(),
+                    ValueRange.linear(0, 100, 1),
+                    log::add,
+                    Fader.options().coalesceDragChanges())
+                .h(200)));
+    app.resize(100, 240, 1);
+    app.frame();
+    app.pointerDown(20, 100);
+    app.pointerMove(20, 82);
+    app.pointerMove(20, -80);
+    app.pointerMove(20, 100, Key.SHIFT);
+    app.pointerUp(20, 118);
+    app.frame();
+    assertEquals(List.of(60.0, 90.0, 89.0), changes);
+  }
+
+  @Test
   void fineAdjustmentStartsAtTheThumbAfterDraggingBeyondTheTrack() {
     double[] gain = {50};
     var app = new App<>(

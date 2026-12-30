@@ -43,7 +43,9 @@ A [`Drag`](/api/com/rethinkj/ui/Drag.html) provides a phase (`START`, `MOVE`, `E
 
 For a range selection that only needs the latest position, set `coalesceDragMoves(true)` on the element with the drag handler. This saves rebuilding the view for intermediate moves. The first movement past the threshold still sends `START`. Each run of moves in a frame sends its last `MOVE`. Other input and posted tasks separate runs. Release sends `END` at the release point, and cancellation still sends `CANCEL`.
 
-The setting is read when the pointer goes down. Leave it off for freehand drawing or a control like the knob above that uses each change in distance. Drags with a payload always visit every point so drop targets can follow them.
+For a control that needs each change in distance, use `coalesceDragMoves((move, modifiers) -> …)`. This handler gets the earlier moves in order, each with its own modifiers. Accumulate the movement there. The regular drag handler gets the last move and applies the result. The view stays the same throughout the run.
+
+Both settings take effect at pointer down. Leave coalescing off when the app needs every change as it happens, for example to record a freehand drawing. Drags with a payload always send every step to the regular handler so drop targets can follow them.
 
 With coalescing enabled, scrolling a row or an embedded field control out of the tree makes the first subsequent move send `CANCEL`. To keep a drag going across rows, attach the handler to the list itself.
 
