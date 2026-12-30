@@ -29,7 +29,7 @@ description: Render virtual lists of up to a million fixed or variable-height ro
 | `onRowsInView((first, last) -> …)` | Notifies you when the first or last row fully in view changes (useful for a status line like "Rows 201–223") |
 | `scrollState(ScrollState)` | Preserves scroll position across view switches; couple two areas with `ScrollState.scrollWith`, or stay at the bottom with `ScrollState.followEnd()` |
 | `ScrollState.atStart()`, `atEnd()`, `topRow()` | Checks whether the area is at its top or bottom end, or reads the top visible row index (rebuilds when the answer changes) |
-| `ScrollState.leftColumn(pitch)` | Reads the zero-based column at the left edge of a horizontal scroll area and rebuilds the view when that column changes. Include the gap between columns in the pitch. |
+| `ScrollState.leftColumn(pitch)` | Reads the zero-based column at the [horizontal scroll offset](/docs/concepts/input#scroll-wheel) and rebuilds the view when that column changes |
 | `ScrollState.scrollTo(x, y)`, `scrollToEnd()`, `x()`, `y()` | Sets scroll offsets for the next build, jumps to the vertical end, or reads the last scroll offsets |
 | `scrollbars(theme.scrollbars())` | Adds draggable scrollbars |
 | `app.scrollToRow(list, row)`, `app.scrollToRow(scrollState, row)` | Programmatically scrolls a virtual list to a row from a handler |

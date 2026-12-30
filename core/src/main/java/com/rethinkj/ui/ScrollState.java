@@ -196,12 +196,13 @@ public final class ScrollState {
   }
 
   /**
-   * The zero-based column at the left edge of the scroll area, counting equal steps from the
-   * start of the content. Returns 0 before layout. A view that asks is built again in the
-   * frame in which scrolling or layout changes the answer, as with {@link #topRow}.
+   * The zero-based column at the area's horizontal scroll offset, counting equal steps from
+   * offset 0. Returns 0 before layout. A view that asks is built again in the frame in which
+   * scrolling or layout changes the answer, as with {@link #topRow}.
    *
    * <p>For a wide strip of controls, keep the full content width and build the columns from
-   * this one through the visible width, plus one for a partial column at the right edge.
+   * this one through the visible width, plus one for a partial column at the right edge. Put
+   * any left inset outside the scroll area or build enough earlier columns to cover it.
    *
    * @param pitch distance between successive column starts in logical pixels, including any gap
    * @return the last column starting at or before the horizontal offset, at most
