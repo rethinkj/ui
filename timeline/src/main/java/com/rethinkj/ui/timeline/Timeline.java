@@ -176,7 +176,7 @@ public final class Timeline {
     Objects.requireNonNull(builder, "builder");
     Objects.requireNonNull(options, "options");
     boolean playlist = !Double.isNaN(options.minimumSpan);
-    if (playlist != viewport.wheelOnTimeline.get()) {
+    if (playlist != viewport.timelineHandlesWheel()) {
       return viewport.wheelOnTimeline.with(
           playlist, () -> view(viewport, grid, count, builder, options));
     }
@@ -205,7 +205,7 @@ public final class Timeline {
         .child(col().grow(1).minSize(0, 0).justify(Style.Content.END).child(ruler));
     El tracks = col().key("tracks").role("list").wFull().hFull().scrollbars(theme.scrollbars());
     tracks.scrollState(options.scroll);
-    if (viewport.wheelOnTimeline.get()) {
+    if (viewport.timelineHandlesWheel()) {
       El.WheelHandler wheel = playlistWheel(viewport, options, corner, ruler, tracks);
       top.onWheel(wheel);
       tracks.onWheel(wheel);

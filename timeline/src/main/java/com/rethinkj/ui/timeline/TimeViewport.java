@@ -135,7 +135,7 @@ public final class TimeViewport {
    */
   public El navigate(El lane) {
     Objects.requireNonNull(lane, "lane");
-    if (wheelOnTimeline.get()) {
+    if (timelineHandlesWheel()) {
       return lane;
     }
     return lane.onWheel((dx, dy, modifiers, x, y) -> {
@@ -154,6 +154,10 @@ public final class TimeViewport {
       }
       return false;
     });
+  }
+
+  boolean timelineHandlesWheel() {
+    return Boolean.TRUE.equals(wheelOnTimeline.get());
   }
 
   void wheelZoom(double delta, double fraction, double minimumSpan) {
