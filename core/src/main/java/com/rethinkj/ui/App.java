@@ -1839,12 +1839,14 @@ public final class App<S> {
   public void textComposition(String text, int cursor) {
     Objects.requireNonNull(text, "text");
     enqueue(() -> {
-      pendingPaste = null;
       if (focus.element() == null || focus.element().editor() == null) {
         return false;
       }
       Editor editor = focus.element().editor();
       boolean composed = editor.compose(text, cursor);
+      if (composed) {
+        pendingPaste = null;
+      }
       handled |= editor.takeUnfolded();
       return composed;
     });

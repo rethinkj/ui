@@ -30,9 +30,7 @@ final class X11Backend implements WindowBackend {
 
   @Override
   public void setUp() {
-    if (Window.all().size() == 1) {
-      SystemClipboard.x11 = X11.clipboardOffers(display);
-    }
+    SystemClipboard.startX11(display);
     syncCounter = X11.syncCounter(display, xwindow); // before the window shows
   }
 

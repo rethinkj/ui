@@ -1,6 +1,7 @@
 package com.rethinkj.ui.window;
 
 import com.rethinkj.ui.natives.PendingClipboard;
+import java.lang.foreign.MemorySegment;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -18,6 +19,12 @@ import java.util.function.UnaryOperator;
 record SystemClipboard(Window window) implements PendingClipboard {
   // All windows share SDL's clipboard and run on one thread.
   static X11.ClipboardOffers x11;
+
+  static void startX11(MemorySegment display) {
+    if (Window.all().size() == 1) {
+      x11 = X11.clipboardOffers(display);
+    }
+  }
 
   @Override
   public BooleanSupplier pendingText() {

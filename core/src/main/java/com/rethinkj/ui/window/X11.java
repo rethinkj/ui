@@ -366,10 +366,10 @@ final class X11 {
         boolean present = event.get(JAVA_INT, SELECTION_SUBTYPE) == 0
             && event.get(JAVA_LONG, SELECTION_OWNER) != 0;
         change(present, event.get(JAVA_LONG, SELECTION_TIMESTAMP));
-      } else if (type == SELECTION_NOTIFY && requestor != 0 && confirms(event)) {
-        confirmTime = 0;
-        requestor = 0;
-        Window.wake();
+      } else if (type == SELECTION_NOTIFY
+          && event.get(JAVA_LONG, SELECTION) == clipboard
+          && event.get(JAVA_LONG, TARGET) == targets) {
+        formatsReply(event);
       }
     }
 
@@ -420,12 +420,22 @@ final class X11 {
       }
     }
 
-    private boolean confirms(MemorySegment event) {
-      return event.get(JAVA_LONG, REQUESTOR) == requestor
-          && event.get(JAVA_LONG, SELECTION) == clipboard
-          && event.get(JAVA_LONG, TARGET) == targets
-          && event.get(JAVA_LONG, PROPERTY) == targets
-          && event.get(JAVA_LONG, REQUEST_TIME) == confirmTime;
+    private void formatsReply(MemorySegment event) {
+      long property = event.get(JAVA_LONG, PROPERTY);
+      long time = event.get(JAVA_LONG, REQUEST_TIME);
+      if (requestor != 0
+          && event.get(JAVA_LONG, REQUESTOR) == requestor
+          && time == confirmTime
+          && (property == targets || property == 0)) {
+        confirmTime = 0;
+        requestor = 0;
+        Window.wake();
+      } else if (waiting && time == 0 && property == 0) {
+        // SDL requests TARGETS with CurrentTime. An owner that declines it may still serve
+        // text, but SDL sends no clipboard update for that reply.
+        waiting = false;
+        Window.wake();
+      }
     }
   }
 

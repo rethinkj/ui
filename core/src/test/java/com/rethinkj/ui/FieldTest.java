@@ -253,6 +253,7 @@ class FieldTest {
     key(app, "A", CONTROL);
     key(app, "V", CONTROL);
     app.keyUp(new Key("Control"));
+    app.textComposition("", 0); // an input method hiding an already empty preedit
     app.frame();
     assertEquals(0, clipboard.reads);
     assertTrue(app.state().edits.isEmpty());

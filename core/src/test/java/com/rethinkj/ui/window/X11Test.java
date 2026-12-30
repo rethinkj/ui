@@ -62,6 +62,20 @@ class X11Test {
       assertNull(offers.pending(window, time -> fail()));
       offers.updated(true);
       assertFalse(second.getAsBoolean());
+
+      event.set(JAVA_LONG, X11.CLEAR_SELECTION, clipboard);
+      offers.event(event, X11.SELECTION_CLEAR);
+      event.set(JAVA_INT, X11.SELECTION_SUBTYPE, 0);
+      event.set(JAVA_LONG, X11.SELECTION_ATOM, clipboard);
+      offers.event(event, notify);
+      var refused = offers.pending(window, time -> fail());
+      event.set(JAVA_LONG, X11.SELECTION, clipboard);
+      event.set(JAVA_LONG, X11.TARGET, targets);
+      event.set(JAVA_LONG, X11.PROPERTY, 0); // no TARGETS support, so SDL sends no update
+      event.set(JAVA_LONG, X11.REQUEST_TIME, 0);
+      offers.event(event, X11.SELECTION_NOTIFY);
+      assertTrue(refused.getAsBoolean());
+      assertNull(offers.pending(window, time -> fail()));
     }
   }
 
