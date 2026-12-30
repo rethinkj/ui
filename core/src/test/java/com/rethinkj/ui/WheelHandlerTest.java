@@ -54,12 +54,97 @@ class WheelHandlerTest {
   }
 
   @Test
+  void aWheelRunKeepsEachTurnUntilThePointerModifiersOrQueuedWorkChange() {
+    class Surface {
+      final App<Surface> app = new App<>(this, Surface::view);
+
+      El view() {
+        return el().size(100, 50)
+            .onKey(key -> calls.add("key"))
+            .onWheel(
+                (dx, dy, modifiers, x, y) -> calls.add("first " + (int) dy),
+                (dx, dy, modifiers, x, y) -> {
+                  if (dy == 2) {
+                    app.keyDown(new Key("m"));
+                  }
+                  return calls.add("next " + (int) dy);
+                });
+      }
+    }
+    var app = new Surface().app;
+    app.resize(100, 50, 1);
+    app.frame();
+    app.wheel(10, 10, 0, 1);
+    app.wheel(10, 10, 0, 2);
+    app.wheel(10, 10, 0, 3);
+    app.wheel(11, 10, 0, 4);
+    app.wheel(11, 10, 0, 5, Key.CONTROL);
+    app.post(() -> calls.add("task"));
+    app.wheel(11, 10, 0, 6, Key.CONTROL);
+    app.wheel(11, 10, 0, -7, Key.CONTROL);
+    app.frame();
+    assertEquals(
+        List.of(
+            "first 1", "next 2", "key", "first 3", "first 4", "first 5", "task", "first 6",
+            "next -7"),
+        calls);
+  }
+
+  @Test
+  void aDeclinedTurnBubblesInTheViewBuiltFromThePrecedingTurns() {
+    var app = new App<>(new int[1], state -> {
+      int shown = state[0];
+      El.WheelHandler pan = (dx, dy, modifiers, x, y) -> {
+        if (dx == 0) {
+          return false;
+        }
+        state[0] += (int) dx;
+        return true;
+      };
+      return col()
+          .size(100, 50)
+          .onWheel((dx, dy, modifiers, x, y) -> calls.add("outer at " + shown))
+          .child(el().size(100, 50).onWheel(pan, pan));
+    });
+    app.resize(100, 50, 1);
+    app.frame();
+    app.wheel(20, 20, 10, 0);
+    app.wheel(20, 20, -3, 0);
+    app.wheel(20, 20, 0, 1);
+    app.frame();
+    assertEquals(List.of("outer at 7"), calls);
+  }
+
+  @Test
+  void aTurnThatClosesAnOverlayLeavesTheNextTurnToWhatWasUnderIt() {
+    var app = new App<>(calls, log -> {
+      El area = el().size(100, 50).onWheel((dx, dy, modifiers, x, y) -> log.add("area"));
+      if (log.isEmpty()) {
+        area.overlay(el().size(50, 40)
+            .atPoint(0, 0)
+            .onWheel(
+                (dx, dy, modifiers, x, y) -> log.add("overlay"),
+                (dx, dy, modifiers, x, y) -> log.add("still in overlay")));
+      }
+      return area;
+    });
+    app.resize(100, 50, 1);
+    app.frame();
+    app.wheel(20, 20, 0, 1);
+    app.wheel(20, 20, 0, 2);
+    app.frame();
+    assertEquals(List.of("overlay", "area"), calls);
+  }
+
+  @Test
   void aWheelBlockCoversChildrenOnlyWhileThePointerHoldsAPress() {
     var app = new App<>(
         calls,
         log -> col()
             .size(100, 100)
-            .onWheel((dx, dy, modifiers, x, y) -> log.add("outer"))
+            .onWheel(
+                (dx, dy, modifiers, x, y) -> log.add("outer"),
+                (dx, dy, modifiers, x, y) -> log.add("grouped"))
             .child(col()
                 .h(50)
                 .blockWheelDuringPress()
@@ -72,11 +157,12 @@ class WheelHandlerTest {
     app.pointerDown(20, 20);
     app.wheel(20, 20, 0, 10);
     app.wheel(20, 80, 0, 10); // outside the block
+    app.wheel(20, 80, 0, 10); // still a press, so no grouping
     app.pointerUp(20, 20);
     app.keyDown(new Key("Enter")); // a keyboard press still lets the wheel through
     app.wheel(20, 20, 0, 10);
     app.frame();
-    assertEquals(List.of("outer", "inner"), calls);
+    assertEquals(List.of("outer", "outer", "inner"), calls);
   }
 
   @Test
@@ -107,7 +193,7 @@ class WheelHandlerTest {
         new Object(),
         s -> col()
             .size(100, 50)
-            .onWheel(this::zoom)
+            .onWheel(this::zoom, this::zoom)
             .child(col().key("inner").scroll().h(50).child(el().h(80))));
     app.resize(100, 50, 1);
     app.frame();
@@ -117,7 +203,9 @@ class WheelHandlerTest {
     assertEquals(List.of(), calls, "the handler is not asked while the area inside can move");
 
     app.wheel(50, 25, 0, 10, Key.CONTROL);
+    app.wheel(50, 25, 0, -10, Key.CONTROL);
     app.frame();
     assertEquals(1, calls.size(), "at its end, the handler around it is");
+    assertEquals(20, find(app, "inner").scrollY(), "a reversal moves the inner area again");
   }
 }

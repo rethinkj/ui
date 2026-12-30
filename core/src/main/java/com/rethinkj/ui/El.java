@@ -653,6 +653,7 @@ public final class El {
     Predicate<Key> onKey;
     Predicate<Key> onKeyUp;
     WheelHandler onWheel;
+    WheelHandler followingWheel;
     boolean blockWheelDuringPress;
     Runnable onUserScroll;
     Consumer<String> onText;
@@ -694,6 +695,7 @@ public final class El {
       copy.onKey = handlers.onKey;
       copy.onKeyUp = handlers.onKeyUp;
       copy.onWheel = handlers.onWheel;
+      copy.followingWheel = handlers.followingWheel;
       copy.blockWheelDuringPress = handlers.blockWheelDuringPress;
       copy.onUserScroll = handlers.onUserScroll;
       copy.onText = handlers.onText;
@@ -724,6 +726,7 @@ public final class El {
           && onKey == a.onKey
           && onKeyUp == a.onKeyUp
           && onWheel == a.onWheel
+          && followingWheel == a.followingWheel
           && blockWheelDuringPress == a.blockWheelDuringPress
           && onUserScroll == a.onUserScroll
           && onText == a.onText
@@ -4277,7 +4280,29 @@ public final class El {
    * @param handler told how, or null for none
    */
   public El onWheel(WheelHandler handler) {
+    return onWheel(handler, null);
+  }
+
+  /**
+   * Like {@link #onWheel(WheelHandler)}, but after {@code handler} takes a turn, offers
+   * {@code following} each consecutive turn at the same pointer position with the same modifiers
+   * before rebuilding the view. Take a turn by returning true. To end the run, return false
+   * without changing anything. That turn then goes through normal dispatch in the new view.
+   *
+   * <p>Use this for a fixed surface whose wheel handlers, geometry and scroll areas stay in
+   * place, such as a time axis that pans or zooms. Read changing values from the app's state.
+   * Leave it off if a turn can open an overlay or change which element takes the next turn.
+   *
+   * <p>Other input and queued tasks end the run. The app uses ordinary dispatch while a pointer
+   * press or overlay is active, or if a child has its own wheel handler or can scroll with the
+   * next turn.
+   *
+   * @param handler the regular handler, or null to remove both handlers
+   * @param following handler for later turns in the same view, or null for ordinary dispatch
+   */
+  public El onWheel(WheelHandler handler, WheelHandler following) {
     handlers().onWheel = handler;
+    handlers.followingWheel = handler == null ? null : following;
     return this;
   }
 
@@ -5746,6 +5771,10 @@ public final class El {
 
   public WheelHandler onWheel() {
     return handlers == null ? null : handlers.onWheel;
+  }
+
+  WheelHandler followingWheel() {
+    return handlers == null ? null : handlers.followingWheel;
   }
 
   boolean blocksWheelDuringPress() {

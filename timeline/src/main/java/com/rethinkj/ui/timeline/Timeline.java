@@ -47,6 +47,7 @@ public final class Timeline {
     private RowHeights heights;
     private ScrollState scroll;
     private double minimumSpan = Double.NaN;
+    private boolean coalesceWheel;
     private Consumer<El> editor;
     private double position;
     private DoubleConsumer seek;
@@ -113,6 +114,19 @@ public final class Timeline {
       }
       this.scroll = Objects.requireNonNull(scroll, "scroll");
       this.minimumSpan = minimumSpan;
+      return this;
+    }
+
+    /**
+     * With {@link #playlistWheel(ScrollState)}, pan or zoom through consecutive wheel turns
+     * at the same pointer position in one view. Each turn still uses the span left by the last.
+     * Shift scrolling and the standard wheel controls keep their usual behavior.
+     *
+     * <p>The minimum span stays fixed during a run. Use only when navigation leaves that
+     * limit, the list geometry and the wheel targets in place.
+     */
+    public Options coalesceWheelTurns() {
+      coalesceWheel = true;
       return this;
     }
 
@@ -210,8 +224,12 @@ public final class Timeline {
     if (viewport.timelineHandlesWheel()) {
       timeline.blockWheelDuringPress();
       El.WheelHandler wheel = playlistWheel(viewport, options, corner, ruler, tracks);
-      top.onWheel(wheel);
-      tracks.onWheel(wheel);
+      El.WheelHandler following = options.coalesceWheel
+          ? (dx, dy, modifiers, x, y) ->
+              modifiers != Key.SHIFT && wheel.wheel(dx, dy, modifiers, x, y)
+          : null;
+      top.onWheel(wheel, following);
+      tracks.onWheel(wheel, following);
     }
     Consumer<TrackDrop> files = options.files;
     Consumer<TrackDrop> drop = options.drop;
