@@ -241,6 +241,17 @@ class GpuRendererTest {
     assertMatches(gpu, RenderCase.scene(name, app.scene(), 64, 64, 1));
   }
 
+  /** Moving levels and peak marks on 27 stereo strips, all in one small area. */
+  private static El meters(int step) {
+    El meters = el().absolute(39, 100).size(162, 20);
+    for (int i = 0; i < 54; i++) {
+      int height = 6 + (i + step) % 9;
+      meters.child(el().absolute(3 * i, 20 - height).size(2, height).fill(0xB040EE88));
+      meters.child(el().absolute(3 * i, 17 - height).size(2, 1).fill(0xDDEEBB55));
+    }
+    return meters;
+  }
+
   @Test
   void movingTextAndMetersUnderADialogLeaveNoTraceOnATranslucentWindow() {
     class View {
@@ -257,6 +268,7 @@ class GpuRendererTest {
                 .clip()
                 .bands(new Band(0, level, 68, 11, level - 4, 66, 0xA044EE77)))
             .child(el().absolute(60 + step * 4, 0).size(2, 128).fill(0xBCDDAA88))
+            .child(meters(step))
             .child(El.text(step % 2 == 0 ? "9" : "100").absolute(151, 16))
             .child(step % 2 == 0 ? el().absolute(158, 19).size(5, 6).fill(0x80445566) : null)
             .overlay(el().size(96, 48)
@@ -299,13 +311,13 @@ class GpuRendererTest {
   }
 
   @Test
-  void softwareReusesThePanelsBehindAPlayheadOnlyWithEnoughVisibleOverlap() {
+  void softwareReusesThePanelsBehindMetersAndAPlayheadOnlyWithEnoughVisibleOverlap() {
     class View {
       int step;
       int panelWidth = 240;
 
       El build() {
-        // A one-frame flash changes the entire window twice, then only the playhead moves.
+        // The meters and playhead keep moving through a one-frame flash of the whole window.
         return el().size(240, 128)
             .fill(step == 3 ? 0xFF875544 : 0x60263848)
             .child(el().absolute(0, 0)
@@ -313,6 +325,7 @@ class GpuRendererTest {
                 .clip()
                 .child(el().absolute(0, 0).size(240, 128).fill(0x80834050))
                 .child(el().absolute(0, 0).size(240, 128).fill(0x80446677)))
+            .child(meters(step))
             .child(el().absolute(32 + 5 * step, 0).size(2, 128).fill(0x90FFFFFF));
       }
     }

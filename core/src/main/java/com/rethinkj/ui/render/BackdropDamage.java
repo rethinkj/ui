@@ -12,7 +12,9 @@ import java.util.List;
 final class BackdropDamage {
   // Bound both the search on a busy frame and the number of times we replay the instances.
   private static final int LOOKAHEAD = 8;
-  private static final int MAX_CHANGES = 64;
+  // Count old and new instances separately. A bank of meters can change dozens of bars
+  // and peak marks in a small area. The area and replay costs still limit the redraw.
+  private static final int MAX_CHANGES = 256;
   private static final int MAX_AREAS = 8;
   private static final int MIN_PAINTED_PIXELS = 256 * 256;
   private static final int SOFTWARE_VERTEX_COST = 32;
@@ -70,6 +72,7 @@ final class BackdropDamage {
   private final int width;
   private final int height;
   private final float scale;
+  private final long budget;
   private final long replayCost;
   private final List<Area> areas = new ArrayList<>();
 
@@ -77,6 +80,7 @@ final class BackdropDamage {
     this.width = width;
     this.height = height;
     this.scale = scale;
+    budget = (long) width * height / 3;
     // Each scissor still runs the vertex shader on every instance. Count that work in
     // pixels too, so very dense scenes favor fewer areas or a single full draw.
     replayCost = Math.max((long) width * height / 64, instances / 2);
@@ -96,7 +100,7 @@ final class BackdropDamage {
     for (Area area : damage.areas) {
       cost += area.pixels() + damage.replayCost;
     }
-    return cost <= (long) width * height / 3 ? new Update(false, List.copyOf(damage.areas)) : FULL;
+    return cost <= damage.budget ? new Update(false, List.copyOf(damage.areas)) : FULL;
   }
 
   /**
@@ -154,17 +158,14 @@ final class BackdropDamage {
       if (area == null) {
         return false;
       }
-      if (area.left < area.right && area.top < area.bottom) {
-        merge(area);
-        if (areas.size() > MAX_AREAS) {
-          return false;
-        }
+      if (area.left < area.right && area.top < area.bottom && !merge(area)) {
+        return false;
       }
     }
     return true;
   }
 
-  private void merge(Area area) {
+  private boolean merge(Area area) {
     for (int i = areas.size() - 1; i >= 0; i--) {
       Area other = areas.get(i);
       Area both = area.union(other);
@@ -173,7 +174,12 @@ final class BackdropDamage {
         area = both;
       }
     }
+    // More merges can lower the total cost, but they can only enlarge this area.
+    if (areas.size() >= MAX_AREAS || area.pixels() + replayCost > budget) {
+      return false;
+    }
     areas.add(area);
+    return true;
   }
 
   /**
