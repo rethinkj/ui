@@ -13,7 +13,7 @@ import java.lang.foreign.StructLayout;
 import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
 import java.util.function.BooleanSupplier;
-import java.util.function.LongConsumer;
+import java.util.function.LongUnaryOperator;
 
 /**
  * Handwritten bindings for the Xlib and XSync calls the window makes on the X11 window SDL
@@ -102,7 +102,9 @@ final class X11 {
   static final long EVENT_TYPE = 0;
   static final int CONFIGURE_NOTIFY = 22;
   static final int SELECTION_CLEAR = 29;
-  /** {@code XSelectionClearEvent.selection} */
+  /** {@code XSelectionClearEvent}: Window window, Atom selection. */
+  static final long CLEAR_WINDOW = 32;
+
   static final long CLEAR_SELECTION = 40;
   /** {@code XFixesSelectionNotifyEvent}: int subtype, Window owner, Atom selection. */
   static final long SELECTION_SUBTYPE = 40;
@@ -327,15 +329,35 @@ final class X11 {
           arena.allocate(JAVA_INT),
           base,
           arena.allocate(JAVA_INT));
-      return found == 0
-          ? null
-          : new ClipboardOffers(
-              base.get(JAVA_INT, 0),
-              atom(arena, display, "CLIPBOARD"),
-              atom(arena, display, "TARGETS"));
+      if (found == 0) {
+        return null;
+      }
+      long clipboard = atom(arena, display, "CLIPBOARD");
+      long targets = atom(arena, display, "TARGETS");
+      return new ClipboardOffers(
+          base.get(JAVA_INT, 0), clipboard, targets, time -> confirm(clipboard, targets, time));
     } catch (Throwable t) {
       throw Sdl.failed(t);
     }
+  }
+
+  /** Sends a second, timestamped TARGETS request on a window of our own, separate from SDL's. */
+  private static long confirm(long clipboard, long targets, long time) {
+    for (Window window : Window.all()) {
+      if (window.isOpen()
+          && window.backend() instanceof X11Backend
+          && window.handle() instanceof WindowHandle.Xlib handle) {
+        try {
+          int _ = (int) H.CONVERT_SELECTION_H.invokeExact(
+              handle.display(), clipboard, targets, targets, handle.window(), time);
+          int _ = (int) H.FLUSH_H.invokeExact(handle.display());
+          return handle.window();
+        } catch (Throwable t) {
+          throw Sdl.failed(t);
+        }
+      }
+    }
+    return 0;
   }
 
   /** X11 announces an owner before SDL has the new list of formats from its TARGETS reply. */
@@ -343,33 +365,44 @@ final class X11 {
     private final int selectionNotify;
     private final long clipboard;
     private final long targets;
+    private final LongUnaryOperator confirm;
+    private long sdlWindow;
     private boolean ours;
     private long generation;
     private boolean waiting;
     private long confirmTime;
     private long requestor;
 
-    ClipboardOffers(int selectionNotify, long clipboard, long targets) {
+    ClipboardOffers(int selectionNotify, long clipboard, long targets, LongUnaryOperator confirm) {
       this.selectionNotify = selectionNotify;
       this.clipboard = clipboard;
       this.targets = targets;
+      this.confirm = confirm;
     }
 
     void event(MemorySegment event, int type) {
       if (type == SELECTION_CLEAR && event.get(JAVA_LONG, CLEAR_SELECTION) == clipboard) {
+        sdlWindow = event.get(JAVA_LONG, CLEAR_WINDOW);
         ours = false;
         change(false, 0);
-      } else if (type == selectionNotify
-          && !ours
-          && event.get(JAVA_LONG, SELECTION_ATOM) == clipboard) {
-        // Only SetSelectionOwner with a live owner can answer SDL's request for formats.
-        boolean present = event.get(JAVA_INT, SELECTION_SUBTYPE) == 0
-            && event.get(JAVA_LONG, SELECTION_OWNER) != 0;
-        change(present, event.get(JAVA_LONG, SELECTION_TIMESTAMP));
+      } else if (type == selectionNotify && event.get(JAVA_LONG, SELECTION_ATOM) == clipboard) {
+        ownerChanged(event);
       } else if (type == SELECTION_NOTIFY
           && event.get(JAVA_LONG, SELECTION) == clipboard
           && event.get(JAVA_LONG, TARGET) == targets) {
         formatsReply(event);
+      }
+    }
+
+    private void ownerChanged(MemorySegment event) {
+      long owner = event.get(JAVA_LONG, SELECTION_OWNER);
+      if (owner != 0 && owner == sdlWindow) {
+        // SDL can take the selection back on a timeout without announcing a local copy.
+        updated(true);
+      } else if (!ours) {
+        // Only SetSelectionOwner with a live owner can answer SDL's request for formats.
+        boolean present = event.get(JAVA_INT, SELECTION_SUBTYPE) == 0 && owner != 0;
+        change(present, event.get(JAVA_LONG, SELECTION_TIMESTAMP));
       }
     }
 
@@ -385,55 +418,55 @@ final class X11 {
         // SDL reports our own copy before XFixes echoes it. It needs no TARGETS reply.
         ours = true;
         change(false, 0);
+      } else {
+        waiting = false;
+        confirmOverlap();
       }
-      waiting = false;
-    }
-
-    BooleanSupplier pending(WindowHandle.Xlib handle) {
-      return pending(handle.window(), time -> confirm(handle, time));
     }
 
     /**
-     * Two owners' replies to SDL can arrive in either order. Only for a paste during such a
-     * handoff, ask the current owner for TARGETS on our own window with the change's X server
-     * time. Its reply identifies this offer. SDL still reads the text.
+     * Two owners' replies to SDL can arrive in either order. Once SDL receives a reply, ask
+     * the current owner to confirm the offer using the change's X server time. Do this at
+     * the handoff so a later paste from a settled clipboard is synchronous.
      */
-    BooleanSupplier pending(long window, LongConsumer confirm) {
-      if (!waiting && confirmTime == 0) {
-        return null;
+    void confirmOverlap() {
+      if (!waiting && confirmTime != 0 && requestor == 0) {
+        requestor = confirm.applyAsLong(confirmTime);
       }
-      if (confirmTime != 0) {
-        requestor = window;
-        confirm.accept(confirmTime);
-      }
-      long current = generation;
-      return () -> current == generation && !waiting && confirmTime == 0;
     }
 
-    private void confirm(WindowHandle.Xlib handle, long time) {
-      try {
-        int _ = (int) H.CONVERT_SELECTION_H.invokeExact(
-            handle.display(), clipboard, targets, targets, handle.window(), time);
-        int _ = (int) H.FLUSH_H.invokeExact(handle.display());
-      } catch (Throwable t) {
-        throw Sdl.failed(t);
+    void closed(long window) {
+      if (requestor == window) {
+        requestor = 0;
+        confirmOverlap();
       }
+    }
+
+    BooleanSupplier pending() {
+      long current = generation;
+      return waiting || confirmTime != 0
+          ? () -> current == generation && !waiting && confirmTime == 0
+          : null;
     }
 
     private void formatsReply(MemorySegment event) {
       long property = event.get(JAVA_LONG, PROPERTY);
       long time = event.get(JAVA_LONG, REQUEST_TIME);
-      if (requestor != 0
-          && event.get(JAVA_LONG, REQUESTOR) == requestor
+      long window = event.get(JAVA_LONG, REQUESTOR);
+      if (time == 0 && window != requestor) {
+        // SDL requests TARGETS with CurrentTime. An owner that declines it may still serve
+        // text, but SDL sends no clipboard update for that reply.
+        sdlWindow = window;
+        if (waiting && property == 0) {
+          updated(false);
+          Window.wake();
+        }
+      } else if (requestor != 0
+          && window == requestor
           && time == confirmTime
           && (property == targets || property == 0)) {
         confirmTime = 0;
         requestor = 0;
-        Window.wake();
-      } else if (waiting && time == 0 && property == 0) {
-        // SDL requests TARGETS with CurrentTime. An owner that declines it may still serve
-        // text, but SDL sends no clipboard update for that reply.
-        waiting = false;
         Window.wake();
       }
     }

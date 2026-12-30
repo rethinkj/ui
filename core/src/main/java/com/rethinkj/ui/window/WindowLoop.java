@@ -928,7 +928,7 @@ public final class WindowLoop {
   /** Makes the loop the window's listener and the app's runner. */
   private void start(Entry e) {
     App<?> app = e.app;
-    app.clipboard(new SystemClipboard(e.window));
+    app.clipboard(new SystemClipboard());
     app.dialogs(new SystemDialogs(e.window));
     app.browser((uri, failed) -> { // on the windows' thread, as SDL wants
       if (!Sdl.openUrl(uri.toASCIIString())) {

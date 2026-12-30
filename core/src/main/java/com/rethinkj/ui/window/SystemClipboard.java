@@ -16,21 +16,21 @@ import java.util.function.UnaryOperator;
  * The system's clipboard through SDL, which {@link WindowLoop} gives its app. Used on the thread
  * of the windows while one is open.
  */
-record SystemClipboard(Window window) implements PendingClipboard {
+final class SystemClipboard implements PendingClipboard {
   // All windows share SDL's clipboard and run on one thread.
   static X11.ClipboardOffers x11;
 
   static void startX11(MemorySegment display) {
-    if (Window.all().size() == 1) {
+    if (x11 == null) {
       x11 = X11.clipboardOffers(display);
+    } else {
+      x11.confirmOverlap();
     }
   }
 
   @Override
   public BooleanSupplier pendingText() {
-    return x11 != null && window.handle() instanceof WindowHandle.Xlib handle
-        ? x11.pending(handle)
-        : null;
+    return x11 == null ? null : x11.pending();
   }
 
   @Override

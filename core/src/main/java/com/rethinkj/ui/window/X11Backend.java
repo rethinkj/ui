@@ -87,6 +87,9 @@ final class X11Backend implements WindowBackend {
 
   @Override
   public boolean detach() {
+    if (SystemClipboard.x11 != null) {
+      SystemClipboard.x11.closed(xwindow);
+    }
     if (syncCounter != 0) {
       X11.destroyCounter(display, syncCounter);
     }
