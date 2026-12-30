@@ -243,6 +243,29 @@ class GpuRendererTest {
     assertMatches(gpu, RenderCase.scene(name, app.scene(), 64, 64, 1));
   }
 
+  @Test
+  void aLongerStatusUnderAScrimLeavesThePanelAfterItInPlace() {
+    var app = new App<>(
+        new String[1],
+        status -> el().size(200, 100)
+            .fill(0x80203040)
+            .child(El.text(status[0]).fontSize(10).absolute(8, 8))
+            .child(el().absolute(8, 32).size(184, 60).fill(0x90A0B0CC))
+            .overlay(
+                el().size(32, 24).fill(0xB0225588).centerInWindow().modal().scrim(0x50203040)));
+    app.textRendering(TextRendering.LINUX);
+    app.resize(200, 100, 1.25f);
+    long hits = gpu.backdropHits();
+    int frame = 0;
+    for (String status : List.of("Ready", "Ready", "Preparing a new preview", "Ready")) {
+      app.state()[0] = status;
+      app.invalidate();
+      app.frame();
+      assertMatches(gpu, RenderCase.scene("status-" + frame++, app.scene(), 200, 100, 1.25f));
+    }
+    assertEquals(hits + 2, gpu.backdropHits(), "both growing and shrinking the status");
+  }
+
   /** Moving levels and peak marks on 27 stereo strips, all in one small area. */
   private static El meters(int step) {
     El meters = el().absolute(39, 100).size(162, 20);
