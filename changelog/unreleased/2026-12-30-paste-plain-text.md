@@ -1,0 +1,1 @@
+- Ctrl+Shift+V now pastes plain text in text fields and code editors, just like Ctrl+V.
