@@ -17,6 +17,7 @@ import com.rethinkj.ui.Band;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Examples;
 import com.rethinkj.ui.Image;
+import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.Shader;
 import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.gpu.Device;
@@ -308,6 +309,33 @@ class GpuRendererTest {
     app.frame();
     assertMatches(gpu, RenderCase.scene("moving-scrim", app.scene(), 240, 128, 1.25f));
     assertEquals(hits + 3, gpu.backdropHits(), "the scrim changes the entire window");
+  }
+
+  @Test
+  void movingASegmentUnderAScrimRedrawsBothRoundEndsAndTheOldStroke() {
+    var app = new App<>(
+        new Segment[1],
+        line -> el().size(128, 96)
+            .fill(0x50172844)
+            .segments(line[0])
+            .overlay(el().size(20, 20).centerInWindow().modal().scrim(0x50203040)));
+    app.resize(128, 96, 1.25f);
+    long hits = gpu.backdropHits();
+    int ink = 0xC0FFAA80;
+    int frame = 0;
+    for (Segment line : List.of(
+        new Segment(38, 17, 18, 30, 2, ink),
+        new Segment(16, 29, 41, 12, 12, ink),
+        new Segment(41, 35, 13, 14, 8, ink),
+        new Segment(13, 14, 13, 14, 6, ink),
+        new Segment(-4, 92, 130, 0, 1, ink))) {
+      app.state()[0] = line;
+      app.invalidate();
+      app.frame();
+      assertMatches(gpu, RenderCase.scene("pointer-" + frame++, app.scene(), 128, 96, 1.25f));
+    }
+    // The first two frames establish the backdrop. The final diagonal spans the window.
+    assertEquals(2, gpu.backdropHits() - hits);
   }
 
   @Test

@@ -1,0 +1,1 @@
+- Small changes to line segments, such as a knob pointer turning, can redraw locally on software adapters and behind a scrim.
