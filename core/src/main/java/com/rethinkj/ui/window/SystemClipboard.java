@@ -59,7 +59,8 @@ final class SystemClipboard implements Clipboard {
 
   private static Path localPath(String line) {
     try {
-      URI uri = URI.create(line);
+      // Qt 5 leaves square brackets in filenames unescaped in text/uri-list.
+      URI uri = URI.create(line.replace("[", "%5B").replace("]", "%5D"));
       if (!"file".equalsIgnoreCase(uri.getScheme())
           || uri.getRawQuery() != null
           || uri.getRawFragment() != null

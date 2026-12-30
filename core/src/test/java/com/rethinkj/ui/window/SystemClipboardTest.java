@@ -33,8 +33,8 @@ class SystemClipboardTest {
   void fileNamesKeepEscapedBytesAndLiteralUnicode() {
     String prefix = Path.of("Take-").toAbsolutePath().toUri().toASCIIString();
     URI escaped = URI.create(prefix + "%FF.wav");
-    Path literal = Path.of("Take-e\u0301.wav").toAbsolutePath();
-    String items = escaped + "\n" + prefix + "e\u0301.wav";
+    Path literal = Path.of("Take-e\u0301 [120].wav").toAbsolutePath();
+    String items = escaped + "\n" + prefix + "e\u0301%20[120].wav";
     assertEquals(
         List.of(Path.of(escaped), literal), SystemClipboard.files(Map.of(URIS, items)::get));
   }
