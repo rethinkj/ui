@@ -407,6 +407,55 @@ class GpuRendererTest {
   }
 
   @Test
+  void aLargeDialogUpdatesLocallyAfterFadingInUntilItsClipChanges() {
+    class View {
+      int step;
+      boolean playing;
+
+      El build() {
+        int x = playing ? step * 3 : Math.max(0, step - 3);
+        int width = step >= 5 && step % 2 == 1 ? 80 : 132;
+        return el().size(300, 180)
+            .fill(0x90506080)
+            .child(el().absolute(x, 8).size(2, 164).fill(0xFF66DD99))
+            .overlay(el().size(220, 124)
+                .centerInWindow()
+                .modal()
+                .scrim(0x70203040)
+                .opacity(step == 0 ? 0.5f : 1)
+                .shadow(new Shadow(0, 4, 8, 1, 0xA0000000))
+                .fill(0xE0203050)
+                .child(El.text(step == 3 ? "Preparing a new preview" : "Ready")
+                    .fontSize(11)
+                    .absolute(12, 12))
+                .child(el().absolute(12, 48)
+                    .size(width, 30)
+                    .clip()
+                    .child(el().size(180, 30).fill(0xB0DDAA55))));
+      }
+    }
+    View view = new View();
+    App<View> app = new App<>(view, View::build);
+    app.textRendering(TextRendering.LINUX);
+    app.resize(300, 180, 1.25f);
+    for (boolean playing : new boolean[] {false, true}) {
+      view.playing = playing;
+      boolean savedTogether = !playing && gpu.softwareAdapter();
+      for (view.step = 0; view.step < 9; view.step++) {
+        app.invalidate();
+        app.frame();
+        String name = "dialog-" + playing + "-" + view.step;
+        long hits = gpu.backdropHits();
+        assertMatches(gpu, RenderCase.scene(name, app.scene(), 300, 180, 1.25f));
+        // After the fade and capture, both the label and the playhead can change.
+        // The first clip change costs a full draw and a capture only if we saved the dialog.
+        boolean recapture = savedTogether && (view.step == 5 || view.step == 6);
+        assertEquals(view.step >= 3 && !recapture, gpu.backdropHits() > hits, name);
+      }
+    }
+  }
+
+  @Test
   void replacingAnAtlasSlotChangesTheBackdropEvenWithIdenticalInstances() {
     // Both icons fit in the atlas, but only one at a time, at the same coordinates.
     Atlas atlas = new Atlas(32, 4 * 32 * 32, 100);

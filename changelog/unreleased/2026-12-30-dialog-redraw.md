@@ -1,0 +1,1 @@
+- On software adapters, dragging a slider in a large dialog over a still background can now redraw just the changed areas and leave the dialog's shadow in place.
