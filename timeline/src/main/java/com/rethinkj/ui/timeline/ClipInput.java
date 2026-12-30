@@ -207,9 +207,10 @@ final class ClipInput {
         : List.of(trim(grabbed, time, action));
     if (event.phase() == Drag.Phase.END) {
       finish(after);
-    } else if (state.preview == null || !state.preview.after().equals(after)) {
-      state.preview = new Edit(PREVIEW, action, before, after);
-      edit.accept(state.preview);
+    } else if (state.preview == null || !state.preview.edit.after().equals(after)) {
+      Edit change = new Edit(PREVIEW, action, before, after);
+      state.preview = new ClipLane.Preview(change);
+      edit.accept(change);
     }
   }
 

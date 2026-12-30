@@ -13,8 +13,10 @@ import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.timeline.ClipLayout.Clip;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -96,7 +98,7 @@ public final class ClipLane {
   /** Selection and the current preview for one set of lanes. */
   public static final class State {
     private Set<String> selected = Set.of();
-    Edit preview;
+    Preview preview;
     ClipLayout current;
     Object pending;
     String narrow;
@@ -118,21 +120,57 @@ public final class ClipLane {
     List<Clip> visible(ClipLayout layout, String track, TimeSpan window) {
       current = layout;
       List<Clip> clips = layout.visible(track, window);
-      if (preview == null || !layout.containsAll(preview.before())) {
+      return preview == null ? clips : preview.apply(layout, track, window, clips);
+    }
+  }
+
+  /** Source and destination tracks share one index for the duration of a drag preview. */
+  static final class Preview {
+    final Edit edit;
+    private final Map<String, Changes> tracks = new HashMap<>();
+    private ClipLayout checked;
+    private boolean valid;
+
+    Preview(Edit edit) {
+      this.edit = edit;
+      for (Clip clip : edit.before()) {
+        changes(clip.track()).hidden.add(clip.id());
+      }
+      for (Clip clip : edit.after()) {
+        changes(clip.track()).shown.add(clip);
+      }
+    }
+
+    private Changes changes(String track) {
+      return tracks.computeIfAbsent(track, key -> new Changes());
+    }
+
+    private List<Clip> apply(ClipLayout layout, String track, TimeSpan window, List<Clip> clips) {
+      Changes changes = tracks.get(track);
+      if (changes == null) {
+        return clips;
+      }
+      // A replacement can invalidate the whole group. Both the edit and layout are snapshots.
+      if (checked != layout) {
+        valid = layout.containsAll(edit.before());
+        checked = layout;
+      }
+      if (!valid) {
         return clips;
       }
       List<Clip> drawn = new ArrayList<>(clips);
-      Set<String> moving = new HashSet<>();
-      for (Clip clip : preview.before()) {
-        moving.add(clip.id());
-      }
-      drawn.removeIf(clip -> moving.contains(clip.id()));
-      for (Clip clip : preview.after()) {
-        if (clip.track().equals(track) && window.overlaps(clip.span())) {
+      drawn.removeIf(clip -> changes.hidden.contains(clip.id()));
+      for (Clip clip : changes.shown) {
+        if (window.overlaps(clip.span())) {
           drawn.add(clip);
         }
       }
       return drawn;
+    }
+
+    private static final class Changes {
+      final Set<String> hidden = new HashSet<>();
+      final List<Clip> shown = new ArrayList<>();
     }
   }
 
