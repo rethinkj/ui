@@ -369,7 +369,8 @@ final class X11 {
     private long sdlWindow;
     private boolean ours;
     private long generation;
-    private boolean waiting;
+    private boolean external;
+    private boolean awaitingFormats;
     private long confirmTime;
     private long requestor;
 
@@ -408,9 +409,11 @@ final class X11 {
 
     private void change(boolean present, long time) {
       generation++;
-      confirmTime = present && (waiting || confirmTime != 0) ? time : 0;
+      confirmTime = present && (awaitingFormats || confirmTime != 0) ? time : 0;
       requestor = 0;
-      waiting = present;
+      external = present;
+      // Copying locally ends the offer, but cannot recall SDL's request to the old owner.
+      awaitingFormats |= present;
     }
 
     void updated(boolean local) {
@@ -419,7 +422,7 @@ final class X11 {
         ours = true;
         change(false, 0);
       } else {
-        waiting = false;
+        awaitingFormats = false;
         confirmOverlap();
       }
     }
@@ -430,7 +433,7 @@ final class X11 {
      * the handoff so a later paste from a settled clipboard is synchronous.
      */
     void confirmOverlap() {
-      if (!waiting && confirmTime != 0 && requestor == 0) {
+      if (!awaitingFormats && confirmTime != 0 && requestor == 0) {
         requestor = confirm.applyAsLong(confirmTime);
       }
     }
@@ -444,8 +447,8 @@ final class X11 {
 
     BooleanSupplier pending() {
       long current = generation;
-      return waiting || confirmTime != 0
-          ? () -> current == generation && !waiting && confirmTime == 0
+      return external && (awaitingFormats || confirmTime != 0)
+          ? () -> current == generation && !awaitingFormats && confirmTime == 0
           : null;
     }
 
@@ -457,7 +460,7 @@ final class X11 {
         // SDL requests TARGETS with CurrentTime. An owner that declines it may still serve
         // text, but SDL sends no clipboard update for that reply.
         sdlWindow = window;
-        if (waiting && property == 0) {
+        if (awaitingFormats && property == 0) {
           updated(false);
           Window.wake();
         }

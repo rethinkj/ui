@@ -25,10 +25,11 @@ class X11Test {
     long clipboard = 261;
     long targets = 264;
     long window = 55;
+    long otherWindow = 56;
     var confirmations = new ArrayList<Long>();
     var offers = new X11.ClipboardOffers(notify, clipboard, targets, time -> {
       confirmations.add(time);
-      return window;
+      return confirmations.size() == 1 ? otherWindow : window;
     });
     try (Arena arena = Arena.ofConfined()) {
       MemorySegment event = arena.allocate(X11.EVENT_SIZE);
@@ -46,6 +47,11 @@ class X11Test {
       offers.event(event, notify);
       var first = offers.pending();
       assertFalse(first.getAsBoolean());
+      offers.updated(true); // the old owner's reply may still arrive after a local copy
+      assertNull(offers.pending());
+      event.set(JAVA_LONG, X11.CLEAR_SELECTION, clipboard);
+      offers.event(event, X11.SELECTION_CLEAR);
+      event.set(JAVA_INT, X11.SELECTION_SUBTYPE, 0);
       event.set(JAVA_LONG, X11.SELECTION_OWNER, 88);
       event.set(JAVA_LONG, X11.SELECTION_TIMESTAMP, 1000);
       offers.event(event, notify);
@@ -57,6 +63,8 @@ class X11Test {
       var second = offers.pending();
       assertFalse(first.getAsBoolean());
       assertFalse(second.getAsBoolean(), "SDL may have received the first owner's reply");
+      offers.closed(otherWindow);
+      assertEquals(List.of(1000L, 1000L), confirmations, "continue on an open window");
       event.set(JAVA_LONG, X11.REQUESTOR, window);
       event.set(JAVA_LONG, X11.SELECTION, clipboard);
       event.set(JAVA_LONG, X11.TARGET, targets);
