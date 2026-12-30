@@ -116,12 +116,35 @@ class WheelHandlerTest {
   }
 
   @Test
+  void aTurnThatClosesAnOverlayLeavesTheNextTurnToWhatWasUnderIt() {
+    var app = new App<>(calls, log -> {
+      El area = el().size(100, 50).onWheel((dx, dy, modifiers, x, y) -> log.add("area"));
+      if (log.isEmpty()) {
+        area.overlay(el().size(50, 40)
+            .atPoint(0, 0)
+            .onWheel(
+                (dx, dy, modifiers, x, y) -> log.add("overlay"),
+                (dx, dy, modifiers, x, y) -> log.add("still in overlay")));
+      }
+      return area;
+    });
+    app.resize(100, 50, 1);
+    app.frame();
+    app.wheel(20, 20, 0, 1);
+    app.wheel(20, 20, 0, 2);
+    app.frame();
+    assertEquals(List.of("overlay", "area"), calls);
+  }
+
+  @Test
   void aWheelBlockCoversChildrenOnlyWhileThePointerHoldsAPress() {
     var app = new App<>(
         calls,
         log -> col()
             .size(100, 100)
-            .onWheel((dx, dy, modifiers, x, y) -> log.add("outer"))
+            .onWheel(
+                (dx, dy, modifiers, x, y) -> log.add("outer"),
+                (dx, dy, modifiers, x, y) -> log.add("grouped"))
             .child(col()
                 .h(50)
                 .blockWheelDuringPress()
@@ -134,11 +157,12 @@ class WheelHandlerTest {
     app.pointerDown(20, 20);
     app.wheel(20, 20, 0, 10);
     app.wheel(20, 80, 0, 10); // outside the block
+    app.wheel(20, 80, 0, 10); // still a press, so no grouping
     app.pointerUp(20, 20);
     app.keyDown(new Key("Enter")); // a keyboard press still lets the wheel through
     app.wheel(20, 20, 0, 10);
     app.frame();
-    assertEquals(List.of("outer", "inner"), calls);
+    assertEquals(List.of("outer", "outer", "inner"), calls);
   }
 
   @Test

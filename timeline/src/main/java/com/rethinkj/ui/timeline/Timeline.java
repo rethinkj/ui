@@ -122,7 +122,8 @@ public final class Timeline {
      * at the same pointer position in one view. Each turn still uses the span left by the last.
      * Shift scrolling and the standard wheel controls keep their usual behavior.
      *
-     * <p>Use only when navigation leaves the list geometry and wheel targets in place.
+     * <p>The minimum span stays fixed during a run. Use only when navigation leaves that
+     * limit, the list geometry and the wheel targets in place.
      */
     public Options coalesceWheelTurns() {
       coalesceWheel = true;
