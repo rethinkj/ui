@@ -8,12 +8,14 @@ import static com.rethinkj.ui.timeline.ClipLane.Phase.COMMIT;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.PREVIEW;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Key;
+import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.timeline.NoteSequence.Note;
 import java.util.ArrayList;
@@ -153,6 +155,62 @@ class PianoRollTest {
     app.keyDown(new Key("ArrowRight"));
     app.frame();
     assertTrue(viewport.visible().overlaps(notes.get("upper").span()));
+  }
+
+  @Test
+  void denseRowsShowSubpixelSelectionsAndRestoreIndividualNotesOnZoom() {
+    assertThrows(IllegalArgumentException.class, () -> PianoRoll.options().denseNotes(0));
+    notes = new NoteSequence(List.of(
+        new Note("sliver", 72, new TimeSpan(2, 2.001), 127),
+        notes.get("upper"),
+        new Note("later", 72, new TimeSpan(12, 14), 90),
+        notes.get("lower")));
+    state.select(Set.of("sliver"));
+    var app = open(PianoRoll.options().denseNotes(2));
+    var row = role(find(app, "pitch-72"), "group");
+    assertTrue(row.dump().contains("3 notes · 1 selected"));
+    assertNull(find(app, "upper"));
+    assertTrue(find(app, "lower").dump().contains("Velocity 84"));
+    var first = find(row, item -> !item.bands().isEmpty()).bands().getFirst();
+    assertEquals(80, first.x1());
+    assertEquals(81, first.x2());
+    assertEquals(Theme.CURRENT.get().chart().color(1), first.color());
+
+    app.pointerDown(204, 42);
+    app.pointerMove(244, 42);
+    app.frame();
+    assertEquals(Set.of("upper"), state.selected());
+    assertEquals(PREVIEW, edits.getFirst().phase());
+    app.pointerUp(244, 42);
+    app.frame();
+    assertEquals(new TimeSpan(3, 5), notes.get("upper").span());
+    app.wheel(84, 42, 0, -160, Key.CONTROL);
+    app.frame();
+    assertEquals(new TimeSpan(0, 8), viewport.visible());
+    assertTrue(find(app, "upper").dump().contains("selected"));
+    assertTrue(find(app, "sliver").dump().contains("Velocity 127"));
+  }
+
+  @Test
+  void velocityOverviewKeepsEveryNoteEditableEvenWhenTwoShareADot() {
+    notes = new NoteSequence(List.of(
+        notes.get("upper"), notes.get("lower"), new Note("unison", 64, new TimeSpan(2, 3), 85)));
+    var app = open(PianoRoll.options().denseNotes(2).velocityLane(141));
+    var marks = find(
+        find(app, "velocity"),
+        item -> item.segments().stream().anyMatch(mark -> mark.y1() == mark.y2()));
+    assertEquals(3, marks.segments().size(), "One stem and two distinct dot heights");
+    app.pointerDown(164, 221);
+    app.pointerMove(164, 231);
+    app.frame();
+    assertEquals(Set.of("lower"), state.selected());
+    assertTrue(find(app, "velocity").dump().contains("value=\"74\""));
+    assertEquals(84, notes.get("lower").velocity());
+    app.pointerUp(164, 233);
+    app.frame();
+    assertEquals(72, notes.get("lower").velocity());
+    assertEquals(85, notes.get("unison").velocity());
+    assertEquals(105, notes.get("upper").velocity());
   }
 
   @Test

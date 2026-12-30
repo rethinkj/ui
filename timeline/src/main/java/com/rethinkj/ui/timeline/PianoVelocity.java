@@ -63,7 +63,7 @@ final class PianoVelocity {
     }
   }
 
-  El strip(TimeGrid grid, float width, float height, double playhead, int color) {
+  El strip(TimeGrid grid, float width, float height, double playhead, int color, int noteLimit) {
     float available = Math.max(0, width - 2 * theme.space().s());
     El label = col()
         .w(width)
@@ -93,15 +93,12 @@ final class PianoVelocity {
         .value(value)
         .fill(theme.surface().input())
         .child(Axis.lines(theme, viewport, grid));
-    List<Segment> marks = new ArrayList<>();
-    stems(marks, color, false);
-    stems(marks, theme.chart().color(1), true);
     bar.child(el().inert()
         .absolute(0, 0)
         .wFull()
         .hFull()
         .padding(inset, 0)
-        .child(el().grow(1).minSize(0, 0).segmentSpace(1, 1).segments(marks)));
+        .child(plot(color, noteLimit)));
     El line = Axis.playhead(theme, viewport.visible(), playhead);
     if (line != null) {
       bar.child(line);
@@ -128,6 +125,19 @@ final class PianoVelocity {
             .fill(theme.border().divider()));
   }
 
+  private El plot(int color, int noteLimit) {
+    El plot = el().grow(1).minSize(0, 0).segmentSpace(1, 1);
+    if (visible.size() > noteLimit) {
+      PianoOverview.draw(plot, (width, height) -> plot.segments(overview(color, width, height)));
+    } else {
+      List<Segment> marks = new ArrayList<>();
+      stems(marks, color, false);
+      stems(marks, theme.chart().color(1), true);
+      plot.segments(marks);
+    }
+    return plot;
+  }
+
   private String value() {
     int min = 128;
     int max = -1;
@@ -150,12 +160,59 @@ final class PianoVelocity {
   private void stems(List<Segment> marks, int color, boolean selected) {
     for (Note note : visible) {
       if (state.selected().contains(note.id()) == selected) {
-        float x = (float) viewport.visible().position(note.span().start());
-        float y = 1 - note.velocity() / 127f;
-        marks.add(new Segment(x, 1, x, y, theme.size().indicator(), color));
-        marks.add(new Segment(x, y, x, y, theme.space().m(), color));
+        mark(marks, note, color, true);
       }
     }
+  }
+
+  private List<Segment> overview(int color, float width, float height) {
+    // Keep distinct dots for chords. Each bucket holds an actual note so the dot stays
+    // at its exact time and velocity. Hit testing still sees all the notes.
+    float diameter = theme.space().m();
+    int columns = PianoOverview.columns(2 * width / diameter);
+    int levels = (int) Math.clamp(Math.ceil(height / diameter), 1, 127);
+    Note[][] dots = new Note[columns][];
+    Note[][] highlights = new Note[columns][];
+    TimeSpan window = viewport.visible();
+    for (Note note : visible) {
+      Note[][] layer = state.selected().contains(note.id()) ? highlights : dots;
+      int x = Math.clamp((int) (window.position(note.span().start()) * columns), 0, columns - 1);
+      int y = Math.round(note.velocity() * levels / 127f);
+      if (layer[x] == null) {
+        layer[x] = new Note[levels + 1];
+      }
+      if (layer[x][y] == null || note.velocity() > layer[x][y].velocity()) {
+        layer[x][y] = note;
+      }
+    }
+    List<Segment> marks = new ArrayList<>();
+    columns(marks, dots, color);
+    columns(marks, highlights, theme.chart().color(1));
+    return marks;
+  }
+
+  private void columns(List<Segment> marks, Note[][] dots, int color) {
+    for (Note[] column : dots) {
+      if (column == null) {
+        continue;
+      }
+      boolean stem = true;
+      for (int i = column.length - 1; i >= 0; i--) {
+        if (column[i] != null) {
+          mark(marks, column[i], color, stem);
+          stem = false;
+        }
+      }
+    }
+  }
+
+  private void mark(List<Segment> marks, Note note, int color, boolean stem) {
+    float x = (float) viewport.visible().position(note.span().start());
+    float y = 1 - note.velocity() / 127f;
+    if (stem) {
+      marks.add(new Segment(x, 1, x, y, theme.size().indicator(), color));
+    }
+    marks.add(new Segment(x, y, x, y, theme.space().m(), color));
   }
 
   private void press(El bar, int modifiers, double x, double y) {

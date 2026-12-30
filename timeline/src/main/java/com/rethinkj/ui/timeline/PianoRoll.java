@@ -130,6 +130,7 @@ public final class PianoRoll {
     private float keyWidth;
     private Integer color;
     private float velocity;
+    private int noteLimit = Integer.MAX_VALUE;
     private IntConsumer audition;
     private Consumer<Set<String>> selection;
     private BiConsumer<Integer, Double> create;
@@ -185,6 +186,22 @@ public final class PianoRoll {
         throw new IllegalArgumentException("Expected a finite positive velocity lane height");
       }
       velocity = pixels;
+      return this;
+    }
+
+    /**
+     * Draws a pitch row as an overview above this many visible notes. The velocity lane
+     * counts visible starts across all pitches separately. Dense rows report note and
+     * selection counts in place of individual blocks and their resize cursors. Input still
+     * uses the exact notes. Zooming in to the limit or below restores the individual marks.
+     *
+     * @param limit positive number of notes to show in full detail, unlimited by default
+     */
+    public Options denseNotes(int limit) {
+      if (limit < 1) {
+        throw new IllegalArgumentException("Expected a positive note limit");
+      }
+      noteLimit = limit;
       return this;
     }
 
@@ -335,7 +352,8 @@ public final class PianoRoll {
       PianoVelocity velocity =
           new PianoVelocity(viewport, sequence, state, edit, options.selection);
       float laneHeight = Math.max(options.velocity, theme.size().controlSmall());
-      El strip = velocity.strip(grid, keyWidth, laneHeight, options.position, ink);
+      El strip =
+          velocity.strip(grid, keyWidth, laneHeight, options.position, ink, options.noteLimit);
       if (edit != null) {
         strip.onKey(key -> command(key, true));
       }
@@ -373,8 +391,13 @@ public final class PianoRoll {
           .child(Axis.lines(theme, viewport, grid));
       TimeSpan visible = viewport.visible();
       List<Clip> notes = state.selection.visible(sequence.layout, id, visible);
-      for (Clip note : notes) {
-        lane.child(block(state.drawn(sequence.at(note)), visible));
+      if (notes.size() > options.noteLimit) {
+        PianoOverview.notes(
+            lane, notes, visible, state.selected(), clip -> color(state.drawn(sequence.at(clip))));
+      } else {
+        for (Clip note : notes) {
+          lane.child(block(state.drawn(sequence.at(note)), visible));
+        }
       }
       if (edit != null) {
         install(lane, row);
@@ -429,10 +452,14 @@ public final class PianoRoll {
       return Tooltip.whenShortened(key.child(face), label);
     }
 
+    private int color(Note note) {
+      int accent = state.selected().contains(note.id()) ? theme.chart().color(1) : ink;
+      return Colors.mix(theme.surface().band(), accent, (1 + note.velocity() / 127.0) / 2);
+    }
+
     private El block(Note note, TimeSpan visible) {
       boolean selected = state.selected().contains(note.id());
-      int accent = selected ? theme.chart().color(1) : ink;
-      int color = Colors.mix(theme.surface().band(), accent, (1 + note.velocity() / 127.0) / 2);
+      int color = color(note);
       String interval = texts.interval(
           grid.format(note.span().start()), grid.format(note.span().end()));
       El block = col()

@@ -33,6 +33,11 @@ public class GermanTimelineTexts implements TimelineTexts {
   }
 
   @Override
+  public String noteOverview(int visible, int selected) {
+    return visible + (visible == 1 ? " Note" : " Noten") + " · " + selected + " ausgewählt";
+  }
+
+  @Override
   public String velocity() {
     return "Anschlagstärke";
   }

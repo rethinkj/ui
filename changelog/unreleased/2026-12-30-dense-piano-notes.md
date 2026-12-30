@@ -1,0 +1,1 @@
+- Use `PianoRoll.options().denseNotes(limit)` to draw dense pitch rows and velocity stems as an overview while keeping individual notes editable.
