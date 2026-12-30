@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * The system's clipboard through SDL, which {@link WindowLoop} gives its app. Used on the thread
@@ -25,7 +25,7 @@ final class SystemClipboard implements Clipboard {
     return files(Sdl::getClipboardData);
   }
 
-  static List<Path> files(Function<String, String> read) {
+  static List<Path> files(UnaryOperator<String> read) {
     List<Path> files = paths(read.apply("text/uri-list"), false);
     return files.isEmpty() ? paths(read.apply("x-special/gnome-copied-files"), true) : files;
   }

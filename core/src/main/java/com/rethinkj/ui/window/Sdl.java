@@ -1254,25 +1254,27 @@ final class Sdl {
       MemorySegment size = arena.allocate(JAVA_LONG);
       MemorySegment data = (MemorySegment)
           Desktop.GET_CLIPBOARD_DATA.invokeExact(arena.allocateFrom(mimeType), size);
-      if (data.equals(MemorySegment.NULL)) {
-        return "";
-      }
-      try {
-        long length = size.get(JAVA_LONG, 0);
-        if (length <= 0 || length > 1024 * 1024) {
-          return "";
-        }
-        return StandardCharsets.UTF_8
-            .newDecoder()
-            .decode(data.reinterpret(length).asByteBuffer())
-            .toString();
-      } catch (CharacterCodingException _) {
-        return "";
-      } finally {
-        H.FREE.invokeExact(data);
-      }
+      return data.equals(MemorySegment.NULL) ? "" : decodeAndFreeClipboardData(data, size);
     } catch (Throwable t) {
       throw failed(t);
+    }
+  }
+
+  private static String decodeAndFreeClipboardData(MemorySegment data, MemorySegment size)
+      throws Throwable {
+    try {
+      long length = size.get(JAVA_LONG, 0);
+      if (length <= 0 || length > 1024 * 1024) {
+        return "";
+      }
+      return StandardCharsets.UTF_8
+          .newDecoder()
+          .decode(data.reinterpret(length).asByteBuffer())
+          .toString();
+    } catch (CharacterCodingException _) {
+      return "";
+    } finally {
+      H.FREE.invokeExact(data);
     }
   }
 
