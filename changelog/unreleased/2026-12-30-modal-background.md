@@ -1,0 +1,1 @@
+- The GPU renderer can reuse an unchanged background behind a scrim, reducing the work of dragging controls in a dialog or drawer over a busy window.
