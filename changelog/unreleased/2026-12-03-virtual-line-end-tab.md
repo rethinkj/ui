@@ -1,0 +1,1 @@
+- Fix Tab and Shift+Tab skipping Markdown heading anchors in rows not yet built. Multi-line fields can opt in with `lineEndsTabStop()` to reveal focusable line-end elements during virtual-row navigation.
