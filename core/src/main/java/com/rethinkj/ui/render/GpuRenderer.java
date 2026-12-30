@@ -75,9 +75,9 @@ import java.util.Set;
  * that the GPU reads what the CPU reads, without a sampler. An image larger than the device's
  * largest texture leaves out its largest levels.
  *
- * <p>For an overlay with a scrim, an unchanged background through the scrim can be drawn once
- * into a texture of the target's size and format. The next frame copies it before drawing the
- * overlay. A changing background still draws directly, as does a scene without a scrim.
+ * <p>For an overlay with a scrim, the renderer can save the background through the scrim in a
+ * texture of the target's size and format. The next frame copies it before drawing the overlay,
+ * redrawing small changes in place first. Larger changes and scenes without a scrim draw directly.
  *
  * <p>Buffers and the atlas texture grow with the scenes and are kept for the next frame.
  * Like everything of the GPU layer, a renderer
@@ -979,8 +979,8 @@ public final class GpuRenderer implements AutoCloseable {
   /**
    * The second pass of {@link #drawForCompositor}: one triangle over the target that stores, for
    * each texel of the scene, alpha times its straight color encoded to sRGB. It returns that
-   * decoded, as the sRGB target encodes what it is given. Also provides {@code fs_copy} for a
-   * plain full-screen copy from the offscreen scene texture used by {@link Scene#BLUR}.
+   * decoded, as the sRGB target encodes what it is given. The same triangle copies an offscreen
+   * texture with {@code fs_copy} or clears a scissored part of a backdrop with {@code fs_clear}.
    */
   static final String COMPOSITOR_WGSL = """
       @group(0) @binding(0) var scene: texture_2d<f32>;
@@ -1008,6 +1008,11 @@ public final class GpuRenderer implements AutoCloseable {
         }
         let straight = clamp(texel.rgb / texel.a, vec3f(0.0), vec3f(1.0));
         return vec4f(decode(encode(straight) * texel.a), texel.a);
+      }
+
+      @fragment
+      fn fs_clear() -> @location(0) vec4f {
+        return vec4f(0.0);
       }
 
       @fragment
@@ -1339,6 +1344,7 @@ public final class GpuRenderer implements AutoCloseable {
       Scene scene, TextureView target, float scale, boolean compositor, boolean read) {
     upload(scene, target.width(), target.height(), scale);
     try (CommandEncoder encoder = device.createCommandEncoder(read ? "scene image" : "scene")) {
+      boolean saved = backdropReady;
       int first = recordBackdrop(encoder, target, scene, scale);
       if (compositor || scene.hasBlur()) {
         recordOffscreen(encoder, target, scene, scale, first, compositor);
@@ -1350,6 +1356,9 @@ public final class GpuRenderer implements AutoCloseable {
       }
       device.queue().submit(encoder.finish());
       if (first > 0) {
+        if (saved) {
+          backdropHits++;
+        }
         // A failed recording or submission must never leave a new texture readable next frame.
         backdropReady = true;
       }
@@ -1444,8 +1453,8 @@ public final class GpuRenderer implements AutoCloseable {
   }
 
   /**
-   * Returns the first instance still to draw. Wait for two matching frames before spending a
-   * texture and an extra pass on a backdrop: the window behind a dialog may still be moving.
+   * Returns the first instance still to draw. Wait for two frames that match or differ only in
+   * small areas before spending a texture and an extra pass on the backdrop.
    */
   private int recordBackdrop(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
     Scene.Backdrop end = scene.backdrop();
@@ -1460,7 +1469,8 @@ public final class GpuRenderer implements AutoCloseable {
     if (snapshot == null) {
       snapshot = new BackdropSnapshot();
     }
-    if (!snapshot.unchanged(scene, target, scale, budget)) {
+    BackdropDamage.Update change = snapshot.update(scene, target, scale, budget);
+    if (change.fullDraw()) {
       backdropReady = false;
       if (backdrop != null && !backdrop.fits(target)) {
         backdrop.close();
@@ -1468,10 +1478,18 @@ public final class GpuRenderer implements AutoCloseable {
       }
       return 0;
     }
-    if (backdropReady) {
-      backdropHits++;
-      return end.instances();
+    if (!backdropReady) {
+      return captureBackdrop(encoder, target, scene, scale, end.instances());
     }
+    if (!change.areas().isEmpty()) {
+      backdropReady = false;
+      recordAreas(encoder, change.areas(), end.instances());
+    }
+    return end.instances();
+  }
+
+  private int captureBackdrop(
+      CommandEncoder encoder, TextureView target, Scene scene, float scale, int count) {
     if (backdrop == null) {
       try {
         backdrop = layer("scrim backdrop", target);
@@ -1482,8 +1500,31 @@ public final class GpuRenderer implements AutoCloseable {
         return 0;
       }
     }
-    recordPass(encoder, backdrop.view(), scene, scale, 0, end.instances());
-    return end.instances();
+    recordPass(encoder, backdrop.view(), scene, scale, 0, count);
+    return count;
+  }
+
+  /**
+   * Keep the rest of the texture. Clear each area just before drawing into it, even where it
+   * overlaps a previous area, so translucent pixels blend over the same clear as in a full draw.
+   * A partial update has no images, shaders or blur, so one draw replays all the instances.
+   */
+  private void recordAreas(CommandEncoder encoder, List<BackdropDamage.Area> areas, int count) {
+    TextureFormat format = backdrop.view().format();
+    RenderPipeline clear = context.clearPipeline(format);
+    RenderPipeline pipeline = context.pipeline(format);
+    try (RenderPass pass = encoder.beginRenderPass("update backdrop", backdrop.view(), null)) {
+      for (BackdropDamage.Area area : areas) {
+        pass.setScissorRect(
+            area.left(), area.top(), area.right() - area.left(), area.bottom() - area.top());
+        pass.setPipeline(clear);
+        pass.draw(3, 1, 0, 0);
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, group);
+        pass.setBindGroup(1, context.blank());
+        pass.draw(4, count, 0, 0);
+      }
+    }
   }
 
   private void releaseBackdrop() {
@@ -1495,7 +1536,7 @@ public final class GpuRenderer implements AutoCloseable {
     }
   }
 
-  /** How often an unchanged backdrop took the place of drawing its instances. */
+  /** How many submitted frames reused all or part of a saved backdrop. */
   long backdropHits() {
     return backdropHits;
   }

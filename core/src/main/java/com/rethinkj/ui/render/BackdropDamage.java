@@ -1,0 +1,194 @@
+package com.rethinkj.ui.render;
+
+import static com.rethinkj.ui.render.Scene.STRIDE;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+
+import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Small regions of a saved backdrop that need drawing again, in physical pixels. */
+final class BackdropDamage {
+  // Bound both the search on a busy frame and the number of times we replay the instances.
+  private static final int LOOKAHEAD = 8;
+  private static final int MAX_CHANGES = 64;
+  private static final int MAX_AREAS = 8;
+
+  record Update(boolean fullDraw, List<Area> areas) {}
+
+  static final Update FULL = new Update(true, List.of());
+  static final Update UNCHANGED = new Update(false, List.of());
+
+  record Area(int left, int top, int right, int bottom) {
+    long pixels() {
+      return (long) (right - left) * (bottom - top);
+    }
+
+    Area union(Area other) {
+      return new Area(
+          Math.min(left, other.left), Math.min(top, other.top),
+          Math.max(right, other.right), Math.max(bottom, other.bottom));
+    }
+  }
+
+  private final int width;
+  private final int height;
+  private final float scale;
+  private final long replayCost;
+  private final List<Area> areas = new ArrayList<>();
+
+  private BackdropDamage(int width, int height, float scale, long instances) {
+    this.width = width;
+    this.height = height;
+    this.scale = scale;
+    // Each scissor still runs the vertex shader on every instance. Count that work in
+    // pixels too, so very dense scenes favor fewer areas or a single full draw.
+    replayCost = Math.max((long) width * height / 64, instances / 2);
+  }
+
+  /**
+   * The areas to clear and redraw, or {@link #FULL} to draw directly. Only for complete runs
+   * with the same clips and atlas contents, without images, custom shaders or blur.
+   */
+  static Update between(
+      MemorySegment before, MemorySegment after, int width, int height, float scale) {
+    BackdropDamage damage = new BackdropDamage(width, height, scale, after.byteSize() / STRIDE);
+    if (!damage.collect(before, after)) {
+      return FULL;
+    }
+    long cost = 0;
+    for (Area area : damage.areas) {
+      cost += area.pixels() + damage.replayCost;
+    }
+    return cost <= (long) width * height / 3 ? new Update(false, List.copyOf(damage.areas)) : FULL;
+  }
+
+  /**
+   * Skip equal runs. When a label gains a digit or a meter loses a segment, look a few
+   * instances ahead for the next run. Any alignment is safe as long as every skipped or
+   * replaced instance contributes its bounds, in both the old and the new scene.
+   */
+  private boolean collect(MemorySegment before, MemorySegment after) {
+    long old = 0;
+    long now = 0;
+    int changes = 0;
+    while (true) {
+      long difference =
+          MemorySegment.mismatch(before, old, before.byteSize(), after, now, after.byteSize());
+      if (difference < 0) {
+        return true;
+      }
+      long same = difference - difference % STRIDE;
+      old += same;
+      now += same;
+      if (old == before.byteSize() || now == after.byteSize()) {
+        return false;
+      }
+      int removed = ahead(before, old, after, now);
+      int added = removed == 0 ? ahead(after, now, before, old) : 0;
+      if (removed == 0 && added == 0) {
+        removed = 1;
+        added = 1;
+      }
+      changes += removed + added;
+      if (changes > MAX_CHANGES || !include(before, old, removed) || !include(after, now, added)) {
+        return false;
+      }
+      old += removed * STRIDE;
+      now += added * STRIDE;
+    }
+  }
+
+  private static int ahead(MemorySegment data, long from, MemorySegment other, long at) {
+    for (int i = 1; i <= LOOKAHEAD; i++) {
+      long offset = from + i * STRIDE;
+      if (offset + STRIDE > data.byteSize()) {
+        break;
+      }
+      if (MemorySegment.mismatch(data, offset, offset + STRIDE, other, at, at + STRIDE) < 0) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  private boolean include(MemorySegment data, long offset, int count) {
+    for (int i = 0; i < count; i++) {
+      Area area = bounds(data, offset + i * STRIDE);
+      if (area == null) {
+        return false;
+      }
+      if (area.left < area.right && area.top < area.bottom) {
+        merge(area);
+        if (areas.size() > MAX_AREAS) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  private void merge(Area area) {
+    for (int i = areas.size() - 1; i >= 0; i--) {
+      Area other = areas.get(i);
+      Area both = area.union(other);
+      if (both.pixels() <= area.pixels() + other.pixels() + replayCost) {
+        areas.remove(i);
+        area = both;
+      }
+    }
+    areas.add(area);
+  }
+
+  /**
+   * Enclose the quad from vs_main, before clipping. Glyph sizes are physical, bands have four
+   * heights. For other kinds, including either half of a gradient, give up on the partial draw.
+   */
+  private Area bounds(MemorySegment data, long at) {
+    float x = data.get(JAVA_FLOAT, at + Scene.X);
+    float y = data.get(JAVA_FLOAT, at + Scene.Y);
+    float right = data.get(JAVA_FLOAT, at + Scene.WIDTH);
+    float bottom = data.get(JAVA_FLOAT, at + Scene.HEIGHT);
+    switch (data.get(JAVA_INT, at + Scene.KIND)) {
+      case Scene.GLYPH, Scene.COLOR_GLYPH -> {
+        int size = data.get(JAVA_INT, at + Scene.ATLAS_SIZE);
+        float left = (float) Math.floor(x * scale + 0.5f);
+        float top = (float) Math.floor(y * scale + 0.5f);
+        return pixels(left, top, left + (size & 0xFFFF), top + (size >>> 16));
+      }
+      case Scene.RECT -> {
+        right += x;
+        bottom += y;
+      }
+      case Scene.BAND -> {
+        float from = data.get(JAVA_FLOAT, at + Scene.BOTTOM1);
+        float to = data.get(JAVA_FLOAT, at + Scene.BOTTOM2);
+        float top = Math.min(Math.min(y, bottom), Math.min(from, to));
+        bottom = Math.max(Math.max(y, bottom), Math.max(from, to));
+        y = top;
+      }
+      default -> {
+        return null;
+      }
+    }
+    float pad = 1 / scale;
+    return pixels(
+        (x - pad) * scale, (y - pad) * scale, (right + pad) * scale, (bottom + pad) * scale);
+  }
+
+  private Area pixels(float left, float top, float right, float bottom) {
+    if (!Float.isFinite(left)
+        || !Float.isFinite(top)
+        || !Float.isFinite(right)
+        || !Float.isFinite(bottom)) {
+      return null;
+    }
+    // Leave one physical pixel for rounding in the vertex shader.
+    return new Area(
+        (int) Math.clamp(Math.floor(left) - 1, 0, width),
+        (int) Math.clamp(Math.floor(top) - 1, 0, height),
+        (int) Math.clamp(Math.ceil(right) + 1, 0, width),
+        (int) Math.clamp(Math.ceil(bottom) + 1, 0, height));
+  }
+}
