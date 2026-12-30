@@ -100,7 +100,7 @@ Style an element dynamically based on hover, press, or focus state (combine with
 | `whenFocusWithin(element -> …)` | Applies styles while this element or a descendant has focus |
 | `onFocusIn(handler)` | Runs when keyboard focus moves from outside this element into it or a descendant (by pointer, Tab, or code) |
 | `whenHoveredFor(seconds, element -> …)` | Applies styles or attaches an overlay after hovering for a delay (used by [Tooltip](/docs/components/tooltip)) |
-| `whenFocusVisibleFor(seconds, element -> …)` | Applies the delayed look while this element has a focus ring. A key that leaves focus in place clears the look until focus returns |
+| `whenFocusVisibleFor(seconds, element -> …)` | Applies the delayed look while this element has a focus ring, including in virtual list rows. A key that leaves focus in place clears the look until focus returns |
 | `onHoverFor(seconds, handler)` | Runs once per stay after a pointer move or wheel event over the element. A delay of `0` runs the handler in that frame. Scrolling by key alone does not start the delay |
 
 Hover delays use the app clock. In scripts, follow `advance` with `frame`. After a press, delayed hover effects wait for the pointer to leave and return. After leaving a visible tooltip, moving to another within its hover delay shows the next tooltip immediately.
