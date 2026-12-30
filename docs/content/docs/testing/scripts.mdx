@@ -23,8 +23,8 @@ If a snapshot would be stale, `snap` reports the first step that needs a `frame`
 | `frame` | Processes queued input and background callbacks, rebuilds the view, and updates animations at the current clock time. |
 | `snap <name>` | Saves the last frame of every open window and any [additional files](#snapshot-files). Use a unique name within the run. A name can include subfolders, such as `menu/open`. |
 | `advance <seconds>` | Moves the app clock forward. Due `App.after` and `App.refreshAfter` timers run and animations update on the next `frame`. |
-| `await [<seconds>]` | Waits for all `App.background` tasks to finish or cancel (default timeout: 10 seconds) and queues their callbacks for the next `frame`. Fails if tasks are still running after the timeout. |
-| `await "<name>" [<seconds>]` | Waits only for `App.background` tasks started with that name (for example, `await "save"`), then queues everything posted so far for the next `frame`. Other tasks keep running, so a test can keep one task waiting and still see the result of another. Returns immediately if no task with that name is running. |
+| `await [<seconds>]` | Waits for `App.background`, `App.backgroundRefresh` and lane work and queues callbacks for the next `frame`. Cancelled work is awaited only if it has an `onEnd` handler. Fails if the wait exceeds the timeout (10 seconds by default). |
+| `await "<name>" [<seconds>]` | Waits only for work started with that name (for example, `await "save"`), then queues everything posted so far for the next `frame`. Other tasks keep running, so a test can keep one task waiting and still see the result of another. Returns immediately if no task with that name is running. |
 | `await progress [<seconds>]` | Waits until a running background task reports progress via `Work.Progress` (default timeout: 10 seconds) and queues the update for the next `frame`. Fails if no task is running or none reports in time. |
 
 ### Snapshot files

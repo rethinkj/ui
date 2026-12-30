@@ -3,10 +3,10 @@ package com.rethinkj.ui;
 import java.util.function.Consumer;
 
 /**
- * A computation that {@link App#background} runs on its own thread, virtual by default, until it
- * hands its result or failure to the app or is cancelled. Work started with a {@link Reporting}
- * computation also reports its progress on the way, through a {@link Progress}. Work started on a
- * {@link Lane} begins once the work before it on that lane has ended.
+ * A computation that {@link App#background} or {@link App#backgroundRefresh} runs on its own
+ * thread, virtual by default, until it hands its result or failure to the app or is cancelled.
+ * A {@link Reporting} computation also reports its progress through a {@link Progress}. Work
+ * started on a {@link Lane} begins once the work before it on that lane has ended.
  *
  * <p>The work's computation ends when it returns or throws, which may be after a {@link #cancel}:
  * cancelling interrupts it, and what it does after that is up to it. {@link #onEnd} tells the app
@@ -18,6 +18,7 @@ public final class Work {
   private final String name;
   private final Scheduler scheduler; // of the app that started it
   final Lane lane; // the lane it runs on, or null
+  final boolean refresh; // deliver results and end handlers together with model changes
   volatile boolean cancelled; // read on the app's thread when the delivery's turn comes
   volatile boolean ended; // the delivery is posted: reports made from now on are dropped
   volatile boolean delivered; // a handler of the delivery ran: no report runs after it
@@ -26,14 +27,20 @@ public final class Work {
   private boolean over; // the computation returned or threw, or never will; guarded by this
   private Runnable onEnd; // guarded by this
 
-  Work(String name, Scheduler scheduler, Lane lane, Consumer<? super Exception> onFailure) {
+  Work(
+      String name,
+      Scheduler scheduler,
+      Lane lane,
+      Consumer<? super Exception> onFailure,
+      boolean refresh) {
     this.name = name;
     this.scheduler = scheduler;
     this.lane = lane;
     this.onFailure = onFailure;
+    this.refresh = refresh;
   }
 
-  /** The name {@link App#background} was given, which {@link App#await} names while it runs. */
+  /** The name given to the work, which {@link App#await} names while it runs. */
   public String name() {
     return name;
   }
@@ -46,7 +53,8 @@ public final class Work {
    * delivery may already be running. It also interrupts the thread, which ends a {@code sleep}, a
    * wait or a blocking read of a socket, and {@link Progress#isCancelled} says so to a loop that
    * does not block; what the computation does after that is wasted. {@link App#await} no longer
-   * waits for it, unless it has an {@link #onEnd} handler, whose run it waits for. Work on a
+   * waits for it, unless it has an {@link #onEnd} handler, in which case it waits for the
+   * computation to finish and queues the handler for the next frame. Work on a
    * {@link Lane} that has not begun is taken off the lane: its computation never runs, and the
    * work counts as ended at once. Cancelling again, or after the delivery, does nothing.
    */
@@ -69,12 +77,15 @@ public final class Work {
   }
 
   /**
-   * Runs {@code handler} on the app's thread, as a {@link App#post posted} task, once the
-   * computation has ended: returned or thrown, after {@code onResult} or {@code onFailure} if they
-   * run, and also after a {@link #cancel}, when neither runs, once the cancelled computation has
-   * returned; for work on a {@link Lane} that is cancelled before it began, right after the
-   * cancel. Registered after the end, it is posted at once, and so runs in the next frame. Several
-   * handlers run in the order they were registered. Call it on the app's thread.
+   * Runs {@code handler} on the app's thread once the computation returns or throws, after
+   * {@code onResult} or {@code onFailure} if they run. After a {@link #cancel} it still waits
+   * for the computation to return. Work cancelled before it started on a {@link Lane} ends at
+   * once. A handler registered after the end is posted immediately for the next frame. Several
+   * handlers run in registration order. Call this on the app's thread.
+   *
+   * <p>For {@link App#backgroundRefresh} this handler is also a model update after input.
+   * It must not depend on an up-to-date element tree. For other work it runs as a
+   * {@link App#post posted} task.
    *
    * <p>{@link App#await} waits for the end of work that has such a handler, also when it is
    * cancelled: so a script shows what the handler does. A computation that ignores the interrupt
@@ -99,7 +110,8 @@ public final class Work {
         return;
       }
     }
-    scheduler.post(handler);
+    scheduler.queueEnd(this, handler);
+    scheduler.wake();
   }
 
   /**
@@ -127,7 +139,7 @@ public final class Work {
         onFailure = null;
         handled = onEnd != null;
         if (handled) {
-          scheduler.queue(onEnd); // before onEnd() and cancel() can see over: in order
+          scheduler.queueEnd(this, onEnd); // before onEnd() and cancel() can see over: in order
         }
       }
       if (handled && wake) {

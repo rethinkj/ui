@@ -25,6 +25,14 @@ Pass state methods as the start, success, and failure handlers:
 - Pass only immutable values or thread-safe resources (like a query string or connection) into `compute` — never touch app state or `El` objects from the background thread.
 - Background threads are virtual by default, so they do not prevent the JVM from exiting.
 
+## Update model values after input
+
+Use [`app.backgroundRefresh(name, compute, onResult, onFailure)`](/api/com/rethinkj/ui/App.html#backgroundRefresh(java.lang.String,java.util.concurrent.Callable,java.util.function.Consumer,java.util.function.Consumer)) when both callbacks only update the model. For example, a preview computed while a slider moves can share the slider's final view build.
+
+The app runs ready callbacks in posting order after input, posted tasks and ordinary `after` actions, before due [`refreshAfter` timers](#schedule-delayed-actions). The callbacks see the latest state. The element tree can still show older values. Use `background` when a callback needs the current layout, moves focus or must run in input order.
+
+The returned `Work` follows the same cancellation, error and `await` rules as `background`. A drag handler can still cancel a queued result. An `onEnd` handler also runs as a model update, after the result or failure if delivered. A callback posted during a frame waits for the next one.
+
 ## Report progress
 
 Pass a lambda taking `Work.Progress` and an `onProgress` handler to stream progress updates back to the app thread:
@@ -87,11 +95,11 @@ Call `app.shutdown()` on the app thread when tearing down an `App` to cancel and
 
 To customize background and lane threads, call `app.threadFactory(factory)` on the app thread before starting work. The factory must return an unstarted thread. Pass `null` to restore the default virtual threads.
 
-If starting the thread fails during a call to `app.background` or `lane.background`, the call throws. If a queued task fails to start when its turn comes, the lane moves on and the app handles the failure just as if `compute` had thrown. Cancellation still suppresses `onFailure`, and `onEnd` still runs.
+If starting the thread fails during a call to `app.background`, `app.backgroundRefresh` or `lane.background`, the call throws. If a queued task fails to start when its turn comes, the lane moves on and the app handles the failure just as if `compute` had thrown. Cancellation still suppresses `onFailure`, and `onEnd` still runs.
 
 ## Testing background work in scripts
 
-Scripts do not sleep for real wall-clock time. Use `await` to wait for `App.background` tasks to finish and queue their callbacks for the next `frame`:
+Scripts do not sleep for real wall-clock time. Use `await` to wait for `App.background` and `App.backgroundRefresh` tasks to finish and queue their callbacks for the next `frame`.
 
 ```text snippet="background-script"
 ```
