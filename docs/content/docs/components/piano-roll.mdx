@@ -12,7 +12,7 @@ description: A MIDI note editor with stable IDs, a piano keyboard, pitch and vel
 ```java snippet="piano-roll"
 ```
 
-A [`NoteSequence`](/api/com/rethinkj/ui/timeline/NoteSequence.html) indexes notes by unique ID. Each [note](/api/com/rethinkj/ui/timeline/NoteSequence.Note.html) has a time span and a pitch and velocity from 0 to 127. Middle C is pitch 60 (C4). Color intensity shows velocity, including on selected notes. A block shows its pitch name when there is enough room before the next overlapping note. The tree dump includes the ID, time, pitch and velocity.
+A [`NoteSequence`](/api/com/rethinkj/ui/timeline/NoteSequence.html) indexes notes by unique ID. Each [note](/api/com/rethinkj/ui/timeline/NoteSequence.Note.html) has a time span and a pitch and velocity from 0 to 127. Middle C is pitch 60 (C4). Color intensity shows velocity, including on selected notes. A block shows its pitch name in the first uncovered section with enough room. The tree dump includes the ID, time, pitch and velocity.
 
 ## Dense patterns
 
