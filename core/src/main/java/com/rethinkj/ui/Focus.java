@@ -209,14 +209,15 @@ final class Focus {
    * @return whether that look was due to show, so that the view is built again
    */
   boolean keyed(Object before) {
-    if (Objects.equals(before, id)
-        && !keyed
-        && element != null
-        && element.focusRestLook() != null) {
-      keyed = true; // the look of a stay goes
-      return true;
+    if (keyed || !Objects.equals(before, id)) {
+      return false;
     }
-    return false;
+    if (element == null) {
+      keyed = waits(); // A row out of view remembers the key but has nothing to redraw.
+      return false;
+    }
+    keyed = element.focusRestLook() != null;
+    return keyed;
   }
 
   /**

@@ -522,9 +522,12 @@ class RowsTest {
     app.scrollToRow(app.tree(), 0);
     app.frame();
     assertEquals("tip-2", app.tree().shownOverlays().getFirst().key());
-    app.keyDown(new Key("A"));
+    app.scrollToRow(app.tree(), 500);
     app.frame();
-    assertTrue(app.tree().shownOverlays().isEmpty(), "a key hides the tooltip");
+    app.keyDown(new Key("Home"));
+    app.frame();
+    assertEquals("button-2", app.focused().key());
+    assertTrue(app.tree().shownOverlays().isEmpty(), "a key hides the tip even while away");
   }
 
   @Test
