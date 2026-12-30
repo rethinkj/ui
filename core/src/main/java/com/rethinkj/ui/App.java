@@ -265,7 +265,7 @@ public final class App<S> {
   private long buildNanos; // the view and row functions took during the frame that runs
   private Timing timing = new Timing(0, 0, 0);
   private final Hover hover = new Hover(); // where the pointer is and what it is over
-  private Looks shown = new Looks(List.of(), List.of(), null, false, List.of(), null, 0); // of tree
+  private Looks shown = new Looks(List.of(), List.of(), null, null, List.of(), null, 0); // of tree
   private final Set<Object> relooking = new HashSet<>(); // lists that build their rows anew
   private final Focus focus = new Focus(animator); // the keyboard focus
   private Object toldFocus; // the focus identity last told to El#onFocusIn handlers
@@ -3916,7 +3916,7 @@ public final class App<S> {
    *       can defer the rows their own scrolling brings into view. Other key handlers may see a
    *       list whose rows have yet to be built.
    *   <li>Apply hover looks and run due {@link El#onHoverFor} handlers on the settled tree. A
-   *       hover change confined to virtual rows can rebuild just the affected rows. A full
+   *       hover or delayed focus change in virtual rows can rebuild just those rows. A full
    *       rebuild restores editing state, updates overlay focus and places content. If this
    *       moves other elements under the pointer, allow one more pass for their looks.
    *   <li>Update motion, caret visibility and scrollbars, then report visible rows. The app
@@ -5003,8 +5003,8 @@ public final class App<S> {
     rested.removeIf(id -> Animator.isInFieldPart(id, fieldId));
     within.removeIf(id -> Animator.isInFieldPart(id, fieldId));
     Object focused = Animator.isInFieldPart(shown.focused(), fieldId) ? null : shown.focused();
-    boolean focusRested =
-        Animator.isInFieldPart(this.focus.id(), fieldId) ? false : shown.focusRested();
+    Object restedFocus =
+        Animator.isInFieldPart(shown.restedFocus(), fieldId) ? null : shown.restedFocus();
     Object press = Animator.isInFieldPart(shown.pressed(), fieldId) ? null : shown.pressed();
     for (Object id : pointedIds()) {
       if (Animator.isInFieldPart(id, fieldId)) {
@@ -5038,11 +5038,10 @@ public final class App<S> {
         }
         if (el.focusRestLook() != null) {
           if (field.partLooks(el).contains("whenFocusVisibleFor")) {
-            focusRested = true;
-          } else if (focusRested(el)) {
-            delayedLook(el, el.focusRestLook(), "whenFocusVisibleFor");
+            restedFocus = this.focus.id();
+          } else if (applyFocusRest(el)) {
             field.partLooks(el).add("whenFocusVisibleFor");
-            focusRested = true;
+            restedFocus = this.focus.id();
             looked.add(el);
           }
         }
@@ -5110,7 +5109,7 @@ public final class App<S> {
         }
       }
     }
-    shown = new Looks(hovered, rested, focused, focusRested, within, press, shown.hoversRun());
+    shown = new Looks(hovered, rested, focused, restedFocus, within, press, shown.hoversRun());
     return relooked;
   }
 
@@ -6483,7 +6482,7 @@ public final class App<S> {
       List<Object> hovered,
       List<Object> rested,
       Object focused,
-      boolean focusRested,
+      Object restedFocus,
       List<Object> within,
       Object pressed,
       int hoversRun) {
@@ -6500,7 +6499,7 @@ public final class App<S> {
           kept,
           keptRested,
           Animator.isBelow(focused, list) ? null : focused,
-          focusRested,
+          Animator.isBelow(restedFocus, list) ? null : restedFocus,
           keptWithin,
           Animator.isBelow(pressed, list) ? null : pressed,
           hoversRun);
@@ -6933,6 +6932,7 @@ public final class App<S> {
     ids.addAll(shown.rested());
     ids.addAll(shown.within());
     ids.add(shown.focused());
+    ids.add(shown.restedFocus());
     ids.add(shown.pressed());
     ids.add(focus.id());
     ids.add(pressedId());
@@ -7025,6 +7025,7 @@ public final class App<S> {
     List<Object> hovered = new ArrayList<>(shown.hovered());
     List<Object> rested = new ArrayList<>(shown.rested());
     Object focus = shown.focused();
+    Object restedFocus = shown.restedFocus();
     List<Object> within = new ArrayList<>(shown.within());
     Object press = shown.pressed();
     for (int i = 0; i < list.children().size(); i++) {
@@ -7068,6 +7069,10 @@ public final class App<S> {
           focus = this.focus.id();
           took = true;
         }
+        if (applyFocusRest(el)) {
+          restedFocus = this.focus.id();
+          took = true;
+        }
         for (Object id : Animator.lineage(this.focus.id())) {
           if (Animator.isBelow(id, listId)
               && look(Animator.find(row, rowId, id), El::focusWithinLook, "whenFocusWithin")) {
@@ -7086,13 +7091,11 @@ public final class App<S> {
         list.layoutRow(i, scale, systemFonts); // a look may change the layout
       }
     }
-    shown =
-        new Looks(hovered, rested, focus, shown.focusRested(), within, press, shown.hoversRun());
+    shown = new Looks(hovered, rested, focus, restedFocus, within, press, shown.hoversRun());
   }
 
   /**
-   * When the looks of the moment differ from those the tree has only in hover looks ({@link
-   * El#whenHovered}, {@link El#whenHoveredFor}) of elements in rows of virtual lists, builds the
+   * When only hover or delayed focus looks in virtual lists have changed, builds the
    * rows of those lists that have a look or should have one anew, as scrolling does, instead of
    * the view. An {@link El#onHoverFor} handler that ran, or any other look, leaves it to a rebuild
    * of the view, which shows what the handler changed.
@@ -7101,7 +7104,6 @@ public final class App<S> {
    */
   private boolean relookRows(Looks wanted) {
     if (!Objects.equals(wanted.focused(), shown.focused())
-        || wanted.focusRested() != shown.focusRested()
         || !wanted.within().equals(shown.within())
         || !Objects.equals(wanted.pressed(), shown.pressed())
         || wanted.hoversRun() != shown.hoversRun()) {
@@ -7110,6 +7112,14 @@ public final class App<S> {
     Set<Object> differ = new HashSet<>();
     differing(wanted.hovered(), shown.hovered(), differ);
     differing(wanted.rested(), shown.rested(), differ);
+    if (!Objects.equals(wanted.restedFocus(), shown.restedFocus())) {
+      if (wanted.restedFocus() != null) {
+        differ.add(wanted.restedFocus());
+      }
+      if (shown.restedFocus() != null) {
+        differ.add(shown.restedFocus());
+      }
+    }
     if (differ.isEmpty()) {
       return false; // the same looks in another order
     }
@@ -7182,7 +7192,7 @@ public final class App<S> {
         hovered,
         rested,
         focus != null && focus.focusLook() != null ? this.focus.id() : null,
-        focusRested(focus),
+        focusRested(focus) ? this.focus.id() : null,
         within,
         press != null && press.pressLook() != null ? pressId : null,
         hoversRun);
@@ -7201,6 +7211,15 @@ public final class App<S> {
       restDue = Math.min(restDue, due);
       return false;
     }
+    return true;
+  }
+
+  /** Applies a delayed focus look to the focused element once its part of the tree exists. */
+  private boolean applyFocusRest(El element) {
+    if (element == null || !element.isFocusable() || !focusRested(element)) {
+      return false;
+    }
+    delayedLook(element, element.focusRestLook(), "whenFocusVisibleFor");
     return true;
   }
 
@@ -7553,10 +7572,7 @@ public final class App<S> {
     boolean focusLook = focus != null
         && focus.isFocusable() // or it loses the focus
         && look(focus, El::focusLook, "whenFocused");
-    boolean focusRested = focus != null && focus.isFocusable() && focusRested(focus);
-    if (focusRested) {
-      delayedLook(focus, focus.focusRestLook(), "whenFocusVisibleFor");
-    }
+    boolean focusRested = applyFocusRest(focus);
     List<Object> within = new ArrayList<>();
     if (this.focus.id() != null) {
       for (Object id : Animator.lineage(this.focus.id())) {
@@ -7572,7 +7588,7 @@ public final class App<S> {
         hovered,
         rested,
         focusLook ? this.focus.id() : null,
-        focusRested,
+        focusRested ? this.focus.id() : null,
         within,
         pressLook ? pressId : null,
         hoversRun);

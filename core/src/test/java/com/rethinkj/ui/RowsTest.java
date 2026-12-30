@@ -487,6 +487,50 @@ class RowsTest {
   }
 
   @Test
+  void delayedKeyboardFocusShowsATooltipInARowAndSettles() {
+    Data data = new Data(1_000);
+    App<Data> app = new App<>(data, d -> {
+      d.views++;
+      return col()
+          .wFull()
+          .hFull()
+          .rows(
+              d.count,
+              24,
+              index -> row()
+                  .child(el().key("button-" + index)
+                      .size(60, 20)
+                      .focusable()
+                      .whenFocusVisibleFor(
+                          0.5, button -> button.overlay(el().key("tip-" + index).size(80, 16)))));
+    });
+    app.resize(240, 200, 1);
+    app.frame();
+    app.focus(find(app, "button-2"));
+    app.frame();
+    assertEquals(0.5, app.nextChange());
+    int views = data.views;
+    app.advance(0.5);
+    assertTrue(app.frame());
+    assertEquals("tip-2", app.tree().shownOverlays().getFirst().key());
+    assertFalse(app.frame(), "a settled tooltip needs no further frames");
+    assertEquals(views, data.views, "only the row needed its focus look");
+
+    app.scrollToRow(app.tree(), 500);
+    app.frame();
+    assertTrue(app.tree().shownOverlays().isEmpty());
+    app.scrollToRow(app.tree(), 0);
+    app.frame();
+    assertEquals("tip-2", app.tree().shownOverlays().getFirst().key());
+    app.scrollToRow(app.tree(), 500);
+    app.frame();
+    app.keyDown(new Key("Home"));
+    app.frame();
+    assertEquals("button-2", app.focused().key());
+    assertTrue(app.tree().shownOverlays().isEmpty(), "a key hides the tip even while away");
+  }
+
+  @Test
   void focusStaysOnARowThatScrollsOutAndShowsWhenItComesBack() {
     Data data = new Data(1_000_000);
     App<Data> app = focusApp(data);

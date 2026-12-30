@@ -4520,7 +4520,8 @@ public final class El {
    * that does not move the focus, and comes back only when the focus comes back. A tooltip uses
    * it with the same look as {@link #whenHoveredFor}, so that the keyboard shows it too; both
    * looks apply when both are due, the hovered one first. {@link App#nextChange} says when it is
-   * due, as for {@link #whenHoveredFor}. Not in the rows of a virtual list.
+   * due, as for {@link #whenHoveredFor}. In a virtual list the look follows the focused
+   * element when its row scrolls out of view and back.
    *
    * @param look changes the element, or null for none
    */

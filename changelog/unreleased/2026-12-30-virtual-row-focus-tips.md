@@ -1,0 +1,1 @@
+- Keyboard focus now shows delayed tooltips in virtual list rows without repeatedly rebuilding the view.
