@@ -25,7 +25,7 @@ import com.rethinkj.ui.window.Windows;
  * @param x where the pointer is in the element's content, in logical pixels: from the left of its
  *     border box in the tree this step goes to, plus its own horizontal scroll offset; so in a
  *     scroll area, which content is under the pointer, also when the area scrolled during the
- *     drag. The wheel's scrolling of the frame that runs this step comes after it. NaN once the
+ *     drag. This includes scrolling from earlier wheel events in the same frame. NaN once the
  *     element has left the tree: for a cancel, and for the steps of a drag with a {@link
  *     El#dragPayload payload}, which goes on without it.
  * @param y the same downwards; a double, exact in a list of rows millions of pixels tall

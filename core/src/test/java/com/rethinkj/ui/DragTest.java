@@ -153,6 +153,146 @@ class DragTest {
   }
 
   @Test
+  void aPositionDragKeepsItsStartAndReleaseAndBuildsOnceForABurstOfMoves() {
+    List<Drag> steps = new ArrayList<>();
+    List<Integer> held = new ArrayList<>();
+    App<Bar> app = new App<>(new Bar(), bar -> {
+      bar.views++;
+      return el().wFull()
+          .hFull()
+          .coalesceDragMoves(steps.isEmpty()) // the press decides for the whole drag
+          .onDragWithModifiers((step, modifiers) -> {
+            steps.add(step);
+            held.add(modifiers);
+          });
+    });
+    app.resize(100, 100, 1);
+    app.frame();
+    app.pointerDown(10, 20);
+    app.pointerMove(14, 20);
+    app.pointerMove(15, 20, Key.SHIFT);
+    app.pointerMove(30, 20);
+    app.pointerMove(11, 20, Key.ALT); // back inside the threshold
+    app.frame();
+    assertEquals(
+        List.of(Drag.Phase.START, Drag.Phase.MOVE),
+        steps.stream().map(Drag::phase).toList());
+    assertEquals(5, steps.getFirst().dx());
+    assertEquals(1, steps.getLast().dx());
+
+    int views = app.state().views;
+    for (int x = 20; x <= 80; x++) {
+      app.pointerMove(x, 35);
+    }
+    app.frame();
+    assertEquals(views + 1, app.state().views);
+    assertEquals(3, steps.size());
+    assertEquals(70, steps.getLast().dx());
+    assertEquals(15, steps.getLast().dy());
+
+    app.pointerMove(84, 36);
+    app.pointerMove(90, 38, Key.CONTROL);
+    app.keyDown(new Key("Alt", Key.CONTROL, false));
+    app.pointerUp(103, 40);
+    app.frame();
+    assertEquals(List.of(Key.SHIFT, Key.ALT, 0, Key.CONTROL, Key.CONTROL | Key.ALT), held);
+    assertEquals(90, steps.get(3).x());
+    assertEquals(Drag.Phase.END, steps.getLast().phase());
+    assertEquals(93, steps.getLast().dx());
+    assertEquals(40, steps.getLast().y());
+    assertTrue(steps.getLast().outside());
+  }
+
+  @Test
+  void aPositionDragRespectsFocusScrollAndPostedChangesToItsTarget() {
+    App<Bar> app = new App<>(
+        new Bar(),
+        bar -> col()
+            .wFull()
+            .hFull()
+            .child(col()
+                .key("area")
+                .size(100, 80)
+                .scroll()
+                .child(el().key(bar.shown ? "original" : "replacement")
+                    .size(100, 300)
+                    .onDrag(step -> bar.log.add(step.phase() + " " + step.dy() + " " + step.y()))
+                    .coalesceDragMoves(true)))
+            .child(el().key("button")
+                .size(100, 20)
+                .focusable()
+                .onFocusIn(() -> bar.log.add("focus"))));
+    app.resize(100, 100, 1);
+    app.frame();
+    app.pointerDown(10, 10);
+    app.pointerMove(10, 20);
+    app.pointerMove(10, 24);
+    app.pointerMove(10, 30);
+    app.focus(find(app, "button"));
+    app.pointerMove(10, 40);
+    app.scrollTo(find(app, "area"), 0, 100);
+    app.pointerMove(10, 42);
+    app.pointerMove(10, 50);
+    app.post(() -> app.state().shown = false);
+    app.pointerMove(10, 60); // the original is gone, so this is a cancellation
+    app.pointerMove(10, 70);
+    app.pointerUp(10, 70);
+    app.frame();
+    assertEquals(
+        List.of(
+            "START 10.0 20.0",
+            "MOVE 20.0 30.0",
+            "focus",
+            "MOVE 30.0 40.0",
+            "MOVE 40.0 150.0",
+            "CANCEL 50.0 NaN"),
+        app.state().log);
+  }
+
+  @Test
+  void aVirtualRowThatLeavesDuringADragCancelsAtTheFirstMoveAfterItLeft() {
+    for (boolean scroll : new boolean[] {true, false}) {
+      List<Drag> steps = new ArrayList<>();
+      List<Integer> held = new ArrayList<>();
+      var app = new App<>(
+          new Bar(),
+          bar -> col()
+              .wFull()
+              .hFull()
+              .rows(
+                  200,
+                  20,
+                  index -> row()
+                      .child(el().key(bar.shown ? "original" : "replacement")
+                          .size(90, 20)
+                          .coalesceDragMoves(true)
+                          .onDragWithModifiers((step, modifiers) -> {
+                            steps.add(step);
+                            held.add(modifiers);
+                          }))));
+      app.resize(130, 100, 1);
+      app.frame();
+      app.pointerDown(4, 48);
+      app.pointerMove(16, 48);
+      app.frame();
+      if (scroll) {
+        app.scrollToRow(app.tree(), 100);
+      } else {
+        app.post(() -> app.state().shown = false);
+      }
+      app.pointerMove(40, 52, Key.SHIFT);
+      app.pointerMove(70, 58, Key.ALT);
+      app.pointerUp(88, 60);
+      app.frame();
+      assertEquals(
+          List.of(Drag.Phase.START, Drag.Phase.CANCEL),
+          steps.stream().map(Drag::phase).toList());
+      assertEquals(36, steps.getLast().dx());
+      assertEquals(List.of(0, Key.SHIFT), held);
+    }
+  }
+
+  @Test
   void aDragIsCancelledWhenItsElementLeavesTheTree() {
     App<Bar> app = bar();
     Bar bar = app.state();

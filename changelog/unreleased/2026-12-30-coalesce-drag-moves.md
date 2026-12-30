@@ -1,0 +1,1 @@
+- `El.coalesceDragMoves(true)` lets a drag handler follow the last position in each run of moves per frame, saving intermediate view rebuilds for gestures such as range selection. If scrolling removes the dragged element, the next move cancels the drag.
