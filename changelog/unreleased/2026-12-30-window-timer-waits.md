@@ -1,0 +1,1 @@
+- `WindowLoop` counts time spent drawing all windows toward `App.after` delays and input waiting for a refresh. It also checks timers in windows opened during the frame before it waits.

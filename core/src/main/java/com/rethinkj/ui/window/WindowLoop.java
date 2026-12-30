@@ -640,10 +640,11 @@ public final class WindowLoop {
    * display's next refresh, and presents those with something new. When an app ran a handler,
    * a task or an action of {@link App#after} ({@link App#ranHandlers}), the loop invalidates the
    * other apps of the same state object, which build their views again in the same pass, so that
-   * windows that show one state show the same. Then the loop waits once for all windows: for the earliest of the
-   * refreshes that input waits for, the next frame of each window that moves (by its own
-   * display's refresh), and the earliest {@link App#nextChange} of all apps; for events alone when
-   * there is none of these.
+   * windows that show one state show the same. The loop then waits once for all windows open at
+   * the end of the pass. It wakes for the earliest refresh that input or movement needs, or the
+   * next {@link App#nextChange} ({@link App#nextAction} in a hidden window). Time spent building
+   * and presenting the frames counts toward delays on the app clock. With nothing due, only an
+   * event wakes the loop.
    */
   public void run() {
     if (running) {
@@ -657,59 +658,15 @@ public final class WindowLoop {
       }
       handOn(Window.systemAppearance());
       clock = System.nanoTime();
-      while (running && !open().isEmpty()) {
-        long now = System.nanoTime();
-        List<Entry> open = open();
-        long[] early = new long[open.size()];
-        boolean held = false;
-        for (int i = 0; i < open.size(); i++) {
-          Entry e = open.get(i);
-          early[i] = e.isHidden() ? 0 : holdBack(now - e.started, e.frameNanos, e.input);
-          held |= early[i] > 0;
-        }
-        pass(open, early);
-        if (!running || open().isEmpty()) {
+      while (running) {
+        List<Entry> before = open();
+        if (before.isEmpty()) {
           break;
         }
-        long millis = -1;
-        for (int i = 0; i < open.size(); i++) {
-          Entry e = open.get(i);
-          if (!e.isOpen()) {
-            continue;
-          }
-          long wait;
-          if (early[i] > 0) { // more input may come before the frame can be shown
-            // A post ends this wait early, and the next turn waits for the rest of the refresh.
-            wait = Math.max(1, (early[i] + 999_999) / 1_000_000);
-          } else if (!e.isHidden() && e.redraw) {
-            wait = 0;
-          } else if (!e.isHidden() && (e.app.isMoving() || e.presenter.pending())) {
-            wait = Math.max(0, (e.frameNanos - (System.nanoTime() - e.presented)) / 1_000_000);
-          } else {
-            // A hidden window wakes for its app's work alone, not for what only shows (El#cycle).
-            double change = (e.isHidden() ? e.app.nextAction() : e.app.nextChange()) - e.app.time();
-            wait = change < Double.POSITIVE_INFINITY
-                ? Math.max(1, (long) Math.ceil(change * 1000))
-                : -1;
-          }
-          if (wait >= 0 && (millis < 0 || wait < millis)) {
-            millis = wait;
-          }
+        Set<Entry> held = pass(before);
+        if (running) {
+          waitForEvents(held);
         }
-        if (polls()) { // a refresh at most, then the pointer is read again
-          long refresh = Math.max(1, pressed.frameNanos / 1_000_000);
-          millis = millis < 0 ? refresh : Math.min(millis, refresh);
-        }
-        if (SystemDialogs.waiting()) { // a portal's answer comes when SDL pumps D-Bus
-          millis = millis < 0 ? SystemDialogs.PUMP : Math.min(millis, SystemDialogs.PUMP);
-        }
-        waits.waiting(millis, held);
-        if (millis < 0) {
-          Window.waitEvents();
-        } else {
-          Window.waitEvents(millis);
-        }
-        poll();
       }
     } catch (RuntimeException | Error e) {
       failed = e;
@@ -760,18 +717,84 @@ public final class WindowLoop {
     throw (RuntimeException) first;
   }
 
-  /**
-   * Draws the windows whose input waits for no refresh, and those whose app another app
-   * invalidated: later in the same round, or in another round when they came before it, up to
-   * three rounds, so that apps whose handlers run in turn come to an end.
-   */
-  private void pass(List<Entry> open, long[] early) {
+  /** Draws the windows due now and returns those whose input still had to wait. */
+  private Set<Entry> pass(List<Entry> open) {
+    long now = System.nanoTime();
     Set<Entry> held = new HashSet<>();
     Set<Entry> due = new HashSet<>();
-    for (int i = 0; i < open.size(); i++) {
-      (early[i] > 0 ? held : due).add(open.get(i));
+    for (Entry e : open) {
+      (inputWait(e, now) > 0 ? held : due).add(e);
     }
     pass(due, held, null, false);
+    return held;
+  }
+
+  private static long inputWait(Entry e, long now) {
+    return e.isHidden() ? 0 : holdBack(now - e.started, e.frameNanos, e.input);
+  }
+
+  private void waitForEvents(Set<Entry> held) {
+    // A handler may have opened a window with a deadline of its own, or closed the last one.
+    List<Entry> current = open();
+    if (current.isEmpty()) {
+      return;
+    }
+    long now = System.nanoTime();
+    long millis = -1;
+    boolean holding = false;
+    for (Entry e : current) {
+      boolean deferred = held.contains(e);
+      long wait = waitMillis(e, deferred, now);
+      holding |= deferred && wait > 0;
+      if (wait >= 0 && (millis < 0 || wait < millis)) {
+        millis = wait;
+      }
+    }
+    if (polls()) { // a refresh at most, then the pointer is read again
+      long refresh = Math.max(1, pressed.frameNanos / 1_000_000);
+      millis = millis < 0 ? refresh : Math.min(millis, refresh);
+    }
+    if (SystemDialogs.waiting()) { // a portal's answer comes when SDL pumps D-Bus
+      millis = millis < 0 ? SystemDialogs.PUMP : Math.min(millis, SystemDialogs.PUMP);
+    }
+    waits.waiting(millis, holding);
+    if (millis < 0) {
+      Window.waitEvents();
+    } else {
+      Window.waitEvents(millis);
+    }
+    poll();
+  }
+
+  private long waitMillis(Entry e, boolean held, long now) {
+    if (!e.isOpen()) {
+      return -1; // An earlier presenter's pending() may have closed it.
+    }
+    if (held) {
+      // The refresh may have passed while another window was drawing.
+      return (inputWait(e, now) + 999_999) / 1_000_000;
+    }
+    boolean hidden = e.isHidden();
+    if (!hidden && e.redraw) {
+      return 0;
+    }
+    if (!hidden && (e.app.isMoving() || e.presenter.pending())) {
+      return Math.max(0, (e.frameNanos - (now - e.presented)) / 1_000_000);
+    }
+    // A hidden window wakes for its app's work alone, not for what only shows (El#cycle).
+    double next = hidden ? e.app.nextAction() : e.app.nextChange();
+    return changeWaitMillis(next - e.app.time(), now - clock);
+  }
+
+  /**
+   * Milliseconds left until a change on the app clock, or -1 for none. The clock last advanced
+   * before the pass, so time spent building and presenting every window counts toward the delay.
+   * Keep a one-millisecond yield even when an action repeatedly schedules itself for now.
+   */
+  static long changeWaitMillis(double seconds, long sinceTick) {
+    return seconds < Double.POSITIVE_INFINITY
+        ? Math.max(1, (long) Math.ceil(seconds * 1000 - sinceTick / 1e6))
+        : -1;
   }
 
   /**

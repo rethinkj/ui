@@ -500,6 +500,28 @@ class SeveralWindowsTest {
     }
   }
 
+  @Test
+  void theFirstWaitIncludesTheTimerOfAWindowOpenedDuringThePass() {
+    try (Window a = Window.open(TITLE, 120, 80)) {
+      Desktop.settle();
+      App<Object> parent = new App<>(new Object(), s -> el().wFull().hFull());
+      App<Object> child = new App<>(new Object(), s -> el().wFull().hFull());
+      WindowLoop loop = new WindowLoop(a, parent, (scene, w, h, scale) -> {})
+          .presenters(window -> (scene, w, h, scale) -> {});
+      parent.after(0, () -> {
+        child.after(0.06, loop::stop);
+        loop.open(TITLE + " B", 100, 60, Window.options(), child).hide();
+      });
+      long[] first = {-1};
+      loop.waits((millis, held) -> {
+        first[0] = millis;
+        loop.stop();
+      });
+      Desktop.run(loop, "the loop waits for the new window's timer");
+      assertTrue(first[0] > 0 && first[0] <= 60, "first wait: " + first[0]);
+    }
+  }
+
   /**
    * Input to one window right after its frame waits for that window's refresh, while input to a
    * window whose last frame is older is drawn at once, before that wait. The apps have states of
