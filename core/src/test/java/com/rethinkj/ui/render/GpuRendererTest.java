@@ -11,11 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.rethinkj.ui.App;
 import com.rethinkj.ui.Background;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Examples;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.Shader;
+import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.gpu.Device;
 import com.rethinkj.ui.gpu.GpuException;
 import com.rethinkj.ui.layout.Flex;
@@ -187,6 +189,80 @@ class GpuRendererTest {
     El root = el().size(120, 120).fill(0xFFF5F5F4).children(children);
     Flex.layout(root, 120, 120);
     return Scene.of(root, 1);
+  }
+
+  @Test
+  void aDialogRedrawsOverItsBackdropUntilTheImageClipOrScrimChanges() {
+    class View {
+      Image picture = Image.of(Examples.disk(48));
+      int radius = 4;
+      int scrim = 0x66000000;
+      int panel = 0xFF3B82F6;
+
+      El build() {
+        return el().size(64, 64)
+            .fill(0xFFF5F5F4)
+            .child(el().size(48, 48).clip().radius(radius).child(El.image(picture)))
+            .overlay(el().size(18, 18).fill(panel).centerInWindow().modal().scrim(scrim));
+      }
+    }
+    View view = new View();
+    App<View> app = new App<>(view, View::build);
+    app.resize(64, 64, 1);
+    long hits = gpu.backdropHits();
+    redraw(app, "dialog");
+    redraw(app, "dialog-capture");
+    view.panel = 0xFF22C55E;
+    redraw(app, "dialog-reuse");
+    assertEquals(hits + 1, gpu.backdropHits());
+    view.picture = Image.of(Examples.photo(48, 48));
+    redraw(app, "dialog-image");
+    redraw(app, "dialog-new-image");
+    view.radius = 22;
+    redraw(app, "dialog-clip");
+    redraw(app, "dialog-new-clip");
+    view.scrim = 0xAA202020;
+    redraw(app, "dialog-scrim");
+    redraw(app, "dialog-new-scrim");
+    assertMatches(gpu, RenderCase.scene("dialog-scale", app.scene(), 32, 32, 2));
+    view.scrim = 0;
+    redraw(app, "dialog-clear");
+    assertEquals(hits + 1, gpu.backdropHits());
+  }
+
+  private static void redraw(App<?> app, String name) {
+    app.invalidate();
+    app.frame();
+    assertMatches(gpu, RenderCase.scene(name, app.scene(), 64, 64, 1));
+  }
+
+  @Test
+  void replacingAnAtlasSlotChangesTheBackdropEvenWithIdenticalInstances() {
+    // Both icons fit in the atlas, but only one at a time, at the same coordinates.
+    Atlas atlas = new Atlas(32, 4 * 32 * 32, 100);
+    Scene first = iconDialog(atlas, false);
+    gpu.render(first, 64, 64, 1);
+    gpu.render(first, 64, 64, 1);
+    Scene second = iconDialog(atlas, true);
+    assertEquals(-1, first.data().mismatch(second.data()));
+    assertMatches(gpu, RenderCase.scene("dialog-new-slot", second, 64, 64, 1));
+  }
+
+  private static Scene iconDialog(Atlas atlas, boolean round) {
+    record Icon(float width, float height, boolean round) implements Vector {
+      @Override
+      public Pixels rasterize(int width, int height, int color) {
+        return round ? Examples.disk(width) : Examples.photo(width, height);
+      }
+    }
+    App<Icon> app = new App<>(
+        new Icon(24, 24, round),
+        icon -> el().size(64, 64)
+            .child(El.vector(icon))
+            .overlay(el().size(8, 8).centerInWindow().modal().scrim(0x66000000)));
+    app.resize(64, 64, 1);
+    app.frame();
+    return Scene.of(app.tree(), null, 0, atlas, TextRendering.LINUX, 1);
   }
 
   @Test

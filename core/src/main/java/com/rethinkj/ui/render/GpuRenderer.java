@@ -10,6 +10,7 @@ import com.rethinkj.ui.gpu.BufferUsage;
 import com.rethinkj.ui.gpu.Color;
 import com.rethinkj.ui.gpu.CommandEncoder;
 import com.rethinkj.ui.gpu.Device;
+import com.rethinkj.ui.gpu.GpuException;
 import com.rethinkj.ui.gpu.GpuObject;
 import com.rethinkj.ui.gpu.RenderPass;
 import com.rethinkj.ui.gpu.RenderPipeline;
@@ -37,7 +38,7 @@ import java.util.Set;
  *
  * <p>The instances and the clip table go to the GPU as they are, as two read-only storage
  * buffers that the shader reads as {@code array<Instance>} and {@code array<Clip>} in the layout
- * {@link Scene} documents; one instanced draw call draws all instances in order, rectangles,
+ * {@link Scene} documents; an instanced draw call draws a run of instances in order, rectangles,
  * glyphs and shadows alike, one quad each. The colors stay linear and premultiplied: the shader
  * returns premultiplied linear color, the pipeline blends with {@code one, one-minus-src-alpha},
  * and the target has an sRGB format, so the GPU blends in linear light and encodes to sRGB as it
@@ -67,16 +68,19 @@ import java.util.Set;
  * least recently are given up, never one of the scene being drawn nor one that another window on
  * the same device shows. The texture is bound as group 1, which only image instances read,
  * so the instances are drawn in order in one draw call per run that one image texture is bound
- * for: a scene without images is one draw call, a list of the same icon too, and a page of 30
+ * for: an ordinary pass without images is one draw call, a list of the same icon too, and a page of 30
  * photos at most 31. A texture per image rather than an atlas of images keeps each image's levels
  * where the GPU's mip levels are, needs no packing or padding, and gives up an image's memory
  * whole. The shader filters the texels itself with {@code textureLoad}, as {@link Scene} says, so
  * that the GPU reads what the CPU reads, without a sampler. An image larger than the device's
  * largest texture leaves out its largest levels.
  *
- * <p>Buffers and the atlas texture grow with the scenes and are kept for the next frame; once
- * their size suffices, drawing allocates no GPU memory beyond what every WebGPU frame needs (a
- * command encoder, a pass and a command buffer). Like everything of the GPU layer, a renderer
+ * <p>For an overlay with a scrim, an unchanged background through the scrim can be drawn once
+ * into a texture of the target's size and format. The next frame copies it before drawing the
+ * overlay. A changing background still draws directly, as does a scene without a scrim.
+ *
+ * <p>Buffers and the atlas texture grow with the scenes and are kept for the next frame.
+ * Like everything of the GPU layer, a renderer
  * belongs to the thread that created it. The renderers of a thread's windows ({@link
  * GpuPresenter}) share one device, the shader, a pipeline per target format and the images; each
  * keeps its buffers and its atlas texture, since each app has an atlas of its own. A renderer
@@ -1098,11 +1102,17 @@ public final class GpuRenderer implements AutoCloseable {
    * What {@link #drawForCompositor} draws the scene into before it converts it, and what converts
    * it; made for the target's size and format, and made again when they change.
    */
-  private Texture unconverted;
+  private Layer unconverted;
 
-  private TextureView unconvertedView;
-  private BindGroup unconvertedGroup;
   private RenderPipeline convert;
+  private TextureFormat convertFormat;
+  /** At most one saved backdrop per window. Leave large targets and scenes on the direct path. */
+  private static final long MAX_BACKDROP_BYTES = 64L << 20;
+
+  private BackdropSnapshot snapshot;
+  private Layer backdrop;
+  private boolean backdropReady;
+  private long backdropHits;
   /** Intermediate RGBA16F textures for {@link Scene#BLUR}; made lazily when a scene blurs. */
   private Texture blurH;
 
@@ -1249,16 +1259,7 @@ public final class GpuRenderer implements AutoCloseable {
     if (texture == null || texture.width() != width || texture.height() != height) {
       resize(width, height);
     }
-    upload(scene, width, height, scale);
-    try (CommandEncoder encoder = device.createCommandEncoder("scene image")) {
-      if (compositor) {
-        recordForCompositor(encoder, textureView, scene, scale);
-      } else {
-        recordScene(encoder, textureView, scene, scale);
-      }
-      encoder.copyTextureToBuffer(texture, readback, 0, bytesPerRow(width));
-      device.queue().submit(encoder.finish());
-    }
+    submit(scene, textureView, scale, compositor, true);
     return readback.read(0, (int) readback.size());
   }
 
@@ -1319,11 +1320,7 @@ public final class GpuRenderer implements AutoCloseable {
    */
   void draw(Scene scene, TextureView target, float scale) {
     checkOpen();
-    upload(scene, target.width(), target.height(), scale);
-    try (CommandEncoder encoder = device.createCommandEncoder("scene")) {
-      recordScene(encoder, target, scene, scale);
-      device.queue().submit(encoder.finish());
-    }
+    submit(scene, target, scale, false, false);
   }
 
   /**
@@ -1335,32 +1332,57 @@ public final class GpuRenderer implements AutoCloseable {
    */
   void drawForCompositor(Scene scene, TextureView target, float scale) {
     checkOpen();
+    submit(scene, target, scale, true, false);
+  }
+
+  private void submit(
+      Scene scene, TextureView target, float scale, boolean compositor, boolean read) {
     upload(scene, target.width(), target.height(), scale);
-    try (CommandEncoder encoder = device.createCommandEncoder("scene")) {
-      recordForCompositor(encoder, target, scene, scale);
+    try (CommandEncoder encoder = device.createCommandEncoder(read ? "scene image" : "scene")) {
+      int first = recordBackdrop(encoder, target, scene, scale);
+      if (compositor || scene.hasBlur()) {
+        recordOffscreen(encoder, target, scene, scale, first, compositor);
+      } else {
+        recordPass(encoder, target, scene, scale, first, scene.count());
+      }
+      if (read) {
+        encoder.copyTextureToBuffer(texture, readback, 0, bytesPerRow(target.width()));
+      }
       device.queue().submit(encoder.finish());
+      if (first > 0) {
+        // A failed recording or submission must never leave a new texture readable next frame.
+        backdropReady = true;
+      }
     }
   }
 
-  private void recordScene(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
-    if (!scene.hasBlur()) {
-      recordPass(encoder, target, scene, scale);
-      return;
+  private void recordOffscreen(
+      CommandEncoder encoder,
+      TextureView target,
+      Scene scene,
+      float scale,
+      int first,
+      boolean compositor) {
+    TextureFormat format = target.format();
+    if (unconverted == null || !unconverted.fits(target)) {
+      Layer next = layer("unconverted scene", target);
+      if (unconverted != null) {
+        unconverted.close();
+      }
+      unconverted = next;
     }
-    ensureOffscreen(target.width(), target.height(), target.format());
-    recordPass(encoder, unconvertedView, scene, scale);
-    try (RenderPass pass = encoder.beginRenderPass("copy", target, new Color(0, 0, 0, 0))) {
-      pass.setPipeline(context.copyPipeline(target.format()));
-      pass.setBindGroup(0, unconvertedGroup);
+    RenderPipeline output = compositor ? conversion(format) : context.copyPipeline(format);
+    recordPass(encoder, unconverted.view(), scene, scale, first, scene.count());
+    try (RenderPass pass = encoder.beginRenderPass(
+        compositor ? "compositor" : "copy", target, new Color(0, 0, 0, 0))) {
+      pass.setPipeline(output);
+      pass.setBindGroup(0, unconverted.group());
       pass.draw(3, 1, 0, 0);
     }
   }
 
-  private void recordForCompositor(
-      CommandEncoder encoder, TextureView target, Scene scene, float scale) {
-    TextureFormat format = target.format();
-    boolean newFormat = ensureOffscreen(target.width(), target.height(), format);
-    if (convert == null || newFormat) {
+  private RenderPipeline conversion(TextureFormat format) {
+    if (convert == null || convertFormat != format) {
       if (convert != null) {
         convert.close();
         convert = null;
@@ -1375,53 +1397,107 @@ public final class GpuRenderer implements AutoCloseable {
             "fs_main",
             List.of(new RenderPipeline.ColorTarget(format, null)),
             RenderPipeline.Topology.TRIANGLE_LIST));
+        convertFormat = format;
       }
     }
-    recordPass(encoder, unconvertedView, scene, scale);
-    try (RenderPass pass = encoder.beginRenderPass("compositor", target, new Color(0, 0, 0, 0))) {
-      pass.setPipeline(convert);
-      pass.setBindGroup(0, unconvertedGroup);
-      pass.draw(3, 1, 0, 0);
+    return convert;
+  }
+
+  /** A render target that can be read by a later pass of the same frame or the next. */
+  private record Layer(Texture texture, TextureView view, BindGroup group)
+      implements AutoCloseable {
+    boolean fits(TextureView target) {
+      return view.width() == target.width()
+          && view.height() == target.height()
+          && view.format() == target.format();
+    }
+
+    @Override
+    public void close() {
+      group.close();
+      view.close();
+      texture.close();
+    }
+  }
+
+  private Layer layer(String label, TextureView target) {
+    Texture texture = device.createTexture(
+        label,
+        target.width(),
+        target.height(),
+        target.format(),
+        TextureUsage.RENDER_ATTACHMENT,
+        TextureUsage.TEXTURE_BINDING);
+    TextureView view = null;
+    try {
+      view = texture.createView(label);
+      BindGroup group =
+          device.createBindGroup(label, context.imageLayout(), BindGroup.Entry.texture(0, view));
+      return new Layer(texture, view, group);
+    } catch (RuntimeException | Error e) {
+      if (view != null) {
+        view.close();
+      }
+      texture.close();
+      throw e;
     }
   }
 
   /**
-   * Ensures the offscreen scene texture ({@link #unconverted}) matches {@code width}, {@code
-   * height} and {@code format}; returns whether its format changed.
+   * Returns the first instance still to draw. Wait for two matching frames before spending a
+   * texture and an extra pass on a backdrop: the window behind a dialog may still be moving.
    */
-  private boolean ensureOffscreen(int width, int height, TextureFormat format) {
-    boolean newFormat = unconverted == null || unconvertedView.format() != format;
-    if (newFormat || unconverted.width() != width || unconverted.height() != height) {
-      Texture texture = device.createTexture(
-          "unconverted scene",
-          width,
-          height,
-          format,
-          TextureUsage.RENDER_ATTACHMENT,
-          TextureUsage.TEXTURE_BINDING);
-      TextureView view = null;
-      BindGroup group;
-      try {
-        view = texture.createView("unconverted scene");
-        group = device.createBindGroup(
-            "unconverted scene", context.imageLayout(), BindGroup.Entry.texture(0, view));
-      } catch (RuntimeException | Error e) {
-        if (view != null) {
-          view.close();
-        }
-        texture.close();
-        throw e;
-      }
-      if (unconverted != null) {
-        unconvertedGroup.close();
-        unconvertedView.close();
-        unconverted.close();
-      }
-      unconverted = texture;
-      unconvertedView = view;
-      unconvertedGroup = group;
+  private int recordBackdrop(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
+    Scene.Backdrop end = scene.backdrop();
+    long budget = MAX_BACKDROP_BYTES
+        - (long) target.width() * target.height() * target.format().bytesPerTexel();
+    if (end == null
+        || (long) end.instances() * Scene.STRIDE + (long) end.clips() * Scene.CLIP_STRIDE
+            > budget) {
+      releaseBackdrop();
+      return 0;
     }
-    return newFormat;
+    if (snapshot == null) {
+      snapshot = new BackdropSnapshot();
+    }
+    if (!snapshot.unchanged(scene, target, scale, budget)) {
+      backdropReady = false;
+      if (backdrop != null && !backdrop.fits(target)) {
+        backdrop.close();
+        backdrop = null;
+      }
+      return 0;
+    }
+    if (backdropReady) {
+      backdropHits++;
+      return end.instances();
+    }
+    if (backdrop == null) {
+      try {
+        backdrop = layer("scrim backdrop", target);
+      } catch (GpuException e) {
+        if (e.kind() != GpuException.Kind.OUT_OF_MEMORY) {
+          throw e;
+        }
+        return 0;
+      }
+    }
+    recordPass(encoder, backdrop.view(), scene, scale, 0, end.instances());
+    return end.instances();
+  }
+
+  private void releaseBackdrop() {
+    snapshot = null;
+    backdropReady = false;
+    if (backdrop != null) {
+      backdrop.close();
+      backdrop = null;
+    }
+  }
+
+  /** How often an unchanged backdrop took the place of drawing its instances. */
+  long backdropHits() {
+    return backdropHits;
   }
 
   /** Ensures the two RGBA16F blur intermediate textures match {@code width} and {@code height}. */
@@ -1659,6 +1735,11 @@ public final class GpuRenderer implements AutoCloseable {
       if (region.isEmpty()) {
         continue;
       }
+      // Appending glyphs leaves the old texels alone. A reset or a new page in this layer
+      // writes it whole and may put a different glyph at the very same coordinates.
+      if (snapshot != null && region.width() == page.size() && region.height() == page.size()) {
+        snapshot.invalidate();
+      }
       int stride = page.bytesPerTexel();
       resident[i] = null; // the layer is not known should the write fail
       device
@@ -1821,18 +1902,19 @@ public final class GpuRenderer implements AutoCloseable {
   }
 
   /**
-   * Records the pass that clears {@code target} and draws the scene's instances in order: in one
+   * Clears {@code target}, restores the backdrop if any and draws [first, count) in order: in one
    * draw call, or where images are, in one per run of instances that the same image texture is
    * bound for. Instances that are not images read nothing of it.
    *
    * <p>At each {@link Scene#BLUR} that draws, which needs {@code target} to be {@link
-   * #unconvertedView}, the pass ends; the horizontal Gaussian goes into {@link #blurH}, the
+   * #unconverted}, the pass ends; the horizontal Gaussian goes into {@link #blurH}, the
    * vertical one mixed with the target into {@link #blurV} (both blending disabled), and the pass
    * resumes, keeping what the target holds, and copies {@link #blurV} over the blur's shape with
    * blending disabled. So the result is the exact mix of the formula over translucent pixels too,
    * which the fixed blend of the scene could not give.
    */
-  private void recordPass(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
+  private void recordPass(
+      CommandEncoder encoder, TextureView target, Scene scene, float scale, int first, int count) {
     TextureFormat format = target.format();
     RenderPipeline pipeline = context.pipeline(format);
     List<Background.Program> shaders = scene.shaders();
@@ -1844,19 +1926,23 @@ public final class GpuRenderer implements AutoCloseable {
     if (scene.hasBlur()) {
       ensureBlurTargets(target.width(), target.height());
     }
-    int count = scene.count();
     RenderPass pass = encoder.beginRenderPass("scene", target, new Color(0, 0, 0, 0));
     try {
-      if (count > 0) {
+      if (first > 0) {
+        pass.setPipeline(context.copyPipeline(format));
+        pass.setBindGroup(0, backdrop.group());
+        pass.draw(3, 1, 0, 0);
+      }
+      if (count > first) {
         RenderPipeline active = pipeline;
         pass.setPipeline(pipeline);
         pass.setBindGroup(0, group);
         BindGroup bound = context.blank();
         pass.setBindGroup(1, bound);
-        int start = 0;
+        int start = first;
         List<Image> drawn = scene.images();
         boolean split = !drawn.isEmpty() || !shaders.isEmpty() || scene.hasBlur();
-        for (int i = 0; i < count && split; i++) {
+        for (int i = first; i < count && split; i++) {
           int kind = scene.getInt(i, Scene.KIND);
           if (kind == Scene.BLUR) {
             if (i > start) {
@@ -1881,14 +1967,14 @@ public final class GpuRenderer implements AutoCloseable {
                 encoder.beginRenderPass("blur horizontal", blurHView, null)) {
               horizontal.setPipeline(context.blurHorizontalPipeline());
               horizontal.setBindGroup(0, group);
-              horizontal.setBindGroup(1, unconvertedGroup);
+              horizontal.setBindGroup(1, unconverted.group());
               horizontal.draw(4, 1, 0, i);
             }
             try (RenderPass vertical = encoder.beginRenderPass("blur vertical", blurVView, null)) {
               vertical.setPipeline(context.blurVerticalPipeline());
               vertical.setBindGroup(0, group);
               vertical.setBindGroup(1, blurHGroup);
-              vertical.setBindGroup(2, unconvertedGroup);
+              vertical.setBindGroup(2, unconverted.group());
               vertical.draw(4, 1, 0, i);
             }
             pass = encoder.beginRenderPass("scene", target, null);
@@ -2003,6 +2089,7 @@ public final class GpuRenderer implements AutoCloseable {
     }
     closed = true;
     shown.clear();
+    snapshot = null;
     context.remove(this);
     if (ownsContext) {
       context.release();
@@ -2013,6 +2100,10 @@ public final class GpuRenderer implements AutoCloseable {
 
   /** Closes the renderer's own objects on the device, newest first. */
   private void closeOwn() {
+    releaseBackdrop();
+    if (unconverted != null) {
+      unconverted.close();
+    }
     if (shaderValueGroups != null) {
       for (int k = shaderValueGroups.length - 1; k >= 0; k--) {
         if (shaderValueGroups[k] != null && !shaderValueGroups[k].isClosed()) {
@@ -2028,9 +2119,6 @@ public final class GpuRenderer implements AutoCloseable {
       blurHView,
       blurH,
       convert,
-      unconvertedGroup,
-      unconvertedView,
-      unconverted,
       readback,
       textureView,
       texture,

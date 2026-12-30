@@ -833,6 +833,7 @@ public final class Scene {
   private final Map<Image, Integer> imageIndex = new IdentityHashMap<>();
   private final List<Background.Program> shaders = new ArrayList<>();
   private boolean hasBlur;
+  private Backdrop backdrop;
   // Vectors too large for an atlas page, rasterized as images; kept while the next frame draws
   // them.
   private Map<Raster, Image> rasters = new HashMap<>();
@@ -934,6 +935,7 @@ public final class Scene {
     imageIndex.clear();
     shaders.clear();
     hasBlur = false;
+    backdrop = null;
     Map<Raster, Image> last = lastRasters;
     lastRasters = rasters;
     rasters = last;
@@ -959,6 +961,11 @@ public final class Scene {
             0,
             overlay.opacity(),
             0);
+        // A scrim covers the whole window and ends a complete run of instances. Keep blurs
+        // and custom shaders in the part drawn afresh, including their fallback instances.
+        if (!hasBlur && shaders.isEmpty()) {
+          backdrop = new Backdrop(count, clipCount, images.size());
+        }
       }
       add(overlay, 0, 0, 1, 0, Float.NaN, 0, false, null);
     }
@@ -2939,6 +2946,13 @@ public final class Scene {
   /** Whether this scene contains any {@link #BLUR} instance. */
   public boolean hasBlur() {
     return hasBlur;
+  }
+
+  /** What draws up to and including a scrim, before the overlay above it. */
+  record Backdrop(int instances, int clips, int images) {}
+
+  Backdrop backdrop() {
+    return backdrop;
   }
 
   /**
