@@ -44,7 +44,9 @@ Overlays are automatically constrained and placed by their margin box inside the
 | `whenShortened()` | Shows the overlay only when text inside its anchor was truncated with `ellipsis()` (used by `Tooltip.whenShortened`) |
 | `givesWayInside()` | Hides this overlay while a descendant inside its anchor shows another `givesWayInside()` overlay (so nested tooltips show only the inner one) |
 
-With a visible scrim, the GPU renderer can reuse the dimmed background while you interact with the overlay. It checks each frame for changes and can redraw just the areas where a playhead, label, or meter moved. Larger changes still redraw the whole background. Reuse costs one window-sized texture (four bytes per physical pixel) and a copy of the background's drawing data.
+With a visible scrim, the GPU renderer can reuse the dimmed background while you interact with the overlay. It checks each frame for changes and can redraw just the areas where a playhead, label, or meter moved. Larger changes can still redraw the whole background.
+
+On a software adapter, a large overlay over a still background can share the saved texture. Dragging a slider can then leave the rest of the dialog and its shadow in place. If updating both together becomes too expensive, the renderer goes back to saving just the background. Either way, [reuse](/docs/testing/frame-times) costs one window-sized texture (four bytes per physical pixel) and a copy of the saved drawing data.
 
 **Focus and keyboard:** Opening an overlay focuses its first focusable element, and closing it restores previous focus. Unhandled keys bubble from the overlay to its anchor (unless `modal()` is set, which stops bubbling at the overlay root). Pressing **Escape** does not close an overlay automatically — handle `Escape` in `onKey` to update your state.
 

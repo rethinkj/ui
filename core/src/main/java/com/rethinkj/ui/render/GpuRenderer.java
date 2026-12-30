@@ -1475,7 +1475,8 @@ public final class GpuRenderer implements AutoCloseable {
     if (snapshot == null) {
       snapshot = new BackdropSnapshot();
     }
-    BackdropDamage.Update change = snapshot.update(scene, end, target, scale, budget);
+    BackdropDamage.Update change =
+        snapshot.update(scene, end, target, scale, budget, backdropReady);
     if (change.fullDraw()) {
       // Scrolling can keep changing the whole scene. After two full draws, free its texture
       // but keep comparing frames so that small updates can resume when scrolling stops.
@@ -1487,33 +1488,37 @@ public final class GpuRenderer implements AutoCloseable {
       }
       return 0;
     }
+    int count = snapshot.instances();
     if (!backdropReady) {
-      return captureBackdrop(encoder, target, scene, scale, end.instances());
+      return captureBackdrop(encoder, target, scene, scale, count);
     }
     if (!change.areas().isEmpty()) {
       backdropReady = false;
-      recordAreas(encoder, change.areas(), end.instances());
+      recordAreas(encoder, change.areas(), count);
     }
-    return end.instances();
+    return count;
   }
 
   /** A scrim on any adapter, or the whole scene on software when a copy saves enough work. */
   private Scene.Backdrop savedPart(Scene scene, TextureView target, float scale, long budget) {
     Scene.Backdrop scrim = scene.backdrop();
-    if (scrim != null) {
-      return scrim.bytes() <= budget ? scrim : null;
+    if (scrim != null && scrim.bytes() > budget) {
+      return null;
     }
     if (!softwareAdapter()
         || scene.hasBlur()
         || !scene.shaders().isEmpty()
         || !scene.images().isEmpty()) {
-      return null;
+      return scrim;
+    }
+    if (scrim != null && snapshot != null && snapshot.backgroundOnly(scene, target, scale)) {
+      return scrim;
     }
     Scene.Backdrop whole = new Scene.Backdrop(scene.count(), scene.clipCount(), 0);
     return whole.bytes() <= budget
             && BackdropDamage.worthSaving(scene, target.width(), target.height(), scale)
         ? whole
-        : null;
+        : scrim;
   }
 
   private int captureBackdrop(

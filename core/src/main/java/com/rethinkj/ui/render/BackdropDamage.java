@@ -37,18 +37,23 @@ final class BackdropDamage {
   }
 
   /**
-   * On a software adapter a full-window copy can cost more than drawing a sparse scene. Count
-   * only the visible area of rectangles, including overlaps. Allow two window areas for the copy
-   * and the partial redraw, plus 32 pixels of work per instance and area for vertex processing.
-   * Require a minimum amount of work to cover the extra render pass on small targets.
+   * Compare the visible area of overlapping boxes with the work to copy and update the window.
+   * For a scene without a scrim allow two window areas, plus vertex work for each replay.
+   * With a scrim we already copy the window. Count just the overlay, including shadows, against
+   * the area budget for a partial draw and one replay. Require a minimum amount of work
+   * to cover the extra pass even on small targets.
    */
   static boolean worthSaving(Scene scene, int width, int height, float scale) {
-    double pixels = 2.0 * width * height + (long) SOFTWARE_VERTEX_COST * MAX_AREAS * scene.count();
+    Scene.Backdrop scrim = scene.backdrop();
+    double window = (double) width * height;
+    double vertices = (double) SOFTWARE_VERTEX_COST * scene.count();
+    double pixels = scrim == null ? 2 * window + vertices * MAX_AREAS : window / 3 + vertices;
     double remainingArea = Math.max(MIN_PAINTED_PIXELS, pixels) / ((double) scale * scale);
     float right = width / scale;
     float bottom = height / scale;
-    for (int i = 0; i < scene.count(); i++) {
-      if (scene.getInt(i, Scene.KIND) == Scene.RECT) {
+    for (int i = scrim == null ? 0 : scrim.instances(); i < scene.count(); i++) {
+      int kind = scene.getInt(i, Scene.KIND);
+      if (kind == Scene.RECT || (scrim != null && kind == Scene.SHADOW)) {
         int clip = scene.clipOf(i);
         remainingArea -= span(scene, i, clip, Scene.X, Scene.WIDTH, right)
             * span(scene, i, clip, Scene.Y, Scene.HEIGHT, bottom);
