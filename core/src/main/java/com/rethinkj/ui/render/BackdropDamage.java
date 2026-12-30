@@ -15,6 +15,11 @@ final class BackdropDamage {
   private static final int MAX_CHANGES = 64;
   private static final int MAX_AREAS = 8;
 
+  record Update(boolean fullDraw, List<Area> areas) {}
+
+  static final Update FULL = new Update(true, List.of());
+  static final Update UNCHANGED = new Update(false, List.of());
+
   record Area(int left, int top, int right, int bottom) {
     long pixels() {
       return (long) (right - left) * (bottom - top);
@@ -43,20 +48,20 @@ final class BackdropDamage {
   }
 
   /**
-   * The areas to clear and redraw, or null to draw the frame directly. Only for complete runs
+   * The areas to clear and redraw, or {@link #FULL} to draw directly. Only for complete runs
    * with the same clips and atlas contents, without images, custom shaders or blur.
    */
-  static List<Area> between(
+  static Update between(
       MemorySegment before, MemorySegment after, int width, int height, float scale) {
     BackdropDamage damage = new BackdropDamage(width, height, scale, after.byteSize() / STRIDE);
     if (!damage.collect(before, after)) {
-      return null;
+      return FULL;
     }
     long cost = 0;
     for (Area area : damage.areas) {
       cost += area.pixels() + damage.replayCost;
     }
-    return cost <= (long) width * height / 3 ? damage.areas : null;
+    return cost <= (long) width * height / 3 ? new Update(false, List.copyOf(damage.areas)) : FULL;
   }
 
   /**

@@ -28,21 +28,21 @@ final class BackdropSnapshot {
     return width == target.width() && height == target.height() && format == target.format();
   }
 
-  /** Remember this backdrop. Return the changed areas, an empty list for reuse or null for a full draw. */
-  List<BackdropDamage.Area> update(Scene scene, TextureView target, float scale, long budget) {
+  /** Remember this backdrop and determine how much of the previous one can be reused. */
+  BackdropDamage.Update update(Scene scene, TextureView target, float scale, long budget) {
     Scene.Backdrop next = scene.backdrop();
     long dataSize = (long) next.instances() * Scene.STRIDE;
     long clipSize = (long) next.clips() * Scene.CLIP_STRIDE;
     MemorySegment data = scene.data().asSlice(0, dataSize);
     MemorySegment table = scene.clips().asSlice(0, clipSize);
-    List<BackdropDamage.Area> areas = null;
+    BackdropDamage.Update change = BackdropDamage.FULL;
     if (end != null && fits(target) && this.scale == scale && sameTables(scene, table)) {
       MemorySegment before = bytes.asSlice(0, (long) end.instances() * Scene.STRIDE);
       if (before.mismatch(data) == -1) {
-        return List.of();
+        return BackdropDamage.UNCHANGED;
       }
       if (end.images() == 0) {
-        areas = BackdropDamage.between(before, data, width, height, scale);
+        change = BackdropDamage.between(before, data, width, height, scale);
       }
     }
     invalidate();
@@ -58,7 +58,7 @@ final class BackdropSnapshot {
     bytes.asSlice(dataSize).copyFrom(table);
     images = next.images() == 0 ? List.of() : List.copyOf(scene.images().subList(0, next.images()));
     end = next;
-    return areas;
+    return change;
   }
 
   private boolean sameTables(Scene scene, MemorySegment table) {

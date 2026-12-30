@@ -1469,8 +1469,8 @@ public final class GpuRenderer implements AutoCloseable {
     if (snapshot == null) {
       snapshot = new BackdropSnapshot();
     }
-    List<BackdropDamage.Area> areas = snapshot.update(scene, target, scale, budget);
-    if (areas == null) {
+    BackdropDamage.Update change = snapshot.update(scene, target, scale, budget);
+    if (change.fullDraw()) {
       backdropReady = false;
       if (backdrop != null && !backdrop.fits(target)) {
         backdrop.close();
@@ -1481,9 +1481,9 @@ public final class GpuRenderer implements AutoCloseable {
     if (!backdropReady) {
       return captureBackdrop(encoder, target, scene, scale, end.instances());
     }
-    if (!areas.isEmpty()) {
+    if (!change.areas().isEmpty()) {
       backdropReady = false;
-      recordAreas(encoder, areas, end.instances());
+      recordAreas(encoder, change.areas(), end.instances());
     }
     return end.instances();
   }
