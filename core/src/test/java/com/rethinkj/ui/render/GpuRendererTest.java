@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Background;
+import com.rethinkj.ui.Band;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Examples;
 import com.rethinkj.ui.Image;
@@ -234,6 +235,44 @@ class GpuRendererTest {
     app.invalidate();
     app.frame();
     assertMatches(gpu, RenderCase.scene(name, app.scene(), 64, 64, 1));
+  }
+
+  @Test
+  void movingTextAndMetersUnderADialogLeaveNoTraceOnATranslucentWindow() {
+    class View {
+      int step;
+      int scrim = 0x60203040;
+
+      El build() {
+        float level = 52 - 6 * step;
+        return el().size(240, 128)
+            .fill(0x50172844)
+            .child(el().absolute(24, 22)
+                .size(12, 72)
+                .clip()
+                .bands(new Band(0, level, 68, 11, level - 4, 66, 0xA044EE77)))
+            .child(el().absolute(60 + step * 4, 0).size(2, 128).fill(0xBCDDAA88))
+            .child(El.text(step % 2 == 0 ? "9" : "100").absolute(151, 16))
+            .child(step % 2 == 0 ? el().absolute(158, 19).size(5, 6).fill(0x80445566) : null)
+            .overlay(el().size(96, 48).centerInWindow().modal().scrim(scrim).fill(0xF0404040));
+      }
+    }
+    View view = new View();
+    App<View> app = new App<>(view, View::build);
+    app.textRendering(TextRendering.LINUX);
+    app.resize(240, 128, 1.25f);
+    long hits = gpu.backdropHits();
+    for (view.step = 0; view.step < 5; view.step++) {
+      app.invalidate();
+      app.frame();
+      assertMatches(gpu, RenderCase.scene("moving-" + view.step, app.scene(), 240, 128, 1.25f));
+    }
+    assertEquals(hits + 3, gpu.backdropHits(), "after the first frame and the capture");
+    view.scrim = 0x70405060;
+    app.invalidate();
+    app.frame();
+    assertMatches(gpu, RenderCase.scene("moving-scrim", app.scene(), 240, 128, 1.25f));
+    assertEquals(hits + 3, gpu.backdropHits(), "the scrim changes the entire window");
   }
 
   @Test

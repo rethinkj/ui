@@ -28,20 +28,22 @@ final class BackdropSnapshot {
     return width == target.width() && height == target.height() && format == target.format();
   }
 
-  /** Whether this is the same backdrop as last time, remembering this one if it changed. */
-  boolean unchanged(Scene scene, TextureView target, float scale, long budget) {
+  /** Remember this backdrop. Return the changed areas, an empty list for reuse or null for a full draw. */
+  List<BackdropDamage.Area> update(Scene scene, TextureView target, float scale, long budget) {
     Scene.Backdrop next = scene.backdrop();
     long dataSize = (long) next.instances() * Scene.STRIDE;
     long clipSize = (long) next.clips() * Scene.CLIP_STRIDE;
     MemorySegment data = scene.data().asSlice(0, dataSize);
     MemorySegment table = scene.clips().asSlice(0, clipSize);
-    if (fits(target)
-        && this.scale == scale
-        && next.equals(end)
-        && MemorySegment.mismatch(bytes, 0, dataSize, data, 0, dataSize) == -1
-        && MemorySegment.mismatch(bytes, dataSize, dataSize + clipSize, table, 0, clipSize) == -1
-        && sameImages(scene.images())) {
-      return true;
+    List<BackdropDamage.Area> areas = null;
+    if (end != null && fits(target) && this.scale == scale && sameTables(scene, table)) {
+      MemorySegment before = bytes.asSlice(0, (long) end.instances() * Scene.STRIDE);
+      if (before.mismatch(data) == -1) {
+        return List.of();
+      }
+      if (end.images() == 0) {
+        areas = BackdropDamage.between(before, data, width, height, scale);
+      }
     }
     invalidate();
     width = target.width();
@@ -56,10 +58,20 @@ final class BackdropSnapshot {
     bytes.asSlice(dataSize).copyFrom(table);
     images = next.images() == 0 ? List.of() : List.copyOf(scene.images().subList(0, next.images()));
     end = next;
-    return false;
+    return areas;
   }
 
-  private boolean sameImages(List<Image> current) {
+  private boolean sameTables(Scene scene, MemorySegment table) {
+    Scene.Backdrop next = scene.backdrop();
+    if (end.clips() != next.clips() || end.images() != next.images()) {
+      return false;
+    }
+    // The clips follow the previous instances, whose count may differ from this frame's.
+    long offset = (long) end.instances() * Scene.STRIDE;
+    if (bytes.asSlice(offset, table.byteSize()).mismatch(table) != -1) {
+      return false;
+    }
+    List<Image> current = scene.images();
     for (int i = 0; i < images.size(); i++) {
       if (images.get(i) != current.get(i)) {
         return false;

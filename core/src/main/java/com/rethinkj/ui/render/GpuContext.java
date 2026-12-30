@@ -104,6 +104,8 @@ final class GpuContext {
   private ShaderModule copyModule;
   private final Map<TextureFormat, RenderPipeline> copyPipelines =
       new EnumMap<>(TextureFormat.class);
+  private final Map<TextureFormat, RenderPipeline> clearPipelines =
+      new EnumMap<>(TextureFormat.class);
 
   private record ShaderKey(String source, TextureFormat format) {}
 
@@ -254,6 +256,7 @@ final class GpuContext {
         blurCopyPipelines.clear();
         copyModule = null;
         copyPipelines.clear();
+        clearPipelines.clear();
         return deviceFor(surface);
       }
       throw new IllegalStateException("The window's surface cannot be presented to by " + info
@@ -444,26 +447,33 @@ final class GpuContext {
     return pipeline;
   }
 
-  /** Full-screen copy pipeline (blending disabled) into targets of {@code format}. */
+  /** Full-screen copy into targets of {@code format}, with blending disabled. */
   RenderPipeline copyPipeline(TextureFormat format) {
-    RenderPipeline pipeline = copyPipelines.get(format);
-    if (pipeline == null) {
-      checkSrgbFormat(format);
-      if (copyModule == null) {
-        copyModule = device.createShaderModule("copy", GpuRenderer.COMPOSITOR_WGSL);
-      }
-      pipeline = device.createRenderPipeline(new RenderPipeline.Descriptor(
-          "copy " + format,
-          List.of(imageLayout),
-          copyModule,
-          "vs_main",
-          List.of(),
-          "fs_copy",
-          List.of(new RenderPipeline.ColorTarget(format, null)),
-          RenderPipeline.Topology.TRIANGLE_LIST));
-      copyPipelines.put(format, pipeline);
+    return copyPipelines.computeIfAbsent(
+        format, key -> screenPipeline(key, "fs_copy", List.of(imageLayout)));
+  }
+
+  /** Replaces every pixel inside a scissor rectangle with transparent black. */
+  RenderPipeline clearPipeline(TextureFormat format) {
+    return clearPipelines.computeIfAbsent(
+        format, key -> screenPipeline(key, "fs_clear", List.of()));
+  }
+
+  private RenderPipeline screenPipeline(
+      TextureFormat format, String fragment, List<BindGroupLayout> layouts) {
+    checkSrgbFormat(format);
+    if (copyModule == null) {
+      copyModule = device.createShaderModule("copy", GpuRenderer.COMPOSITOR_WGSL);
     }
-    return pipeline;
+    return device.createRenderPipeline(new RenderPipeline.Descriptor(
+        fragment + " " + format,
+        layouts,
+        copyModule,
+        "vs_main",
+        List.of(),
+        fragment,
+        List.of(new RenderPipeline.ColorTarget(format, null)),
+        RenderPipeline.Topology.TRIANGLE_LIST));
   }
 
   private static void checkSrgbFormat(TextureFormat format) {

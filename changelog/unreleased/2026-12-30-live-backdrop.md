@@ -1,0 +1,1 @@
+- Moving a playhead, changing a label, or updating a meter behind a dialog can now redraw just the affected areas of the saved background on the GPU.
