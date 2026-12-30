@@ -27,6 +27,8 @@ Keep one [`PeakHold`](/api/com/rethinkj/ui/kit/LevelMeter.PeakHold.html) per cha
 
 Call `update` from a handler with the latest reading and the seconds since the last update, including during silence. The meter starts no timer. `channel(label)` reports silence below −60 dB. For another scale, pass it to both `channel(label, range)` and `scale`.
 
+To sample levels on the app clock, use [`App.refreshAfter`](/docs/concepts/background-work#schedule-delayed-actions). The readings and a fader drag in the same frame can share one view build. Schedule the next reading from the callback while playback continues.
+
 A peak at or above 0 dB stays flagged until `clearClip()`. Pass a reset handler to `onResetClip` to turn the whole meter into one button, reachable with **Tab** and activated by **Space**, **Enter** or a click.
 
 ## In a tree dump

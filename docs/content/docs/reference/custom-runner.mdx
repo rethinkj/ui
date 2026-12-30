@@ -13,7 +13,7 @@ By default, `WindowLoop` runs your app in an SDL window. If you want to embed re
 | `clipboard(clipboard)`, `dialogs(dialogs)`, `windows(windows)` | Connects system clipboard, file dialogs, message boxes, and multi-window support. Without them, the app uses an in-memory clipboard and `Dialogs.NONE`, and opening new windows throws an exception. |
 | `browser(browser)`, `notifications(notifications)`, `trays(trays)` | Connects opening web URLs, desktop notifications, and system tray icons. Default to `Browser.NONE`, `Notifications.NONE`, and `Trays.NONE`. |
 | `nextChange()` | Returns the current app time for waiting handlers, or the time of the next timer or visual change, such as a cursor blink or hover delay. Returns positive infinity when idle. |
-| `nextAction()` | Use this while the window is hidden. It includes waiting handlers and `after` timers and ignores purely visual changes. |
+| `nextAction()` | Use this while the window is hidden. It includes waiting handlers and both `after` and `refreshAfter` timers. It ignores purely visual changes. |
 | `pointerAt(x, y)` | Updates the resting pointer position (for example, after a scale change) without starting drags, text selection, or `onHoverFor` timers. |
 | `keyDown(key, untaken)` | Like `keyDown(key)`, but invokes `untaken` during `frame()` if nothing consumed the key (for example, forwarding Alt+Space to the system window menu). |
 | `keyText(text)` | Forwards text generated from the last key before the window enabled text input (such as right after clicking or Tabbing into a field), dropping it if that key did not go to a text-accepting element. |

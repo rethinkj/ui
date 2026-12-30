@@ -21,8 +21,8 @@ import java.util.function.Predicate;
 /**
  * The work of an {@link App}: the queue of its input in the order it came, the tasks other threads
  * {@link App#post post} until the app's thread takes them, the {@link App#background} work, its
- * reports, and the actions of {@link App#after}. Each entry of the queue returns whether it may
- * have changed something that the next rebuild shows.
+ * reports, and the timers of {@link App#after} and {@link App#refreshAfter}. Each entry of the
+ * input queue returns whether it may have changed something that the next rebuild shows.
  *
  * <p>Everything here belongs to the app's thread, except what other threads touch to post: {@link
  * #post}, a {@link Work.Progress#report report}, a work's end, and what {@link #onPost} set.
@@ -54,9 +54,11 @@ final class Scheduler {
   private long reportsTaken; // reports when the app last took what was posted
   // Notified at each report and each end of work, of every app: awaitProgress waits for several.
   private static final Object REPORTED = new Object();
-  // Actions to run when the clock reaches their time, the earliest first; see App#after.
+  // Both kinds of timer wake the app on the same clock, the earliest first.
   private final PriorityQueue<Timer> timers = new PriorityQueue<>();
   private long timersAsked;
+  // Only refreshes due at the start of the frame. Those asked for during it stay in timers.
+  private final ArrayDeque<Runnable> refreshes = new ArrayDeque<>();
 
   Scheduler(Runnable handling) {
     this.handling = handling;
@@ -67,9 +69,9 @@ final class Scheduler {
     return dispatching;
   }
 
-  /** Input the next frame can take, including posts that have not joined the input queue yet. */
+  /** Work waiting for a frame, including posts and refreshes left when a handler threw. */
   boolean ready() {
-    if (!queued.isEmpty()) {
+    if (!queued.isEmpty() || hasRefreshes()) {
       return true;
     }
     synchronized (posted) {
@@ -150,34 +152,56 @@ final class Scheduler {
   }
 
   /**
-   * At the start of a frame: queues what other threads posted, unless a script holds it, and then
-   * the actions of {@link App#after} that are due at {@code time}, as tasks.
+   * At the start of a frame, queues posts and due actions as tasks and sets aside the due
+   * refreshes until after input. A script holds posts until it awaits them.
    */
   void takeArrived(double time) {
     if (!holdPosts) {
       takePosted();
     }
     while (!timers.isEmpty() && timers.peek().at() <= time) {
-      queued.add(handler(timers.poll().action()));
+      Timer timer = timers.remove();
+      if (timer.refresh()) {
+        refreshes.add(timer.action());
+      } else {
+        queued.add(handler(timer.action()));
+      }
     }
   }
 
-  /** When the next action of {@link App#after} is due; positive infinity if none is. */
+  /** Whether any model updates are due after this frame's input. */
+  boolean hasRefreshes() {
+    return !refreshes.isEmpty();
+  }
+
+  /** Runs the updates as one handler. A throw leaves the rest for the next frame. */
+  void runRefreshes() {
+    beginHandler();
+    try {
+      while (!refreshes.isEmpty()) {
+        refreshes.remove().run();
+      }
+    } finally {
+      endHandler();
+    }
+  }
+
+  /** When the next timer is due, or positive infinity if none is. */
   double nextDue() {
     return timers.isEmpty() ? Double.POSITIVE_INFINITY : timers.peek().at();
   }
 
-  /** Runs {@code action} once the app's clock reaches {@code at}; see {@link App#after}. */
-  void after(double at, Runnable action) {
-    Objects.requireNonNull(action, "action");
+  /** Schedules an input task or a model refresh on the app's clock. */
+  void schedule(double at, Runnable action, boolean refresh) {
+    Objects.requireNonNull(action, refresh ? "change" : "action");
     if (shut) {
       return;
     }
-    timers.add(new Timer(at, timersAsked++, action));
+    timers.add(new Timer(at, timersAsked++, action, refresh));
   }
 
-  /** An action asked for with {@link App#after}, due at a time of the clock. */
-  private record Timer(double at, long order, Runnable action) implements Comparable<Timer> {
+  private record Timer(double at, long order, Runnable action, boolean refresh)
+      implements Comparable<Timer> {
     @Override
     public int compareTo(Timer other) {
       int byTime = Double.compare(at, other.at);
@@ -270,6 +294,7 @@ final class Scheduler {
       posted.clear();
     }
     timers.clear();
+    refreshes.clear();
   }
 
   <T, P> Work start(

@@ -62,8 +62,9 @@ import java.util.function.Predicate;
  * changes to focus, scrolling and hover. {@link El#onHoverFor} handlers run after the input,
  * once the pointer has rested long enough.
  *
- * <p>The app's clock also drives actions scheduled with {@link #after}, the caret blink and
- * timed looks. A runner can check {@link #nextChange} to decide when to run another frame.
+ * <p>The app's clock also drives actions scheduled with {@link #after}, model changes scheduled
+ * with {@link #refreshAfter}, the caret blink and timed looks. A runner can check {@link
+ * #nextChange} to decide when to run another frame.
  *
  * <p>The view only states where things end up. When a rebuild gives an element with {@link
  * El#motion} new values, the app springs it there over the following frames, without running the
@@ -189,7 +190,7 @@ public final class App<S> {
    * @param build running the view function and the row functions of the virtual lists
    * @param layout the rest, after the input: laying out, the looks of the moment, motion,
    *     overlays, carets and bars, and the handlers the frame runs on its own, as {@link
-   *     El#onResize}, {@link El#onShownFor} and {@link El#onHoverFor}
+   *     #refreshAfter}, {@link El#onResize}, {@link El#onShownFor} and {@link El#onHoverFor}
    */
   public record Timing(long input, long build, long layout) {}
 
@@ -2131,9 +2132,9 @@ public final class App<S> {
   }
 
   /**
-   * Whether the last {@link #frame} ran a handler of the app, a {@link #post posted} task or an
-   * action of {@link #after}: what may have changed the state, which other apps of the same state
-   * then show ({@link #invalidate}).
+   * Whether the last {@link #frame} ran a handler of the app, a {@link #post posted} task, an
+   * {@link #after} action or a {@link #refreshAfter} change. Other apps sharing the state then
+   * need to show what changed ({@link #invalidate}).
    */
   public boolean ranHandlers() {
     return ran;
@@ -2193,10 +2194,10 @@ public final class App<S> {
    * The time on the app's clock at which the last frame changes without input or movement: when
    * the caret of the focused field turns on or off, when the pointer will have rested long enough
    * on an element for its {@link El#whenHoveredFor} look or {@link El#onHoverFor} handler, when
-   * an action asked for with {@link #after} is due, or when a drag that rests over a drop handler
-   * tells it again ({@link Drop#REPEAT}); the current time while the last frame showed
-   * an element with an {@link El#cycle}, left rows to build that the measured heights of a list
-   * ({@link El#rows(int, RowHeights, java.util.function.IntFunction)}) show, or left lines in view
+   * a timer set with {@link #after} or {@link #refreshAfter} is due, or when a drag resting over
+   * a drop handler tells it again ({@link Drop#REPEAT}). It is the current time while the last
+   * frame showed an element with an {@link El#cycle}, left visible rows to build in a list with
+   * {@link El#rows(int, RowHeights, java.util.function.IntFunction) measured heights}, or left lines
    * waiting for their {@link El#highlight highlighting} to catch up. Positive infinity when nothing
    * will; then an idle window can wait for input alone.
    */
@@ -2231,7 +2232,8 @@ public final class App<S> {
 
   /**
    * The time on the app's clock at which it has work to run without input: now while handlers
-   * wait, else when the next action of {@link #after} is due; positive infinity when none is.
+   * wait, else when the next {@link #after} or {@link #refreshAfter} timer is due. Positive
+   * infinity when none is.
    * Unlike {@link #nextChange} it leaves out what only shows, such as a caret's blink or an {@link
    * El#cycle}, for a runner whose window is hidden.
    */
@@ -2258,17 +2260,42 @@ public final class App<S> {
    * @param seconds from the app's {@link #time}, 0 or more
    */
   public void after(double seconds, Runnable action) {
+    scheduler.schedule(timeAfter(seconds), action, false);
+  }
+
+  /**
+   * Updates the model on the app's thread after a delay, for example to show the latest meter
+   * reading. The first {@link #frame} that starts at or after the deadline runs the change after
+   * input, posted tasks and due {@link #after} actions. All changes due then run in deadline
+   * order, breaking ties in the order scheduled. They share the frame's final view build, even
+   * when a drag just changed the state.
+   *
+   * <p>The change sees the latest state. The element tree can still show older values because
+   * the app skips intermediate builds for these changes. It rebuilds afterward even if there
+   * was no input. Use {@link #after} for actions that read the layout, move focus or scroll.
+   *
+   * <p>Call this on the app's thread. As with {@link #after}, a timer wakes an idle window and a
+   * timer set during a frame waits for the next frame even with a delay of zero. If a change
+   * throws, the frame ends and the remaining changes wait for the next frame.
+   *
+   * @param seconds finite delay from the app's {@link #time}, 0 or more
+   * @param change the model update to run once
+   */
+  public void refreshAfter(double seconds, Runnable change) {
+    scheduler.schedule(timeAfter(seconds), change, true);
+  }
+
+  private double timeAfter(double seconds) {
     if (!(seconds >= 0 && seconds < Double.POSITIVE_INFINITY)) {
       throw new IllegalArgumentException(
           "seconds must be 0 or a positive finite number, was " + seconds);
     }
-    scheduler.after(time + seconds, action);
+    return time + seconds;
   }
 
   /**
-   * Queues what other threads posted, unless a script holds it, the actions of {@link #after}
-   * that are due, as tasks, after what is queued, and the repeated {@link Drop.Phase#OVER} of a
-   * drag that rests over a drop handler.
+   * Collects posts and due timers, then queues the repeated {@link Drop.Phase#OVER} of a drag
+   * that rests over a drop handler.
    */
   private void takeDue() {
     scheduler.takeArrived(time);
@@ -3895,11 +3922,11 @@ public final class App<S> {
 
   /**
    * Cancels all running and waiting work of {@link #background} and {@link #lane}, drops pending
-   * {@link #after} actions and posted or queued tasks, and detaches {@link #onPost}. After this,
-   * no {@code onResult}, {@code onProgress}, {@code onFailure}, or {@link Work#onEnd} handler runs,
-   * tasks posted with {@link #post} and actions of {@link #after} are dropped, and work started
-   * with {@link #background} or a {@link Lane} is cancelled at once. Calling this again does
-   * nothing. Call it on the app's thread.
+   * {@link #after} and {@link #refreshAfter} timers and posted or queued tasks, and detaches
+   * {@link #onPost}. After this, no {@code onResult}, {@code onProgress}, {@code onFailure}, or
+   * {@link Work#onEnd} handler runs, tasks posted with {@link #post} and new timers are dropped,
+   * and work started with {@link #background} or a {@link Lane} is cancelled at once. Calling
+   * this again does nothing. Call it on the app's thread.
    */
   public void shutdown() {
     scheduler.shutdown();
@@ -3947,10 +3974,9 @@ public final class App<S> {
    * end, and then queues the reports, and everything else posted so far, for the next {@link
    * #frame}, as {@link #await} does. A test or script shows work half done with it: the work
    * reports and then waits for something the test controls, such as a latch it opens or an action
-   * of {@link #after} that the next {@link #advance} runs, so that what the frame shows does not
-   * depend on how fast the work was. A report that waits already, also of work that has ended
-   * since, lets this return at once; the result of work that ended comes with it, after its
-   * reports.
+   * of {@link #after} that a {@link #frame} runs after {@link #advance}. This makes what the
+   * frame shows independent of how fast the work was. A pending report lets this return at once,
+   * even if the work has since ended. Its result follows its reports.
    *
    * @throws IllegalStateException if nothing reported within {@code timeout}, naming the work that
    *     runs; at once if no work runs and nothing it reported waits; or if this is called in a
@@ -3973,11 +3999,7 @@ public final class App<S> {
    * frame took ({@link #timing}).
    */
   public void advance(double seconds) {
-    if (!(seconds >= 0 && seconds < Double.POSITIVE_INFINITY)) {
-      throw new IllegalArgumentException(
-          "seconds must be 0 or a positive finite number, was " + seconds);
-    }
-    time += seconds;
+    time = timeAfter(seconds);
   }
 
   /** The app's clock in seconds, 0 at the start. */
@@ -3996,6 +4018,8 @@ public final class App<S> {
    *   <li>Dispatch each event or task. A press or wheel outside an overlay can dismiss it.
    *       Focus and scroll requests from an input handler run immediately after that handler.
    *       Rebuild as needed before the next event so it sees the updated state.
+   *   <li>Run the {@link #refreshAfter} changes due at the start of the frame together before
+   *       building the final view.
    *   <li>Fill virtual rows and place overlays and scrollbars. An intermediate rebuild can defer
    *       rows unless focus is in a row. A press, release, secondary press, Tab, focus request or
    *       scroll request fills missing rows before looking up its target. Wheel and drag events
@@ -4169,7 +4193,7 @@ public final class App<S> {
     return tellUnfolds() | tellSelections() | tellFocusIn() | tellRevealedScrolls();
   }
 
-  /** Applies edge scrolling, deferred autofocus and due onShownFor handlers after input. */
+  /** Applies edge scrolling, deferred autofocus, shown handlers and model updates after input. */
   private boolean finishInput() {
     boolean drawn = false;
     if (edgeScrolling && (handled || changedOutside)) {
@@ -4183,6 +4207,10 @@ public final class App<S> {
       drawn = true;
     }
     stale |= shownFor();
+    if (scheduler.hasRefreshes()) {
+      handled = true; // even a change that throws may have changed the state
+      scheduler.runRefreshes();
+    }
     ran |= handled;
     return drawn;
   }
