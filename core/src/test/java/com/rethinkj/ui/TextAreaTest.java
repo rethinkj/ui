@@ -765,7 +765,7 @@ class TextAreaTest {
       pasted.append("SELECT ").append(i).append(";\n");
     }
     app.clipboard().write(pasted.toString());
-    key(app, "V", CONTROL);
+    key(app, "V", CONTROL | SHIFT);
     assertEquals(1002, field(app).editor().lineIndex().count());
     assertEquals("before\n" + pasted + "|after", show(app));
     key(app, "Z", CONTROL);

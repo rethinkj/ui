@@ -980,12 +980,15 @@ final class Editor {
       }
       default -> {}
     }
+    if (other == Key.CONTROL && name.equals("V")) {
+      paste(clipboard); // both Control+V and Control+Shift+V paste plain text
+      return true;
+    }
     if (modifiers == Key.CONTROL) {
       switch (name) {
         case "A" -> selectAll();
         case "C" -> copy(clipboard);
         case "X" -> cut(clipboard);
-        case "V" -> paste(clipboard);
         case "Z" -> undo();
         case "Y" -> redo();
         default -> {

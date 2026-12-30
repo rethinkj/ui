@@ -206,6 +206,11 @@ class FieldTest {
     key(app, "End");
     key(app, "V", CONTROL);
     assertEquals("hello worldhello world|", show(app));
+    key(app, "A", CONTROL);
+    key(app, "V", CONTROL | SHIFT);
+    assertEquals("hello world|", show(app), "plain text replaces the selection");
+    key(app, "Z", CONTROL);
+    assertEquals("^hello worldhello world|", show(app));
 
     app = start("abc");
     focus(app);
