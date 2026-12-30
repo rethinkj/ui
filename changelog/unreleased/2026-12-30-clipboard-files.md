@@ -1,0 +1,1 @@
+- On Linux, `Clipboard.readFiles()` returns local paths from URI lists and GNOME file lists without opening or moving the files.
