@@ -3,6 +3,7 @@ package com.rethinkj.ui.window;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.rethinkj.ui.Clipboard;
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,16 @@ class SystemClipboardTest {
     String other = "copy\n" + second.toUri().toASCIIString();
     assertEquals(
         List.of(first, second), SystemClipboard.files(Map.of(URIS, items, GNOME, other)::get));
+  }
+
+  @Test
+  void fileNamesKeepEscapedBytesAndLiteralUnicode() {
+    String prefix = Path.of("Take-").toAbsolutePath().toUri().toASCIIString();
+    URI escaped = URI.create(prefix + "%FF.wav");
+    Path literal = Path.of("Take-e\u0301.wav").toAbsolutePath();
+    String items = escaped + "\n" + prefix + "e\u0301.wav";
+    assertEquals(
+        List.of(Path.of(escaped), literal), SystemClipboard.files(Map.of(URIS, items)::get));
   }
 
   @Test

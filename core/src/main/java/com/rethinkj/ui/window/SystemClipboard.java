@@ -2,8 +2,10 @@ package com.rethinkj.ui.window;
 
 import com.rethinkj.ui.Clipboard;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -73,11 +75,25 @@ final class SystemClipboard implements Clipboard {
           || path.startsWith("/\\")) {
         return null;
       }
-      Path local = Path.of(URI.create("file:" + uri.getRawPath()));
+      Path local = Path.of(fileUri(uri.getRawPath()));
       return local.isAbsolute() ? local : null;
     } catch (IllegalArgumentException _) {
       return null; // skip a malformed entry without losing the other files
     }
+  }
+
+  // On Linux Path.of preserves escaped filename bytes for file:/// URIs with an ASCII path.
+  // Escape only literal non-ASCII bytes: URI.toASCIIString would normalize combining marks.
+  private static URI fileUri(String rawPath) {
+    StringBuilder local = new StringBuilder("file://");
+    for (byte value : rawPath.getBytes(StandardCharsets.UTF_8)) {
+      if (value < 0) {
+        local.append('%').append(HexFormat.of().toHexDigits(value));
+      } else {
+        local.append((char) value);
+      }
+    }
+    return URI.create(local.toString());
   }
 
   @Override
