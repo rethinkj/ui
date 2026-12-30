@@ -34,6 +34,7 @@ Switching the grid leaves the viewport, playhead and existing edits in the same 
 ## Editing
 
 - Press or drag on the scale to seek. Arrow keys move one step. Home and End go to the ends of the timeline.
+- For a clip with its own time scale, use [`onHome`](/api/com/rethinkj/ui/timeline/Ruler.Options.html#onHome(java.lang.Runnable)) to return to the start of the song. With the editable scale focused, pressing Home alone reveals zero and calls your handler once in place of a seek, even at local time zero.
 - Use `options().loop(span, onChange)` to add a loop strip. Drag in empty space to set a loop, inside it to move it, or at an end to trim it. Trimming keeps at least one step, or the original length if shorter. Left and Right move the loop. Delete clears it and reports `null`. Enter creates a loop in an empty strip spanning the visible range.
 - Hold Alt to bypass snapping. Escape restores the value at the start of a drag. A `null` handler makes the corresponding control read-only.
 

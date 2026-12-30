@@ -61,6 +61,40 @@ class RulerTest {
   }
 
   @Test
+  void homeCanRunATransportCommandEvenAtZeroWithoutAlsoSeeking() {
+    NeedsText.assumeLoaded();
+    List<String> commands = new ArrayList<>();
+    position = 0;
+    viewport.show(new TimeSpan(4, 12));
+    var app = new App<>(
+        viewport,
+        view -> Ruler.ruler(
+            view,
+            beats,
+            position,
+            time -> {
+              position = time;
+              commands.add("seek " + time);
+            },
+            Ruler.options().onHome(() -> commands.add("home"))));
+    app.resize(640, 80, 1);
+    app.frame();
+    app.focus(find(app, "scale"));
+    app.keyDown(new Key("Home"));
+    app.keyDown(new Key("Home", 0, true));
+    app.frame();
+    assertEquals(List.of("home"), commands);
+    assertEquals(new TimeSpan(0, 8), viewport.visible());
+
+    app.keyDown(new Key("End"));
+    app.keyDown(new Key("Home", Key.SHIFT, false));
+    app.keyDown(new Key("Home"));
+    app.frame();
+    assertEquals(List.of("home", "seek 16.0", "home"), commands);
+    assertEquals(new TimeSpan(0, 8), viewport.visible());
+  }
+
+  @Test
   void seekSnapsUnlessAltIsHeldAndCancelRestoresTheTimeBeforeThePress() {
     var app = open();
     float y = find(app, "scale").y() + 4;
