@@ -172,6 +172,14 @@ class ScrollStateTest {
     app.wheel(40, 40, 5, 0); // from 25 to 30, across only the old pitch
     app.frame();
     assertEquals(List.of("0/0"), builds);
+
+    var inspector = new App<>(state, scroll -> el().key("group-" + scroll.leftColumn(100)));
+    inspector.resize(100, 100, 1);
+    inspector.frame();
+    app.wheel(40, 40, 10, 0);
+    app.frame();
+    assertEquals(
+        List.of("0/0", "0/1"), builds, "a read in another window keeps this view's pitches");
   }
 
   @Test

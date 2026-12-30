@@ -3,6 +3,7 @@ package com.rethinkj.ui;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The scroll offsets of a scroll area, held by the app: {@link App} keeps an area's offsets by its
@@ -45,9 +46,15 @@ public final class ScrollState {
   private static final Comparator<Anchor> BY_LINE =
       Comparator.comparingInt(Anchor::line).thenComparingInt(Anchor::otherLine);
 
-  // A new view may use other pitches or stop asking altogether. Its rows share the token.
-  private static final Object NO_VIEW = new Object();
-  static final Context<Object> VIEW_TOKEN = new Context<>(NO_VIEW);
+  // Keep the readings with the view. Another window can read the same offset at its own pitch.
+  private static final Map<ScrollState, Columns> NO_VIEW = Map.of();
+  static final Context<Map<ScrollState, Columns>> COLUMNS = new Context<>(NO_VIEW);
+
+  /** The offsets that keep every answer given by leftColumn() in this view. */
+  static final class Columns {
+    private double start;
+    private double end = Double.POSITIVE_INFINITY;
+  }
 
   double x;
   double y;
@@ -62,10 +69,6 @@ public final class ScrollState {
   private int topRow;
   // The row topRow() last gave the view, or -1 when not asked since the last change.
   private int toldTopRow = -1;
-  // The offsets that keep every answer given by leftColumn() in this view.
-  private Object columnView;
-  private double columnStart;
-  private double columnEnd;
   // Asked for its end by scrollToEnd until its rows are measured: those rows keep it there.
   boolean toEnd;
   // The element that has it now, the only one whose scrolling writes here: not the one of an
@@ -152,12 +155,17 @@ public final class ScrollState {
   }
 
   /** Whether the view has asked for one of the answers this state tracks. */
-  boolean observed() {
-    return toldTopRow >= 0 || columnView != null || toldStart || toldBelow || toldEnd || toldAbove;
+  boolean observed(Map<ScrollState, Columns> columns) {
+    return toldTopRow >= 0
+        || toldStart
+        || toldBelow
+        || toldEnd
+        || toldAbove
+        || columns.containsKey(this);
   }
 
   /** Forgets answers that scrolling or layout has changed and asks for another build. */
-  boolean answersChanged(int row, Object view) {
+  boolean answersChanged(int row, Map<ScrollState, Columns> columns) {
     boolean changed = false;
     if (atStart ? toldBelow : toldStart) {
       toldStart = false;
@@ -174,10 +182,9 @@ public final class ScrollState {
       toldTopRow = -1;
       changed = true;
     }
-    if (columnView != view) {
-      columnView = null;
-    } else if (columnView != null && (el.scrollX() < columnStart || el.scrollX() >= columnEnd)) {
-      columnView = null;
+    Columns range = columns.get(this);
+    if (range != null && (el.scrollX() < range.start || el.scrollX() >= range.end)) {
+      columns.remove(this);
       changed = true;
     }
     return changed;
@@ -215,18 +222,13 @@ public final class ScrollState {
     }
     // A scrollTo can still be waiting for layout to clamp x.
     int column = el == null ? 0 : (int) (el.scrollX() / pitch);
-    Object view = VIEW_TOKEN.get();
-    if (view == NO_VIEW) {
-      return column;
-    }
-    if (columnView != view) {
-      columnView = view;
-      columnStart = 0;
-      columnEnd = Double.POSITIVE_INFINITY;
-    }
-    columnStart = Math.max(columnStart, columnEdge(column, pitch));
-    if (column < Integer.MAX_VALUE) {
-      columnEnd = Math.min(columnEnd, columnEdge(column + 1, pitch));
+    Map<ScrollState, Columns> columns = COLUMNS.get();
+    if (columns != NO_VIEW) {
+      Columns range = columns.computeIfAbsent(this, ignored -> new Columns());
+      range.start = Math.max(range.start, columnEdge(column, pitch));
+      if (column < Integer.MAX_VALUE) {
+        range.end = Math.min(range.end, columnEdge(column + 1, pitch));
+      }
     }
     return column;
   }
