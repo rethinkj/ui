@@ -166,6 +166,26 @@ final class TextEdits {
       newEnd--;
     }
     if (prefix == oldEnd || prefix == newEnd) {
+      // Prefer removed whole lines to a shared prefix of the following line.
+      if (prefix == newEnd && oldEnd > prefix) {
+        int candidate = -1;
+        int shiftFrom = prefix;
+        int shiftTo = oldEnd;
+        while (true) {
+          if ((shiftFrom == 0 || before.charAt(shiftFrom - 1) == '\n')
+              && before.charAt(shiftTo - 1) == '\n') {
+            candidate = shiftFrom;
+          }
+          if (shiftFrom == 0 || before.charAt(shiftFrom - 1) != before.charAt(shiftTo - 1)) {
+            break;
+          }
+          shiftFrom--;
+          shiftTo--;
+        }
+        if (candidate >= 0) {
+          return single(before, candidate, candidate + (oldEnd - prefix), candidate, candidate);
+        }
+      }
       return single(before, prefix, oldEnd, prefix, newEnd);
     }
     if (sameNonWhitespace(before, after, prefix, oldEnd, newEnd)) {

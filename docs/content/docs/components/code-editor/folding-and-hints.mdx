@@ -18,6 +18,8 @@ Multi-line bracket pairs (`()`, `[]`, `{}`) can be collapsed in the editor, igno
 ```java snippet="code-editor-folding"
 ```
 
+For `foldRanges`, a whole-line deletion supplied by the host removes folds on the deleted lines, including when the next statement starts with the same text. Pass the surviving ranges in the new line coordinates.
+
 ## Code vision
 
 Call `codeVision(list)` on `CodeEditor.State` to place muted hint rows above declarations — such as usage counts or authorship — without turning them into editable text. Each `CodeEditor.Vision(line, symbol, label, onPress)` takes a 0-based line index, an optional leading `Icon`, a label, and an optional press handler (`null` for read-only entries). Entries for the same line share one inserted row in list order, aligned with that line's indentation in the code font. Clickable entries keep focus in the editor when pressed, can be reached by keyboard (Tab after Ctrl+M, or Shift+Tab from after the editor) and activated with Enter or Space, and an enclosing fold hides entries inside it. The editor computes nothing itself; pass `List.of()` to clear them.

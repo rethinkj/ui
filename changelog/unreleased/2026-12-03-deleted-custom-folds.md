@@ -1,0 +1,1 @@
+- Custom code-editor folds no longer move onto the following statement when the host removes their statement; folds on retained statements stay folded.
