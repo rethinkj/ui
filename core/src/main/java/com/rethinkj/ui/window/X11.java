@@ -409,11 +409,13 @@ final class X11 {
 
     private void change(boolean present, long time) {
       generation++;
-      confirmTime = present && (awaitingFormats || confirmTime != 0) ? time : 0;
+      // Until an overlap is confirmed, SDL's reply may still be from an earlier owner.
+      // Copying locally ends the offer, but cannot recall a request already sent.
+      boolean outstanding = awaitingFormats || confirmTime != 0;
+      confirmTime = present && outstanding ? time : 0;
       requestor = 0;
       external = present;
-      // Copying locally ends the offer, but cannot recall SDL's request to the old owner.
-      awaitingFormats |= present;
+      awaitingFormats = present || outstanding;
     }
 
     void updated(boolean local) {
