@@ -360,24 +360,26 @@ class GpuRendererTest {
                 .child(el().absolute(0, 0).size(240, 128).fill(0x80834050))
                 .child(el().absolute(0, 0).size(240, 128).fill(0x80446677)))
             .child(meters(step))
-            .child(el().absolute(32 + 5 * step, 0).size(2, 128).fill(0x90FFFFFF));
+            .child(el().absolute(32 + 5 * step, 0).size(2, 128).fill(0x90FFFFFF))
+            .child(step % 2 == 0 ? El.text("Peak holds").fontSize(9).absolute(118, 20) : null);
       }
     }
     View view = new View();
     App<View> app = new App<>(view, View::build);
+    app.textRendering(TextRendering.LINUX);
     app.resize(240, 128, 1.25f);
     for (int width : new int[] {240, 8}) {
       view.panelWidth = width;
       long hits = gpu.backdropHits();
-      for (view.step = 0; view.step < 7; view.step++) {
+      for (view.step = 0; view.step < 8; view.step++) {
         app.invalidate();
         app.frame();
         assertMatches(
             gpu,
             RenderCase.scene("panels-" + width + "-" + view.step, app.scene(), 240, 128, 1.25f));
       }
-      // Reuse at step 2 and again at step 6 after two full draws and a new capture.
-      assertEquals(width == 240 && gpu.softwareAdapter() ? 2 : 0, gpu.backdropHits() - hits);
+      // After the flash and a new capture, the label reappears at step 6 and goes at 7.
+      assertEquals(width == 240 && gpu.softwareAdapter() ? 3 : 0, gpu.backdropHits() - hits);
     }
   }
 
