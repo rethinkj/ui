@@ -158,6 +158,33 @@ class PianoRollTest {
   }
 
   @Test
+  void aNoteKeepsItsFullHitAreaButLabelsOnlyItsUncoveredStart() {
+    notes = new NoteSequence(List.of(
+        notes.get("upper"),
+        new Note("short", 72, new TimeSpan(2.5, 2.75), 89),
+        new Note("later", 72, new TimeSpan(8, 10), 90)));
+    var app = open();
+    assertEquals("C5", find(app, "upper").label());
+    assertEquals(80, find(app, "upper").width());
+    assertNull(find(find(app, "upper"), item -> item.text() != null));
+
+    app.pointerDown(189, 42);
+    app.pointerMove(349, 42);
+    app.frame();
+    assertEquals(Set.of("short"), state.selected());
+    assertTrue(find(app, "upper").dump().contains("text \"C5\""));
+    assertTrue(find(app, "later").dump().contains("text \"C5\""));
+    app.pointerMove(189, 42);
+    app.frame();
+    assertNull(find(find(app, "upper"), item -> item.text() != null));
+    app.pointerUp(189, 42);
+    app.pointerDown(224, 42);
+    app.pointerUp(224, 42);
+    app.frame();
+    assertEquals(Set.of("upper"), state.selected());
+  }
+
+  @Test
   void denseRowsShowSubpixelSelectionsAndRestoreIndividualNotesOnZoom() {
     assertThrows(IllegalArgumentException.class, () -> PianoRoll.options().denseNotes(0));
     notes = new NoteSequence(List.of(

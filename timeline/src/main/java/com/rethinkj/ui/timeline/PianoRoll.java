@@ -395,9 +395,7 @@ public final class PianoRoll {
         PianoOverview.notes(
             lane, notes, visible, state.selected(), clip -> color(state.drawn(sequence.at(clip))));
       } else {
-        for (Clip note : notes) {
-          lane.child(block(state.drawn(sequence.at(note)), visible));
-        }
+        blocks(lane, notes, visible);
       }
       if (edit != null) {
         install(lane, row);
@@ -457,7 +455,44 @@ public final class PianoRoll {
       return Colors.mix(theme.surface().band(), accent, (1 + note.velocity() / 127.0) / 2);
     }
 
-    private El block(Note note, TimeSpan visible) {
+    // Both the original row and the preview appended to it are in start order. If their
+    // concatenation is still sorted, the next note alone limits each label.
+    private int secondRun(List<Clip> notes) {
+      if (state.selection.preview != null) {
+        for (int i = 1; i < notes.size(); i++) {
+          if (notes.get(i).span().start() < notes.get(i - 1).span().start()) {
+            return i;
+          }
+        }
+      }
+      return notes.size();
+    }
+
+    private void blocks(El lane, List<Clip> notes, TimeSpan visible) {
+      int split = secondRun(notes);
+      int overlay = split;
+      for (int i = 0; i < notes.size(); i++) {
+        Clip clip = notes.get(i);
+        double start = Math.max(clip.span().start(), visible.start());
+        double end = Math.min(clip.span().end(), visible.end());
+        if (i + 1 < notes.size() && i + 1 != split) {
+          end = Math.min(end, notes.get(i + 1).span().start());
+        }
+        // Walk the preview once as the underlying notes advance, including clipped starts.
+        if (i < split) {
+          while (overlay < notes.size() && notes.get(overlay).span().end() <= start) {
+            overlay++;
+          }
+          if (overlay < notes.size()) {
+            end = Math.min(end, notes.get(overlay).span().start());
+          }
+        }
+        double labelSpace = (end - start) / visible.length() * viewport.width();
+        lane.child(block(state.drawn(sequence.at(clip)), visible, labelSpace));
+      }
+    }
+
+    private El block(Note note, TimeSpan visible, double labelSpace) {
       boolean selected = state.selected().contains(note.id());
       int color = color(note);
       String interval = texts.interval(
@@ -481,19 +516,17 @@ public final class PianoRoll {
           .radius(theme.radius().small())
           .fill(color)
           .border(theme.size().stroke(), selected ? theme.text().primary() : ink);
-      double width = (Math.min(note.span().end(), visible.end())
-              - Math.max(note.span().start(), visible.start()))
-          * viewport.width()
-          / visible.length();
-      if (width >= theme.size().controlLarge()
+      if (labelSpace >= theme.size().controlLarge()
           && state.rowHeight >= theme.size().step()) {
         int textColor = theme.text().primary();
         int panel = theme.surface().panel();
         int text =
             Colors.contrast(color, textColor) > Colors.contrast(color, panel) ? textColor : panel;
+        float inset = theme.space().s() + theme.size().stroke();
         face.padding(0, theme.space().s())
             .child(Label.label(Label.Variant.SMALL, texts.pitch(note.pitch()))
                 .color(text)
+                .maxSize(Math.max(0, (float) labelSpace - 2 * inset), Float.POSITIVE_INFINITY)
                 .ellipsis());
       }
       block.child(face);

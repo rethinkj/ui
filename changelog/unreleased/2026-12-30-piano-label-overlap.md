@@ -1,0 +1,1 @@
+- Overlapping notes in `PianoRoll` no longer cover part of a pitch label, including during a drag.
