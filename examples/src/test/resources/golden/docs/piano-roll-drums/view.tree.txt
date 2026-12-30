@@ -1,0 +1,219 @@
+el role=group label="Piano roll" 0,0 756x274
+  el 0,0 756x32
+    el #header 0,0 140x32
+      el 0,0 139x32
+        text "Piano roll" 43,9 53x15
+    el 140,0 616x32
+      el 140,0 616x32
+        el #scale role=img label="Playhead" 140,0 616x32 value="2.1"
+          text "1.1" 144,2 19x15
+          text "1.2" 221,2 19x15
+          text "1.3" 298,2 19x15
+          text "1.4" 375,2 19x15
+          text "2.1" 452,2 19x15
+          text "2.2" 529,2 19x15
+          text "2.3" 606,2 19x15
+          text "2.4" 683,2 19x15
+          el #playhead 437,0 2x32
+            el 434,0 8x8
+  el 0,32 756x242
+    el #tracks role=list 0,32 756x242 rows 78-94/128 scroll 0,1782 thumb-y 748,182.15 6x24
+      el #pitch-49 role=listitem 0,-34 756x22 pos=79/128
+        el #header 0,-34 140x22
+          el role=img label="C#3" 0,-34 139x22
+            el 0,-34 112x22
+              text "C#3" 80,-30 24x15
+        el #lane 140,-34 616x22
+          el role=listbox label="C#3" 140,-34 616x22
+            el 140,-34 616x22
+        el 0,-34 756x22
+      el #pitch-48 role=listitem 0,-12 756x22 pos=80/128
+        el #header 0,-12 140x22
+          el role=img label="C3" 0,-12 139x22
+            el 0,-12 139x22
+              text "C3" 115,-8 16x15
+        el #lane 140,-12 616x22
+          el role=listbox label="C3" 140,-12 616x22
+            el 140,-12 616x22
+        el 0,-12 756x22
+      el #pitch-47 role=listitem 0,10 756x22 pos=81/128
+        el #header 0,10 140x22
+          el role=img label="B2" 0,10 139x22
+            el 0,10 139x22
+              text "B2" 116,14 15x15
+        el #lane 140,10 616x22
+          el role=listbox label="B2" 140,10 616x22
+            el 140,10 616x22
+        el 0,10 756x22
+      el #pitch-46 role=listitem 0,32 756x22 pos=82/128
+        el #header 0,32 140x22
+          el role=img label="Open hat" 0,32 139x22 value="A#2"
+            el 0,32 112x22
+              text "Open hat" 52,36 52x15
+        el #lane 140,32 616x22
+          el role=listbox label="A#2" 140,32 616x22
+            el 140,32 616x22
+            el #hat-3 role=option label="A#2" 410,32 19x22 value="A#2 · 1.4.3 – 1.4.4 · Velocity 72"
+              el 410,33 19x20
+            el #hat-7 role=option label="A#2" 718,32 19x22 value="A#2 · 2.4.3 – 2.4.4 · Velocity 72"
+              el 718,33 19x20
+        el 0,32 756x22
+      el #pitch-45 role=listitem 0,54 756x22 pos=83/128
+        el #header 0,54 140x22
+          el role=img label="A2" 0,54 139x22
+            el 0,54 139x22
+              text "A2" 116,58 15x15
+        el #lane 140,54 616x22
+          el role=listbox label="A2" 140,54 616x22
+            el 140,54 616x22
+        el 0,54 756x22
+      el #pitch-44 role=listitem 0,76 756x22 pos=84/128
+        el #header 0,76 140x22
+          el role=img label="G#2" 0,76 139x22
+            el 0,76 112x22
+              text "G#2" 80,80 24x15
+        el #lane 140,76 616x22
+          el role=listbox label="G#2" 140,76 616x22
+            el 140,76 616x22
+        el 0,76 756x22
+      el #pitch-43 role=listitem 0,98 756x22 pos=85/128
+        el #header 0,98 140x22
+          el role=img label="G2" 0,98 139x22
+            el 0,98 139x22
+              text "G2" 115,102 16x15
+        el #lane 140,98 616x22
+          el role=listbox label="G2" 140,98 616x22
+            el 140,98 616x22
+        el 0,98 756x22
+      el #pitch-42 role=listitem 0,120 756x22 pos=86/128
+        el #header 0,120 140x22
+          el role=img label="Closed hat" 0,120 139x22 value="F#2"
+            el 0,120 112x22
+              text "Closed hat" 43,124 61x15
+        el #lane 140,120 616x22
+          el role=listbox label="F#2" 140,120 616x22
+            el 140,120 616x22
+            el #hat-0 role=option label="F#2" 179,120 19x22 value="F#2 · 1.1.3 – 1.1.4 · Velocity 72"
+              el 179,121 19x20
+            el #hat-1 role=option label="F#2" 256,120 19x22 value="F#2 · 1.2.3 – 1.2.4 · Velocity 72"
+              el 256,121 19x20
+            el #hat-2 role=option label="F#2" 333,120 19x22 value="F#2 · 1.3.3 – 1.3.4 · Velocity 72"
+              el 333,121 19x20
+            el #hat-4 role=option label="F#2" 487,120 19x22 value="F#2 · 2.1.3 – 2.1.4 · Velocity 72"
+              el 487,121 19x20
+            el #hat-5 role=option label="F#2" 564,120 19x22 value="F#2 · 2.2.3 – 2.2.4 · Velocity 72"
+              el 564,121 19x20
+            el #hat-6 role=option label="F#2" 641,120 19x22 value="F#2 · 2.3.3 – 2.3.4 · Velocity 72"
+              el 641,121 19x20
+        el 0,120 756x22
+      el #pitch-41 role=listitem 0,142 756x22 pos=87/128
+        el #header 0,142 140x22
+          el role=img label="F2" 0,142 139x22
+            el 0,142 139x22
+              text "F2" 117,146 14x15
+        el #lane 140,142 616x22
+          el role=listbox label="F2" 140,142 616x22
+            el 140,142 616x22
+        el 0,142 756x22
+      el #pitch-40 role=listitem 0,164 756x22 pos=88/128
+        el #header 0,164 140x22
+          el role=img label="E2" 0,164 139x22
+            el 0,164 139x22
+              text "E2" 117,168 14x15
+        el #lane 140,164 616x22
+          el role=listbox label="E2" 140,164 616x22
+            el 140,164 616x22
+        el 0,164 756x22
+      el #pitch-39 role=listitem 0,186 756x22 pos=89/128
+        el #header 0,186 140x22
+          el role=img label="Hand clap" 0,186 139x22 value="D#2"
+            el 0,186 112x22
+              text "Hand clap" 47,190 57x15
+        el #lane 140,186 616x22
+          el role=listbox label="D#2" 140,186 616x22
+            el 140,186 616x22
+            el #clap role=option label="D#2" 525,186 39x22 selected value="D#2 · 2.2 – 2.2.3 · Velocity 90"
+              el 525,187 39x20
+                text "D#2" 530,190 24x15
+        el 0,186 756x22
+      el #pitch-38 role=listitem 0,208 756x22 pos=90/128
+        el #header 0,208 140x22
+          el role=img label="Snare" 0,208 139x22 value="D2"
+            el 0,208 139x22
+              text "Snare" 98,212 33x15
+        el #lane 140,208 616x22
+          el role=listbox label="D2" 140,208 616x22
+            el 140,208 616x22
+            el #drum-1 role=option label="D2" 217,208 39x22 value="D2 · 1.2 – 1.2.3 · Velocity 110"
+              el 217,209 39x20
+                text "D2" 222,212 16x15
+            el #drum-3 role=option label="D2" 371,208 39x22 value="D2 · 1.4 – 1.4.3 · Velocity 110"
+              el 371,209 39x20
+                text "D2" 376,212 16x15
+            el #drum-5 role=option label="D2" 525,208 39x22 selected value="D2 · 2.2 – 2.2.3 · Velocity 110"
+              el 525,209 39x20
+                text "D2" 530,212 16x15
+            el #drum-7 role=option label="D2" 679,208 39x22 value="D2 · 2.4 – 2.4.3 · Velocity 110"
+              el 679,209 39x20
+                text "D2" 684,212 16x15
+        el 0,208 756x22
+      el #pitch-37 role=listitem 0,230 756x22 pos=91/128
+        el #header 0,230 140x22
+          el role=img label="C#2" 0,230 139x22
+            el 0,230 112x22
+              text "C#2" 81,234 23x15
+        el #lane 140,230 616x22
+          el role=listbox label="C#2" 140,230 616x22
+            el 140,230 616x22
+        el 0,230 756x22
+      el #pitch-36 role=listitem 0,252 756x22 pos=92/128
+        el #header 0,252 140x22
+          el role=img label="Kick" 0,252 139x22 value="C2"
+            el 0,252 139x22
+              text "Kick" 107,256 24x15
+        el #lane 140,252 616x22
+          el role=listbox label="C2" 140,252 616x22
+            el 140,252 616x22
+            el #drum-0 role=option label="C2" 140,252 39x22 value="C2 · 1.1 – 1.1.3 · Velocity 110"
+              el 140,253 39x20
+                text "C2" 145,256 16x15
+            el #drum-2 role=option label="C2" 294,252 39x22 value="C2 · 1.3 – 1.3.3 · Velocity 110"
+              el 294,253 39x20
+                text "C2" 299,256 16x15
+            el #drum-4 role=option label="C2" 448,252 39x22 value="C2 · 2.1 – 2.1.3 · Velocity 110"
+              el 448,253 39x20
+                text "C2" 453,256 16x15
+            el #drum-6 role=option label="C2" 602,252 39x22 value="C2 · 2.3 – 2.3.3 · Velocity 110"
+              el 602,253 39x20
+                text "C2" 607,256 16x15
+        el 0,252 756x22
+      el #pitch-35 role=listitem 0,274 756x22 pos=93/128
+        el #header 0,274 140x22
+          el role=img label="B1" 0,274 139x22
+            el 0,274 139x22
+              text "B1" 118,278 13x15
+        el #lane 140,274 616x22
+          el role=listbox label="B1" 140,274 616x22
+            el 140,274 616x22
+        el 0,274 756x22
+      el #pitch-34 role=listitem 0,296 756x22 pos=94/128
+        el #header 0,296 140x22
+          el role=img label="A#1" 0,296 139x22
+            el 0,296 112x22
+              text "A#1" 83,300 21x15
+        el #lane 140,296 616x22
+          el role=listbox label="A#1" 140,296 616x22
+            el 140,296 616x22
+        el 0,296 756x22
+      el #pitch-33 role=listitem 0,318 756x22 pos=95/128
+        el #header 0,318 140x22
+          el role=img label="A1" 0,318 139x22
+            el 0,318 139x22
+              text "A1" 118,322 13x15
+        el #lane 140,318 616x22
+          el role=listbox label="A1" 140,318 616x22
+            el 140,318 616x22
+        el 0,318 756x22
+    el 0,32 756x242
+      el 140,32 616x242
+        el #playhead 437,32 2x242

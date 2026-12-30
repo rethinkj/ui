@@ -14,6 +14,17 @@ description: A MIDI note editor with stable IDs, a piano keyboard, pitch and vel
 
 A [`NoteSequence`](/api/com/rethinkj/ui/timeline/NoteSequence.html) indexes notes by unique ID. Each [note](/api/com/rethinkj/ui/timeline/NoteSequence.Note.html) has a time span and a pitch and velocity from 0 to 127. Middle C is pitch 60 (C4). Color intensity shows velocity, including on selected notes. Longer blocks show the pitch name, and the tree dump includes the ID, time, pitch and velocity.
 
+## Key labels
+
+Use `keyLabels` to name keys by MIDI pitch. The function runs as rows come into view, so keep the names ready for lookup. A `null` or blank result keeps the localized pitch name. Note blocks and lanes keep their pitch names, and `onAudition` still receives the pitch number.
+
+```java snippet="piano-roll-drums"
+```
+
+Set `keyWidth` in logical pixels to make room for longer names. Hover over a shortened label to read it in full.
+
+<Shot src="examples/docs/piano-roll-drums/view-{theme}" alt="Drum names on the piano keys beside the note grid, with pitch names on the remaining keys" />
+
 ## Input
 
 - Click to select a note. Shift or Control toggles membership. Drag empty space across pitches to select a range. Call `state.select(ids)` from another view and use `onSelection` to follow changes from input.

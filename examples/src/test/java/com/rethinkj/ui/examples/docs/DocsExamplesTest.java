@@ -205,6 +205,7 @@ class DocsExamplesTest {
       Map.entry("clip-overview", List.of("view")),
       Map.entry("clip-patterns", List.of("view")),
       Map.entry("piano-roll", List.of("view")),
+      Map.entry("piano-roll-drums", List.of("view")),
       Map.entry("automation-lane", List.of("view")),
       Map.entry("overview-bar", List.of("view")),
       Map.entry("canvas-arrange", List.of("view")),
@@ -337,6 +338,8 @@ class DocsExamplesTest {
         new Example(t -> new App<>(new ClipPatterns(), ClipPatterns::view), 756, 68));
     all.put(
         "piano-roll", new Example(t -> new App<>(new PianoRolls(), PianoRolls::view), 756, 412));
+    all.put(
+        "piano-roll-drums", new Example(t -> new App<>(new DrumKeys(), DrumKeys::view), 756, 274));
     all.put(
         "automation-lane",
         new Example(t -> new App<>(new Automation(), Automation::view), 650, 204));
