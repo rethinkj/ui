@@ -32,11 +32,12 @@ import java.util.function.DoubleConsumer;
 public final class Ruler {
   private Ruler() {}
 
-  /** Optional region above the scale. */
+  /** Optional loop strip and keyboard controls. */
   public static final class Options {
     private boolean strip;
     private TimeSpan loop;
     private Consumer<TimeSpan> change;
+    private Runnable home;
 
     private Options() {}
 
@@ -49,6 +50,16 @@ public final class Ruler {
       strip = true;
       loop = span;
       change = onChange;
+      return this;
+    }
+
+    /**
+     * On the focused scale, Home reveals zero and calls this handler in place of seeking,
+     * even if the playhead is already at zero. It runs once per press, without modifiers.
+     * A null handler restores normal seeking. A read-only scale takes no keys.
+     */
+    public Options onHome(Runnable handler) {
+      home = handler;
       return this;
     }
   }
@@ -69,7 +80,7 @@ public final class Ruler {
    * @param grid labels and spacing of edits
    * @param position the app's playhead, between zero and the total duration
    * @param onSeek told the time to seek to, or null for a read-only playhead
-   * @param options the optional loop strip
+   * @param options the loop strip and keyboard controls
    */
   public static El ruler(
       TimeViewport viewport,
@@ -112,7 +123,7 @@ public final class Ruler {
       scale.child(line);
     }
     if (onSeek != null) {
-      input(theme, scale, viewport, grid, position, onSeek);
+      input(theme, scale, viewport, grid, position, onSeek, options.home);
     }
     return viewport.navigate(ruler.child(scale));
   }
@@ -165,7 +176,8 @@ public final class Ruler {
       TimeViewport viewport,
       TimeGrid grid,
       double position,
-      DoubleConsumer seek) {
+      DoubleConsumer seek,
+      Runnable home) {
     double[] last = {position};
     DoubleConsumer report = time -> {
       if (time != last[0]) {
@@ -195,11 +207,16 @@ public final class Ruler {
                 viewport.duration()));
           }
         })
-        .onKey(key -> move(key, viewport, grid, position, report));
+        .onKey(key -> move(key, viewport, grid, position, report, home));
   }
 
   private static boolean move(
-      Key key, TimeViewport viewport, TimeGrid grid, double position, DoubleConsumer report) {
+      Key key,
+      TimeViewport viewport,
+      TimeGrid grid,
+      double position,
+      DoubleConsumer report,
+      Runnable home) {
     if (key.modifiers() != 0) {
       return false;
     }
@@ -207,7 +224,16 @@ public final class Ruler {
     switch (key.name()) {
       case "ArrowLeft", "ArrowDown" -> next = Axis.nudge(grid, position, -1);
       case "ArrowRight", "ArrowUp" -> next = Axis.nudge(grid, position, 1);
-      case "Home" -> next = 0;
+      case "Home" -> {
+        if (home != null) {
+          if (!key.repeat()) {
+            viewport.reveal(0);
+            home.run();
+          }
+          return true;
+        }
+        next = 0;
+      }
       case "End" -> next = viewport.duration();
       default -> {
         return false;

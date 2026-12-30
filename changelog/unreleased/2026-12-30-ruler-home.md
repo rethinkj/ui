@@ -1,0 +1,1 @@
+- `Ruler.options().onHome(handler)` lets a focused scale run a command such as returning to the start of a song even when its local playhead is already at zero.
