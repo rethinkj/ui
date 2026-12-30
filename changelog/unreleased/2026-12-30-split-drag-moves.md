@@ -1,0 +1,1 @@
+- `Split.split` and `Split.cards` resize panes using the last of consecutive pointer moves in a frame, reducing view rebuilds while dragging a divider.

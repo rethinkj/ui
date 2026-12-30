@@ -25,6 +25,8 @@ Store a `Split.Position` in your app state and pass `Split.cards(direction, posi
 
 Choosing the right `Position` controls resize behavior: `first(px)` keeps the left/top pane fixed (good for sidebars), `second(px)` keeps the right/bottom pane fixed, and `share(fraction)` keeps a proportional split.
 
+During a drag, `onMove` reports the first position past the drag threshold, then the last of each run of consecutive moves in a frame. This avoids rebuilding both panes for intermediate positions. Releasing the pointer uses the release position. Pressing **Escape** restores the original position.
+
 ## Collapsing
 
 `position.collapse(Split.Part.FIRST)` or `position.collapse(Split.Part.SECOND)` collapses a pane while keeping its `kind` and `value`, so `position.restore()` returns to the last open position (`position.isCollapsed()` reports whether a pane is collapsed). A collapsed pane takes zero size and leaves the tree (no focus, pointer, or keys; what is kept of its elements, such as a scroll offset, starts anew on restore), and the other pane has no minimum then; in `Split.cards` the gap between cards goes too. The divider stays at the edge and can still be grabbed.

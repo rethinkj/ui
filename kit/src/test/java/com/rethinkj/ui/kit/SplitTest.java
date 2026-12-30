@@ -187,7 +187,19 @@ class SplitTest implements NeedsText {
     run(app, "size 520 200\nframe");
     El divider = find(app, "divider");
     float at = x(app, divider) + divider.width() / 2;
-    run(app, "down " + at + ",100\nmove 519,100\nup 519,100\nframe");
+    app.pointerDown(at, 100);
+    app.pointerMove(at + 16, 100);
+    app.pointerMove(519, 100);
+    app.pointerMove(at + 48, 100);
+    app.pointerUp(519, 100);
+    app.frame();
+    assertEquals(
+        List.of(
+            "sidebar " + Position.first(216),
+            "sidebar " + Position.first(248),
+            "sidebar " + Position.first(336)),
+        app.state().log,
+        "the start, the last of the moves and the release");
     float shown = find(app, "first").width();
     assertEquals(336, shown, "520 less the padding, the gap and the second part's 160");
     assertEquals(Position.first(shown), app.state().sidebar, "it stores what it shows");
