@@ -121,8 +121,11 @@ final class BackdropDamage {
       long same = difference - difference % STRIDE;
       old += same;
       now += same;
-      if (old == before.byteSize() || now == after.byteSize()) {
-        return false;
+      if (old == before.byteSize()) {
+        return includeTail(after, now, changes);
+      }
+      if (now == after.byteSize()) {
+        return includeTail(before, old, changes);
       }
       int removed = ahead(before, old, after, now);
       int added = removed == 0 ? ahead(after, now, before, old) : 0;
@@ -137,6 +140,12 @@ final class BackdropDamage {
       old += removed * STRIDE;
       now += added * STRIDE;
     }
+  }
+
+  /** Appended or removed instances count against the same limit as the changes before them. */
+  private boolean includeTail(MemorySegment data, long from, int changes) {
+    long count = (data.byteSize() - from) / STRIDE;
+    return count <= MAX_CHANGES - changes && include(data, from, (int) count);
   }
 
   private static int ahead(MemorySegment data, long from, MemorySegment other, long at) {
