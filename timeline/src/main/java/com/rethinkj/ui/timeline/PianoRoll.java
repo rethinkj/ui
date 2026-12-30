@@ -162,7 +162,8 @@ public final class PianoRoll {
     /**
      * Labels the piano keys by MIDI pitch, for example with drum names. A null function or a
      * null or blank result keeps the localized pitch name. Rows look up labels as they come
-     * into view, so the function should be quick. Hover over a cut label to see it in full.
+     * into view, so the function should be quick. Hover over a cut label or give its key
+     * keyboard focus with {@link #onAudition} enabled to see the full text.
      */
     public Options keyLabels(IntFunction<String> labels) {
       keyLabels = labels;
@@ -397,12 +398,13 @@ public final class PianoRoll {
           .fill(white)
           .label(label)
           .role(options.audition == null ? "img" : "button");
+      float third = keyWidth / 3;
       El face = row()
           .hFull()
           .align(Style.Align.CENTER)
           .justify(Style.Content.END)
           .clip()
-          .padding(0, theme.space().m())
+          .padding(0, Math.min(theme.space().m(), third))
           .fill(sharp ? black : white)
           .child(Label.label(Label.Variant.SMALL, label)
               .color(sharp ? white : black)
@@ -410,7 +412,7 @@ public final class PianoRoll {
               .ellipsis());
       if (sharp) {
         // Keep the white end of the key proportional up to the default width.
-        face.w(keyWidth - Math.min(theme.size().control(), keyWidth / 3))
+        face.w(keyWidth - Math.min(theme.size().control(), third))
             .radius(0, theme.radius().small(), theme.radius().small(), 0);
       } else {
         face.wFull();
@@ -424,8 +426,7 @@ public final class PianoRoll {
       if (named) {
         key.value(pitchName);
       }
-      key.child(face);
-      return named || options.keyWidth > 0 ? Tooltip.whenShortened(key, label) : key;
+      return Tooltip.whenShortened(key.child(face), label);
     }
 
     private El block(Note note, TimeSpan visible) {

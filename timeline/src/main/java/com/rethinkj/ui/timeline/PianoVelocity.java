@@ -73,7 +73,7 @@ final class PianoVelocity {
         .clip()
         .gap(theme.space().s())
         .fill(theme.surface().band())
-        .border(0, theme.size().stroke(), 0, 0, theme.border().divider())
+        .border(0, Math.min(width, theme.size().stroke()), 0, 0, theme.border().divider())
         .child(Label.label(Label.Variant.SMALL, texts.velocityCaption())
             .maxSize(available, Float.POSITIVE_INFINITY)
             .ellipsis());
