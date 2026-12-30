@@ -107,6 +107,11 @@ final class Scheduler {
     return queued.peek();
   }
 
+  /** The next queued event only if this handler has not asked for anything before it. */
+  BooleanSupplier adjacent() {
+    return !shut && follow.isEmpty() ? queued.peek() : null;
+  }
+
   /** Takes the next input out of the queue. */
   BooleanSupplier poll() {
     return queued.poll();

@@ -1,0 +1,1 @@
+- `Timeline.options().playlistWheel(scroll).coalesceWheelTurns()` can pan or zoom through consecutive wheel turns in one view. Custom controls can use `El.onWheel(handler, following)` to do the same.

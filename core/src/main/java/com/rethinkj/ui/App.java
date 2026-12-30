@@ -50,7 +50,9 @@ import java.util.function.Predicate;
  * <p>The view reads the state and returns an element tree. Input waits in a queue until {@link
  * #frame} dispatches it in order. Each event finds its target when its turn comes, starting with
  * the overlays. If a handler changed the state, the next event sees a new tree and its new
- * handlers. Two ArrowDown presses can move the selection by two rows in one frame. A key after
+ * handlers unless the element groups {@link El#coalesceDragMoves(boolean) drag moves} or
+ * {@link El#onWheel(El.WheelHandler, El.WheelHandler) wheel turns} in one view.
+ * Two ArrowDown presses can move the selection by two rows in one frame. A key after
  * a click that opened a menu goes to the menu. A second edit builds on the value the app accepted
  * for the first.
  *
@@ -3374,58 +3376,116 @@ public final class App<S> {
       throw new IllegalArgumentException(
           "wheel deltas must be finite, were " + deltaX + ", " + deltaY);
     }
-    enqueue(() -> {
-      rowGoals.clear();
-      wheeled = true;
-      if (rowsPending) {
-        settle(); // the rows and their overlays, which a rebuild between inputs left out
-      }
-      List<El> hit = hit(x, y);
-      if (dismiss(hit, false)) {
-        return false; // outside a modal overlay
-      }
-      if (wheelBlocked(hit)) {
+    enqueue(new WheelTurn(this, x, y, deltaX, deltaY, modifiers));
+  }
+
+  private record WheelTurn(App<?> app, float x, float y, float dx, float dy, int modifiers)
+      implements BooleanSupplier {
+    @Override
+    public boolean getAsBoolean() {
+      return app.turnWheel(this);
+    }
+
+    boolean moves(El area) {
+      return area.canScroll(true, dx)
+          || area.canScroll(false, dy)
+          || dx == 0 && scrollsSideways(area, dy);
+    }
+
+    boolean offer(El.WheelHandler handler, ContentPoint at) {
+      return handler.wheel(dx, dy, modifiers, at.x(), at.y());
+    }
+
+    boolean follows(WheelTurn first, List<El> areas, El target) {
+      if (x != first.x || y != first.y || modifiers != first.modifiers) {
         return false;
       }
-      pointerMoved |= hover.in() && x == hover.x() && y == hover.y(); // a wheel at the pointer
-      List<El> areas = hit.reversed();
-      boolean sideways = deltaX == 0;
-      for (El el : areas) {
-        if (el.onWheel() != null) {
-          ContentPoint at = HitTest.content(hit, el, x, y);
-          if (el.onWheel().wheel(deltaX, deltaY, modifiers, at.x(), at.y())) {
-            handled = true;
-            return true;
-          }
+      // A child at its limit can take the wheel again when the direction reverses.
+      for (El area : areas) {
+        if (area == target) {
+          return true;
         }
-        if (el.canScroll(true, deltaX)
-            || el.canScroll(false, deltaY)
-            || sideways && scrollsSideways(el, deltaY)) {
-          break; // it scrolls: the handlers around it are not asked
+        if (area.onWheel() != null || moves(area)) {
+          return false;
         }
-      }
-      El movedX = scroll(areas, true, deltaX, false);
-      El movedY = scroll(areas, false, deltaY, sideways);
-      if (movedX != null || movedY != null) {
-        scrolled = true;
-        boolean changed = false;
-        if (capture instanceof Selecting s && s.scopeId() != null) {
-          El scope = animator.liveElement(s.scopeId());
-          El area = scopeScrollArea(scope);
-          if (area != null && (movedY == area || movedX == area)) {
-            changed = settle(); // it takes the scroll the frame would draw
-            changed |= drag(s, s.x, s.y);
-          }
-        }
-        int from = movedX == null
-            ? areas.indexOf(movedY)
-            : movedY == null
-                ? areas.indexOf(movedX)
-                : Math.min(areas.indexOf(movedX), areas.indexOf(movedY));
-        return changed | tellUserScroll(areas.subList(from, areas.size()));
       }
       return false;
-    });
+    }
+  }
+
+  private boolean turnWheel(WheelTurn turn) {
+    rowGoals.clear();
+    wheeled = true;
+    if (rowsPending) {
+      settle(); // the rows and their overlays, which a rebuild between inputs left out
+    }
+    List<El> hit = hit(turn.x, turn.y);
+    if (dismiss(hit, false) || wheelBlocked(hit)) {
+      return false;
+    }
+    pointerMoved |= hover.in() && turn.x == hover.x() && turn.y == hover.y();
+    List<El> areas = hit.reversed();
+    for (El el : areas) {
+      if (el.onWheel() != null) {
+        ContentPoint at = HitTest.content(hit, el, turn.x, turn.y);
+        if (turn.offer(el.onWheel(), at)) {
+          followWheel(turn, areas, el, at);
+          handled = true;
+          return true;
+        }
+      }
+      if (turn.moves(el)) {
+        break; // it scrolls: the handlers around it are not asked
+      }
+    }
+    return scrollWheel(areas, turn.dx, turn.dy);
+  }
+
+  private void followWheel(WheelTurn first, List<El> areas, El target, ContentPoint at) {
+    El.WheelHandler following = target.followingWheel();
+    if (following == null
+        || capture != IDLE
+        || handled
+        || scrolled
+        || !root.shownOverlays().isEmpty()) {
+      return;
+    }
+    while (scheduler.adjacent() instanceof WheelTurn next
+        && next.follows(first, areas, target)
+        && !stale
+        && firstEdits.isEmpty()
+        && !changesBeforeInput()) {
+      scheduler.poll(); // a handler that throws has still received this turn
+      if (!next.offer(following, at)) {
+        scheduler.addFirst(next); // try it normally after the rebuild
+        break;
+      }
+    }
+  }
+
+  private boolean scrollWheel(List<El> areas, float deltaX, float deltaY) {
+    boolean sideways = deltaX == 0;
+    El movedX = scroll(areas, true, deltaX, false);
+    El movedY = scroll(areas, false, deltaY, sideways);
+    if (movedX != null || movedY != null) {
+      scrolled = true;
+      boolean changed = false;
+      if (capture instanceof Selecting s && s.scopeId() != null) {
+        El scope = animator.liveElement(s.scopeId());
+        El area = scopeScrollArea(scope);
+        if (area != null && (movedY == area || movedX == area)) {
+          changed = settle(); // it takes the scroll the frame would draw
+          changed |= drag(s, s.x, s.y);
+        }
+      }
+      int from = movedX == null
+          ? areas.indexOf(movedY)
+          : movedY == null
+              ? areas.indexOf(movedX)
+              : Math.min(areas.indexOf(movedX), areas.indexOf(movedY));
+      return changed | tellUserScroll(areas.subList(from, areas.size()));
+    }
+    return false;
   }
 
   private boolean wheelBlocked(List<El> hit) {
@@ -3998,7 +4058,7 @@ public final class App<S> {
     resumePaste();
     while (scheduler.peek() != null) {
       drawn |= prepareInput();
-      if (untold() || hasPendingUnfolds() || focusMoved() || !revealedScrolls.isEmpty()) {
+      if (changesBeforeInput()) {
         // Changes from the preceding build and anything their handlers ask for go first.
         scheduler.addFirst(this::tellBeforeInput);
       }
@@ -4089,6 +4149,10 @@ public final class App<S> {
       drawn = handled = true; // of rows that motion built: before the input, after it a last tree
     }
     return drawn;
+  }
+
+  private boolean changesBeforeInput() {
+    return untold() || hasPendingUnfolds() || focusMoved() || !revealedScrolls.isEmpty();
   }
 
   private boolean tellBeforeInput() {

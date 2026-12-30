@@ -64,6 +64,43 @@ class TimelineTest {
   }
 
   @Test
+  void playlistWheelRunsClampEachPanAndZoomButShareOneViewPerRun() {
+    NeedsText.assumeLoaded();
+    var viewport = new TimeViewport(64);
+    viewport.show(new TimeSpan(8, 24));
+    var tracks = new ScrollState();
+    var built = new ArrayList<TimeSpan>();
+    var app = new App<>(viewport, view -> {
+      built.add(view.visible());
+      return Timeline.timeline(
+          view,
+          TimeGrid.beats(4, 4),
+          100,
+          index -> new Timeline.Track("track-" + index, El.el(), El.el()),
+          Timeline.options()
+              .headers(120, null)
+              .trackHeight(50)
+              .playlistWheel(tracks, 3)
+              .coalesceWheelTurns());
+    });
+    app.resize(760, 248, 1);
+    app.frame();
+    built.clear();
+
+    app.wheel(280, 100, -800, 6); // left edge
+    app.wheel(280, 100, 20, 80); // two beats to the right
+    app.wheel(280, 12, 0, -640, Key.CONTROL); // minimum span around beat 6
+    app.wheel(280, 12, 0, 160, Key.CONTROL); // zoom out about the same beat
+    app.frame();
+    assertEquals(List.of(new TimeSpan(2, 18), new TimeSpan(4.5, 10.5)), built);
+
+    app.wheel(280, 100, -80, 0, Key.SHIFT);
+    app.wheel(280, 100, 80, 0, Key.SHIFT);
+    app.frame();
+    assertEquals(80, tracks.y(), "the first turn must clamp before the next one scrolls");
+  }
+
+  @Test
   void playlistShiftWheelReachesTheEndWhenTracksOutgrowTheirEstimates() {
     NeedsText.assumeLoaded();
     var heights = new RowHeights(index -> 15);

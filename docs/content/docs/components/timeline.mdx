@@ -30,6 +30,8 @@ The example uses [`playlistWheel`](/api/com/rethinkj/ui/timeline/Timeline.Option
 
 The optional second argument limits how far **Ctrl** and the wheel can zoom in. Here the shortest visible span is one grid step. The limit leaves programmatic changes and the overview bar alone.
 
+For a busy playlist, add [`coalesceWheelTurns()`](/api/com/rethinkj/ui/timeline/Timeline.Options.html#coalesceWheelTurns()) to share one view build across consecutive pans or zooms at the same pointer position. Each turn still applies its own limits and zooms around the pointer. **Shift** scrolling keeps a separate layout for each turn. Leave the option off if panning or zooming can change track sizes, open an overlay or move a wheel target under the pointer.
+
 With `playlistWheel`, the [wheel is blocked](/docs/concepts/input#scroll-wheel) over the whole timeline while the app holds a pointer press or drag. This keeps the same track and time under the pointer when you move a clip, adjust a loop or seek. Release the button or cancel the drag with **Escape** to use the wheel again. The standard controls still allow scrolling during a drag.
 
 ## Dropping onto a track

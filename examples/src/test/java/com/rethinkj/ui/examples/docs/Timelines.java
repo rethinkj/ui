@@ -41,6 +41,7 @@ final class Timelines {
             .headers(136, state.corner())
             .trackHeight(72)
             .playlistWheel(state.tracks, state.beats.step())
+            .coalesceWheelTurns()
             .playhead(state.position, state::seek)
             .ruler(Ruler.options().loop(state.loop, state::setLoop)));
   }
