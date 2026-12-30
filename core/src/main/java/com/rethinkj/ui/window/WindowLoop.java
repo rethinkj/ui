@@ -38,6 +38,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 import java.util.function.ToDoubleFunction;
 
 /**
@@ -185,6 +186,7 @@ public final class WindowLoop {
   private ToDoubleFunction<Window> refreshRates = Window::refreshRate;
   private volatile boolean running;
   private boolean systemFonts = true;
+  private final LongSupplier nanoTime;
   private long clock;
   private boolean drawing; // a pass draws frames; closes wait for its end
   private Entry pressed; // the window the left button went down in, until it is up
@@ -480,6 +482,12 @@ public final class WindowLoop {
    * {@link #open} or from the apps' handlers ({@link App#windows()}).
    */
   public WindowLoop(Window window, App<?> app, Presenter presenter) {
+    this(window, app, presenter, System::nanoTime);
+  }
+
+  /** For tests that advance the clock while a presenter holds a frame. */
+  WindowLoop(Window window, App<?> app, Presenter presenter, LongSupplier nanoTime) {
+    this.nanoTime = Objects.requireNonNull(nanoTime, "nanoTime");
     add(new Entry(
         Objects.requireNonNull(window, "window"),
         Objects.requireNonNull(app, "app"),
@@ -657,7 +665,7 @@ public final class WindowLoop {
         start(entry);
       }
       handOn(Window.systemAppearance());
-      clock = System.nanoTime();
+      clock = nanoTime.getAsLong();
       while (running) {
         List<Entry> before = open();
         if (before.isEmpty()) {
@@ -719,7 +727,7 @@ public final class WindowLoop {
 
   /** Draws the windows due now and returns those whose input still had to wait. */
   private Set<Entry> pass(List<Entry> open) {
-    long now = System.nanoTime();
+    long now = nanoTime.getAsLong();
     Set<Entry> held = new HashSet<>();
     Set<Entry> due = new HashSet<>();
     for (Entry e : open) {
@@ -739,7 +747,7 @@ public final class WindowLoop {
     if (current.isEmpty()) {
       return;
     }
-    long now = System.nanoTime();
+    long now = nanoTime.getAsLong();
     long millis = -1;
     boolean holding = false;
     for (Entry e : current) {
@@ -903,7 +911,7 @@ public final class WindowLoop {
 
   /** Advances every app's clock by the time since the last tick. */
   private void tick() {
-    long now = System.nanoTime();
+    long now = nanoTime.getAsLong();
     double seconds = Math.max(0, now - clock) / 1e9;
     clock = now;
     for (Entry e : entries) {
@@ -1351,7 +1359,7 @@ public final class WindowLoop {
   /** Builds a frame and presents it if it is new, if {@code always}, or if one is pending. */
   private void draw(Entry e, boolean always) {
     resize(e);
-    long now = System.nanoTime();
+    long now = nanoTime.getAsLong();
     App<?> app = e.app;
     Frame frame = null;
     boolean changed = app.frame();
@@ -1360,11 +1368,11 @@ public final class WindowLoop {
     }
     if (changed || always || e.redraw || e.presenter.pending()) {
       e.redraw = false;
-      long built = System.nanoTime();
+      long built = nanoTime.getAsLong();
       Scene scene = app.scene();
-      long drawing = System.nanoTime();
+      long drawing = nanoTime.getAsLong();
       e.presenter.present(scene, e.width, e.height, e.scale);
-      e.presented = System.nanoTime();
+      e.presented = nanoTime.getAsLong();
       e.started = now;
       e.showing = e.presenter.presented();
       if (e.showing && frames != null) {
