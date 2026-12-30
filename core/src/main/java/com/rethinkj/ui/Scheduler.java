@@ -20,8 +20,8 @@ import java.util.function.Predicate;
 
 /**
  * The work of an {@link App}: the queue of its input in the order it came, the tasks other threads
- * {@link App#post post} until the app's thread takes them, the {@link App#background} work, its
- * reports, and the timers of {@link App#after} and {@link App#refreshAfter}. Each entry of the
+ * {@link App#post post} until the app's thread takes them, the {@link App#background} and
+ * {@link App#backgroundRefresh} work, progress reports and timers. Each entry of the
  * input queue returns whether it may have changed something that the next rebuild shows.
  *
  * <p>Everything here belongs to the app's thread, except what other threads touch to post: {@link
@@ -39,7 +39,7 @@ final class Scheduler {
   // What the El#onResize handlers asked for: it runs first in the next frame, in the order asked.
   private final List<BooleanSupplier> asked = new ArrayList<>();
   private boolean dispatching; // a handler runs
-  // What post() took on any thread, until the app's thread moves it into queued; guarded by itself.
+  // Posts from any thread, until the app moves them to queued or refreshes. Guards itself.
   private final ArrayDeque<BooleanSupplier> posted = new ArrayDeque<>();
   // Input joined the queue since the last report was posted; guarded by posted.
   private boolean sealed;
@@ -57,8 +57,11 @@ final class Scheduler {
   // Both kinds of timer wake the app on the same clock, the earliest first.
   private final PriorityQueue<Timer> timers = new PriorityQueue<>();
   private long timersAsked;
-  // Only refreshes due at the start of the frame. Those asked for during it stay in timers.
-  private final ArrayDeque<Runnable> refreshes = new ArrayDeque<>();
+  // Keep model deliveries out of the input queue, even between two moves in one drag.
+  private interface Refresh extends BooleanSupplier {}
+
+  private final ArrayDeque<Refresh> refreshes = new ArrayDeque<>();
+  private int dueRefreshes; // how many were ready at the start of this frame
 
   Scheduler(Runnable handling) {
     this.handling = handling;
@@ -71,7 +74,7 @@ final class Scheduler {
 
   /** Work waiting for a frame, including posts and refreshes left when a handler threw. */
   boolean ready() {
-    if (!queued.isEmpty() || hasRefreshes()) {
+    if (!queued.isEmpty() || !refreshes.isEmpty()) {
       return true;
     }
     synchronized (posted) {
@@ -162,28 +165,37 @@ final class Scheduler {
     while (!timers.isEmpty() && timers.peek().at() <= time) {
       Timer timer = timers.remove();
       if (timer.refresh()) {
-        refreshes.add(timer.action());
+        refreshes.add(refresh(timer.action()));
       } else {
         queued.add(handler(timer.action()));
       }
     }
+    dueRefreshes = refreshes.size();
   }
 
-  /** Whether any model updates are due after this frame's input. */
-  boolean hasRefreshes() {
-    return !refreshes.isEmpty();
-  }
-
-  /** Runs the updates as one handler. A throw leaves the rest for the next frame. */
-  void runRefreshes() {
+  /** Runs the updates as one handler. Canceled deliveries alone need no build. */
+  boolean runRefreshes() {
+    if (dueRefreshes == 0) {
+      return false;
+    }
+    boolean changed = false;
     beginHandler();
     try {
-      while (!refreshes.isEmpty()) {
-        refreshes.remove().run();
+      while (dueRefreshes > 0) {
+        dueRefreshes--;
+        changed |= refreshes.remove().getAsBoolean();
       }
+      return changed;
     } finally {
       endHandler();
     }
+  }
+
+  private static Refresh refresh(Runnable change) {
+    return () -> {
+      change.run();
+      return true;
+    };
   }
 
   /** When the next timer is due, or positive infinity if none is. */
@@ -213,13 +225,13 @@ final class Scheduler {
 
   /** Hands the app a task to run on its thread; on any thread. See {@link App#post}. */
   void post(Runnable task) {
-    queue(task);
+    offer(handler(Objects.requireNonNull(task, "task")));
     wake();
   }
 
-  /** {@link #post} without the wake, for a caller that holds a lock and wakes after it. */
-  void queue(Runnable task) {
-    offer(handler(Objects.requireNonNull(task, "task")));
+  /** An end handler follows its delivery in the same phase, even when cancellation skips it. */
+  void queueEnd(Work work, Runnable task) {
+    offer(work.refresh ? refresh(task) : handler(task));
   }
 
   /** A posted task or a timer can still be canceled by shutdown after it joins the queue. */
@@ -258,7 +270,11 @@ final class Scheduler {
     synchronized (posted) {
       reportsTaken = reports.get();
       for (BooleanSupplier task; (task = posted.poll()) != null; ) {
-        queued.add(task);
+        if (task instanceof Refresh update) {
+          refreshes.add(update);
+        } else {
+          queued.add(task);
+        }
       }
     }
   }
@@ -295,6 +311,7 @@ final class Scheduler {
     }
     timers.clear();
     refreshes.clear();
+    dueRefreshes = 0;
   }
 
   <T, P> Work start(
@@ -314,7 +331,8 @@ final class Scheduler {
           return () -> compute.call(progress);
         },
         onResult,
-        onFailure);
+        onFailure,
+        false);
   }
 
   <T> Work start(
@@ -322,11 +340,12 @@ final class Scheduler {
       String name,
       Function<Work, Callable<? extends T>> computation,
       Consumer<? super T> onResult,
-      Consumer<? super Exception> onFailure) {
+      Consumer<? super Exception> onFailure,
+      boolean refresh) {
     Objects.requireNonNull(name, "name");
     Objects.requireNonNull(onResult, "onResult");
     Objects.requireNonNull(onFailure, "onFailure");
-    Work work = new Work(name, this, lane, onFailure);
+    Work work = new Work(name, this, lane, onFailure, refresh);
     if (shut) {
       work.cancelled = true;
       work.end();
@@ -383,12 +402,14 @@ final class Scheduler {
   private <T> void deliver(Work work, T result, Throwable failure, Consumer<? super T> onResult) {
     Consumer<? super Exception> onFailure = work.onFailure;
     work.ended = true; // before the delivery is posted: no report comes after it
-    offer(() -> {
+    BooleanSupplier delivery = () -> {
       if (work.cancelled || shut) {
         return false; // costs no rebuild
       }
       work.delivered = true; // before the handlers: a report that waits does not run
-      handling.run();
+      if (!work.refresh) {
+        handling.run();
+      }
       if (failure == null) {
         onResult.accept(result);
       } else if (failure instanceof Exception e) {
@@ -399,7 +420,8 @@ final class Scheduler {
         throw new IllegalStateException(work.name() + " threw", failure);
       }
       return true;
-    });
+    };
+    offer(work.refresh ? (Refresh) delivery::getAsBoolean : delivery);
   }
 
   /** The {@link Work.Progress} of one work, which posts its reports. */

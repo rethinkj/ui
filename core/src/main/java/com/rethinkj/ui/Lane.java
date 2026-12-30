@@ -71,7 +71,7 @@ public final class Lane {
       Consumer<? super T> onResult,
       Consumer<? super Exception> onFailure) {
     Objects.requireNonNull(compute, "compute");
-    return scheduler.start(this, name, work -> compute, onResult, onFailure);
+    return scheduler.start(this, name, work -> compute, onResult, onFailure, false);
   }
 
   /**

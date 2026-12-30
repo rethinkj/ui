@@ -19,7 +19,7 @@ Your **state** is a Java object holding application data. Your **view** reads th
 1. The runner queues input such as a mouse click or a key press. A background task can also post work to the app thread.
 2. `frame()` dispatches input and posted tasks in order, followed by any `after` actions that were due at the start of the frame. Each event finds its target in the current tree.
 3. If a handler updates state, the app rebuilds the view before the next event needs it. Return `true` from a key or wheel handler that changed state.
-4. The app runs any [`refreshAfter` changes](/docs/concepts/background-work#schedule-delayed-actions) due at the start of the frame together, without rebuilding between them.
+4. The app runs [`backgroundRefresh` callbacks](/docs/concepts/background-work#update-model-values-after-input) ready at the start of the frame, then due [`refreshAfter` changes](/docs/concepts/background-work#schedule-delayed-actions), without rebuilding between them.
 5. The app finishes layout and updates hover, animations, and the caret. A frame can reuse the existing tree or build the view more than once.
 6. When `frame()` returns `true`, the runner has something new to draw. A desktop window presents the scene. Call `app.render()` for pixels and a tree dump in a headless test.
 
@@ -66,7 +66,7 @@ To drive an `App` directly, set its size and build the first frame. Queue events
 | `textInput(text)` | Sends typed text |
 | `frame()` | Dispatches input, rebuilds as needed and updates layout and animations. Returns `true` when there is something new to draw |
 | `advance(seconds)`, `time()` | Advances or reads the app clock used by animations, hover delays, and both kinds of timer |
-| `await(timeout)` | Waits for `background` tasks to finish (and for cancelled tasks only if they have an `onEnd` handler), then queues their callbacks for the next frame |
+| `await(timeout)` | Waits for `background` and `backgroundRefresh` tasks to finish (and for cancelled tasks only if they have an `onEnd` handler), then queues their callbacks for the next frame |
 | `tree()` | Returns the last frame's root, or `null` before the first frame. Use `tree().dump()` for a [tree dump](/docs/testing/tree-dump) after a frame |
 | `render()` | Draws the last frame on the CPU and returns its pixels and tree dump |
 

@@ -210,6 +210,89 @@ class PostTest {
   // background
 
   @Test
+  void aModelDeliveryBetweenDragMovesSharesTheirBuildWithARefreshTimer()
+      throws InterruptedException {
+    List<String> log = new ArrayList<>();
+    App<List<String>> app = new App<>(
+        log,
+        events -> el().size(100, 100)
+            .coalesceDragMoves(true)
+            .onDrag(step -> events.add(step.phase() + " " + (int) step.dy()))
+            .label(String.join(" ", events)));
+    app.resize(100, 100, 1);
+    app.frame();
+    app.pointerDown(20, 10);
+    app.pointerMove(20, 20);
+    app.frame();
+    long before = app.builds;
+    app.pointerMove(20, 30);
+    Work work =
+        app.backgroundRefresh("preview", () -> "level", log::add, error -> log.add("failed"));
+    app.await("preview", LONG);
+    work.onEnd(() -> log.add("end"));
+    app.pointerMove(20, 40);
+    app.refreshAfter(0, () -> log.add("clock"));
+    assertTrue(app.frame());
+
+    assertEquals("START 10 MOVE 30 level end clock", app.tree().label());
+    assertEquals(before + 1, app.builds);
+  }
+
+  @Test
+  void aCanceledModelDeliveryCostsNoBuildAndStillHonorsEndHandlers() throws InterruptedException {
+    App<Counter> app = start();
+    Counter s = app.state();
+    Work first = app.backgroundRefresh("old", () -> "old", s.log::add, error -> s.failure = error);
+    app.await(LONG);
+    first.cancel();
+    assertFalse(app.frame());
+    assertFalse(app.ranHandlers());
+
+    Work next = app.backgroundRefresh("next", () -> "next", s.log::add, error -> s.failure = error);
+    next.onEnd(() -> s.log.add("ended"));
+    app.await(LONG);
+    app.post(next::cancel); // the input phase can still cancel a delivery taken for this frame
+    app.frame();
+    assertEquals(List.of("ended"), s.log);
+  }
+
+  @Test
+  void aModelFailureWaitsForInputAndAnErrorLeavesTheRestForTheNextFrame()
+      throws InterruptedException {
+    App<Counter> app = start();
+    Counter s = app.state();
+    Exception reason = new IOException("unavailable");
+    app.backgroundRefresh(
+        "failed",
+        () -> {
+          throw reason;
+        },
+        result -> s.result = result,
+        error -> {
+          s.log.add("failure");
+          s.failure = error;
+        });
+    app.await(LONG);
+    AssertionError fatal = new AssertionError("broken");
+    Work work = app.backgroundRefresh(
+        "broken",
+        () -> {
+          throw fatal;
+        },
+        result -> s.result = result,
+        error -> s.failure = error);
+    work.onEnd(() -> s.log.add("end"));
+    app.await(LONG);
+    app.after(0, () -> s.log.add("action"));
+    assertSame(fatal, assertThrows(AssertionError.class, app::frame));
+    assertSame(reason, s.failure);
+    assertEquals(List.of("action", "failure"), s.log);
+    assertEquals(app.time(), app.nextAction());
+    assertTrue(app.frame());
+    assertEquals(List.of("action", "failure", "end"), s.log);
+  }
+
+  @Test
   void theResultArrivesOnTheAppsThreadOnceAwaited() throws InterruptedException {
     App<Counter> app = start();
     Counter s = app.state();

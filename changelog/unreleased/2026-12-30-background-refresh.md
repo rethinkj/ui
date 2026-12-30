@@ -1,0 +1,1 @@
+- `App.backgroundRefresh` delivers results, failures and end handlers as model updates after input, so a background result and a drag can share the same view build.

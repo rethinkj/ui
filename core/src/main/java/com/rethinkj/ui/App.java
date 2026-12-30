@@ -136,8 +136,9 @@ import java.util.function.Predicate;
  * as one more input whose handler is the app's: the way back for the result of a query that ran
  * elsewhere, so that the window does not stop for it. {@link #background} runs a computation on a
  * virtual thread by default and posts its result or failure, unless cancelled, and with a {@link
- * Work.Reporting} computation also its progress; {@link #await} waits for that work, and {@link
- * #awaitProgress} for its next report, for scripts and tests.
+ * Work.Reporting} computation also its progress. {@link #backgroundRefresh} delivers a result
+ * or failure as a model change after input. Scripts and tests can wait for work with
+ * {@link #await} and for progress with {@link #awaitProgress}.
  *
  * @param <S> the type of the state
  */
@@ -190,7 +191,8 @@ public final class App<S> {
    * @param build running the view function and the row functions of the virtual lists
    * @param layout the rest, after the input: laying out, the looks of the moment, motion,
    *     overlays, carets and bars, and the handlers the frame runs on its own, as {@link
-   *     #refreshAfter}, {@link El#onResize}, {@link El#onShownFor} and {@link El#onHoverFor}
+   *     #backgroundRefresh}, {@link #refreshAfter}, {@link El#onResize}, {@link El#onShownFor}
+   *     and {@link El#onHoverFor}
    */
   public record Timing(long input, long build, long layout) {}
 
@@ -2132,9 +2134,9 @@ public final class App<S> {
   }
 
   /**
-   * Whether the last {@link #frame} ran a handler of the app, a {@link #post posted} task, an
-   * {@link #after} action or a {@link #refreshAfter} change. Other apps sharing the state then
-   * need to show what changed ({@link #invalidate}).
+   * Whether the last {@link #frame} ran an app handler, a {@link #post posted} task, a timer
+   * or a background callback. Other apps sharing the state then need to show what changed
+   * ({@link #invalidate}).
    */
   public boolean ranHandlers() {
     return ran;
@@ -3806,8 +3808,8 @@ public final class App<S> {
   }
 
   /**
-   * Sets the factory that creates the threads of {@link #background} and {@link Lane} work started
-   * after this call. The factory names the threads it makes; {@code null} restores the default, a
+   * Sets the factory for work started with {@link #background}, {@link #backgroundRefresh} or a
+   * {@link Lane}. The factory names the threads it makes. {@code null} restores the default, a
    * virtual thread named after the work. Call it on the app's thread, before starting the work. A
    * thread of the factory that is not a daemon keeps the JVM alive until its work returns.
    */
@@ -3860,7 +3862,31 @@ public final class App<S> {
       Consumer<? super T> onResult,
       Consumer<? super Exception> onFailure) {
     Objects.requireNonNull(compute, "compute");
-    return scheduler.start(null, name, work -> compute, onResult, onFailure);
+    return scheduler.start(null, name, work -> compute, onResult, onFailure, false);
+  }
+
+  /**
+   * Runs the same computation as {@link #background(String, Callable, Consumer, Consumer)}, with
+   * result and failure handlers that only update the model. The first frame that takes the
+   * delivery runs it after input, posted tasks and ordinary {@link #after} actions, before due
+   * {@link #refreshAfter} timers. Deliveries run in posting order and share the final view build.
+   * The handlers see the latest state, but the element tree may still show older values. A
+   * delivery posted during a frame waits for the next one.
+   *
+   * <p>Call this on the app's thread. The computation runs on its own thread. The same rules
+   * apply for cancellation, errors, waking the window and {@link #await}. A {@link Work#onEnd}
+   * handler runs in the same model update phase, after the result or failure if delivered.
+   * Use {@link #background} when a handler needs the current tree or a place in input order.
+   *
+   * @return the work, to cancel it
+   */
+  public <T> Work backgroundRefresh(
+      String name,
+      Callable<? extends T> compute,
+      Consumer<? super T> onResult,
+      Consumer<? super Exception> onFailure) {
+    Objects.requireNonNull(compute, "compute");
+    return scheduler.start(null, name, work -> compute, onResult, onFailure, true);
   }
 
   /**
@@ -3921,27 +3947,24 @@ public final class App<S> {
   }
 
   /**
-   * Cancels all running and waiting work of {@link #background} and {@link #lane}, drops pending
-   * {@link #after} and {@link #refreshAfter} timers and posted or queued tasks, and detaches
-   * {@link #onPost}. After this, no {@code onResult}, {@code onProgress}, {@code onFailure}, or
-   * {@link Work#onEnd} handler runs, tasks posted with {@link #post} and new timers are dropped,
-   * and work started with {@link #background} or a {@link Lane} is cancelled at once. Calling
-   * this again does nothing. Call it on the app's thread.
+   * Cancels all running and waiting work of {@link #background}, {@link #backgroundRefresh} and
+   * {@link #lane}, drops pending timers and posted or queued tasks, and detaches {@link #onPost}.
+   * After this, no {@code onResult}, {@code onProgress}, {@code onFailure}, or {@link Work#onEnd}
+   * handler runs, tasks posted with {@link #post} and new timers are dropped, and new work is
+   * cancelled at once. Calling this again does nothing. Call it on the app's thread.
    */
   public void shutdown() {
     scheduler.shutdown();
   }
 
   /**
-   * Waits until all the work that {@link #background} started has finished or was cancelled, and
-   * then queues what it delivered, the {@link Work#onEnd} handlers of what ended, and everything else posted so far, for the next {@link #frame},
-   * in the order it was posted. Scripts and tests call it where they want the answers, between
-   * frames, so that what they see does not depend on how fast the work was: {@code frame} after it
-   * shows them. Work that a delivery starts is not waited for; call this again for it. Tasks that
-   * other threads post on their own are not waited for either: they come with the first call after
-   * they were posted. Work on a {@link Lane} that has not begun yet is waited for too, and so is
-   * cancelled work with an {@link Work#onEnd} handler, until its computation has returned; other
-   * cancelled work is not.
+   * Waits for work started with {@link #background}, {@link #backgroundRefresh} or a {@link Lane}
+   * to finish or be cancelled. It queues deliveries, {@link Work#onEnd} handlers and other posts
+   * for the next {@link #frame}, in posting order within each phase. Scripts and tests call it
+   * between frames so the answers appear at a predictable step. Call it again for work started
+   * by a delivery. Tasks other threads post on their own join the queue on the first call after
+   * they were posted. This also waits for work on a lane that has yet to start. For cancelled
+   * work it waits for the computation to return only if it has an {@link Work#onEnd} handler.
    *
    * @throws IllegalStateException if work still runs after {@code timeout}, naming it, or if this
    *     is called in a handler, whose thread it would block
@@ -3952,8 +3975,8 @@ public final class App<S> {
   }
 
   /**
-   * Waits as {@link #await(Duration)} does, but only for the work of this {@code name} that {@link
-   * #background} started, and then queues what was posted so far for the next {@link #frame}:
+   * Waits as {@link #await(Duration)} does, but only for work of this {@code name},
+   * and then queues what was posted so far for the next {@link #frame}:
    * what that work delivered, and what other work delivered or reported by then. Other work runs
    * on, such as work a test holds at a gate to show what the app shows meanwhile, together with
    * the result of a short piece of work beside it. Returns at once when no work of the name runs.
@@ -4018,8 +4041,8 @@ public final class App<S> {
    *   <li>Dispatch each event or task. A press or wheel outside an overlay can dismiss it.
    *       Focus and scroll requests from an input handler run immediately after that handler.
    *       Rebuild as needed before the next event so it sees the updated state.
-   *   <li>Run the {@link #refreshAfter} changes due at the start of the frame together before
-   *       building the final view.
+   *   <li>Run the {@link #backgroundRefresh} deliveries taken at the start of the frame, then
+   *       the due {@link #refreshAfter} changes, before building the final view.
    *   <li>Fill virtual rows and place overlays and scrollbars. An intermediate rebuild can defer
    *       rows unless focus is in a row. A press, release, secondary press, Tab, focus request or
    *       scroll request fills missing rows before looking up its target. Wheel and drag events
@@ -4207,9 +4230,11 @@ public final class App<S> {
       drawn = true;
     }
     stale |= shownFor();
-    if (scheduler.hasRefreshes()) {
+    try {
+      handled |= scheduler.runRefreshes();
+    } catch (RuntimeException | Error failure) {
       handled = true; // even a change that throws may have changed the state
-      scheduler.runRefreshes();
+      throw failure;
     }
     ran |= handled;
     return drawn;
