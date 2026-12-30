@@ -80,10 +80,14 @@ class GpuRendererTest {
     assertMatches(gpu, c);
   }
 
+  private static Background brokenShader() {
+    Shader broken = new Shader("fn shade(position: vec2f, size: vec2f) -> vec4f { return nope; }");
+    return Background.shader(broken, null, null);
+  }
+
   @Test
   void invalidShaderWgslThrowsGpuExceptionWithoutBreakingRenderer() {
-    Shader broken = new Shader("fn shade(position: vec2f, size: vec2f) -> vec4f { return nope; }");
-    El bad = el().size(40, 40).background(Background.shader(broken, null, null));
+    El bad = el().size(40, 40).background(brokenShader());
     Flex.layout(bad, 40, 40);
     Scene badScene = Scene.of(bad, 1);
     GpuException error = assertThrows(GpuException.class, () -> gpu.render(badScene, 40, 40, 1));
@@ -242,6 +246,7 @@ class GpuRendererTest {
     class View {
       int step;
       int scrim = 0x60203040;
+      Background effect;
 
       El build() {
         float level = 52 - 6 * step;
@@ -254,7 +259,12 @@ class GpuRendererTest {
             .child(el().absolute(60 + step * 4, 0).size(2, 128).fill(0xBCDDAA88))
             .child(El.text(step % 2 == 0 ? "9" : "100").absolute(151, 16))
             .child(step % 2 == 0 ? el().absolute(158, 19).size(5, 6).fill(0x80445566) : null)
-            .overlay(el().size(96, 48).centerInWindow().modal().scrim(scrim).fill(0xF0404040));
+            .overlay(el().size(96, 48)
+                .centerInWindow()
+                .modal()
+                .scrim(scrim)
+                .fill(0xF0404040)
+                .background(effect));
       }
     }
     View view = new View();
@@ -268,6 +278,19 @@ class GpuRendererTest {
       assertMatches(gpu, RenderCase.scene("moving-" + view.step, app.scene(), 240, 128, 1.25f));
     }
     assertEquals(hits + 3, gpu.backdropHits(), "after the first frame and the capture");
+
+    // Recording fails after the meter moves. Retry that same position, whose pixels never
+    // reached the saved texture even though the snapshot already has the new instances.
+    view.effect = brokenShader();
+    app.invalidate();
+    app.frame();
+    assertThrows(GpuException.class, () -> gpu.render(app.scene(), 300, 160, 1.25f));
+    assertEquals(hits + 3, gpu.backdropHits(), "the failed frame was never submitted");
+    view.effect = null;
+    app.invalidate();
+    app.frame();
+    assertMatches(gpu, RenderCase.scene("moving-retry", app.scene(), 240, 128, 1.25f));
+
     view.scrim = 0x70405060;
     app.invalidate();
     app.frame();
