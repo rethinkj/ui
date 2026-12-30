@@ -15,7 +15,9 @@ class EditorTest {
     assertEquals("\u0301name", editor.selectedText());
 
     editor.select(value.length(), value.length());
-    editor.key(new Key("ArrowLeft", Key.CONTROL, false), Clipboard.inMemory());
+    Clipboard clipboard = Clipboard.inMemory();
+    editor.key(
+        new Key("ArrowLeft", Key.CONTROL, false), clipboard, field -> field.paste(clipboard));
     assertEquals(1, editor.caret());
   }
 

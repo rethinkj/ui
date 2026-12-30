@@ -181,6 +181,10 @@ When the field's highlighter marks code brackets with `Spans.bracket(at)`, brack
 - **Read-only text:** A focused read-only field without a selection shows no caret and blinks none; with a selection, its caret shows and blinks. In a read-only multi-line field, **Home** and **End** without **Shift** (alone or with **Ctrl**) scroll the field, or the area around it, to its start or end, as in a browser, and the arrow keys without modifiers scroll it by a line (**Left** and **Right** only where it scrolls sideways), while **Shift** with an arrow key selects from where the hidden caret is; in a read-only `fitLines()` field, **Page Up/Down** scroll the area around it.
 - **IME:** Input methods compose inline with an underline (shown as `composing "…"` in tree dumps). Making the field read-only ends any active composition, just like losing focus.
 
+On X11, a keyboard paste can arrive before the new clipboard owner has announced its formats.
+The field gives the owner up to a second to reply while the rest of the window stays responsive.
+Changing the focus, selection, text or clipboard cancels the pending paste.
+
 ## In a tree dump
 
 ```text file="examples/src/test/resources/golden/docs/field/view.tree.txt"

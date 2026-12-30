@@ -3,16 +3,67 @@ package com.rethinkj.ui.window;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import org.junit.jupiter.api.Test;
 
-/** Reading the window manager's _NET_WM_SYNC_REQUEST from an XEvent; needs no X server. */
+/** Reading window manager and clipboard events without an X server. */
 class X11Test {
 
   static final long PROTOCOLS = 301;
   static final long SYNC = 377;
+
+  @Test
+  void aPasteWaitsOnlyForTheExternalClipboardOwnerItStartedWith() {
+    int notify = 87;
+    long clipboard = 261;
+    long targets = 264;
+    long window = 55;
+    var offers = new X11.ClipboardOffers(notify, clipboard, targets);
+    try (Arena arena = Arena.ofConfined()) {
+      MemorySegment event = arena.allocate(X11.EVENT_SIZE);
+      event.set(JAVA_LONG, X11.SELECTION_ATOM, clipboard);
+      event.set(JAVA_LONG, X11.SELECTION_OWNER, 42);
+      offers.updated(true);
+      offers.event(event, notify);
+      assertNull(offers.pending(window, time -> fail()), "our own copy");
+
+      event.set(JAVA_LONG, X11.CLEAR_SELECTION, clipboard);
+      offers.event(event, X11.SELECTION_CLEAR);
+      event.set(JAVA_INT, X11.SELECTION_SUBTYPE, 0);
+      event.set(JAVA_LONG, X11.SELECTION_OWNER, 77);
+      offers.event(event, notify);
+      var first = offers.pending(window, time -> fail());
+      assertFalse(first.getAsBoolean());
+      event.set(JAVA_LONG, X11.SELECTION_OWNER, 88);
+      event.set(JAVA_LONG, X11.SELECTION_TIMESTAMP, 1000);
+      offers.event(event, notify);
+      var second = offers.pending(window, time -> assertEquals(1000, time));
+      event.set(JAVA_LONG, X11.SELECTION_ATOM, 1); // PRIMARY
+      offers.event(event, notify);
+      offers.updated(false);
+      assertFalse(first.getAsBoolean());
+      assertFalse(second.getAsBoolean(), "SDL may have received the first owner's reply");
+      event.set(JAVA_LONG, X11.REQUESTOR, window);
+      event.set(JAVA_LONG, X11.SELECTION, clipboard);
+      event.set(JAVA_LONG, X11.TARGET, targets);
+      event.set(JAVA_LONG, X11.PROPERTY, targets);
+      event.set(JAVA_LONG, X11.REQUEST_TIME, 999);
+      offers.event(event, X11.SELECTION_NOTIFY);
+      assertFalse(second.getAsBoolean());
+      event.set(JAVA_LONG, X11.REQUEST_TIME, 1000);
+      offers.event(event, X11.SELECTION_NOTIFY);
+      assertTrue(second.getAsBoolean());
+      assertNull(offers.pending(window, time -> fail()));
+      offers.updated(true);
+      assertFalse(second.getAsBoolean());
+    }
+  }
 
   @Test
   void aSyncRequestGivesTheValueOfItsTwoHalves() {

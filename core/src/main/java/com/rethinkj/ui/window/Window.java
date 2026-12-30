@@ -964,6 +964,12 @@ public final class Window implements AutoCloseable {
       }
       MemorySegment e = event.reinterpret(Sdl.EVENT_SIZE);
       int type = e.get(JAVA_INT, Sdl.EVENT_TYPE);
+      if (type == Sdl.EVENT_CLIPBOARD_UPDATE) {
+        if (SystemClipboard.x11 != null) {
+          SystemClipboard.x11.updated(e.get(JAVA_BOOLEAN, Sdl.CLIPBOARD_OWNER));
+        }
+        return true;
+      }
       if (type == Sdl.EVENT_SYSTEM_THEME_CHANGED) {
         // SDL sends this only when light or dark changed; the accent may have come with it.
         deliverAppearance(systemAppearance());
@@ -2501,6 +2507,7 @@ public final class Window implements AutoCloseable {
       return;
     }
     Sdl.removeEventWatch(Upcalls.WATCH, MemorySegment.NULL);
+    SystemClipboard.x11 = null;
     pending.clear();
     deferred.clear();
     Arrays.fill(cursors, null); // SDL_Quit frees them, and the next SDL starts with its default

@@ -30,6 +30,9 @@ final class X11Backend implements WindowBackend {
 
   @Override
   public void setUp() {
+    if (Window.all().size() == 1) {
+      SystemClipboard.x11 = X11.clipboardOffers(display);
+    }
     syncCounter = X11.syncCounter(display, xwindow); // before the window shows
   }
 
@@ -94,7 +97,7 @@ final class X11Backend implements WindowBackend {
 
   /**
    * SDL_X11EventHook, through {@code Window.x11Event}: notes the window manager's requests to
-   * synchronize a resize, and the time of each press.
+   * synchronize a resize, clipboard ownership changes and the time of each press.
    */
   static boolean event(MemorySegment xevent) {
     try {
@@ -103,6 +106,9 @@ final class X11Backend implements WindowBackend {
       long time = X11.press(e);
       if (time >= 0) { // before SDL handles it: its HIT_TEST says nothing of its time
         press = time;
+      }
+      if (SystemClipboard.x11 != null) {
+        SystemClipboard.x11.event(e, type);
       }
       if (type == X11.CLIENT_MESSAGE) {
         long value = X11.syncRequest(e);
