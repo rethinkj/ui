@@ -45,6 +45,10 @@ public final class ScrollState {
   private static final Comparator<Anchor> BY_LINE =
       Comparator.comparingInt(Anchor::line).thenComparingInt(Anchor::otherLine);
 
+  // A new view may use other pitches or stop asking altogether. Its rows share the token.
+  private static final Object NO_VIEW = new Object();
+  static final Context<Object> VIEW_TOKEN = new Context<>(NO_VIEW);
+
   double x;
   double y;
   boolean followEnd;
@@ -58,9 +62,10 @@ public final class ScrollState {
   private int topRow;
   // The row topRow() last gave the view, or -1 when not asked since the last change.
   private int toldTopRow = -1;
-  // The range of offsets that keep every answer given by leftColumn(), for all pitches asked.
+  // The offsets that keep every answer given by leftColumn() in this view.
+  private Object columnView;
   private double columnStart;
-  private double columnEnd = Double.POSITIVE_INFINITY;
+  private double columnEnd;
   // Asked for its end by scrollToEnd until its rows are measured: those rows keep it there.
   boolean toEnd;
   // The element that has it now, the only one whose scrolling writes here: not the one of an
@@ -148,17 +153,11 @@ public final class ScrollState {
 
   /** Whether the view has asked for one of the answers this state tracks. */
   boolean observed() {
-    return toldTopRow >= 0
-        || columnStart > 0
-        || columnEnd < Double.POSITIVE_INFINITY
-        || toldStart
-        || toldBelow
-        || toldEnd
-        || toldAbove;
+    return toldTopRow >= 0 || columnView != null || toldStart || toldBelow || toldEnd || toldAbove;
   }
 
   /** Forgets answers that scrolling or layout has changed and asks for another build. */
-  boolean answersChanged(int row) {
+  boolean answersChanged(int row, Object view) {
     boolean changed = false;
     if (atStart ? toldBelow : toldStart) {
       toldStart = false;
@@ -175,9 +174,10 @@ public final class ScrollState {
       toldTopRow = -1;
       changed = true;
     }
-    if (el.scrollX() < columnStart || el.scrollX() >= columnEnd) {
-      columnStart = 0;
-      columnEnd = Double.POSITIVE_INFINITY;
+    if (columnView != view) {
+      columnView = null;
+    } else if (columnView != null && (el.scrollX() < columnStart || el.scrollX() >= columnEnd)) {
+      columnView = null;
       changed = true;
     }
     return changed;
@@ -215,6 +215,15 @@ public final class ScrollState {
     }
     // A scrollTo can still be waiting for layout to clamp x.
     int column = el == null ? 0 : (int) (el.scrollX() / pitch);
+    Object view = VIEW_TOKEN.get();
+    if (view == NO_VIEW) {
+      return column;
+    }
+    if (columnView != view) {
+      columnView = view;
+      columnStart = 0;
+      columnEnd = Double.POSITIVE_INFINITY;
+    }
     columnStart = Math.max(columnStart, columnEdge(column, pitch));
     if (column < Integer.MAX_VALUE) {
       columnEnd = Math.min(columnEnd, columnEdge(column + 1, pitch));

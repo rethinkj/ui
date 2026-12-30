@@ -149,11 +149,12 @@ class ScrollStateTest {
   void sidewaysScrollingRebuildsOnlyAtTheColumnEdgesTheViewAskedFor() {
     List<String> builds = new ArrayList<>();
     ScrollState state = new ScrollState();
-    for (float pitch : new float[] {0, -1, Float.NaN, Float.POSITIVE_INFINITY}) {
-      assertThrows(IllegalArgumentException.class, () -> state.leftColumn(pitch));
+    float[] pitch = {25.5f};
+    for (float invalid : new float[] {0, -1, Float.NaN, Float.POSITIVE_INFINITY}) {
+      assertThrows(IllegalArgumentException.class, () -> state.leftColumn(invalid));
     }
     App<ScrollState> app = new App<>(state, scroll -> {
-      builds.add(scroll.leftColumn(25.5f) + "/" + scroll.leftColumn(40));
+      builds.add(scroll.leftColumn(pitch[0]) + "/" + scroll.leftColumn(40));
       return col().size(100, 100).scrollBoth().scrollState(scroll).child(el().size(306, 20));
     });
     app.resize(100, 100, 1);
@@ -163,6 +164,14 @@ class ScrollStateTest {
       app.frame();
     }
     assertEquals(List.of("0/0", "1/0", "1/1", "1/0", "0/0"), builds);
+
+    builds.clear();
+    pitch[0] = 50;
+    app.invalidate();
+    app.frame();
+    app.wheel(40, 40, 5, 0); // from 25 to 30, across only the old pitch
+    app.frame();
+    assertEquals(List.of("0/0"), builds);
   }
 
   @Test
