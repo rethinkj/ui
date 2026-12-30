@@ -14,6 +14,12 @@ description: A MIDI note editor with stable IDs, a piano keyboard, pitch and vel
 
 A [`NoteSequence`](/api/com/rethinkj/ui/timeline/NoteSequence.html) indexes notes by unique ID. Each [note](/api/com/rethinkj/ui/timeline/NoteSequence.Note.html) has a time span and a pitch and velocity from 0 to 127. Middle C is pitch 60 (C4). Color intensity shows velocity, including on selected notes. Longer blocks show the pitch name, and the tree dump includes the ID, time, pitch and velocity.
 
+## Dense patterns
+
+For large patterns, set `denseNotes(limit)` on the options. Each pitch row switches to an overview above that many visible notes. The velocity lane counts visible starts across all pitches separately. Zoom in until the count is at or below the limit to see individual blocks and stems again.
+
+In the overview, selected notes take priority where several notes share a pixel. A pitch row reports the visible and selected counts in the tree. The velocity lane keeps the strongest stem in each column and groups nearby dots, drawing the selection on top. Clicks and drags still use the original times and velocities. You can trim a note in the overview, but only individual blocks show resize cursors.
+
 ## Key labels
 
 Use `keyLabels` to name keys by MIDI pitch. The function runs as rows come into view, so keep the names ready for lookup. A `null` or blank result keeps the localized pitch name. Note blocks and lanes keep their pitch names, and `onAudition` still receives the pitch number.

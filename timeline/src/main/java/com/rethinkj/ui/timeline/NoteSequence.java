@@ -89,7 +89,11 @@ public final class NoteSequence {
   }
 
   Note at(Clip clip) {
-    return new Note(
-        clip.id(), Integer.parseInt(clip.track()), clip.span(), get(clip.id()).velocity());
+    Note note = get(clip.id());
+    // Only a move or trim preview can give the block a different time or pitch.
+    if (clip.span().equals(note.span()) && clip.track().equals(pitchId(note.pitch()))) {
+      return note;
+    }
+    return new Note(clip.id(), Integer.parseInt(clip.track()), clip.span(), note.velocity());
   }
 }

@@ -33,6 +33,11 @@ public interface TimelineTexts {
     return "Piano roll";
   }
 
+  /** Visible notes in a pitch row overview and how many of them are selected. */
+  default String noteOverview(int visible, int selected) {
+    return visible + (visible == 1 ? " note" : " notes") + " · " + selected + " selected";
+  }
+
   default String velocity() {
     return "Velocity";
   }
