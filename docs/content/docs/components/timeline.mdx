@@ -30,6 +30,8 @@ The example uses [`playlistWheel`](/api/com/rethinkj/ui/timeline/Timeline.Option
 
 The optional second argument limits how far **Ctrl** and the wheel can zoom in. Here the shortest visible span is one grid step. The limit leaves programmatic changes and the overview bar alone.
 
+With `playlistWheel`, the [wheel is blocked](/docs/concepts/input#scroll-wheel) over the whole timeline while the app holds a pointer press or drag. This keeps the same track and time under the pointer when you move a clip, adjust a loop or seek. Release the button or cancel the drag with **Escape** to use the wheel again. The standard controls still allow scrolling during a drag.
+
 ## Dropping onto a track
 
 Use [`onDrop` or `onFileDrop`](/api/com/rethinkj/ui/timeline/Timeline.Options.html) for in-app or external drags. A [`TrackDrop`](/api/com/rethinkj/ui/timeline/Timeline.TrackDrop.html) carries the track key, the unsnapped time under the pointer and the original [drop event](/api/com/rethinkj/ui/Drop.html). Use `OVER` for feedback, clear it on `LEAVE` (where the time is NaN) and take the payload on `DROP`. Nested drop targets get the first chance to handle the drag.

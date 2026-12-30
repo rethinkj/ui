@@ -1,0 +1,1 @@
+- `Timeline.Options.playlistWheel` keeps the time and tracks in place when the wheel turns during a drag. Use `El.blockWheelDuringPress()` for the same behavior in other editors.

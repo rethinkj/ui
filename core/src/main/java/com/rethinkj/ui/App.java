@@ -3338,6 +3338,7 @@ public final class App<S> {
    * scrolls, the {@link El#onWheel} handlers under the pointer are asked, the innermost first,
    * each before its own scrolling and only while no scroll area inside it can move with the
    * wheel; the first that takes the wheel ends it, and when none does, it scrolls as without them.
+   * During a pointer press, {@link El#blockWheelDuringPress} can stop both over a region.
    *
    * @param modifiers a combination of {@link Key#SHIFT}, {@link Key#CONTROL}, {@link Key#ALT} and
    *     {@link Key#META}
@@ -3356,6 +3357,9 @@ public final class App<S> {
       List<El> hit = hit(x, y);
       if (dismiss(hit, false)) {
         return false; // outside a modal overlay
+      }
+      if (wheelBlocked(hit)) {
+        return false;
       }
       pointerMoved |= hover.in() && x == hover.x() && y == hover.y(); // a wheel at the pointer
       List<El> areas = hit.reversed();
@@ -3396,6 +3400,23 @@ public final class App<S> {
       }
       return false;
     });
+  }
+
+  private boolean wheelBlocked(List<El> hit) {
+    if (capture == IDLE) {
+      return false;
+    }
+    // A drag whose source left the tree can be canceled before the pointer comes up.
+    Dragging drag = dragging();
+    if (drag != null && drag.over) {
+      return false;
+    }
+    for (El element : hit) {
+      if (element.blocksWheelDuringPress()) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** @param sideways whether an area that scrolls only sideways takes a vertical delta sideways */

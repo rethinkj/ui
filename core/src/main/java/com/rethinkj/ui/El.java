@@ -652,6 +652,7 @@ public final class El {
     Predicate<Key> onKey;
     Predicate<Key> onKeyUp;
     WheelHandler onWheel;
+    boolean blockWheelDuringPress;
     Runnable onUserScroll;
     Consumer<String> onText;
     Consumer<String> onTypeAhead;
@@ -691,6 +692,7 @@ public final class El {
       copy.onKey = handlers.onKey;
       copy.onKeyUp = handlers.onKeyUp;
       copy.onWheel = handlers.onWheel;
+      copy.blockWheelDuringPress = handlers.blockWheelDuringPress;
       copy.onUserScroll = handlers.onUserScroll;
       copy.onText = handlers.onText;
       copy.onTypeAhead = handlers.onTypeAhead;
@@ -719,6 +721,7 @@ public final class El {
           && onKey == a.onKey
           && onKeyUp == a.onKeyUp
           && onWheel == a.onWheel
+          && blockWheelDuringPress == a.blockWheelDuringPress
           && onUserScroll == a.onUserScroll
           && onText == a.onText
           && onTypeAhead == a.onTypeAhead
@@ -4257,6 +4260,17 @@ public final class El {
   }
 
   /**
+   * Blocks the wheel over this element and its contents while the app holds a primary pointer
+   * press or drag, even one begun elsewhere. Neither wheel handlers nor scroll areas take that
+   * event. Use this on an editor where scrolling or zooming would move a drag target.
+   * A keyboard press leaves the wheel available.
+   */
+  public El blockWheelDuringPress() {
+    handlers().blockWheelDuringPress = true;
+    return this;
+  }
+
+  /**
    * Tells {@code handler} that the user moved the view of this scroll area or of a scroll area
    * inside it: by the wheel, by a scrollbar (dragging its thumb, pressing its track or a tick), by
    * PageUp, PageDown, Home or End outside a text field, by Home, End or an arrow key without Shift in
@@ -5705,6 +5719,10 @@ public final class El {
 
   public WheelHandler onWheel() {
     return handlers == null ? null : handlers.onWheel;
+  }
+
+  boolean blocksWheelDuringPress() {
+    return handlers != null && handlers.blockWheelDuringPress;
   }
 
   public Runnable onUserScroll() {

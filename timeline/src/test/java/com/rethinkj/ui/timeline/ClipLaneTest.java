@@ -14,6 +14,7 @@ import com.rethinkj.ui.App;
 import com.rethinkj.ui.Cursor;
 import com.rethinkj.ui.El;
 import com.rethinkj.ui.Key;
+import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.kit.Theme;
 import com.rethinkj.ui.testing.NeedsText;
 import com.rethinkj.ui.timeline.ClipLane.Edit;
@@ -28,6 +29,7 @@ class ClipLaneTest {
   private final TimeGrid grid = TimeGrid.beats(4, 4);
   private final ClipLane.State state = new ClipLane.State();
   private final ClipLane.Options options = ClipLane.options();
+  private final Timeline.Options timeline = Timeline.options().trackHeight(60).headers(80, null);
   private final List<Edit> events = new ArrayList<>();
   private ClipLayout layout = new ClipLayout(
       List.of("a", "b", "c"),
@@ -61,7 +63,7 @@ class ClipLaneTest {
                   ClipLane.clipLane(viewport, grid, layout, track, state, this::apply, options);
               return new Timeline.Track(track, El.el(), lane);
             },
-            Timeline.options().trackHeight(60).headers(80, null)));
+            timeline));
     app.resize(720, 212, 1);
     app.frame();
     return app;
@@ -157,6 +159,42 @@ class ClipLaneTest {
     app.pointerUp(410, 120);
     app.frame();
     assertEquals(Set.of("new"), state.selected());
+  }
+
+  @Test
+  void playlistWheelKeepsTheTimeAndTrackUnderADragUntilItEnds() {
+    var tracks = new ScrollState();
+    List<Double> seeks = new ArrayList<>();
+    List<TimeSpan> loops = new ArrayList<>();
+    timeline
+        .playlistWheel(tracks)
+        .playhead(1, seeks::add)
+        .ruler(Ruler.options().loop(null, loops::add));
+    var window = new TimeSpan(0, 8);
+    viewport.show(window);
+    var original = layout;
+    var app = open(0, 10);
+    for (float y : new float[] {80, 8, 32}) { // clip, loop strip, playhead
+      app.pointerDown(320, y);
+      app.wheel(320, y, 0, 80);
+      app.pointerMove(400, y);
+      app.wheel(400, 8, 0, -160, Key.CONTROL);
+      app.wheel(400, 32, 60, 0, Key.SHIFT);
+      app.wheel(400, 80, 0, 60, Key.SHIFT);
+      app.wheel(40, 80, 0, 60); // a track header would scroll the list
+      app.keyDown(new Key("Escape"));
+      app.pointerUp(400, y);
+      app.frame();
+      assertEquals(window, viewport.visible());
+      assertEquals(0, tracks.y());
+    }
+    assertEquals(List.of(PREVIEW, CANCEL), events.stream().map(Edit::phase).toList());
+    assertSame(original, layout);
+    assertEquals(new TimeSpan(3, 4), loops.getFirst());
+    assertEquals(List.of(3.0, 4.0, 1.0), seeks);
+    app.wheel(400, 80, 0, 80);
+    app.frame();
+    assertEquals(new TimeSpan(1, 9), viewport.visible());
   }
 
   @Test
