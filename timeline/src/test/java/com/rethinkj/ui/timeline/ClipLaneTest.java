@@ -93,9 +93,17 @@ class ClipLaneTest {
     assertSame(original, layout);
     assertEquals(PREVIEW, events.getFirst().phase());
     assertTrue(app.tree().dump().contains("#one role=option"));
+    app.pointerMove(360, 60);
+    app.pointerMove(305, 120, Key.ALT);
+    app.frame();
+    assertEquals(
+        new Clip("one", "b", new TimeSpan(3.625, 7.625), "Intro"),
+        events.getLast().after().getFirst());
+    app.keyUp(new Key("Alt", 0, false));
     app.pointerUp(322, 190);
     app.frame();
-    assertEquals(List.of(PREVIEW, COMMIT), events.stream().map(Edit::phase).toList());
+    assertEquals(
+        List.of(PREVIEW, PREVIEW, COMMIT), events.stream().map(Edit::phase).toList());
     assertEquals(new Clip("one", "b", new TimeSpan(4, 8), "Intro"), layout.get("one"));
     assertEquals(new Clip("two", "c", new TimeSpan(9, 11), "Intro"), layout.get("two"));
     assertEquals(Set.of("one", "two"), state.selected());

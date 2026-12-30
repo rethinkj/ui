@@ -34,12 +34,7 @@ final class ClipCapture {
 
   El install(El lane, El.DragHandler drag) {
     El owner = tracks == null ? lane : tracks;
-    if (tracks == null) {
-      owner.onDragWithModifiers(drag);
-    } else {
-      owner.onDragWithModifiers(this::drag);
-    }
-    return owner;
+    return owner.coalesceDragMoves(true).onDragWithModifiers(tracks == null ? drag : this::drag);
   }
 
   void capture(El.DragHandler handler) {

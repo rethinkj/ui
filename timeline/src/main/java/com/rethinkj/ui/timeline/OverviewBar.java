@@ -62,6 +62,7 @@ public final class OverviewBar {
     bar.child(grip(theme, whole.position(visible.end())));
     Input input = new Input(viewport, whole, theme.size().handle());
     return bar.onPointerDown((clicks, modifiers, x, y) -> input.press(x, bar.width(), clicks))
+        .coalesceDragMoves(true)
         .onDrag(input::drag)
         .onKey(key -> input.key(key, grid.step()));
   }

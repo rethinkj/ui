@@ -49,6 +49,7 @@ final class AutomationInput {
         .focusable()
         .focusRing(theme.accent().edge())
         .onPointerDown((clicks, modifiers, x, y) -> press(lane, clicks, modifiers, x, y))
+        .coalesceDragMoves(true)
         .onDragWithModifiers(this::drag)
         .onKey(this::key);
   }

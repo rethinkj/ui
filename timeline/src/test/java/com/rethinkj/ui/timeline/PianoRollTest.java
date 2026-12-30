@@ -187,11 +187,14 @@ class PianoRollTest {
     assertTrue(find(app, "velocity").dump().contains("84 – 105"));
     app.pointerDown(164, 221);
     app.pointerMove(164, 231);
+    app.pointerMove(164, 200);
+    app.pointerMove(164, 251);
     app.pointerUp(164, 311);
     app.frame();
     assertEquals(
-        List.of(PREVIEW, CANCEL, PREVIEW, COMMIT),
+        List.of(PREVIEW, CANCEL, PREVIEW, PREVIEW, COMMIT),
         edits.stream().map(PianoRoll.Edit::phase).toList());
+    assertEquals(75, edits.get(3).after().getFirst().velocity());
     assertEquals(new Note("upper", 72, new TimeSpan(2, 4), 21), notes.get("upper"));
     assertEquals(0, notes.get("lower").velocity());
   }

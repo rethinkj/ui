@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.rethinkj.ui.App;
 import com.rethinkj.ui.Key;
 import com.rethinkj.ui.testing.NeedsText;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class RulerTest {
@@ -72,6 +74,32 @@ class RulerTest {
     app.pointerUp(207, y);
     app.frame();
     assertEquals(1, position);
+  }
+
+  @Test
+  void seekingAndSettingALoopKeepTheLastQueuedMoveAndTheReleasePoint() {
+    NeedsText.assumeLoaded();
+    List<Double> seeks = new ArrayList<>();
+    List<TimeSpan> loops = new ArrayList<>();
+    var app = new App<>(
+        viewport,
+        view ->
+            Ruler.ruler(view, beats, position, seeks::add, Ruler.options().loop(null, loops::add)));
+    app.resize(640, 80, 1);
+    app.frame();
+    float scale = find(app, "scale").y() + 4;
+    for (float y : new float[] {scale, 8}) {
+      app.pointerDown(80, y);
+      app.pointerMove(100, y);
+      app.pointerMove(200, y);
+      app.pointerMove(160, y);
+      app.pointerMove(165, y, Key.ALT);
+      app.pointerUp(180, y);
+      app.frame();
+    }
+    assertEquals(List.of(2.0, 2.5, 4.125, 4.5), seeks);
+    assertEquals(
+        List.of(new TimeSpan(2, 2.5), new TimeSpan(2, 4.125), new TimeSpan(2, 4.5)), loops);
   }
 
   @Test
