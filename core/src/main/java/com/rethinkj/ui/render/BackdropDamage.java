@@ -14,6 +14,8 @@ final class BackdropDamage {
   private static final int LOOKAHEAD = 8;
   private static final int MAX_CHANGES = 64;
   private static final int MAX_AREAS = 8;
+  private static final int MIN_PAINTED_PIXELS = 256 * 256;
+  private static final int SOFTWARE_VERTEX_COST = 32;
 
   record Update(boolean fullDraw, List<Area> areas) {}
 
@@ -30,6 +32,39 @@ final class BackdropDamage {
           Math.min(left, other.left), Math.min(top, other.top),
           Math.max(right, other.right), Math.max(bottom, other.bottom));
     }
+  }
+
+  /**
+   * On a software adapter a full-window copy can cost more than drawing a sparse scene. Count
+   * only the visible area of rectangles, including overlaps. Allow two window areas for the copy
+   * and the partial redraw, plus 32 pixels of work per instance and area for vertex processing.
+   * Require a minimum amount of work to cover the extra render pass on small targets.
+   */
+  static boolean worthSaving(Scene scene, int width, int height, float scale) {
+    double pixels = 2.0 * width * height + (long) SOFTWARE_VERTEX_COST * MAX_AREAS * scene.count();
+    double remainingArea = Math.max(MIN_PAINTED_PIXELS, pixels) / ((double) scale * scale);
+    float right = width / scale;
+    float bottom = height / scale;
+    for (int i = 0; i < scene.count(); i++) {
+      if (scene.getInt(i, Scene.KIND) == Scene.RECT) {
+        int clip = scene.clipOf(i);
+        remainingArea -= span(scene, i, clip, Scene.X, Scene.WIDTH, right)
+            * span(scene, i, clip, Scene.Y, Scene.HEIGHT, bottom);
+        if (remainingArea <= 0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static double span(Scene scene, int i, int clip, int position, int size, float edge) {
+    float start = scene.get(i, position);
+    float from = scene.clipGet(clip, position);
+    float low = Math.max(0, Math.max(start, from));
+    float high =
+        Math.min(edge, Math.min(start + scene.get(i, size), from + scene.clipGet(clip, size)));
+    return Math.max(0, high - low);
   }
 
   private final int width;

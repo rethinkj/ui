@@ -1,0 +1,1 @@
+- On software GPU adapters, windows with overlapping panels can redraw just the areas where a playhead, meter, or label changed, even without an overlay.

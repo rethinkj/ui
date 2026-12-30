@@ -299,6 +299,41 @@ class GpuRendererTest {
   }
 
   @Test
+  void softwareReusesThePanelsBehindAPlayheadOnlyWithEnoughVisibleOverlap() {
+    class View {
+      int step;
+      int panelWidth = 240;
+
+      El build() {
+        return el().size(240, 128)
+            .fill(0x60263848)
+            .child(el().absolute(0, 0)
+                .size(panelWidth, 128)
+                .clip()
+                .child(el().absolute(0, 0).size(240, 128).fill(0x80834050))
+                .child(el().absolute(0, 0).size(240, 128).fill(0x80446677)))
+            .child(el().absolute(32 + 5 * step, 0).size(2, 128).fill(0x90FFFFFF));
+      }
+    }
+    View view = new View();
+    App<View> app = new App<>(view, View::build);
+    app.resize(240, 128, 1.25f);
+    for (int width : new int[] {240, 8}) {
+      view.panelWidth = width;
+      long hits = gpu.backdropHits();
+      for (view.step = 0; view.step < 4; view.step++) {
+        app.invalidate();
+        app.frame();
+        assertMatches(
+            gpu,
+            RenderCase.scene("panels-" + width + "-" + view.step, app.scene(), 240, 128, 1.25f));
+      }
+      // The first frame draws directly, the second saves it, and two frames can reuse it.
+      assertEquals(width == 240 && gpu.softwareAdapter() ? 2 : 0, gpu.backdropHits() - hits);
+    }
+  }
+
+  @Test
   void replacingAnAtlasSlotChangesTheBackdropEvenWithIdenticalInstances() {
     // Both icons fit in the atlas, but only one at a time, at the same coordinates.
     Atlas atlas = new Atlas(32, 4 * 32 * 32, 100);

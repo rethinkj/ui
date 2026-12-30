@@ -8,7 +8,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 
 /**
- * The part of the last scene drawn through a scrim. An app refills one scene in place, so keep
+ * The saved part of the last scene. An app refills one scene in place, so keep
  * the bytes themselves. Instances name clips and images by index; both tables matter too.
  */
 final class BackdropSnapshot {
@@ -29,14 +29,14 @@ final class BackdropSnapshot {
   }
 
   /** Remember this backdrop and determine how much of the previous one can be reused. */
-  BackdropDamage.Update update(Scene scene, TextureView target, float scale, long budget) {
-    Scene.Backdrop next = scene.backdrop();
+  BackdropDamage.Update update(
+      Scene scene, Scene.Backdrop next, TextureView target, float scale, long budget) {
     long dataSize = (long) next.instances() * Scene.STRIDE;
     long clipSize = (long) next.clips() * Scene.CLIP_STRIDE;
     MemorySegment data = scene.data().asSlice(0, dataSize);
     MemorySegment table = scene.clips().asSlice(0, clipSize);
     BackdropDamage.Update change = BackdropDamage.FULL;
-    if (end != null && fits(target) && this.scale == scale && sameTables(scene, table)) {
+    if (end != null && fits(target) && this.scale == scale && sameTables(scene, next, table)) {
       MemorySegment before = bytes.asSlice(0, (long) end.instances() * Scene.STRIDE);
       if (before.mismatch(data) == -1) {
         return BackdropDamage.UNCHANGED;
@@ -61,8 +61,7 @@ final class BackdropSnapshot {
     return change;
   }
 
-  private boolean sameTables(Scene scene, MemorySegment table) {
-    Scene.Backdrop next = scene.backdrop();
+  private boolean sameTables(Scene scene, Scene.Backdrop next, MemorySegment table) {
     if (end.clips() != next.clips() || end.images() != next.images()) {
       return false;
     }

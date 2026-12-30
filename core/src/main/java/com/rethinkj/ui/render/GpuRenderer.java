@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 
 import com.rethinkj.ui.Background;
 import com.rethinkj.ui.Image;
+import com.rethinkj.ui.gpu.Adapter;
 import com.rethinkj.ui.gpu.BindGroup;
 import com.rethinkj.ui.gpu.Buffer;
 import com.rethinkj.ui.gpu.BufferUsage;
@@ -77,7 +78,9 @@ import java.util.Set;
  *
  * <p>For an overlay with a scrim, the renderer can save the background through the scrim in a
  * texture of the target's size and format. The next frame copies it before drawing the overlay,
- * redrawing small changes in place first. Larger changes and scenes without a scrim draw directly.
+ * redrawing small changes in place first. On a software adapter, the renderer can also save a
+ * whole scene when many overlapping rectangles would be expensive to draw again. Larger changes
+ * draw directly.
  *
  * <p>Buffers and the atlas texture grow with the scenes and are kept for the next frame.
  * Like everything of the GPU layer, a renderer
@@ -1185,6 +1188,11 @@ public final class GpuRenderer implements AutoCloseable {
     return context.info().toString();
   }
 
+  /** Whether the device runs the render passes in software. */
+  boolean softwareAdapter() {
+    return context.info().type() == Adapter.Type.CPU;
+  }
+
   /**
    * Draws {@code scene} into a new image, as {@link CpuRenderer#render} does: the image starts
    * fully transparent, and comes back in sRGB with straight alpha. Where the image is translucent,
@@ -1457,22 +1465,23 @@ public final class GpuRenderer implements AutoCloseable {
    * small areas before spending a texture and an extra pass on the backdrop.
    */
   private int recordBackdrop(CommandEncoder encoder, TextureView target, Scene scene, float scale) {
-    Scene.Backdrop end = scene.backdrop();
     long budget = MAX_BACKDROP_BYTES
         - (long) target.width() * target.height() * target.format().bytesPerTexel();
-    if (end == null
-        || (long) end.instances() * Scene.STRIDE + (long) end.clips() * Scene.CLIP_STRIDE
-            > budget) {
+    Scene.Backdrop end = savedPart(scene, target, scale, budget);
+    if (end == null) {
       releaseBackdrop();
       return 0;
     }
     if (snapshot == null) {
       snapshot = new BackdropSnapshot();
     }
-    BackdropDamage.Update change = snapshot.update(scene, target, scale, budget);
+    BackdropDamage.Update change = snapshot.update(scene, end, target, scale, budget);
     if (change.fullDraw()) {
+      // Scrolling can keep changing the whole scene. After two full draws, free its texture
+      // but keep comparing frames so that small updates can resume when scrolling stops.
+      boolean stale = !backdropReady && scene.backdrop() == null;
       backdropReady = false;
-      if (backdrop != null && !backdrop.fits(target)) {
+      if (backdrop != null && (stale || !backdrop.fits(target))) {
         backdrop.close();
         backdrop = null;
       }
@@ -1488,11 +1497,30 @@ public final class GpuRenderer implements AutoCloseable {
     return end.instances();
   }
 
+  /** A scrim on any adapter, or the whole scene on software when a copy saves enough work. */
+  private Scene.Backdrop savedPart(Scene scene, TextureView target, float scale, long budget) {
+    Scene.Backdrop scrim = scene.backdrop();
+    if (scrim != null) {
+      return scrim.bytes() <= budget ? scrim : null;
+    }
+    if (!softwareAdapter()
+        || scene.hasBlur()
+        || !scene.shaders().isEmpty()
+        || !scene.images().isEmpty()) {
+      return null;
+    }
+    Scene.Backdrop whole = new Scene.Backdrop(scene.count(), scene.clipCount(), 0);
+    return whole.bytes() <= budget
+            && BackdropDamage.worthSaving(scene, target.width(), target.height(), scale)
+        ? whole
+        : null;
+  }
+
   private int captureBackdrop(
       CommandEncoder encoder, TextureView target, Scene scene, float scale, int count) {
     if (backdrop == null) {
       try {
-        backdrop = layer("scrim backdrop", target);
+        backdrop = layer("saved scene", target);
       } catch (GpuException e) {
         if (e.kind() != GpuException.Kind.OUT_OF_MEMORY) {
           throw e;
