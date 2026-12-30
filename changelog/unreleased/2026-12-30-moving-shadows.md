@@ -1,0 +1,1 @@
+- Moving a small control with a shadow can now redraw just the affected area on software adapters and behind a scrim.

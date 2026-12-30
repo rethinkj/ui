@@ -21,6 +21,6 @@ A script runs your app without a window, so `app.frame()` measures input, build,
 - With `GpuPresenter`, `draw` includes recording and submitting commands. The renderer can still be working while `present` waits for a surface or the next refresh. Check `interval` for the actual time between frames.
 - Without a window, `app.timing()` returns the `input`, `build`, and `layout` times from the last `app.frame()`.
 
-On a software adapter, a window with overlapping panels can reuse its last frame when a knob turns or dozens of meters move together. The renderer checks how much of the window changed and the cost of replaying the drawing commands in those areas. Large or widely scattered changes can still cause a full redraw. It skips whole-window reuse on hardware GPUs and in scenes with images, shader backgrounds, or backdrop blur.
+On a software adapter, a window with overlapping panels can reuse its last frame when a knob turns, a fader and its shadow move, or dozens of meters change together. The renderer checks how much of the window changed and the cost of replaying the drawing commands in those areas. Large or widely scattered changes can still cause a full redraw. It skips whole-window reuse on hardware GPUs and in scenes with images, shader backgrounds, or backdrop blur.
 
 [Overlays with a scrim](/docs/concepts/overlays) can reuse their background on both software and hardware adapters. The renderer keeps at most one saved texture for either use, with a combined limit of 64 MiB for that texture and the saved drawing data.
