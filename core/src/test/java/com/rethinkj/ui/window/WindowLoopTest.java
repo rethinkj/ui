@@ -278,15 +278,6 @@ class WindowLoopTest {
   }
 
   @Test
-  void inputWaitsForTheRefreshAfterTheLastFrameAndInputAfterAPauseNot() {
-    long refresh = 16_000_000;
-    assertEquals(10_000_000, WindowLoop.holdBack(6_000_000, refresh, true));
-    assertEquals(0, WindowLoop.holdBack(16_000_000, refresh, true), "a refresh has passed");
-    assertEquals(0, WindowLoop.holdBack(500_000_000, refresh, true), "after a pause");
-    assertEquals(0, WindowLoop.holdBack(6_000_000, refresh, false), "no input: nothing waits");
-  }
-
-  @Test
   void aFrameThePresenterCouldNotShowIsOfferedAgainUntilItIsShown() {
     try (Window window = Window.open(TITLE, 200, 120)) {
       Desktop.settle();

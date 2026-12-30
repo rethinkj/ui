@@ -500,6 +500,62 @@ class SeveralWindowsTest {
     }
   }
 
+  @Test
+  void aNewWindowsTimerCountsTheTimeSpentPresentingItsParent() {
+    try (Window a = Window.open(TITLE, 120, 80)) {
+      Desktop.settle();
+      App<Object> parent = new App<>(new Object(), s -> el().wFull().hFull());
+      App<Object> child = new App<>(new Object(), s -> el().wFull().hFull());
+      long[] now = {1_000_000_000};
+      WindowLoop loop = new WindowLoop(
+              a, parent, (scene, w, h, scale) -> now[0] += 20_000_000, () -> now[0])
+          .presenters(window -> (scene, w, h, scale) -> {});
+      parent.after(0, () -> {
+        child.after(0.06, loop::stop);
+        loop.open(TITLE + " B", 100, 60, Window.options(), child).hide();
+      });
+      long[] first = {-1};
+      loop.waits((millis, held) -> {
+        first[0] = millis;
+        loop.stop();
+      });
+      Desktop.run(loop, "the loop waits for the new window's timer");
+      assertEquals(40, first[0], "the 20 ms presentation counts toward the 60 ms delay");
+    }
+  }
+
+  @Test
+  void inputWhoseRefreshPassedWhileAnotherWindowDrewWaitsNoLonger() {
+    try (Window a = Window.open(TITLE, 120, 80)) {
+      App<Object> first = new App<>(new Object(), s -> el().wFull().hFull());
+      App<Object> second = new App<>(new Object(), s -> el().wFull().hFull());
+      boolean[] pending = {false};
+      long[] now = {1_000_000_000};
+      WindowLoop loop = new WindowLoop(a, first, (scene, w, h, scale) -> {}, () -> now[0])
+          .refreshRates(window -> 20)
+          .presenters(window -> (scene, w, h, scale) -> {
+            if (pending[0]) {
+              now[0] += 60_000_000; // longer than the first window's 50 ms refresh
+            }
+          });
+      loop.open(TITLE + " B", 100, 60, Window.options(), second);
+      Desktop.settle();
+      loop.waits((millis, held) -> {
+        if (pending[0]) {
+          assertEquals(0, millis);
+          assertFalse(held);
+          loop.stop();
+        } else if (millis == -1) {
+          // Post right after the first frame and make the other window draw in the next pass.
+          pending[0] = true;
+          first.post(() -> pending[0] = false);
+          second.invalidate();
+        }
+      });
+      Desktop.run(loop, "the second window draws while the first waits for a refresh");
+    }
+  }
+
   /**
    * Input to one window right after its frame waits for that window's refresh, while input to a
    * window whose last frame is older is drawn at once, before that wait. The apps have states of

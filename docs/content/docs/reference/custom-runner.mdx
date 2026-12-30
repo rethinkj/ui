@@ -28,7 +28,7 @@ By default, `WindowLoop` runs your app in an SDL window. If you want to embed re
 
 Call `App` methods on the app thread. You can call `post` from any thread. Its `onPost` callback runs on the posting thread, so use it to signal the event loop. A task may arrive after you have checked for work. Make sure a wake that arrives just before the loop starts waiting still ends the wait.
 
-While `isMoving()` is true, keep drawing visible windows. Otherwise, compute the delay in seconds with `Math.max(0, app.nextChange() - app.time())`, using `nextAction()` for a hidden window. A positive infinite delay means the loop can wait for an event.
+Keep drawing a visible window while `isMoving()` is true. Otherwise, use `nextChange()` for a visible window and `nextAction()` for a hidden one. Subtract `app.time()` and the seconds elapsed since the last clock advance from that deadline. Take the shortest remaining delay across all open windows, clamping it to zero if the deadline has passed. If all deadlines are infinite, wait for an event.
 
 `GpuRenderer.render` reads the image back from the GPU as sRGB `Pixels` with straight alpha. For translucent pixels, it converts each stored red, green, or blue value at a given alpha at most once per image.
 
