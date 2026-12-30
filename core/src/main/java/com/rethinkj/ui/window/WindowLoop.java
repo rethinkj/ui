@@ -793,7 +793,7 @@ public final class WindowLoop {
    */
   static long changeWaitMillis(double seconds, long sinceTick) {
     return seconds < Double.POSITIVE_INFINITY
-        ? Math.max(1, (long) Math.ceil(seconds * 1000 - sinceTick / 1e6))
+        ? Math.max(1, (long) Math.ceil(seconds * 1000 - Math.max(0, sinceTick) / 1e6))
         : -1;
   }
 

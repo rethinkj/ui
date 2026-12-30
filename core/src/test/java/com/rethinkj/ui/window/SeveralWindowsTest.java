@@ -500,20 +500,23 @@ class SeveralWindowsTest {
     }
   }
 
+  /** Simulates the time the display holds a frame. */
+  private static void holdFrame(long millis) {
+    try {
+      Thread.sleep(millis);
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+      throw new AssertionError(interrupted);
+    }
+  }
+
   @Test
   void aNewWindowsTimerCountsTheTimeSpentPresentingItsParent() {
     try (Window a = Window.open(TITLE, 120, 80)) {
       Desktop.settle();
       App<Object> parent = new App<>(new Object(), s -> el().wFull().hFull());
       App<Object> child = new App<>(new Object(), s -> el().wFull().hFull());
-      WindowLoop loop = new WindowLoop(a, parent, (scene, w, h, scale) -> {
-            try {
-              Thread.sleep(20); // The display holds the frame after the handler has set the timer.
-            } catch (InterruptedException interrupted) {
-              Thread.currentThread().interrupt();
-              throw new AssertionError(interrupted);
-            }
-          })
+      WindowLoop loop = new WindowLoop(a, parent, (scene, w, h, scale) -> holdFrame(20))
           .presenters(window -> (scene, w, h, scale) -> {});
       parent.after(0, () -> {
         child.after(0.06, loop::stop);
@@ -527,6 +530,37 @@ class SeveralWindowsTest {
       Desktop.run(loop, "the loop waits for the new window's timer");
       // Allow for rounding. A slow machine can only shorten the wait.
       assertTrue(first[0] > 0 && first[0] <= 45, "first wait: " + first[0]);
+    }
+  }
+
+  @Test
+  void inputWhoseRefreshPassedWhileAnotherWindowDrewWaitsNoLonger() {
+    try (Window a = Window.open(TITLE, 120, 80)) {
+      App<Object> first = new App<>(new Object(), s -> el().wFull().hFull());
+      App<Object> second = new App<>(new Object(), s -> el().wFull().hFull());
+      boolean[] pending = {false};
+      WindowLoop loop = new WindowLoop(a, first, (scene, w, h, scale) -> {})
+          .refreshRates(window -> 20)
+          .presenters(window -> (scene, w, h, scale) -> {
+            if (pending[0]) {
+              holdFrame(60); // longer than the first window's 50 ms refresh
+            }
+          });
+      loop.open(TITLE + " B", 100, 60, Window.options(), second);
+      Desktop.settle();
+      loop.waits((millis, held) -> {
+        if (pending[0]) {
+          assertEquals(0, millis);
+          assertFalse(held);
+          loop.stop();
+        } else if (millis == -1) {
+          // If the refresh passed before the loop saw the post, try again after its frame.
+          pending[0] = true;
+          first.post(() -> pending[0] = false);
+          second.invalidate();
+        }
+      });
+      Desktop.run(loop, "the second window draws while the first waits for a refresh");
     }
   }
 
