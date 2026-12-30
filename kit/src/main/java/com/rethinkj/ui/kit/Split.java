@@ -31,6 +31,10 @@ import java.util.function.DoubleConsumer;
  *     .grow(1);
  * }</pre>
  *
+ * <p>{@code onMove} receives the position where a drag starts, then the last position in each
+ * run of consecutive moves in a frame (see {@link El#coalesceDragMoves}). Release reports the
+ * final position and cancellation reports the original one.
+ *
  * <p>The {@link Position} says what keeps its size when the split grows or shrinks: the first
  * part, as a side panel keeps its width when the window grows; the second; or both their share,
  * as an editor over its results. Each part has a minimum, which layout keeps also when the split
@@ -164,7 +168,7 @@ public final class Split {
    * @param onMove told the new position, of the same kind as {@code position}, while the line is
    *     dragged or moved with the keys (dragging or an arrow key away from a collapsed part
    *     restores it, at least at its minimum), on double press or Enter, and {@code position}
-   *     again if a drag is cancelled. The position it is told when moving leaves both parts their
+   *     again if a drag is canceled. The position it is told when moving leaves both parts their
    *     minimums in the split's size of the moment; where there is no room for both, it is {@code
    *     position} unchanged, unless a part is collapsed, which is restored all the same. Null fixes the line: it takes no pointer and no focus.
    * @param first the part on the left or on top
@@ -357,6 +361,7 @@ public final class Split {
         .cursor(across ? Cursor.EW_RESIZE : Cursor.NS_RESIZE)
         .whenHovered(e -> mark.fill(theme.border().strong()))
         .whenPressed(e -> mark.fill(theme.accent().color()))
+        .coalesceDragMoves(true)
         .onDrag(d -> {
           if (d.phase() == Drag.Phase.CANCEL) {
             onMove.accept(position);
