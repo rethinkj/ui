@@ -305,8 +305,9 @@ class GpuRendererTest {
       int panelWidth = 240;
 
       El build() {
+        // A one-frame flash changes the entire window twice, then only the playhead moves.
         return el().size(240, 128)
-            .fill(0x60263848)
+            .fill(step == 3 ? 0xFF875544 : 0x60263848)
             .child(el().absolute(0, 0)
                 .size(panelWidth, 128)
                 .clip()
@@ -321,14 +322,14 @@ class GpuRendererTest {
     for (int width : new int[] {240, 8}) {
       view.panelWidth = width;
       long hits = gpu.backdropHits();
-      for (view.step = 0; view.step < 4; view.step++) {
+      for (view.step = 0; view.step < 7; view.step++) {
         app.invalidate();
         app.frame();
         assertMatches(
             gpu,
             RenderCase.scene("panels-" + width + "-" + view.step, app.scene(), 240, 128, 1.25f));
       }
-      // The first frame draws directly, the second saves it, and two frames can reuse it.
+      // Reuse at step 2 and again at step 6 after two full draws and a new capture.
       assertEquals(width == 240 && gpu.softwareAdapter() ? 2 : 0, gpu.backdropHits() - hits);
     }
   }
