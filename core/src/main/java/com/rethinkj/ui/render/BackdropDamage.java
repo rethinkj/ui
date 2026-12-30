@@ -183,8 +183,9 @@ final class BackdropDamage {
   }
 
   /**
-   * Enclose the quad from vs_main, before clipping. Glyph sizes are physical, bands have four
-   * heights. For other kinds, including either half of a gradient, give up on the partial draw.
+   * Enclose the quad from vs_main, before clipping. Glyph sizes are physical. A line extends
+   * half its width past both ends, and bands have four heights. For other kinds, including either
+   * half of a gradient, give up on the partial draw.
    */
   private Area bounds(MemorySegment data, long at) {
     float x = data.get(JAVA_FLOAT, at + Scene.X);
@@ -201,6 +202,18 @@ final class BackdropDamage {
       case Scene.RECT -> {
         right += x;
         bottom += y;
+      }
+      case Scene.LINE -> {
+        float half = data.get(JAVA_FLOAT, at + Scene.LINE_WIDTH) / 2;
+        if (!(half > 0)) {
+          return null;
+        }
+        float left = Math.min(x, right) - half;
+        float top = Math.min(y, bottom) - half;
+        right = Math.max(x, right) + half;
+        bottom = Math.max(y, bottom) + half;
+        x = left;
+        y = top;
       }
       case Scene.BAND -> {
         float from = data.get(JAVA_FLOAT, at + Scene.BOTTOM1);
