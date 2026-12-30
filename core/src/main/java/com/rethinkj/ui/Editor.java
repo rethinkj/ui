@@ -883,7 +883,7 @@ final class Editor {
    *     breaks the line, but not Control+Enter, and Tab only when it {@link El#tabIndents indents}
    *     with it
    */
-  boolean key(Key key, Clipboard clipboard) {
+  boolean key(Key key, Clipboard clipboard, Consumer<Editor> paste) {
     String name = key.name();
     int modifiers = key.modifiers();
     boolean shift = (modifiers & Key.SHIFT) != 0;
@@ -968,7 +968,7 @@ final class Editor {
       case "Insert" -> {
         switch (modifiers) {
           case Key.CONTROL -> copy(clipboard);
-          case Key.SHIFT -> paste(clipboard);
+          case Key.SHIFT -> paste.accept(this);
           default -> {
             return false;
           }
@@ -981,7 +981,7 @@ final class Editor {
       default -> {}
     }
     if (other == Key.CONTROL && name.equals("V")) {
-      paste(clipboard); // both Control+V and Control+Shift+V paste plain text
+      paste.accept(this); // both Control+V and Control+Shift+V paste plain text
       return true;
     }
     if (modifiers == Key.CONTROL) {

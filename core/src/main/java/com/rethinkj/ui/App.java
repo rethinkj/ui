@@ -14,6 +14,7 @@ import com.rethinkj.ui.HitTest.Target;
 import com.rethinkj.ui.ScopeSelection.Nest;
 import com.rethinkj.ui.ScopeTraversal.NestedRow;
 import com.rethinkj.ui.layout.Flex;
+import com.rethinkj.ui.natives.PendingClipboard;
 import com.rethinkj.ui.render.CpuRenderer;
 import com.rethinkj.ui.render.Scene;
 import com.rethinkj.ui.text.Atlas;
@@ -303,6 +304,7 @@ public final class App<S> {
   private record Asked(Object key, int lines) {}
 
   private Clipboard clipboard = Clipboard.inMemory();
+  private PendingPaste pendingPaste;
   private Object fileOver; // the identity of the element the system's drag is over, or null
   private Consumer<Drop> fileOverHandler; // its onFileDrop, which gets the LEAVE
   private Windows windows = Windows.NONE;
@@ -847,6 +849,7 @@ public final class App<S> {
    * {@link El#onPressOutside} handlers of those the press at this point is not on or inside.
    */
   private boolean anyPointerDown(float x, float y) {
+    pendingPaste = null;
     if (root == null) {
       return false;
     }
@@ -1509,6 +1512,7 @@ public final class App<S> {
       keyScroll = true; // also for what its handlers ask, as App.focus, and the field it wakes
       hover.keyDown(key);
       if (Hover.modifierBit(key.name()) == 0) { // a modifier alone moves nothing
+        pendingPaste = null;
         pointerMoved = false; // a move before the key does not arm what the key brings under it
       }
       rowGoals.clear();
@@ -1559,7 +1563,7 @@ public final class App<S> {
     if (focused != null
         && focused.editor() != null
         && !focused.editor().composition().isEmpty() // the input method has the keys
-        && focused.editor().key(key, clipboard)) {
+        && focused.editor().key(key, clipboard, this::pasteFromKeyboard)) {
       handled |= focused.editor().answerPending();
       return true;
     }
@@ -1766,6 +1770,7 @@ public final class App<S> {
   public void textInput(String text) {
     Objects.requireNonNull(text, "text");
     enqueue(() -> {
+      pendingPaste = null;
       pointerMoved = false; // as for a key: the text may filter other rows under the pointer
       wakeField();
       if (focus.element() != null && focus.element().editor() != null) {
@@ -1791,6 +1796,7 @@ public final class App<S> {
     Objects.requireNonNull(text, "text");
     enqueue(() -> {
       if (keyToText) {
+        pendingPaste = null;
         wakeField();
       }
       if (!keyToText || focus.element() == null) {
@@ -1838,6 +1844,9 @@ public final class App<S> {
       }
       Editor editor = focus.element().editor();
       boolean composed = editor.compose(text, cursor);
+      if (composed) {
+        pendingPaste = null;
+      }
       handled |= editor.takeUnfolded();
       return composed;
     });
@@ -1851,6 +1860,7 @@ public final class App<S> {
   /** Sets the clipboard, as a window does with the system's. */
   public void clipboard(Clipboard clipboard) {
     this.clipboard = Objects.requireNonNull(clipboard, "clipboard");
+    pendingPaste = null;
   }
 
   // ---- The system's dialogs, and what the system drops on the window
@@ -2017,7 +2027,10 @@ public final class App<S> {
    */
   public void fileDrop(float x, float y, List<java.nio.file.Path> files, String text) {
     List<java.nio.file.Path> paths = List.copyOf(files);
-    enqueue(() -> fileStep(x, y, paths, text));
+    enqueue(() -> {
+      pendingPaste = null;
+      return fileStep(x, y, paths, text);
+    });
   }
 
   /** A step of the system's drag; {@code files} is null while it is only over the window. */
@@ -2418,6 +2431,7 @@ public final class App<S> {
       this.active = active;
       blinkStart = time;
       if (!active) { // its key comes up elsewhere, if at all
+        pendingPaste = null;
         if (capture instanceof Selecting) {
           capture = IDLE; // its release may come up elsewhere; an edge scroll would go on
         }
@@ -3969,6 +3983,7 @@ public final class App<S> {
   private boolean dispatchInput() {
     boolean drawn = false;
     takeDue();
+    resumePaste();
     while (scheduler.peek() != null) {
       drawn |= prepareInput();
       if (untold() || hasPendingUnfolds() || focusMoved() || !revealedScrolls.isEmpty()) {
@@ -5216,6 +5231,7 @@ public final class App<S> {
     if (Objects.equals(now, toldFocus)) {
       return false;
     }
+    pendingPaste = null;
     Object was = toldFocus;
     toldFocus = now;
     if (now == null) {
@@ -6157,6 +6173,66 @@ public final class App<S> {
     return true;
   }
 
+  /** A paste stays with the offer, field and selection that received the key. */
+  private record PendingPaste(
+      BooleanSupplier ready, Editor editor, long revision, int caret, int anchor, double deadline) {
+    boolean stillApplies(El focused) {
+      return focused != null
+          && focused.editor() == editor
+          && editor.editable()
+          && editor.composition().isEmpty()
+          && !editor.answerPending()
+          && editor.document().revision == revision
+          && editor.caret() == caret
+          && editor.anchor() == anchor
+          && ready.getAsBoolean();
+    }
+  }
+
+  private void pasteFromKeyboard(Editor editor) {
+    if (editor.editable() && clipboard instanceof PendingClipboard source) {
+      BooleanSupplier ready = source.pendingText();
+      if (ready != null) {
+        if (active) {
+          pendingPaste = new PendingPaste(
+              ready, editor, editor.document().revision, editor.caret(), editor.anchor(), time + 1);
+        }
+        return;
+      }
+    }
+    editor.paste(clipboard);
+  }
+
+  /** The clipboard update wakes the window. No timer or clipboard reads while the owner answers. */
+  private void resumePaste() {
+    PendingPaste paste = pendingPaste;
+    if (paste == null) {
+      return;
+    }
+    if (time > paste.deadline()) {
+      pendingPaste = null;
+    } else if (paste.ready().getAsBoolean()) {
+      // Give input already in the queue priority, including a change of focus.
+      scheduler.add(() -> finishPaste(paste));
+    }
+  }
+
+  private boolean finishPaste(PendingPaste paste) {
+    if (paste != pendingPaste) {
+      return false;
+    }
+    pendingPaste = null;
+    settle();
+    if (!active || !paste.stillApplies(focus.element())) {
+      return false;
+    }
+    keyScroll = true;
+    paste.editor().paste(clipboard);
+    boolean edited = paste.editor().answerPending();
+    handled |= edited;
+    return edited;
+  }
+
   /** Handles a key on the focused field; one that moves the caret ends a cross-field selection. */
   private boolean handleFieldKey(El el, Key key) {
     // By the scope, not the field: the focus stays at its row index when keyed rows move.
@@ -6164,7 +6240,7 @@ public final class App<S> {
       copyScopeSelection();
       return true;
     }
-    boolean took = el.editor().key(key, clipboard);
+    boolean took = el.editor().key(key, clipboard, this::pasteFromKeyboard);
     if (took && scopeSelection != null && clearsScopeSelection(key)) {
       clearScopeSelection(el.editor());
     }

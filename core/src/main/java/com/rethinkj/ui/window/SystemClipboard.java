@@ -1,6 +1,7 @@
 package com.rethinkj.ui.window;
 
-import com.rethinkj.ui.Clipboard;
+import com.rethinkj.ui.natives.PendingClipboard;
+import java.lang.foreign.MemorySegment;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -8,13 +9,29 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.UnaryOperator;
 
 /**
  * The system's clipboard through SDL, which {@link WindowLoop} gives its app. Used on the thread
  * of the windows while one is open.
  */
-final class SystemClipboard implements Clipboard {
+final class SystemClipboard implements PendingClipboard {
+  // All windows share SDL's clipboard and run on one thread.
+  static X11.ClipboardOffers x11;
+
+  static void startX11(MemorySegment display) {
+    if (x11 == null) {
+      x11 = X11.clipboardOffers(display);
+    } else {
+      x11.confirmOverlap();
+    }
+  }
+
+  @Override
+  public BooleanSupplier pendingText() {
+    return x11 == null ? null : x11.pending();
+  }
 
   @Override
   public List<Path> readFiles() {

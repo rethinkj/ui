@@ -88,6 +88,7 @@ final class Sdl {
   static final int EVENT_MOUSE_BUTTON_DOWN = 0x401;
   static final int EVENT_MOUSE_BUTTON_UP = 0x402;
   static final int EVENT_MOUSE_WHEEL = 0x403;
+  static final int EVENT_CLIPBOARD_UPDATE = 0x900;
   static final int EVENT_DROP_FILE = 0x1000;
   static final int EVENT_DROP_TEXT = 0x1001;
   static final int EVENT_DROP_BEGIN = 0x1002;
@@ -203,10 +204,12 @@ final class Sdl {
   static final String HINT_WINDOW_ACTIVATE_WHEN_SHOWN = "SDL_WINDOW_ACTIVATE_WHEN_SHOWN";
 
   // SDL_Event is a union of 128 bytes. Every member starts with Uint32 type, Uint32 reserved and
-  // Uint64 timestamp; the members the window reads continue with SDL_WindowID windowID at 16.
+  // Uint64 timestamp; window-specific events continue with SDL_WindowID windowID at 16.
   static final long EVENT_SIZE = 128;
   static final long EVENT_TYPE = 0;
   static final long EVENT_WINDOW_ID = 16;
+  // SDL_ClipboardEvent: bool owner in place of a window ID
+  static final long CLIPBOARD_OWNER = 16;
   // SDL_WindowEvent: Sint32 data1, data2
   static final long WINDOW_DATA1 = 20;
   static final long WINDOW_DATA2 = 24;

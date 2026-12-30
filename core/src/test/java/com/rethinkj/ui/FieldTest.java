@@ -16,10 +16,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.Fields.Model;
+import com.rethinkj.ui.natives.PendingClipboard;
 import com.rethinkj.ui.text.TextLibraries;
 import com.rethinkj.ui.text.TextRendering;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -240,6 +242,94 @@ class FieldTest {
     key(app, "Insert", SHIFT);
     key(app, "Insert", SHIFT);
     assertEquals("abcc|", show(app));
+  }
+
+  @Test
+  void aPasteBetweenClipboardOwnersReplacesTheSelectionOnlyOnce() {
+    var app = start("old");
+    var clipboard = new Handoff();
+    app.clipboard(clipboard);
+    focus(app);
+    key(app, "A", CONTROL);
+    key(app, "V", CONTROL);
+    app.keyUp(new Key("Control"));
+    app.textComposition("", 0); // an input method hiding an already empty preedit
+    app.frame();
+    assertEquals(0, clipboard.reads);
+    assertTrue(app.state().edits.isEmpty());
+    clipboard.write("new");
+    app.frame();
+    app.frame();
+    assertEquals(List.of("new"), app.state().edits);
+    assertEquals(1, clipboard.reads);
+    key(app, "Z", CONTROL);
+    assertEquals("old", app.state().value);
+  }
+
+  @Test
+  void anOldPasteCannotFollowFocusOrOverwriteLaterInput() {
+    var app = start("old");
+    var clipboard = new Handoff();
+    app.clipboard(clipboard);
+    focus(app);
+    key(app, "Insert", SHIFT);
+    key(app, "Tab");
+    focus(app);
+    clipboard.write("late");
+    app.frame();
+    assertEquals("old", app.state().value);
+
+    clipboard.ready = false;
+    key(app, "V", CONTROL | SHIFT);
+    app.textInput("!");
+    clipboard.write("late");
+    app.frame();
+    assertEquals("old!", app.state().value);
+
+    clipboard.ready = false;
+    key(app, "V", CONTROL);
+    app.windowActive(false);
+    app.windowActive(true);
+    clipboard.write("late");
+    app.frame();
+
+    clipboard.ready = false;
+    key(app, "V", CONTROL);
+    app.state().value = "new";
+    app.invalidate();
+    clipboard.write("late");
+    app.frame();
+    assertEquals("new", app.state().value);
+
+    clipboard.ready = false;
+    key(app, "V", CONTROL);
+    app.advance(2);
+    clipboard.write("late");
+    app.frame();
+    assertEquals(0, clipboard.reads);
+  }
+
+  private static final class Handoff implements PendingClipboard {
+    boolean ready;
+    String text = "stale";
+    int reads;
+
+    @Override
+    public BooleanSupplier pendingText() {
+      return ready ? null : () -> ready;
+    }
+
+    @Override
+    public String read() {
+      reads++;
+      return text;
+    }
+
+    @Override
+    public void write(String value) {
+      text = value;
+      ready = true;
+    }
   }
 
   @Test
