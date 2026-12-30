@@ -20,8 +20,10 @@ import com.rethinkj.ui.timeline.NoteSequence.Note;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
@@ -395,9 +397,7 @@ public final class PianoRoll {
         PianoOverview.notes(
             lane, notes, visible, state.selected(), clip -> color(state.drawn(sequence.at(clip))));
       } else {
-        for (Clip note : notes) {
-          lane.child(block(state.drawn(sequence.at(note)), visible));
-        }
+        blocks(lane, notes, visible);
       }
       if (edit != null) {
         install(lane, row);
@@ -457,7 +457,68 @@ public final class PianoRoll {
       return Colors.mix(theme.surface().band(), accent, (1 + note.velocity() / 127.0) / 2);
     }
 
-    private El block(Note note, TimeSpan visible) {
+    private void blocks(El lane, List<Clip> notes, TimeSpan visible) {
+      TimeSpan[] labels = needsLabelLayout(notes) ? uncovered(notes, visible) : null;
+      for (int i = 0; i < notes.size(); i++) {
+        Clip clip = notes.get(i);
+        TimeSpan space = labels == null ? clip.span() : labels[i];
+        lane.child(block(state.drawn(sequence.at(clip)), visible, space));
+      }
+    }
+
+    // The usual row is in start order with no overlaps. A drag can append notes out of order.
+    private boolean needsLabelLayout(List<Clip> notes) {
+      if (viewport.width() < theme.size().controlLarge()
+          || state.rowHeight < theme.size().step()) {
+        return false;
+      }
+      for (int i = 1; i < notes.size(); i++) {
+        if (notes.get(i).span().start() < notes.get(i - 1).span().end()) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    private TimeSpan[] uncovered(List<Clip> notes, TimeSpan visible) {
+      // Work from the topmost note down. Each block consumes the free intervals it touches
+      // and can leave at most two fragments, regardless of how many notes overlap it.
+      NavigableMap<Double, Double> free = new TreeMap<>();
+      free.put(visible.start(), visible.end());
+      TimeSpan[] spaces = new TimeSpan[notes.size()];
+      double minimum = theme.size().controlLarge() / (double) viewport.width() * visible.length();
+      for (int i = notes.size() - 1; i >= 0 && !free.isEmpty(); i--) {
+        spaces[i] = reserve(free, notes.get(i).span(), minimum);
+      }
+      return spaces;
+    }
+
+    private static TimeSpan reserve(
+        NavigableMap<Double, Double> free, TimeSpan note, double minimum) {
+      TimeSpan space = null;
+      var gap = free.floorEntry(note.start());
+      if (gap == null || gap.getValue() <= note.start()) {
+        gap = free.ceilingEntry(note.start());
+      }
+      while (gap != null && gap.getKey() < note.end()) {
+        double left = Math.max(note.start(), gap.getKey());
+        double right = Math.min(note.end(), gap.getValue());
+        if (space == null && right - left >= minimum) {
+          space = new TimeSpan(left, right);
+        }
+        free.remove(gap.getKey());
+        if (gap.getKey() < left) {
+          free.put(gap.getKey(), left);
+        }
+        if (right < gap.getValue()) {
+          free.put(right, gap.getValue());
+        }
+        gap = free.higherEntry(gap.getKey());
+      }
+      return space;
+    }
+
+    private El block(Note note, TimeSpan visible, TimeSpan space) {
       boolean selected = state.selected().contains(note.id());
       int color = color(note);
       String interval = texts.interval(
@@ -481,19 +542,22 @@ public final class PianoRoll {
           .radius(theme.radius().small())
           .fill(color)
           .border(theme.size().stroke(), selected ? theme.text().primary() : ink);
-      double width = (Math.min(note.span().end(), visible.end())
-              - Math.max(note.span().start(), visible.start()))
-          * viewport.width()
-          / visible.length();
-      if (width >= theme.size().controlLarge()
+      double start = Math.max(visible.start(), note.span().start());
+      double left = space == null ? start : Math.max(visible.start(), space.start());
+      double right = space == null ? start : Math.min(visible.end(), space.end());
+      double labelSpace = (right - left) / visible.length() * viewport.width();
+      if (labelSpace >= theme.size().controlLarge()
           && state.rowHeight >= theme.size().step()) {
         int textColor = theme.text().primary();
         int panel = theme.surface().panel();
         int text =
             Colors.contrast(color, textColor) > Colors.contrast(color, panel) ? textColor : panel;
-        face.padding(0, theme.space().s())
+        float inset = theme.space().s() + theme.size().stroke();
+        float offset = (float) ((left - start) / visible.length() * viewport.width());
+        face.padding(0, theme.space().s(), 0, theme.space().s() + offset)
             .child(Label.label(Label.Variant.SMALL, texts.pitch(note.pitch()))
                 .color(text)
+                .maxSize(Math.max(0, (float) labelSpace - 2 * inset), Float.POSITIVE_INFINITY)
                 .ellipsis());
       }
       block.child(face);

@@ -158,6 +158,37 @@ class PianoRollTest {
   }
 
   @Test
+  void aPitchLabelMovesIntoTheFirstGapThatFitsWithoutChangingTheHitArea() {
+    notes = new NoteSequence(List.of(
+        notes.get("upper"),
+        new Note("short", 72, new TimeSpan(2.5, 2.75), 89),
+        new Note("moving", 72, new TimeSpan(3.5, 3.75), 77),
+        new Note("later", 72, new TimeSpan(8, 10), 90)));
+    var app = open();
+    assertEquals("C5", find(app, "upper").label());
+    assertEquals(80, find(app, "upper").width());
+    assertNull(find(find(app, "upper"), item -> item.text() != null));
+
+    app.pointerDown(229, 42);
+    app.pointerMove(389, 42);
+    app.frame();
+    assertEquals(Set.of("moving"), state.selected());
+    var label = find(find(app, "upper"), item -> item.text() != null);
+    var other = find(app, "short");
+    assertTrue(x(app, label) >= x(app, other) + other.width());
+    assertEquals("C5", label.text().string());
+    assertTrue(find(app, "later").dump().contains("text \"C5\""));
+    app.pointerMove(229, 42);
+    app.frame();
+    assertNull(find(find(app, "upper"), item -> item.text() != null));
+    app.pointerUp(229, 42);
+    app.pointerDown(215, 42);
+    app.pointerUp(215, 42);
+    app.frame();
+    assertEquals(Set.of("upper"), state.selected());
+  }
+
+  @Test
   void denseRowsShowSubpixelSelectionsAndRestoreIndividualNotesOnZoom() {
     assertThrows(IllegalArgumentException.class, () -> PianoRoll.options().denseNotes(0));
     notes = new NoteSequence(List.of(
