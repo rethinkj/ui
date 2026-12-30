@@ -63,11 +63,11 @@ import java.util.function.ToDoubleFunction;
  * window asks for a {@link WindowEvent.Redraw}, or when the presenter could not show the last frame
  * ({@link Presenter#pending}). An idle window waits for events and does nothing else, except for
  * waking when the caret of a focused text field blinks ({@link App#nextChange}), which it does only
- * while the window is active ({@link App#windowActive}), when an action the app asked for with
- * {@link App#after} is due, and when another thread {@link App#post posts} a task: the post pushes
- * an event that ends the wait at once, the tasks that arrived until the frame takes them run in
- * that one frame, and a thread that posts nothing costs nothing. While something moves, the loop
- * advances the app's clock by the time that passed and draws a frame per refresh of the display.
+ * while the window is active ({@link App#windowActive}), when an {@link App#after} or {@link
+ * App#refreshAfter} timer is due, and when another thread {@link App#post posts} a task. The post
+ * pushes an event that ends the wait at once. The frame runs all tasks posted before it began.
+ * While something moves, the loop advances the app's clock by the time that passed and draws a
+ * frame per refresh of the display.
  *
  * <p>Input, and a task posted, that arrives less than a refresh after the last frame drawn waits
  * for that refresh, and whatever else arrives meanwhile goes into the same frame: a fast wheel, a
@@ -646,7 +646,7 @@ public final class WindowLoop {
    *
    * <p>Each pass of the loop builds a frame for each window whose input does not wait for its
    * display's next refresh, and presents those with something new. When an app ran a handler,
-   * a task or an action of {@link App#after} ({@link App#ranHandlers}), the loop invalidates the
+   * a task or a timer callback ({@link App#ranHandlers}), the loop invalidates the
    * other apps of the same state object, which build their views again in the same pass, so that
    * windows that show one state show the same. The loop then waits once for all windows open at
    * the end of the pass. It wakes for the earliest refresh that input or movement needs, or the

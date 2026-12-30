@@ -1,0 +1,1 @@
+- `App.refreshAfter(seconds, change)` lets timers update model values such as meter readings after input, sharing the frame's final view build even during a drag.

@@ -8,7 +8,7 @@ Your `App`, state, and UI elements belong to the app thread. Never run slow work
 Instead:
 - Use [`App.background`](/api/com/rethinkj/ui/App.html#background(java.lang.String,java.util.concurrent.Callable,java.util.function.Consumer,java.util.function.Consumer)) to run work on a separate thread and receive the result or error back on the app thread.
 - Use `App.post` to post a `Runnable` from any thread back to the app thread.
-- Use `App.after` to run an action later on the app clock.
+- Use `App.after` to run an action later on the app clock or `App.refreshAfter` to update a model value.
 
 ```java snippet="background"
 ```
@@ -64,19 +64,26 @@ Call `app.post(runnable)` from any thread to queue a task on the app thread. `Wi
 
 ## Schedule delayed actions
 
+Both timers run on the app thread in the first frame that starts at or after their deadline. They wake an idle window. A timer set during a frame waits until at least the next frame, even with a delay of zero.
+
+- Use `app.after(seconds, action)` when the action needs the current element tree, for example to move focus or scroll. The app rebuilds the view as needed before each action.
+- Use [`app.refreshAfter(seconds, change)`](/api/com/rethinkj/ui/App.html#refreshAfter(double,java.lang.Runnable)) for model values such as a clock or a meter reading. After input, posted tasks and due `after` actions, the app runs all due changes in deadline order, breaking ties in the order scheduled. They share the final view build with the last input. A change can read the latest state but the element tree may still show older values.
+
+Clearing a status message only needs the model.
+
 ```java snippet="after"
 ```
 
 ```java snippet="after-handlers"
 ```
 
-`app.after(seconds, action)` runs `action` in the first frame at or after the delay on the app clock. `WindowLoop` counts time spent building and presenting frames in all its windows toward the delay. A slow frame can still make an action run late.
+`WindowLoop` counts time spent building and presenting frames in all its windows toward the delay. A slow frame can still make a timer run late.
 
 In a script, `advance` moves the clock and `frame` runs the actions due. `await` does not move the clock.
 
 ## Shutting down and custom threads
 
-Call `app.shutdown()` on the app thread when tearing down an `App` to cancel and interrupt all running and queued background and lane work, drop pending `App.after` timers and queued tasks, and detach `App.onPost`. After `shutdown()`, no `onResult`, `onProgress`, `onFailure`, or `Work.onEnd` handler runs, and calling `shutdown()` again does nothing.
+Call `app.shutdown()` on the app thread when tearing down an `App` to cancel and interrupt all running and queued background and lane work, drop pending `after` and `refreshAfter` timers and queued tasks, and detach `App.onPost`. After `shutdown()`, no `onResult`, `onProgress`, `onFailure`, or `Work.onEnd` handler runs, and calling `shutdown()` again does nothing.
 
 To customize background and lane threads, call `app.threadFactory(factory)` on the app thread before starting work. The factory must return an unstarted thread. Pass `null` to restore the default virtual threads.
 

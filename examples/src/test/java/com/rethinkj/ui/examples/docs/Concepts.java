@@ -480,7 +480,7 @@ final class Concepts {
   // docs:start after-handlers
   void save() {
     message = "Saved";
-    app.after(3, this::clearMessage); // on the app's clock
+    app.refreshAfter(3, this::clearMessage);
   }
 
   void clearMessage() {

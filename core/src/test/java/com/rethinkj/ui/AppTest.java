@@ -5,6 +5,7 @@ import static com.rethinkj.ui.El.el;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.rethinkj.ui.Examples.Lights;
@@ -107,6 +108,86 @@ class AppTest {
         List.of("task", "key A sees 1", "second task", "action"),
         log,
         "the input and the tasks in the order they came, then the action");
+  }
+
+  @Test
+  void aDragAndAllDueRefreshesShareTheSameBuild() {
+    List<String> log = new ArrayList<>();
+    App<List<String>> app = new App<>(
+        log,
+        events -> el().size(100, 100)
+            .label(String.join(" ", events))
+            .coalesceDragMoves(true)
+            .onDrag(step -> events.add(step.phase() + " " + (int) step.dy())));
+    app.resize(100, 100, 1);
+    app.frame();
+    app.pointerDown(20, 10);
+    app.pointerMove(20, 20);
+    app.frame();
+
+    app.refreshAfter(0.5, () -> log.add("level"));
+    app.refreshAfter(0.25, () -> log.add("clock"));
+    app.refreshAfter(0.5, () -> log.add("peak"));
+    assertEquals(0.25, app.nextChange());
+    assertEquals(0.25, app.nextAction());
+    assertFalse(app.frame(), "no timer is due yet");
+    app.advance(0.5);
+    app.pointerMove(20, 30);
+    app.pointerMove(20, 40);
+    long before = app.builds;
+    assertTrue(app.frame());
+    assertEquals("START 10 MOVE 30 clock level peak", app.tree().label());
+    assertEquals(before + 1, app.builds);
+  }
+
+  @Test
+  void aRefreshRunsAfterOrdinaryActionsAndCanWakeTheNextFrameOnItsOwn() {
+    List<String> log = new ArrayList<>();
+    App<List<String>> app = new App<>(log, events -> el().label(String.join(" ", events)));
+    app.resize(100, 100, 1);
+    app.frame();
+    app.refreshAfter(0, () -> {
+      log.add("refresh");
+      app.refreshAfter(0, () -> log.add("again"));
+    });
+    app.after(0.25, () -> {
+      assertEquals("post", app.tree().label(), "an ordinary action sees the current tree");
+      log.add("after");
+      app.refreshAfter(0, () -> log.add("next"));
+    });
+    app.advance(0.25);
+    app.post(() -> log.add("post"));
+    app.frame();
+    assertEquals("post after refresh", app.tree().label());
+    assertEquals(app.time(), app.nextAction());
+
+    long before = app.builds;
+    assertTrue(app.frame());
+    assertTrue(app.ranHandlers(), "other windows sharing the state need the new values");
+    assertEquals("post after refresh next again", app.tree().label());
+    assertEquals(before + 1, app.builds);
+    assertEquals(Double.POSITIVE_INFINITY, app.nextChange());
+    assertFalse(app.frame());
+  }
+
+  @Test
+  void remainingRefreshesWaitAfterAnExceptionAndStopAtShutdown() {
+    List<String> log = new ArrayList<>();
+    App<List<String>> app = new App<>(log, events -> el().label(String.join(" ", events)));
+    app.resize(100, 100, 1);
+    app.frame();
+    app.refreshAfter(0, () -> {
+      log.add("first");
+      throw new IllegalStateException("failed");
+    });
+    app.refreshAfter(0, app::shutdown);
+    app.refreshAfter(0, () -> log.add("dropped"));
+    app.refreshAfter(1, () -> log.add("later"));
+    assertThrows(IllegalStateException.class, app::frame);
+    assertEquals(app.time(), app.nextChange());
+    assertTrue(app.frame());
+    assertEquals("first", app.tree().label());
+    assertEquals(Double.POSITIVE_INFINITY, app.nextAction());
   }
 
   @Test
