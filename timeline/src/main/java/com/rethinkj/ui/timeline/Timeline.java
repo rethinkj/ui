@@ -206,8 +206,7 @@ public final class Timeline {
     El tracks = col().key("tracks").role("list").wFull().hFull().scrollbars(theme.scrollbars());
     tracks.scrollState(options.scroll);
     if (viewport.wheelOnTimeline.get()) {
-      El.WheelHandler wheel =
-          playlistWheel(viewport, options.scroll, options.minimumSpan, corner, ruler);
+      El.WheelHandler wheel = playlistWheel(viewport, options, corner, ruler, tracks);
       top.onWheel(wheel);
       tracks.onWheel(wheel);
     }
@@ -252,12 +251,21 @@ public final class Timeline {
   }
 
   private static El.WheelHandler playlistWheel(
-      TimeViewport viewport, ScrollState scroll, double minimumSpan, El corner, El ruler) {
+      TimeViewport viewport, Options options, El corner, El ruler, El tracks) {
+    ScrollState scroll = options.scroll;
+    RowHeights heights = options.heights;
+    double minimumSpan = options.minimumSpan;
     return (dx, dy, modifiers, x, y) -> {
       double delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
       if (modifiers == Key.SHIFT && delta != 0) {
         // A window sends Shift+wheel on the horizontal axis, a script can send either.
-        scroll.scrollTo(scroll.x(), scroll.y() + delta);
+        double target = scroll.y() + delta;
+        if (delta > 0 && heights != null && target >= heights.total() - tracks.height()) {
+          // Keep the end in view as the last tracks replace their estimates.
+          scroll.scrollToEnd();
+        } else {
+          scroll.scrollTo(scroll.x(), target);
+        }
         return true;
       }
       double offset = x - corner.width();

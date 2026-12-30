@@ -64,6 +64,34 @@ class TimelineTest {
   }
 
   @Test
+  void playlistShiftWheelReachesTheEndWhenTracksOutgrowTheirEstimates() {
+    NeedsText.assumeLoaded();
+    var heights = new RowHeights(index -> 15);
+    var tracks = new ScrollState();
+    var app = new App<>(
+        new TimeViewport(64),
+        viewport -> Timeline.timeline(
+            viewport,
+            TimeGrid.beats(4, 4),
+            24,
+            index -> new Timeline.Track("track-" + index, El.el().h(20), El.el().h(50)),
+            Timeline.options()
+                .headers(120, null)
+                .trackHeights(heights)
+                .playlistWheel(tracks)
+                .ruler(Ruler.options().loop(null, null))));
+    app.resize(760, 248, 1);
+    app.frame();
+    app.wheel(280, 8, 2_000, 0, Key.SHIFT);
+    app.frame();
+    assertTrue(tracks.atEnd());
+    double end = tracks.y();
+    app.wheel(280, 100, 0, -50, Key.SHIFT);
+    app.frame();
+    assertEquals(end - 50, tracks.y());
+  }
+
+  @Test
   void playlistWheelZoomExcludesHeadersAndStopsAtTheMinimumEvenBelowTheTracks() {
     var viewport = new TimeViewport(64);
     viewport.show(new TimeSpan(8, 24));
