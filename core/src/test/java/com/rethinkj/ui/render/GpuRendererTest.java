@@ -299,13 +299,19 @@ class GpuRendererTest {
   }
 
   @Test
-  void softwareReusesThePanelsBehindAPlayheadOnlyWithEnoughVisibleOverlap() {
+  void softwareReusesThePanelsBehindMetersAndAPlayheadOnlyWithEnoughVisibleOverlap() {
     class View {
       int step;
       int panelWidth = 240;
 
       El build() {
-        // A one-frame flash changes the entire window twice, then only the playhead moves.
+        // A one-frame flash changes the entire window twice. The meters and playhead
+        // change many instances every frame, but cover only two small areas.
+        El meters = el().absolute(15, 100).size(210, 20);
+        for (int i = 0; i < 70; i++) {
+          int height = 8 + (i + step) % 9;
+          meters.child(el().absolute(3 * i, 20 - height).size(2, height).fill(0xB040EE88));
+        }
         return el().size(240, 128)
             .fill(step == 3 ? 0xFF875544 : 0x60263848)
             .child(el().absolute(0, 0)
@@ -313,6 +319,7 @@ class GpuRendererTest {
                 .clip()
                 .child(el().absolute(0, 0).size(240, 128).fill(0x80834050))
                 .child(el().absolute(0, 0).size(240, 128).fill(0x80446677)))
+            .child(meters)
             .child(el().absolute(32 + 5 * step, 0).size(2, 128).fill(0x90FFFFFF));
       }
     }

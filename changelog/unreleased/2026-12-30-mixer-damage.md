@@ -1,0 +1,1 @@
+- A bank of moving meters and a playhead can now redraw just the areas they cover on software adapters and behind a scrim.

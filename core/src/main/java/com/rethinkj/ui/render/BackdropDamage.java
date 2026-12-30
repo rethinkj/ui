@@ -12,7 +12,9 @@ import java.util.List;
 final class BackdropDamage {
   // Bound both the search on a busy frame and the number of times we replay the instances.
   private static final int LOOKAHEAD = 8;
-  private static final int MAX_CHANGES = 64;
+  // Count old and new instances separately. A bank of meters can change dozens of bars
+  // and peak marks in a small area. The area and replay costs still limit the redraw.
+  private static final int MAX_CHANGES = 160;
   private static final int MAX_AREAS = 8;
   private static final int MIN_PAINTED_PIXELS = 256 * 256;
   private static final int SOFTWARE_VERTEX_COST = 32;
