@@ -1,0 +1,1 @@
+- `ScrollState.leftColumn(pitch)` reports the first visible column in a horizontal scroll area and rebuilds the view in the frame that column changes.

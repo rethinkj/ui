@@ -146,6 +146,58 @@ class ScrollStateTest {
   }
 
   @Test
+  void sidewaysScrollingRebuildsOnlyAtTheColumnEdgesTheViewAskedFor() {
+    List<String> builds = new ArrayList<>();
+    ScrollState state = new ScrollState();
+    for (float pitch : new float[] {0, -1, Float.NaN, Float.POSITIVE_INFINITY}) {
+      assertThrows(IllegalArgumentException.class, () -> state.leftColumn(pitch));
+    }
+    App<ScrollState> app = new App<>(state, scroll -> {
+      builds.add(scroll.leftColumn(25.5f) + "/" + scroll.leftColumn(40));
+      return col().size(100, 100).scrollBoth().scrollState(scroll).child(el().size(306, 20));
+    });
+    app.resize(100, 100, 1);
+    app.frame();
+    for (float step : new float[] {20, 5.5f, 14, 0.5f, -1, -14}) {
+      app.wheel(40, 40, step, 0);
+      app.frame();
+    }
+    assertEquals(List.of("0/0", "1/0", "1/1", "1/0", "0/0"), builds);
+  }
+
+  @Test
+  void theLeftColumnTracksTheThumbFocusAndLayoutInTheSameFrame() {
+    ScrollState state = new ScrollState();
+    state.scrollTo(Double.POSITIVE_INFINITY, 0);
+    assertEquals(0, state.leftColumn(25), "no layout yet");
+    App<ScrollState> app = new App<>(
+        state,
+        scroll -> col()
+            .wFull()
+            .hFull()
+            .scrollBoth()
+            .scrollState(scroll)
+            .scrollbars(new Scrollbars(6, 2, 3, 24, 0, 0, 0))
+            .child(el().key("left-" + scroll.leftColumn(25)).size(306, 20))
+            .child(el().absolute(265, 24).size(28, 24).focusable()));
+    app.resize(100, 100, 1);
+    app.frame();
+    assertEquals("left-8", app.tree().children().getFirst().key());
+
+    app.pointerDown(85, 95);
+    app.pointerMove(0, 95);
+    app.frame();
+    assertEquals("left-0", app.tree().children().getFirst().key());
+    app.pointerUp(0, 95);
+    key(app, "Tab");
+    assertEquals("left-7", app.tree().children().getFirst().key(), "focus reveals the far button");
+
+    app.resize(400, 100, 1);
+    app.frame();
+    assertEquals("left-0", app.tree().children().getFirst().key(), "the content fits");
+  }
+
+  @Test
   void twoAreasCannotShareOne() {
     Model model = new Model();
     model.shared = true;

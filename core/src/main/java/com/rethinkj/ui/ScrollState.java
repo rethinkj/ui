@@ -58,6 +58,9 @@ public final class ScrollState {
   private int topRow;
   // The row topRow() last gave the view, or -1 when not asked since the last change.
   private int toldTopRow = -1;
+  // The range of offsets that keep every answer given by leftColumn(), for all pitches asked.
+  private double columnStart;
+  private double columnEnd = Double.POSITIVE_INFINITY;
   // Asked for its end by scrollToEnd until its rows are measured: those rows keep it there.
   boolean toEnd;
   // The element that has it now, the only one whose scrolling writes here: not the one of an
@@ -145,7 +148,13 @@ public final class ScrollState {
 
   /** Whether the view has asked for one of the answers this state tracks. */
   boolean observed() {
-    return toldTopRow >= 0 || toldStart || toldBelow || toldEnd || toldAbove;
+    return toldTopRow >= 0
+        || columnStart > 0
+        || columnEnd < Double.POSITIVE_INFINITY
+        || toldStart
+        || toldBelow
+        || toldEnd
+        || toldAbove;
   }
 
   /** Forgets answers that scrolling or layout has changed and asks for another build. */
@@ -166,6 +175,11 @@ public final class ScrollState {
       toldTopRow = -1;
       changed = true;
     }
+    if (el.scrollX() < columnStart || el.scrollX() >= columnEnd) {
+      columnStart = 0;
+      columnEnd = Double.POSITIVE_INFINITY;
+      changed = true;
+    }
     return changed;
   }
 
@@ -179,6 +193,42 @@ public final class ScrollState {
   public int topRow() {
     toldTopRow = topRow;
     return topRow;
+  }
+
+  /**
+   * The zero-based column at the left edge of the scroll area, counting equal steps from the
+   * start of the content. Returns 0 before layout. A view that asks is built again in the
+   * frame in which scrolling or layout changes the answer, as with {@link #topRow}.
+   *
+   * <p>For a wide strip of controls, keep the full content width and build the columns from
+   * this one through the visible width, plus one for a partial column at the right edge.
+   *
+   * @param pitch distance between successive column starts in logical pixels, including any gap
+   * @return the last column starting at or before the horizontal offset, at most
+   *     {@link Integer#MAX_VALUE}
+   * @throws IllegalArgumentException if the pitch is not positive and finite
+   */
+  public int leftColumn(float pitch) {
+    if (!(pitch > 0 && pitch < Float.POSITIVE_INFINITY)) {
+      throw new IllegalArgumentException("pitch must be above 0 and finite, was " + pitch);
+    }
+    // A scrollTo can still be waiting for layout to clamp x.
+    int column = el == null ? 0 : (int) (el.scrollX() / pitch);
+    columnStart = Math.max(columnStart, columnEdge(column, pitch));
+    if (column < Integer.MAX_VALUE) {
+      columnEnd = Math.min(columnEnd, columnEdge(column + 1, pitch));
+    }
+    return column;
+  }
+
+  /** The first offset whose division by pitch reaches column, even when the product rounds. */
+  private static double columnEdge(int column, float pitch) {
+    double edge = column * (double) pitch;
+    if (edge / pitch < column) {
+      return Math.nextUp(edge);
+    }
+    double before = Math.nextDown(edge);
+    return before / pitch >= column ? before : edge;
   }
 
   /**

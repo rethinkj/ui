@@ -6953,7 +6953,7 @@ public final class App<S> {
   }
 
   /**
-   * Updates each {@link ScrollState#topRow} below {@code el} from the area's layout and reports
+   * Updates the scroll states below {@code el} from their areas' layout and reports
    * whether layout or scrolling changed an answer the state gave the view. Forgets the changed
    * answers, so that a view that does not ask again is not built again for them.
    */
