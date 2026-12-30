@@ -1,11 +1,13 @@
 package com.rethinkj.ui.timeline;
 
 import static com.rethinkj.ui.testing.Elements.find;
+import static com.rethinkj.ui.testing.Elements.role;
 import static com.rethinkj.ui.testing.Elements.x;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.CANCEL;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.COMMIT;
 import static com.rethinkj.ui.timeline.ClipLane.Phase.PREVIEW;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -262,6 +264,82 @@ class PianoRollTest {
     app.frame();
     assertEquals(CANCEL, edits.getLast().phase());
     assertEquals(new Note("upper", 72, new TimeSpan(2, 4), 25), notes.get("upper"));
+  }
+
+  @Test
+  void namedKeysShowCutLabelsOnHoverAndStillAuditionByPitch() {
+    String hat = "Closed hi-hat with the shoulder of the stick";
+    state.topPitch(47);
+    var options = PianoRoll.options().keyLabels(pitch -> switch (pitch) {
+      case 42 -> hat;
+      case 38 -> "Snare";
+      case 36 -> " ";
+      default -> null;
+    });
+    var app = open(options);
+    app.provide(TimelineTexts.CURRENT, view -> new GermanTimelineTexts());
+    app.invalidate();
+    app.frame();
+    assertEquals("H2", role(find(app, "pitch-47"), "button").label());
+    assertEquals("C2", role(find(app, "pitch-36"), "button").label());
+    assertEquals("Snare", role(find(app, "pitch-38"), "button").label());
+    var key = role(find(app, "pitch-42"), "button");
+    assertEquals(hat, key.label());
+    assertTrue(key.dump().contains("value=\"F#2\""));
+    app.pointerMove(30, 222);
+    app.frame();
+    app.advance(1);
+    app.frame();
+    assertFalse(app.tree().dump().contains("role=tooltip"));
+    app.pointerMove(30, 142);
+    app.frame();
+    app.advance(1);
+    app.frame();
+    assertTrue(app.tree().dump().contains("role=tooltip label=\"" + hat + "\""));
+    app.pointerDown(30, 142);
+    app.pointerUp(30, 142);
+    app.frame();
+    assertEquals(List.of(42), heard);
+    options.keyLabels(null);
+    app.invalidate();
+    app.frame();
+    assertEquals("F#2", role(find(app, "pitch-42"), "button").label());
+  }
+
+  @Test
+  void changingKeyWidthKeepsTheRulerGridAndVelocityLaneAligned() {
+    var options = PianoRoll.options().velocityLane(80);
+    assertThrows(IllegalArgumentException.class, () -> options.keyWidth(0));
+    assertThrows(IllegalArgumentException.class, () -> options.keyWidth(Float.NaN));
+    var app = open(options.keyWidth(0.4f));
+    assertEquals(x(app, find(app, "lane")), x(app, find(app, "velocity")));
+    options.keyWidth(16);
+    app.invalidate();
+    app.frame();
+    var sharp = role(find(app, "pitch-70"), "button");
+    assertTrue(sharp.children().getFirst().width() < sharp.width(), "the white end stays visible");
+    app.focus(sharp);
+    app.frame();
+    app.advance(1);
+    app.frame();
+    assertTrue(app.tree().dump().contains("role=tooltip label=\"A#4\""));
+    options.keyWidth(148);
+    app.invalidate();
+    app.frame();
+    assertFalse(app.tree().dump().contains("role=tooltip"), "the pitch now fits");
+    assertEquals(576, viewport.width());
+    assertEquals(148, x(app, find(app, "velocity")));
+    float quarter = 148 + viewport.width() / 4;
+    app.wheel(quarter, 102, 0, -160, Key.CONTROL);
+    app.frame();
+    assertEquals(new TimeSpan(2, 10), viewport.visible());
+    app.pointerDown(132, 102);
+    app.pointerUp(132, 102);
+    app.pointerDown(quarter, 102, 2, 0);
+    app.pointerUp(quarter, 102);
+    app.frame();
+    assertEquals(List.of(69), heard);
+    assertEquals(List.of(69, 4.0), inserted);
   }
 
   @Test

@@ -13,6 +13,7 @@ import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Theme;
+import com.rethinkj.ui.kit.Tooltip;
 import com.rethinkj.ui.timeline.ClipLane.Phase;
 import com.rethinkj.ui.timeline.ClipLayout.Clip;
 import com.rethinkj.ui.timeline.NoteSequence.Note;
@@ -25,6 +26,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 
 /**
  * A note editor for the 128 MIDI pitches. Higher pitches are above lower ones. Notes share the
@@ -124,6 +126,8 @@ public final class PianoRoll {
     private DoubleConsumer seek;
     private Ruler.Options ruler = Ruler.options();
     private float height;
+    private IntFunction<String> keyLabels;
+    private float keyWidth;
     private Integer color;
     private float velocity;
     private IntConsumer audition;
@@ -152,6 +156,26 @@ public final class PianoRoll {
         throw new IllegalArgumentException("Expected a finite positive row height");
       }
       height = pixels;
+      return this;
+    }
+
+    /**
+     * Labels the piano keys by MIDI pitch, for example with drum names. A null function or a
+     * null or blank result keeps the localized pitch name. Rows look up labels as they come
+     * into view, so the function should be quick. Hover over a cut label or give its key
+     * keyboard focus with {@link #onAudition} enabled to see the full text.
+     */
+    public Options keyLabels(IntFunction<String> labels) {
+      keyLabels = labels;
+      return this;
+    }
+
+    /** Width of the key column in logical pixels. Defaults to three times the control height. */
+    public Options keyWidth(float pixels) {
+      if (!(pixels > 0 && Float.isFinite(pixels))) {
+        throw new IllegalArgumentException("Expected a finite positive key width");
+      }
+      keyWidth = pixels;
       return this;
     }
 
@@ -245,6 +269,7 @@ public final class PianoRoll {
     private final State state;
     private final Consumer<Edit> edit;
     private final Options options;
+    private final float keyWidth;
     private final int ink;
     private final List<Segment> subdivisions;
     private final ClipLane.Options actions;
@@ -262,6 +287,7 @@ public final class PianoRoll {
       this.state = state;
       this.edit = edit;
       this.options = options;
+      keyWidth = options.keyWidth > 0 ? options.keyWidth : 3 * theme.size().control();
       ink = options.color == null ? theme.chart().color(0) : options.color;
       subdivisions = subdivisions();
       actions = actions();
@@ -284,19 +310,19 @@ public final class PianoRoll {
     private El build() {
       float height = options.height > 0 ? options.height : theme.size().controlSmall();
       state.prepare(sequence, height);
-      float width = 3 * theme.size().control();
       El corner = row()
           .wFull()
           .hFull()
           .center()
-          .child(Label.label(Label.Variant.SMALL, texts.pianoRoll()).ellipsis());
+          .child(
+              Label.label(Label.Variant.SMALL, texts.pianoRoll()).minSize(0, 0).ellipsis());
       El roll = Timeline.timeline(
               viewport,
               grid,
               128,
               this::track,
               Timeline.options()
-                  .headers(width, corner)
+                  .headers(keyWidth, corner)
                   .trackHeight(height)
                   .scroll(state.scroll)
                   .trackEditor(edit == null ? null : this::configureTracks)
@@ -309,7 +335,7 @@ public final class PianoRoll {
       PianoVelocity velocity =
           new PianoVelocity(viewport, sequence, state, edit, options.selection);
       float laneHeight = Math.max(options.velocity, theme.size().controlSmall());
-      El strip = velocity.strip(grid, width, laneHeight, options.position, ink);
+      El strip = velocity.strip(grid, keyWidth, laneHeight, options.position, ink);
       if (edit != null) {
         strip.onKey(key -> command(key, true));
       }
@@ -330,6 +356,7 @@ public final class PianoRoll {
 
     private Timeline.Track track(int row) {
       int pitch = 127 - row;
+      String pitchName = texts.pitch(pitch);
       String id = NoteSequence.pitchId(pitch);
       boolean sharp = switch (pitch % 12) {
         case 1, 3, 6, 8, 10 -> true;
@@ -339,7 +366,7 @@ public final class PianoRoll {
           .hFull()
           .clip()
           .role("listbox")
-          .label(texts.pitch(pitch))
+          .label(pitchName)
           .fill(sharp ? theme.surface().input() : theme.surface().panel())
           .segmentSpace(1, 1)
           .segments(subdivisions)
@@ -352,35 +379,40 @@ public final class PianoRoll {
       if (edit != null) {
         install(lane, row);
       }
-      return new Timeline.Track("pitch-" + pitch, pianoKey(pitch, sharp), lane);
+      return new Timeline.Track("pitch-" + pitch, pianoKey(pitch, pitchName, sharp), lane);
     }
 
-    private El pianoKey(int pitch, boolean sharp) {
+    private El pianoKey(int pitch, String pitchName, boolean sharp) {
       int panel = theme.surface().panel();
       int text = theme.text().primary();
       boolean light = Colors.luminance(panel) > Colors.luminance(text);
       int white = light ? panel : text;
       int black = light ? text : panel;
-      String name = texts.pitch(pitch);
+      String custom = options.keyLabels == null ? null : options.keyLabels.apply(pitch);
+      boolean named = custom != null && !custom.isBlank();
+      String label = named ? custom : pitchName;
       El key = row()
           .wFull()
           .hFull()
           .clip()
           .fill(white)
-          .label(name)
+          .label(label)
           .role(options.audition == null ? "img" : "button");
+      float third = keyWidth / 3;
       El face = row()
           .hFull()
           .align(Style.Align.CENTER)
           .justify(Style.Content.END)
           .clip()
-          .padding(0, theme.space().m())
+          .padding(0, Math.min(theme.space().m(), third))
           .fill(sharp ? black : white)
-          .child(Label.label(Label.Variant.SMALL, name)
+          .child(Label.label(Label.Variant.SMALL, label)
               .color(sharp ? white : black)
+              .minSize(0, 0)
               .ellipsis());
       if (sharp) {
-        face.w(2 * theme.size().control())
+        // Keep the white end of the key proportional up to the default width.
+        face.w(keyWidth - Math.min(theme.size().control(), third))
             .radius(0, theme.radius().small(), theme.radius().small(), 0);
       } else {
         face.wFull();
@@ -391,7 +423,10 @@ public final class PianoRoll {
             .focusRing(theme.accent().edge())
             .onPress(() -> options.audition.accept(pitch));
       }
-      return key.child(face);
+      if (named) {
+        key.value(pitchName);
+      }
+      return Tooltip.whenShortened(key.child(face), label);
     }
 
     private El block(Note note, TimeSpan visible) {

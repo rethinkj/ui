@@ -1,0 +1,1 @@
+- `PianoRoll` can show custom key labels such as drum names with `keyLabels` and size the key column with `keyWidth`. A tooltip shows shortened labels in full.
