@@ -7,6 +7,7 @@ import static com.rethinkj.ui.kit.Label.label;
 import static com.rethinkj.ui.timeline.AutomationCurve.Shape.HOLD;
 
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Style;
 import com.rethinkj.ui.kit.Label;
 import com.rethinkj.ui.kit.Theme;
@@ -24,6 +25,7 @@ import java.util.List;
 final class Timelines {
   // docs:start timeline
   final TimeViewport viewport = new TimeViewport(24);
+  final ScrollState tracks = new ScrollState();
   final TimeGrid beats = TimeGrid.beats(4, 4);
   final List<Parameter> parameters = parameters();
   double position = 9.5;
@@ -38,6 +40,7 @@ final class Timelines {
         Timeline.options()
             .headers(136, state.corner())
             .trackHeight(72)
+            .playlistWheel(state.tracks, state.beats.step())
             .playhead(state.position, state::seek)
             .ruler(Ruler.options().loop(state.loop, state::setLoop)));
   }

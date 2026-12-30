@@ -6,6 +6,7 @@ import static com.rethinkj.ui.El.row;
 
 import com.rethinkj.ui.Drop;
 import com.rethinkj.ui.El;
+import com.rethinkj.ui.Key;
 import com.rethinkj.ui.RowHeights;
 import com.rethinkj.ui.ScrollState;
 import com.rethinkj.ui.Style;
@@ -45,6 +46,7 @@ public final class Timeline {
     private float height;
     private RowHeights heights;
     private ScrollState scroll;
+    private double minimumSpan = Double.NaN;
     private Consumer<El> editor;
     private double position;
     private DoubleConsumer seek;
@@ -80,9 +82,36 @@ public final class Timeline {
       return this;
     }
 
-    /** The vertical scroll position, for example to reveal a track from another view. */
+    /**
+     * The vertical scroll position, for example to reveal a track from another view.
+     * Uses the standard wheel controls.
+     */
     public Options scroll(ScrollState scroll) {
       this.scroll = scroll;
+      minimumSpan = Double.NaN;
+      return this;
+    }
+
+    /** Like {@link #playlistWheel(ScrollState, double)} without a limit on wheel zoom. */
+    public Options playlistWheel(ScrollState scroll) {
+      return playlistWheel(scroll, 0);
+    }
+
+    /**
+     * Over the ruler and lanes, the wheel pans in time, Shift scrolls the tracks and Control
+     * zooms about the pointer. The track headers keep scrolling vertically. Give each list its
+     * own scroll state and keep it across builds, as with {@link #scroll}.
+     *
+     * @param scroll the vertical position of this track list
+     * @param minimumSpan shortest span for wheel zoom in the viewport's units, or zero for no
+     *     additional limit
+     */
+    public Options playlistWheel(ScrollState scroll, double minimumSpan) {
+      if (!(minimumSpan >= 0 && Double.isFinite(minimumSpan))) {
+        throw new IllegalArgumentException("Expected a finite nonnegative minimum span");
+      }
+      this.scroll = Objects.requireNonNull(scroll, "scroll");
+      this.minimumSpan = minimumSpan;
       return this;
     }
 
@@ -146,6 +175,20 @@ public final class Timeline {
     Objects.requireNonNull(grid, "grid");
     Objects.requireNonNull(builder, "builder");
     Objects.requireNonNull(options, "options");
+    boolean playlist = !Double.isNaN(options.minimumSpan);
+    if (playlist != viewport.timelineHandlesWheel()) {
+      return viewport.wheelOnTimeline.with(
+          playlist, () -> view(viewport, grid, count, builder, options));
+    }
+    return view(viewport, grid, count, builder, options);
+  }
+
+  private static El view(
+      TimeViewport viewport,
+      TimeGrid grid,
+      int count,
+      IntFunction<Track> builder,
+      Options options) {
     Theme theme = Theme.CURRENT.get();
     float width = Float.isNaN(options.width) ? theme.size().field() : options.width;
     float height = options.height > 0 ? options.height : 2 * theme.size().controlLarge();
@@ -161,8 +204,11 @@ public final class Timeline {
         .child(corner)
         .child(col().grow(1).minSize(0, 0).justify(Style.Content.END).child(ruler));
     El tracks = col().key("tracks").role("list").wFull().hFull().scrollbars(theme.scrollbars());
-    if (options.scroll != null) {
-      tracks.scrollState(options.scroll);
+    tracks.scrollState(options.scroll);
+    if (viewport.timelineHandlesWheel()) {
+      El.WheelHandler wheel = playlistWheel(viewport, options, corner, ruler, tracks);
+      top.onWheel(wheel);
+      tracks.onWheel(wheel);
     }
     Consumer<TrackDrop> files = options.files;
     Consumer<TrackDrop> drop = options.drop;
@@ -202,6 +248,41 @@ public final class Timeline {
         .fill(theme.surface().panel())
         .child(top)
         .child(body);
+  }
+
+  private static El.WheelHandler playlistWheel(
+      TimeViewport viewport, Options options, El corner, El ruler, El tracks) {
+    ScrollState scroll = options.scroll;
+    RowHeights heights = options.heights;
+    double minimumSpan = options.minimumSpan;
+    return (dx, dy, modifiers, x, y) -> {
+      double delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      if (modifiers == Key.SHIFT && delta != 0) {
+        // A window sends Shift+wheel on the horizontal axis, a script can send either.
+        double target = scroll.y() + delta;
+        if (delta > 0 && heights != null && target >= heights.total() - tracks.height()) {
+          // Keep the end in view as the last tracks replace their estimates.
+          scroll.scrollToEnd();
+        } else {
+          scroll.scrollTo(scroll.x(), target);
+        }
+        return true;
+      }
+      double offset = x - corner.width();
+      double width = ruler.width();
+      if (offset < 0 || width <= 0) {
+        return false;
+      }
+      if (modifiers == Key.CONTROL && dy != 0) {
+        viewport.wheelZoom(dy, offset / width, minimumSpan);
+        return true;
+      }
+      if (modifiers == 0 && delta != 0) {
+        viewport.pan(delta / width * viewport.visible().length());
+        return true;
+      }
+      return false;
+    };
   }
 
   private static El header(Theme theme, float width) {

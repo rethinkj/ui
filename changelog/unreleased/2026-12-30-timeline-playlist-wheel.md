@@ -1,0 +1,1 @@
+- `Timeline.options().playlistWheel(scroll)` pans in time with the wheel and scrolls tracks with Shift. Pass a minimum visible span to limit pointer-centered zoom with Control.

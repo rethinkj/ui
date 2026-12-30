@@ -20,7 +20,15 @@ Give each [`Track`](/api/com/rethinkj/ui/timeline/Timeline.Track.html) a stable,
 
 - `headers(width, corner)` sets the header column width and the area to the left of the ruler.
 - `trackHeight(height)` sets a fixed row height. For mixed heights, use `trackHeights(heights)` with a persistent [`RowHeights`](/api/com/rethinkj/ui/RowHeights.html). Give the header or lane a height or content that determines it. The taller side sets the height.
-- `scroll(state)` accepts a [`ScrollState`](/api/com/rethinkj/ui/ScrollState.html) for the list. Pan and zoom over a lane as you would over the ruler.
+- `scroll(state)` accepts a [`ScrollState`](/api/com/rethinkj/ui/ScrollState.html) for the list with the standard wheel controls.
+
+## Wheel controls
+
+By default, the wheel scrolls the track list vertically. Hold **Shift** to pan in time or **Ctrl** to zoom around the pointer over a lane or the ruler.
+
+The example uses [`playlistWheel`](/api/com/rethinkj/ui/timeline/Timeline.Options.html#playlistWheel(com.rethinkj.ui.ScrollState,double)) to swap the wheel and **Shift** gestures. This works over the ruler, loop strip, lanes and empty space below the tracks. The track headers still scroll vertically. Keep a separate scroll state for each list, even when two timelines share a viewport.
+
+The optional second argument limits how far **Ctrl** and the wheel can zoom in. Here the shortest visible span is one grid step. The limit leaves programmatic changes and the overview bar alone.
 
 ## Dropping onto a track
 
