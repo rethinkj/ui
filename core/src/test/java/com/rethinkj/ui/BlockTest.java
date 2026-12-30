@@ -469,6 +469,29 @@ class BlockTest {
   }
 
   @Test
+  void scrollingABlockOutOfTheFieldCancelsBeforeCombiningMoves() {
+    List<Drag> steps = new ArrayList<>();
+    State state = new State("line\n".repeat(300), El.Block.insert(1));
+    state.builder = block -> El.el().h(22).coalesceDragMoves(true).onDrag(steps::add);
+    App<State> app = start(state, UnaryOperator.identity());
+    El block = findChild(field(app), "block-1");
+    float x = 10 + block.x() + 12;
+    float y = 10 + block.y() + 12;
+    app.pointerDown(x, y);
+    app.pointerMove(x + 12, y);
+    app.frame();
+    app.wheel(x, y, 0, 3000);
+    app.pointerMove(x + 30, y);
+    app.pointerMove(x + 80, y);
+    app.pointerUp(x + 95, y);
+    app.frame();
+    assertEquals(
+        List.of(Drag.Phase.START, Drag.Phase.CANCEL),
+        steps.stream().map(Drag::phase).toList());
+    assertEquals(30, steps.getLast().dx());
+  }
+
+  @Test
   void blockOverlaySortsAboveModalKeepsFocusFillsListAndAttachesLookField() {
     boolean[] menuOpen = {false};
     String[] menuInput = {""};

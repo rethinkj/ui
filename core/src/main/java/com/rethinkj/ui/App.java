@@ -480,7 +480,7 @@ public final class App<S> {
    * the thumb, from the first pixel.
    */
   public void pointerMove(float x, float y) {
-    enqueue(() -> move(x, y, 0));
+    pointerMove(x, y, 0);
   }
 
   /**
@@ -488,7 +488,7 @@ public final class App<S> {
    * a combination of {@link Key#SHIFT}, {@link Key#CONTROL}, {@link Key#ALT} and {@link Key#META}.
    */
   public void pointerMove(float x, float y, int modifiers) {
-    enqueue(() -> move(x, y, modifiers));
+    enqueue((PointerMove) () -> move(x, y, modifiers));
   }
 
   private boolean move(float x, float y, int modifiers) {
@@ -741,9 +741,7 @@ public final class App<S> {
     }
     Object id = target.id();
     El el = target.el();
-    Dragging drag = el.onDrag() == null
-        ? null
-        : new Dragging(id, el.onDrag(), el.dragPayload(), x, y, el.width(), el.height());
+    Dragging drag = el.onDrag() == null ? null : new Dragging(id, el, x, y);
     return new Press(id, clicks, modifiers, drag);
   }
 
@@ -1293,6 +1291,7 @@ public final class App<S> {
     final Object id;
     final Consumer<Drag> handler; // the element's when the pointer went down
     final Object payload; // likewise; null for a drag that reaches no drop handler
+    final boolean coalesceMoves;
     App<?> overApp; // the app whose element's drop handler the last step was over, or null
     Object overId; // that element's identity there
     Consumer<Drop> overHandler; // and its handler, which gets the LEAVE
@@ -1306,21 +1305,15 @@ public final class App<S> {
     float dx; // the distance of the last step
     float dy;
 
-    Dragging(
-        Object id,
-        Consumer<Drag> handler,
-        Object payload,
-        float x,
-        float y,
-        float shownWidth,
-        float shownHeight) {
+    Dragging(Object id, El element, float x, float y) {
       this.id = id;
-      this.handler = handler;
-      this.payload = payload;
+      handler = element.onDrag();
+      payload = element.dragPayload();
+      coalesceMoves = payload == null && element.coalescesDragMoves();
       this.x = x;
       this.y = y;
-      this.shownWidth = shownWidth;
-      this.shownHeight = shownHeight;
+      shownWidth = element.width();
+      shownHeight = element.height();
     }
   }
 
@@ -3627,6 +3620,9 @@ public final class App<S> {
   /** The input of a press: the frame builds the rows a wheel brought back before it. */
   private interface PointerPress extends BooleanSupplier {}
 
+  /** Only actual pointer motion can be combined during a drag. */
+  private interface PointerMove extends BooleanSupplier {}
+
   /** Queues input for the next frame, or what a handler asks for right after that handler. */
   private void enqueue(BooleanSupplier input) {
     scheduler.enqueue(input);
@@ -3961,7 +3957,7 @@ public final class App<S> {
       scheduler.beginHandler();
       keyScroll = false; // the build above was the last input's; keyDown sets it for its own
       try {
-        stale |= scheduler.poll().getAsBoolean();
+        stale |= nextInput().getAsBoolean();
         keyChanged |= keyScroll && handled; // a key that something took, not one only offered
         stale |= tellChanges();
       } catch (RuntimeException | Error e) {
@@ -3974,6 +3970,40 @@ public final class App<S> {
     return drawn;
   }
 
+  /** Only after the preceding input has settled do we know which drag holds the pointer. */
+  private BooleanSupplier nextInput() {
+    BooleanSupplier input = scheduler.poll();
+    if (!(input instanceof PointerMove) || !(scheduler.peek() instanceof PointerMove)) {
+      return input;
+    }
+    Dragging drag = startedDrag();
+    if (drag == null || !drag.coalesceMoves || drag.over) {
+      return input;
+    }
+    if (rowsPending) {
+      settle(); // the drag may belong to a row the last build deferred
+    }
+    // The first move after the element left the tree is a CANCEL, not a MOVE.
+    if (animator.liveElement(drag.id) != null) {
+      while (scheduler.peek() instanceof PointerMove) {
+        input = scheduler.poll();
+      }
+    }
+    return input;
+  }
+
+  /** Scrolling can remove a row or a field part without rebuilding the view. */
+  private boolean movingInRowOrFieldPart() {
+    if (!(scheduler.peek() instanceof PointerMove)) {
+      return false;
+    }
+    Dragging drag = dragging();
+    return drag != null
+        && drag.coalesceMoves
+        && !drag.over
+        && (animator.inRow(drag.id) != null || Animator.inFieldPart(drag.id));
+  }
+
   /** Gives the next input a tree that reflects what the preceding handlers changed. */
   private boolean prepareInput() {
     boolean drawn = false;
@@ -3983,11 +4013,12 @@ public final class App<S> {
     focus.holdAsks(scrolledOnly);
     try {
       if (scrolledOnly
-          && rowGoals.keySet().stream()
-              .map(animator::element)
-              .filter(Objects::nonNull)
-              .map(El::scrollState)
-              .anyMatch(s -> s != null && s.observed())) {
+          && (movingInRowOrFieldPart()
+              || rowGoals.keySet().stream()
+                  .map(animator::element)
+                  .filter(Objects::nonNull)
+                  .map(El::scrollState)
+                  .anyMatch(s -> s != null && s.observed()))) {
         drawn |= settle();
       }
       if (handled || changedOutside || scrolledOnly && scrollStatesMoved(root)) {

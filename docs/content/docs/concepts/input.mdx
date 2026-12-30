@@ -25,6 +25,7 @@ Attach event handlers to [`El`](/api/com/rethinkj/ui/El.html) when building cust
 | `onPointerDown(...)` | Runs on primary button down, before release. It can select a cell while an ancestor still handles a drag |
 | `onDrag(drag -> …)` | Starts after the pointer moves more than 4 logical pixels along either axis while the primary button is down |
 | `onDragWithModifiers((drag, modifiers) -> …)` | Also gives the modifier keys held at each step, including release and cancellation |
+| [`coalesceDragMoves(true)`](/api/com/rethinkj/ui/El.html#coalesceDragMoves(boolean)) | Keeps only the last of consecutive drag moves in a frame, with its modifiers |
 | `onPointerMove((x, y) -> …)` | Runs whenever the point under the pointer changes on this element (or a child), with the point inside the element, and once with `NaN, NaN` when the pointer leaves |
 | `cursor(Cursor)` | Sets the mouse cursor shape on hover: `DEFAULT`, `POINTER`, `TEXT`, `CROSSHAIR`, `NOT_ALLOWED`, `EW_RESIZE`, `NS_RESIZE`, `NWSE_RESIZE`, or `NESW_RESIZE` |
 
@@ -39,6 +40,12 @@ The innermost element with `onPress` or `onDrag` owns the press. A child with on
 ```
 
 A [`Drag`](/api/com/rethinkj/ui/Drag.html) provides a phase (`START`, `MOVE`, `END`, `CANCEL`), distance from the start (`dx`, `dy`), and the current content coordinates (`x`, `y`). The example uses the difference between successive distances so pressing or releasing **Shift** changes the speed without moving the knob. Pointer moves and key events update the modifiers in order. **Escape** cancels an active drag and the example restores the starting position.
+
+For a range selection that only needs the latest position, set `coalesceDragMoves(true)` on the element with the drag handler. This saves rebuilding the view for intermediate moves. The first movement past the threshold still sends `START`. Each run of moves in a frame sends its last `MOVE`. Other input and posted tasks separate runs. Release sends `END` at the release point, and cancellation still sends `CANCEL`.
+
+The setting is read when the pointer goes down. Leave it off for freehand drawing or a control like the knob above that uses each change in distance. Drags with a payload always visit every point so drop targets can follow them.
+
+With coalescing enabled, scrolling a row or an embedded field control out of the tree makes the first subsequent move send `CANCEL`. To keep a drag going across rows, attach the handler to the list itself.
 
 For a crosshair or another pointer indicator, use `onPointerMove`. It reports logical pixels from the top left of the element's border box, including in virtual rows. While a press or drag holds the pointer, updates wait until release. A hover look can still cause a rebuild even if there is no move handler.
 

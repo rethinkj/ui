@@ -35,7 +35,11 @@ class DropTest {
           }
         });
         if (i == s.chip) {
-          box.child(el().key("chip").size(20, 20).dragPayload("chip").onDrag(s.drags::add));
+          box.child(el().key("chip")
+              .size(20, 20)
+              .dragPayload("chip")
+              .coalesceDragMoves(true)
+              .onDrag(s.drags::add));
         }
         root.child(box);
       }

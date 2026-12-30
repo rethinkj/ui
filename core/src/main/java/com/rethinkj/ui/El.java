@@ -645,6 +645,7 @@ public final class El {
     PointHandler onSecondaryPress;
     El fieldMenuOf;
     Consumer<Drag> onDrag;
+    boolean coalesceDragMoves;
     Object dragPayload;
     Consumer<Drop> onDrop;
     Consumer<Drop> onFileDrop;
@@ -686,6 +687,7 @@ public final class El {
       copy.onAnyKeyDown = handlers.onAnyKeyDown;
       copy.onPressOutside = handlers.onPressOutside;
       copy.onDrag = handlers.onDrag;
+      copy.coalesceDragMoves = handlers.coalesceDragMoves;
       copy.onKey = handlers.onKey;
       copy.onKeyUp = handlers.onKeyUp;
       copy.onWheel = handlers.onWheel;
@@ -713,6 +715,7 @@ public final class El {
           && onAnyKeyDown == a.onAnyKeyDown
           && onPressOutside == a.onPressOutside
           && onDrag == a.onDrag
+          && coalesceDragMoves == a.coalesceDragMoves
           && onKey == a.onKey
           && onKeyUp == a.onKeyUp
           && onWheel == a.onWheel
@@ -4089,8 +4092,9 @@ public final class El {
    * Lets this element follow a drag: the pointer goes down on it, or on a descendant without a
    * press or drag handler of its own that is not a text field that takes input ({@link
    * #editable}, where the movement selects text), and moves more than {@link Drag#THRESHOLD} with
-   * the button held. {@code handler} gets {@link Drag.Phase#START} then, {@link Drag.Phase#MOVE} for each
-   * movement after that, also while the pointer is outside the element or the window, and {@link
+   * the button held. {@code handler} gets {@link Drag.Phase#START} then, {@link Drag.Phase#MOVE}
+   * for each movement after that by default (see {@link #coalesceDragMoves}), also while the
+   * pointer is outside the element or the window, and {@link
    * Drag.Phase#END} when the button is released, each with the distance from where the pointer
    * went down. A drag is not a press: {@link #onPress} runs only when the pointer is released
    * before it moved that far.
@@ -4113,6 +4117,22 @@ public final class El {
    */
   public El onDragWithModifiers(DragHandler handler) {
     return onDrag(handler);
+  }
+
+  /**
+   * For drags that need only the latest position, such as selecting a range. With this enabled,
+   * {@link #onDrag} and {@link #onDragWithModifiers} get only the last {@link Drag.Phase#MOVE}
+   * of each run of consecutive moves in a frame, with that move's modifiers. Other input and
+   * queued tasks break a run. The first movement beyond the threshold still starts the drag.
+   * Release and cancellation keep their own steps.
+   *
+   * <p>The app takes this setting when the pointer goes down. It defaults to false. Leave it
+   * off for drawing a path or tracking changes between moves. A drag with a {@link #dragPayload}
+   * always visits every point for its drop targets.
+   */
+  public El coalesceDragMoves(boolean coalesce) {
+    handlers().coalesceDragMoves = coalesce;
+    return this;
   }
 
   /**
@@ -5373,6 +5393,10 @@ public final class El {
 
   public Consumer<Drag> onDrag() {
     return handlers == null ? null : handlers.onDrag;
+  }
+
+  boolean coalescesDragMoves() {
+    return handlers != null && handlers.coalesceDragMoves;
   }
 
   /** The payload of {@link #dragPayload}, or null. */
