@@ -17,6 +17,38 @@ import org.junit.jupiter.api.Test;
 
 class KnobTest {
   @Test
+  void aRunOfMovesKeepsReversalsAtTheLimitAndReportsEvenAfterAKey() {
+    List<Object> events = new ArrayList<>();
+    double[] now = {50};
+    var app = new App<>(
+        now,
+        state -> El.col()
+            .child(Knob.knob(
+                state[0],
+                ValueRange.linear(0, 100, 1),
+                value -> {
+                  state[0] = value;
+                  events.add(value);
+                },
+                Knob.options().coalesceDragChanges().onGesture(events::add))));
+    app.resize(200, 200, 1);
+    app.frame();
+    app.pointerDown(20, 20);
+    app.pointerMove(20, 0);
+    app.pointerMove(20, -400);
+    app.pointerMove(20, -380, Key.SHIFT);
+    app.pointerMove(30, -380);
+    app.frame();
+    assertEquals(List.of(Drag.Phase.START, 60.0, 99.0), events);
+    app.keyDown(new Key("Home"));
+    app.pointerMove(20, -360);
+    app.pointerMove(20, -380); // back to the last drag value, replacing the key's value
+    app.keyDown(new Key("Escape"));
+    app.frame();
+    assertEquals(List.of(Drag.Phase.START, 60.0, 99.0, 0.0, 99.0, 50.0, Drag.Phase.CANCEL), events);
+  }
+
+  @Test
   void shiftSlowsOnlyNewMovementAndEscapeRestoresThePressValueBeforeClosingTheGesture() {
     List<Object> events = new ArrayList<>();
     double[] now = {50};

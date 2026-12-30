@@ -1297,6 +1297,7 @@ public final class App<S> {
     final Consumer<Drag> handler; // the element's when the pointer went down
     final Object payload; // likewise; null for a drag that reaches no drop handler
     final boolean coalesceMoves;
+    final El.DragHandler earlier;
     App<?> overApp; // the app whose element's drop handler the last step was over, or null
     Object overId; // that element's identity there
     Consumer<Drop> overHandler; // and its handler, which gets the LEAVE
@@ -1315,6 +1316,7 @@ public final class App<S> {
       handler = element.onDrag();
       payload = element.dragPayload();
       coalesceMoves = payload == null && element.coalescesDragMoves();
+      earlier = coalesceMoves ? element.earlierDragMove() : null;
       this.x = x;
       this.y = y;
       shownWidth = element.width();
@@ -1367,13 +1369,21 @@ public final class App<S> {
         place.outsideAll(),
         left ? Float.NaN : d.shownWidth,
         left ? Float.NaN : d.shownHeight);
-    if (d.handler instanceof El.DragHandler handler) {
-      handler.drag(event, hover.modifiers());
-    } else {
-      d.handler.accept(event);
-    }
+    tellDrag(d, event);
     handled = true;
     return true;
+  }
+
+  private void tellDrag(Dragging drag, Drag step) {
+    if (drag.earlier != null
+        && step.phase() == Drag.Phase.MOVE
+        && scheduler.peek() instanceof PointerMove) {
+      drag.earlier.drag(step, hover.modifiers());
+    } else if (drag.handler instanceof El.DragHandler handler) {
+      handler.drag(step, hover.modifiers());
+    } else {
+      drag.handler.accept(step);
+    }
   }
 
   /** Where a point of this window lies among the runner's windows. */
@@ -4024,6 +4034,11 @@ public final class App<S> {
     // The first move after the element left the tree is a CANCEL, not a MOVE.
     if (animator.liveElement(drag.id) != null) {
       while (scheduler.peek() instanceof PointerMove) {
+        // While another move heads the queue, tellDrag gives this one to the accumulator.
+        // Leave the last for normal dispatch, so the view is built just once for the run.
+        if (drag.earlier != null) {
+          input.getAsBoolean();
+        }
         input = scheduler.poll();
       }
     }

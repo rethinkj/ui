@@ -22,6 +22,8 @@ Drag up to increase the value. Hold **Shift** for fine adjustment at one tenth t
 
 Pass a null change handler or a read-only [`Prop<Double>`](/docs/concepts/editing#components-that-take-a-prop) to disable the fader.
 
+Use `Fader.options().coalesceDragChanges()` to report at most one value per run of consecutive moves in a frame. Every movement still counts, including direction changes at a limit and adjustments with **Shift**. Other input and queued tasks end the run. Start, release, and cancellation keep their own steps. Leave this option off to record every change for automation.
+
 ## In a tree dump
 
 A fader has `role=slider` and the readout as its `value`, or a plain number without a readout. Its handle is `#thumb`.

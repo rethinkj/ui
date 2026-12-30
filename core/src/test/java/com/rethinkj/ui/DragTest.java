@@ -74,6 +74,41 @@ class DragTest {
   }
 
   @Test
+  void aDragCanUseIntermediateMovesWithoutRebuildingBetweenThem() {
+    App<Bar> app = new App<>(new Bar(), bar -> {
+      bar.views++;
+      return el().size(100, 100)
+          .coalesceDragMoves((step, modifiers) ->
+              bar.log.add("earlier " + (int) step.dy() + " " + (modifiers & Key.SHIFT)))
+          .onDrag(step -> bar.log.add(step.phase() + " " + (int) step.dy()));
+    });
+    app.resize(100, 100, 1);
+    app.frame();
+    app.pointerDown(20, 10);
+    app.pointerMove(20, 12);
+    app.pointerMove(20, 20);
+    app.frame();
+    int views = app.state().views;
+    app.pointerMove(20, 40, Key.SHIFT);
+    app.pointerMove(20, 38);
+    app.pointerMove(20, 14);
+    app.frame();
+    assertEquals(views + 1, app.state().views);
+    assertEquals(
+        List.of("START 10", "earlier 30 " + Key.SHIFT, "earlier 28 0", "MOVE 4"), app.state().log);
+
+    app.state().log.clear();
+    app.pointerMove(20, 24);
+    app.post(() -> app.state().log.add("post"));
+    app.pointerMove(20, 30);
+    app.keyDown(new Key("Alt", Key.ALT, false));
+    app.pointerMove(20, 34);
+    app.pointerUp(20, 40);
+    app.frame();
+    assertEquals(List.of("MOVE 14", "post", "MOVE 20", "MOVE 24", "END 30"), app.state().log);
+  }
+
+  @Test
   void aDragStartsBeyondTheThresholdAndMovesUntilTheRelease() {
     App<Bar> app = bar();
     Bar bar = app.state();
