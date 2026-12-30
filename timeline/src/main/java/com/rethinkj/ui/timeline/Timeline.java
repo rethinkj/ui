@@ -99,8 +99,9 @@ public final class Timeline {
 
     /**
      * Over the ruler and lanes, the wheel pans in time, Shift scrolls the tracks and Control
-     * zooms about the pointer. The track headers keep scrolling vertically. Give each list its
-     * own scroll state and keep it across builds, as with {@link #scroll}.
+     * zooms about the pointer. The track headers keep scrolling vertically. While the app holds
+     * a pointer press or drag, the wheel leaves the timeline in place. Give each list its own
+     * scroll state and keep it across builds, as with {@link #scroll}.
      *
      * @param scroll the vertical position of this track list
      * @param minimumSpan shortest span for wheel zoom in the viewport's units, or zero for no
@@ -205,7 +206,9 @@ public final class Timeline {
         .child(col().grow(1).minSize(0, 0).justify(Style.Content.END).child(ruler));
     El tracks = col().key("tracks").role("list").wFull().hFull().scrollbars(theme.scrollbars());
     tracks.scrollState(options.scroll);
+    El timeline = col();
     if (viewport.timelineHandlesWheel()) {
+      timeline.blockWheelDuringPress();
       El.WheelHandler wheel = playlistWheel(viewport, options, corner, ruler, tracks);
       top.onWheel(wheel);
       tracks.onWheel(wheel);
@@ -238,7 +241,7 @@ public final class Timeline {
           .padding(0, 0, 0, width)
           .child(el().grow(1).minSize(0, 0).clip().child(line)));
     }
-    return col()
+    return timeline
         .wFull()
         .hFull()
         .minSize(0, 0)

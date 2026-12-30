@@ -54,6 +54,54 @@ class WheelHandlerTest {
   }
 
   @Test
+  void aWheelBlockCoversChildrenOnlyWhileThePointerHoldsAPress() {
+    var app = new App<>(
+        calls,
+        log -> col()
+            .size(100, 100)
+            .onWheel((dx, dy, modifiers, x, y) -> log.add("outer"))
+            .child(col()
+                .h(50)
+                .blockWheelDuringPress()
+                .child(el().size(100, 50)
+                    .focusable()
+                    .onPress(() -> {})
+                    .onWheel((dx, dy, modifiers, x, y) -> log.add("inner")))));
+    app.resize(100, 100, 1);
+    app.frame();
+    app.pointerDown(20, 20);
+    app.wheel(20, 20, 0, 10);
+    app.wheel(20, 80, 0, 10); // outside the block
+    app.pointerUp(20, 20);
+    app.keyDown(new Key("Enter")); // a keyboard press still lets the wheel through
+    app.wheel(20, 20, 0, 10);
+    app.frame();
+    assertEquals(List.of("outer", "inner"), calls);
+  }
+
+  @Test
+  void aDragThatLosesItsSourceBlocksTheWheelUntilItIsCanceled() {
+    var app = new App<>(new ArrayList<Drag.Phase>(), steps -> {
+      El area = col().size(100, 100).blockWheelDuringPress().onWheel(this::zoom);
+      if (steps.isEmpty()) {
+        area.child(el().size(100, 50).onDrag(drag -> steps.add(drag.phase())));
+      }
+      return area;
+    });
+    app.resize(100, 100, 1);
+    app.frame();
+    app.pointerDown(20, 20);
+    app.pointerMove(30, 20); // starts the drag and removes its source
+    app.frame();
+    app.wheel(30, 20, 0, 10);
+    app.pointerMove(40, 20); // delivers CANCEL
+    app.wheel(40, 20, 0, 20);
+    app.frame();
+    assertEquals(List.of(Drag.Phase.START, Drag.Phase.CANCEL), app.state());
+    assertEquals(List.of("0.0 20.0 0 at 40.0,20.0"), calls);
+  }
+
+  @Test
   void aScrollAreaInsideTheElementThatCanMoveTakesTheWheelFirst() {
     App<Object> app = new App<>(
         new Object(),
