@@ -1,0 +1,1 @@
+- `ScrollState.leftColumn(pitch)` reports the column at the horizontal scroll offset and rebuilds the view in the frame that column changes.

@@ -3,6 +3,7 @@ package com.rethinkj.ui;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The scroll offsets of a scroll area, held by the app: {@link App} keeps an area's offsets by its
@@ -44,6 +45,16 @@ public final class ScrollState {
 
   private static final Comparator<Anchor> BY_LINE =
       Comparator.comparingInt(Anchor::line).thenComparingInt(Anchor::otherLine);
+
+  // Keep the readings with the view. Another window can read the same offset at its own pitch.
+  private static final Map<ScrollState, Columns> NO_VIEW = Map.of();
+  static final Context<Map<ScrollState, Columns>> COLUMNS = new Context<>(NO_VIEW);
+
+  /** The offsets that keep every answer given by leftColumn() in this view. */
+  static final class Columns {
+    private double start;
+    private double end = Double.POSITIVE_INFINITY;
+  }
 
   double x;
   double y;
@@ -144,12 +155,17 @@ public final class ScrollState {
   }
 
   /** Whether the view has asked for one of the answers this state tracks. */
-  boolean observed() {
-    return toldTopRow >= 0 || toldStart || toldBelow || toldEnd || toldAbove;
+  boolean observed(Map<ScrollState, Columns> columns) {
+    return toldTopRow >= 0
+        || toldStart
+        || toldBelow
+        || toldEnd
+        || toldAbove
+        || columns.containsKey(this);
   }
 
   /** Forgets answers that scrolling or layout has changed and asks for another build. */
-  boolean answersChanged(int row) {
+  boolean answersChanged(int row, Map<ScrollState, Columns> columns) {
     boolean changed = false;
     if (atStart ? toldBelow : toldStart) {
       toldStart = false;
@@ -166,6 +182,11 @@ public final class ScrollState {
       toldTopRow = -1;
       changed = true;
     }
+    Columns range = columns.get(this);
+    if (range != null && (el.scrollX() < range.start || el.scrollX() >= range.end)) {
+      columns.remove(this);
+      changed = true;
+    }
     return changed;
   }
 
@@ -179,6 +200,47 @@ public final class ScrollState {
   public int topRow() {
     toldTopRow = topRow;
     return topRow;
+  }
+
+  /**
+   * The zero-based column at the area's horizontal scroll offset, counting equal steps from
+   * offset 0. Returns 0 before layout. A view that asks is built again in the frame in which
+   * scrolling or layout changes the answer, as with {@link #topRow}.
+   *
+   * <p>For a wide strip of controls, keep the full content width and build the columns from
+   * this one through the visible width, plus one for a partial column at the right edge. Put
+   * any left inset outside the scroll area or build enough earlier columns to cover it.
+   *
+   * @param pitch distance between successive column starts in logical pixels, including any gap
+   * @return the last column starting at or before the horizontal offset, at most
+   *     {@link Integer#MAX_VALUE}
+   * @throws IllegalArgumentException if the pitch is not positive and finite
+   */
+  public int leftColumn(float pitch) {
+    if (!(pitch > 0 && pitch < Float.POSITIVE_INFINITY)) {
+      throw new IllegalArgumentException("pitch must be above 0 and finite, was " + pitch);
+    }
+    // A scrollTo can still be waiting for layout to clamp x.
+    int column = el == null ? 0 : (int) (el.scrollX() / pitch);
+    Map<ScrollState, Columns> columns = COLUMNS.get();
+    if (columns != NO_VIEW) {
+      Columns range = columns.computeIfAbsent(this, ignored -> new Columns());
+      range.start = Math.max(range.start, columnEdge(column, pitch));
+      if (column < Integer.MAX_VALUE) {
+        range.end = Math.min(range.end, columnEdge(column + 1, pitch));
+      }
+    }
+    return column;
+  }
+
+  /** The first offset whose division by pitch reaches column, even when the product rounds. */
+  private static double columnEdge(int column, float pitch) {
+    double edge = column * (double) pitch;
+    if (edge / pitch < column) {
+      return Math.nextUp(edge);
+    }
+    double before = Math.nextDown(edge);
+    return before / pitch >= column ? before : edge;
   }
 
   /**

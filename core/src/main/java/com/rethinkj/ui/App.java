@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ThreadFactory;
 import java.util.function.BooleanSupplier;
@@ -249,6 +250,7 @@ public final class App<S> {
 
   private boolean untimed; // the tree was built and timeOverlays has not looked at it yet
   private final Animator animator = new Animator();
+  private Map<ScrollState, ScrollState.Columns> columns = Map.of();
   private final ScopeTraversal scopes = new ScopeTraversal(animator);
   private double time;
   private float width;
@@ -4054,7 +4056,7 @@ public final class App<S> {
                   .map(animator::element)
                   .filter(Objects::nonNull)
                   .map(El::scrollState)
-                  .anyMatch(s -> s != null && s.observed()))) {
+                  .anyMatch(s -> s != null && s.observed(columns)))) {
         drawn |= settle();
       }
       if (handled || changedOutside || scrolledOnly && scrollStatesMoved(root)) {
@@ -4310,11 +4312,13 @@ public final class App<S> {
     scopes.beginBuild();
     List<Object> ids = Animator.identities(pointed());
     long start = System.nanoTime();
+    // Virtual rows can come and go without another build. Do not retain their scroll states.
+    columns = new WeakHashMap<>();
     El built = Windows.CURRENT.with(
         windows,
         () -> WindowState.CURRENT.with(
             new WindowState(active, maximized, scale, systemFonts, capsLock),
-            () -> view.apply(state)));
+            () -> ScrollState.COLUMNS.with(columns, () -> view.apply(state))));
     buildNanos += System.nanoTime() - start;
     El.fix(built);
     shown = applyLooks(built, ids);
@@ -6953,13 +6957,13 @@ public final class App<S> {
   }
 
   /**
-   * Updates each {@link ScrollState#topRow} below {@code el} from the area's layout and reports
+   * Updates the scroll states below {@code el} from their areas' layout and reports
    * whether layout or scrolling changed an answer the state gave the view. Forgets the changed
    * answers, so that a view that does not ask again is not built again for them.
    */
-  private static boolean scrollStatesMoved(El el) {
+  private boolean scrollStatesMoved(El el) {
     ScrollState state = el.scrollState();
-    boolean moved = state != null && state.el == el && state.answersChanged(el.topRow());
+    boolean moved = state != null && state.el == el && state.answersChanged(el.topRow(), columns);
     for (El child : el.children()) {
       moved |= scrollStatesMoved(child);
     }

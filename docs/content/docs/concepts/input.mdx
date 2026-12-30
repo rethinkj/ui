@@ -125,6 +125,10 @@ System title-bar clicks on frameless windows do not trigger these observers.
 
 Each axis scrolls the innermost area that can still move in that direction. A vertical wheel can move a horizontal-only area such as a tab strip. In a desktop window, **Shift** turns a vertical wheel event into horizontal movement. Scripts and direct calls to `App.wheel` use the supplied deltas. To scroll from a handler, call `app.scrollTo(area, x, y)` or `app.scrollToRow(list, row)`.
 
+For a wide strip of controls, give the area a [`ScrollState`](/api/com/rethinkj/ui/ScrollState.html) and read `leftColumn(pitch)` in the view. It counts columns from scroll offset 0 in steps of `pitch` logical pixels, including the gap. A wheel step, scrollbar drag, focus change, or resize that crosses a column boundary rebuilds the view in the same frame.
+
+Keep the full content width even when building only the visible columns. Include an extra column for the partial one on the right. Put left padding and borders outside the scroll area or build enough earlier columns to cover the inset.
+
 To customize scrolling, add `onWheel((deltaX, deltaY, modifiers, x, y) -> …)`. It receives the deltas in logical pixels (positive is down or right), the held modifiers and the content coordinates. Return `true` to consume the event. Starting at the innermost element, each handler gets a chance before its own area scrolls. A scrollable child that can still move gets priority over an ancestor's handler.
 
 Use [`blockWheelDuringPress()`](/api/com/rethinkj/ui/El.html#blockWheelDuringPress()) on a region where scrolling or zooming would move a drag target. While the app holds a primary pointer press or drag, even one that began elsewhere, the wheel over that region reaches neither wheel handlers nor scroll areas. The wheel still works outside the region and during keyboard presses.
