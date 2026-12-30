@@ -18,5 +18,9 @@ A script runs your app without a window, so `app.frame()` measures input, build,
 - `window.post(event)` sends a `WindowEvent` to the window as if the system reported it. The loop treats it like real input: events that arrive faster than the display refresh rate are drawn once per refresh, and a wheel step builds only the list's rows instead of the whole view. Posting `app.wheel(…)` as a task with `app.post` instead rebuilds the whole view on every step, as all tasks do.
 - Call `window.post` on the window's thread, just as the listener does. If a frame changes nothing, it is not drawn and the listener is not called. Send input that changes something (such as scrolling a list that has room to scroll), or the loop will wait.
 - The listener also receives frames the window requests on its own, such as when it is uncovered. The example checks the list's scroll offset to skip those frames so each recorded time measures one step.
-- Leave `present` out of your frame budget because it includes waiting for the display's next refresh.
+- With `GpuPresenter`, `draw` includes recording and submitting commands. The renderer can still be working while `present` waits for a surface or the next refresh. Check `interval` for the actual time between frames.
 - Without a window, `app.timing()` returns the `input`, `build`, and `layout` times from the last `app.frame()`.
+
+On a software adapter, a window with overlapping panels can reuse its last frame when only small areas change, such as a moving playhead or meter. The renderer estimates the cost from the visible overlap and the number of drawing commands. It skips whole-window reuse on hardware GPUs and in scenes with images, shader backgrounds, or backdrop blur.
+
+[Overlays with a scrim](/docs/concepts/overlays) can reuse their background on both software and hardware adapters. The renderer keeps at most one saved texture for either use, with a combined limit of 64 MiB for that texture and the saved drawing data.

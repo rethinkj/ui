@@ -2948,8 +2948,12 @@ public final class Scene {
     return hasBlur;
   }
 
-  /** What draws up to and including a scrim, before the overlay above it. */
-  record Backdrop(int instances, int clips, int images) {}
+  /** A complete run to save, through a scrim or the end of the scene. */
+  record Backdrop(int instances, int clips, int images) {
+    long bytes() {
+      return (long) instances * STRIDE + (long) clips * CLIP_STRIDE;
+    }
+  }
 
   Backdrop backdrop() {
     return backdrop;
