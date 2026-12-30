@@ -1,0 +1,1 @@
+- `ClipLane` and `PianoRoll` use less memory while dragging large groups of clips or notes across tracks.

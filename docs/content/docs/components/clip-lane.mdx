@@ -22,7 +22,7 @@ Click a clip to select it alone. Dragging a selected clip keeps the group togeth
 - Arrow keys move the selection by a time step or a track. Delete or Backspace removes it.
 - Double-click a clip to call `onOpen` or empty space for `onCreate`. Control+D calls `onDuplicate`. These optional handlers let the app allocate IDs and manage its sources.
 
-For moves, trims and selection rectangles, the lane uses the last of consecutive pointer moves in a frame. Release uses its own position, even when it differs from the last preview.
+For moves, trims and selection rectangles, the lane uses the last of consecutive pointer moves in a frame. Release uses its own position, even when it differs from the last preview. Keep the same `ClipLane.State` across tracks so a group drag prepares the preview once per change. Each track shows only its part of the preview in the current time window.
 
 The [edit handler](/api/com/rethinkj/ui/timeline/ClipLane.Edit.html) receives the originals and proposed replacements. The lane draws `PREVIEW` changes. A drag ends with one `COMMIT` or `CANCEL`, including cancellation when the final position equals the original. Replacing a dragged clip from another view cancels the pending edit. Keyboard commands commit directly. Record undo only on commit. `layout.apply(edit)` returns a new layout only for a commit. A `null` handler gives a read-only lane.
 

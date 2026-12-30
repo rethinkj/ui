@@ -218,6 +218,33 @@ class ClipLaneTest {
   }
 
   @Test
+  void aGroupPreviewFollowsTheWindowAndDisappearsTogetherWhenOneClipChanges() {
+    state.select(Set.of("one", "two"));
+    var app = open();
+    app.pointerDown(240, 60);
+    app.pointerMove(280, 120);
+    app.frame();
+    assertTrue(find(app, "b").dump().contains("#one "));
+    assertTrue(find(app, "c").dump().contains("#two "));
+
+    viewport.show(new TimeSpan(0, 3));
+    app.invalidate();
+    app.frame();
+    assertFalse(app.tree().dump().contains("#one "));
+
+    Clip other = layout.get("two");
+    layout = new ClipLayout(
+        layout.tracks(),
+        List.of(layout.get("one"), new Clip(other.id(), other.track(), other.span(), "Updated")));
+    app.invalidate();
+    app.frame();
+    assertTrue(find(app, "a").dump().contains("#one "));
+    app.pointerUp(280, 120);
+    app.frame();
+    assertEquals(CANCEL, events.getLast().phase());
+  }
+
+  @Test
   void replacingTheModelCancelsAnOldDragAndAClippedSliverKeepsAMoveTarget() {
     viewport.show(new TimeSpan(5.875, 15.875));
     var app = open();

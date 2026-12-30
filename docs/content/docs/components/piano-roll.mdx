@@ -20,6 +20,8 @@ For large patterns, set `denseNotes(limit)` on the options. Each pitch row switc
 
 In the overview, selected notes take priority where several notes share a pixel. A pitch row reports the visible and selected counts in the tree. The velocity lane keeps the strongest stem in each column and groups nearby dots, drawing the selection on top. Clicks and drags still use the original times and velocities. You can trim a note in the overview, but only individual blocks show resize cursors.
 
+When you drag a group, all pitches and the velocity lane share one preview of the move. If another view changes a note in the group, the entire preview disappears.
+
 ## Key labels
 
 Use `keyLabels` to name keys by MIDI pitch. The function runs as rows come into view, so keep the names ready for lookup. A `null` or blank result keeps the localized pitch name. Note blocks and lanes keep their pitch names, and `onAudition` still receives the pitch number.
