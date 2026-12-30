@@ -19,6 +19,7 @@ import com.rethinkj.ui.Examples;
 import com.rethinkj.ui.Image;
 import com.rethinkj.ui.Segment;
 import com.rethinkj.ui.Shader;
+import com.rethinkj.ui.Shadow;
 import com.rethinkj.ui.Vector;
 import com.rethinkj.ui.gpu.Device;
 import com.rethinkj.ui.gpu.GpuException;
@@ -254,7 +255,7 @@ class GpuRendererTest {
   }
 
   @Test
-  void movingTextAndMetersUnderADialogLeaveNoTraceOnATranslucentWindow() {
+  void movingTextShadowsAndMetersUnderADialogLeaveNoTraceOnATranslucentWindow() {
     class View {
       int step;
       int scrim = 0x60203040;
@@ -270,6 +271,11 @@ class GpuRendererTest {
                 .bands(new Band(0, level, 68, 11, level - 4, 66, 0xA044EE77)))
             .child(el().absolute(60 + step * 4, 0).size(2, 128).fill(0xBCDDAA88))
             .child(meters(step))
+            .child(el().absolute(103 + step * 4, 12)
+                .size(19, 12)
+                .radius(3)
+                .fill(0x90647BA3)
+                .shadow(new Shadow(-1.5f, 2.25f, 4, 1, 0xDDF3BA77)))
             .child(El.text(step % 2 == 0 ? "9" : "100").absolute(151, 16))
             .child(step % 2 == 0 ? el().absolute(158, 19).size(5, 6).fill(0x80445566) : null)
             .overlay(el().size(96, 48)

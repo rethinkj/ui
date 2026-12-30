@@ -183,9 +183,9 @@ final class BackdropDamage {
   }
 
   /**
-   * Enclose the quad from vs_main, before clipping. Glyph sizes are physical. A line extends
-   * half its width past both ends, and bands have four heights. For other kinds, including either
-   * half of a gradient, give up on the partial draw.
+   * Enclose the quad from vs_main, before clipping. Glyph sizes are physical. A shadow reaches
+   * three deviations past its box, a line extends half its width past both ends, and bands have
+   * four heights. For other kinds, including either half of a gradient, give up on the partial draw.
    */
   private Area bounds(MemorySegment data, long at) {
     float x = data.get(JAVA_FLOAT, at + Scene.X);
@@ -202,6 +202,19 @@ final class BackdropDamage {
       case Scene.RECT -> {
         right += x;
         bottom += y;
+      }
+      case Scene.SHADOW -> {
+        // The box already includes offset and spread. Include the pixel's variance as in vs_main.
+        float sigma = data.get(JAVA_FLOAT, at + Scene.SIGMA);
+        float reach = 3 * (float) Math.sqrt(sigma * sigma + 1 / (12 * scale * scale));
+        // Even a small visible slice of a very large blur can lose precision at its edge.
+        if (reach * scale > Math.max(width, height)) {
+          return null;
+        }
+        right = x + right + reach;
+        bottom = y + bottom + reach;
+        x -= reach;
+        y -= reach;
       }
       case Scene.LINE -> {
         float half = data.get(JAVA_FLOAT, at + Scene.LINE_WIDTH) / 2;
