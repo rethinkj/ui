@@ -127,12 +127,9 @@ final class BackdropDamage {
       if (now == after.byteSize()) {
         return includeTail(before, old, changes);
       }
-      int removed = ahead(before, old, after, now);
-      int added = removed == 0 ? ahead(after, now, before, old) : 0;
-      if (removed == 0 && added == 0) {
-        removed = 1;
-        added = 1;
-      }
+      int shift = alignment(before, old, after, now);
+      int removed = shift == 0 ? 1 : Math.max(0, shift);
+      int added = shift == 0 ? 1 : Math.max(0, -shift);
       changes += removed + added;
       if (changes > MAX_CHANGES || !include(before, old, removed) || !include(after, now, added)) {
         return false;
@@ -146,6 +143,29 @@ final class BackdropDamage {
   private boolean includeTail(MemorySegment data, long from, int changes) {
     long count = (data.byteSize() - from) / STRIDE;
     return count <= MAX_CHANGES - changes && include(data, from, (int) count);
+  }
+
+  /** Positive for a removal, negative for an insertion, zero to replace one instance. */
+  private static int alignment(MemorySegment before, long old, MemorySegment after, long now) {
+    int removed = ahead(before, old, after, now);
+    if (removed != 0) {
+      return removed;
+    }
+    int added = ahead(after, now, before, old);
+    if (added != 0) {
+      return -added;
+    }
+    // A longer label can shift everything after it. Try one more pair, the instances
+    // equally far from the end. Both runs still have at least one instance.
+    long extra = (before.byteSize() - old) - (after.byteSize() - now);
+    if (Math.abs(extra) <= LOOKAHEAD * STRIDE || Math.abs(extra) > MAX_CHANGES * STRIDE) {
+      return 0;
+    }
+    old += Math.max(0, extra);
+    now += Math.max(0, -extra);
+    return MemorySegment.mismatch(before, old, old + STRIDE, after, now, now + STRIDE) < 0
+        ? (int) (extra / STRIDE)
+        : 0;
   }
 
   private static int ahead(MemorySegment data, long from, MemorySegment other, long at) {

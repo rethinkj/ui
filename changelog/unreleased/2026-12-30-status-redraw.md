@@ -1,0 +1,1 @@
+- A longer or shorter status message can now redraw locally even when many controls follow it in a saved scene or behind a dimmed overlay.
