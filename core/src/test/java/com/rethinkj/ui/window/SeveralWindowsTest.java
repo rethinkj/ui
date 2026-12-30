@@ -501,12 +501,19 @@ class SeveralWindowsTest {
   }
 
   @Test
-  void theFirstWaitIncludesTheTimerOfAWindowOpenedDuringThePass() {
+  void aNewWindowsTimerCountsTheTimeSpentPresentingItsParent() {
     try (Window a = Window.open(TITLE, 120, 80)) {
       Desktop.settle();
       App<Object> parent = new App<>(new Object(), s -> el().wFull().hFull());
       App<Object> child = new App<>(new Object(), s -> el().wFull().hFull());
-      WindowLoop loop = new WindowLoop(a, parent, (scene, w, h, scale) -> {})
+      WindowLoop loop = new WindowLoop(a, parent, (scene, w, h, scale) -> {
+            try {
+              Thread.sleep(20); // The display holds the frame after the handler has set the timer.
+            } catch (InterruptedException interrupted) {
+              Thread.currentThread().interrupt();
+              throw new AssertionError(interrupted);
+            }
+          })
           .presenters(window -> (scene, w, h, scale) -> {});
       parent.after(0, () -> {
         child.after(0.06, loop::stop);
@@ -518,7 +525,8 @@ class SeveralWindowsTest {
         loop.stop();
       });
       Desktop.run(loop, "the loop waits for the new window's timer");
-      assertTrue(first[0] > 0 && first[0] <= 60, "first wait: " + first[0]);
+      // Allow for rounding. A slow machine can only shorten the wait.
+      assertTrue(first[0] > 0 && first[0] <= 45, "first wait: " + first[0]);
     }
   }
 
