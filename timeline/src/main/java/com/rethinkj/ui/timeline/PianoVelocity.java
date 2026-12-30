@@ -111,6 +111,7 @@ final class PianoVelocity {
           .focusRing(theme.accent().edge())
           .cursor(Cursor.NS_RESIZE)
           .onPointerDown((clicks, modifiers, x, y) -> press(bar, modifiers, x, y))
+          .coalesceDragMoves(true)
           .onDrag(this::drag);
     }
     return row()

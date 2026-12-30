@@ -183,6 +183,7 @@ public final class Ruler {
                 viewport.visible().time(x / scale.width()), modifiers, grid, viewport.duration()));
           }
         })
+        .coalesceDragMoves(true)
         .onDragWithModifiers((drag, modifiers) -> {
           if (drag.phase() == Drag.Phase.CANCEL) {
             report.accept(position);

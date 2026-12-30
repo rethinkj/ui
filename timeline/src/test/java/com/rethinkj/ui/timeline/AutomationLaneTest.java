@@ -66,8 +66,11 @@ class AutomationLaneTest {
     app.pointerMove(203, 32);
     app.frame();
     assertEquals(new Point(5, 0.75, HOLD), curve.points().get(1));
+    app.pointerMove(320, 20);
+    app.pointerMove(240, 32);
     app.pointerMove(203, 32, Key.ALT);
     app.frame();
+    assertEquals(3, events.size(), "start and two updates");
     assertEquals(5.075, curve.points().get(1).time(), 1e-6);
     app.pointerMove(370, -20);
     app.frame();

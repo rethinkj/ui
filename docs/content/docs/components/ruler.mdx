@@ -37,6 +37,8 @@ Switching the grid leaves the viewport, playhead and existing edits in the same 
 - Use `options().loop(span, onChange)` to add a loop strip. Drag in empty space to set a loop, inside it to move it, or at an end to trim it. Trimming keeps at least one step, or the original length if shorter. Left and Right move the loop. Delete clears it and reports `null`. Enter creates a loop in an empty strip spanning the visible range.
 - Hold Alt to bypass snapping. Escape restores the value at the start of a drag. A `null` handler makes the corresponding control read-only.
 
+The scale and loop strip use the last of consecutive pointer moves in a frame. The first movement past the drag threshold and the release still use their own positions. A key, wheel event or other input starts a new run of moves.
+
 ## Navigation
 
 Scroll mostly horizontally or hold Shift and use the wheel to pan. Control and the wheel zoom around the pointer. To move the view from code, call `show`, `pan`, `reveal`, or `zoom` on the [`TimeViewport`](/api/com/rethinkj/ui/timeline/TimeViewport.html). For a view of the entire project, add an [OverviewBar](/docs/components/overview-bar). A [`TimeSpan`](/api/com/rethinkj/ui/timeline/TimeSpan.html) includes its start and excludes its end.

@@ -1,0 +1,1 @@
+- The timeline uses the last of consecutive pointer moves in a frame to update the playhead, loop, overview, clips, notes, velocities and automation points. Releasing still applies the final position.

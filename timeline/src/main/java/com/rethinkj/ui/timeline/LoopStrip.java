@@ -76,6 +76,7 @@ final class LoopStrip {
           .focusable()
           .focusRing(theme.accent().edge())
           .cursor(Cursor.EW_RESIZE)
+          .coalesceDragMoves(true)
           .onDragWithModifiers(input::drag)
           .onKey(input::key);
     }

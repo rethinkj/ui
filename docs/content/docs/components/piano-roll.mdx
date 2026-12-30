@@ -21,7 +21,7 @@ A [`NoteSequence`](/api/com/rethinkj/ui/timeline/NoteSequence.html) indexes note
 - Left and Right move one grid step. Up and Down move one semitone and scroll the new pitch into view. Hold Shift to transpose by up to an octave or Alt to change velocity by one. A group stops together at the range limits. Delete or Backspace removes the selection.
 - Double-click an empty spot for `onCreate`. Control+D calls `onDuplicate`. The app chooses new IDs. Press a piano key to call `onAudition` with its pitch. The host supplies any sound.
 
-As in [ClipLane](/docs/components/clip-lane), the view draws temporary changes. Use `sequence.apply(edit)` to store commits. A drag reports previews followed by one commit or cancellation. Keyboard edits commit directly. Pass a `null` edit handler for read-only notes.
+As in [ClipLane](/docs/components/clip-lane), the view draws temporary changes. Selection rectangles, notes and velocity stems follow the last of consecutive pointer moves in a frame. A drag edit reports previews, then uses the release position for one commit or cancels if nothing changed. Use `sequence.apply(edit)` to store commits. Keyboard edits commit directly. Pass a `null` edit handler for read-only notes.
 
 ## Velocity
 
